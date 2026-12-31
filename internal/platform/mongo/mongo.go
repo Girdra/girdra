@@ -53,11 +53,25 @@ func NewDatabase(lc fx.Lifecycle, cfg config.Config) (*Database, error) {
 	return db, nil
 }
 
+// withTransaction runs fn in a transaction. Inside another one, fn joins it: the
+// outer transaction commits or cancels everything.
 func (d *Database) withTransaction(
 	ctx context.Context,
 	fn func(context.Context) error,
 ) error {
-	transactionCtx, cancel := withTimeout(ctx)
+	return d.withTransactionTimeout(ctx, operationTimeout, fn)
+}
+
+func (d *Database) withTransactionTimeout(
+	ctx context.Context,
+	timeout time.Duration,
+	fn func(context.Context) error,
+) error {
+	if mongo.SessionFromContext(ctx) != nil {
+		return fn(ctx)
+	}
+
+	transactionCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	session, err := d.Client.StartSession()

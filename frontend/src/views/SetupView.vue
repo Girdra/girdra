@@ -4,6 +4,7 @@ import InlineAlert from '@/components/ds/InlineAlert.vue'
 import PublicPageLayout from '@/components/layout/PublicPageLayout.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
+import { Checkbox } from '@/components/ui/checkbox'
 import { ApiError, api } from '@/lib/api'
 import { MIN_PASSWORD_LENGTH, rememberSignInMethod } from '@/lib/signIn'
 
@@ -20,6 +21,8 @@ const TEXT = {
   confirmation: 'Confirm the password',
   address: 'Public address',
   addressHelp: 'The address people open to use Girdra. Sign-in only works there.',
+  sampleData: 'Add example items',
+  sampleDataHelp: 'Useful to discover Girdra. You can remove them later in the settings.',
   submit: 'Create the owner account',
   submitting: 'Setting up…',
   done: 'Girdra is ready. Sign in with the account you just created.',
@@ -45,6 +48,7 @@ const email = ref('')
 const password = ref('')
 const confirmation = ref('')
 const address = ref(currentOrigin)
+const sampleData = ref(false)
 const error = ref('')
 const busy = ref(false)
 const signInAddress = ref('')
@@ -94,6 +98,7 @@ async function submit() {
       email: email.value.trim(),
       password: password.value,
       publicAddress: publicAddress.value,
+      sampleData: sampleData.value,
     })
   } catch (cause) {
     error.value = failure(cause)
@@ -189,6 +194,21 @@ async function submit() {
         <InlineAlert v-if="movesAway" variant="warning" data-testid="setup-other-address">
           {{ TEXT.otherAddress(currentOrigin) }}
         </InlineAlert>
+      </div>
+      <div class="flex items-start gap-3">
+        <Checkbox
+          id="setup-sample-data"
+          v-model="sampleData"
+          class="mt-0.5"
+          aria-describedby="setup-sample-data-help"
+          :disabled="busy"
+        />
+        <div class="grid gap-1">
+          <label class="text-sm font-medium" for="setup-sample-data">{{ TEXT.sampleData }}</label>
+          <p id="setup-sample-data-help" class="text-sm text-muted-foreground">
+            {{ TEXT.sampleDataHelp }}
+          </p>
+        </div>
       </div>
       <InlineAlert v-if="error" variant="error" data-testid="setup-error">{{ error }}</InlineAlert>
       <Button type="submit" class="w-full" :disabled="busy">

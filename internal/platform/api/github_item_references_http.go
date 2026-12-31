@@ -17,7 +17,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-// Pull Requests name Girdra items by their public identifier (HS-…); the
+// Pull Requests name Girdra items by their public identifier (TASK-12); the
 // association is read from the Pull Request projection, it is not copied.
 
 type itemPublicIDInput struct {

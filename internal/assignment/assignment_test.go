@@ -126,7 +126,7 @@ func TestNewAssigneesAreToldButNotTheAssigner(t *testing.T) {
 	}
 
 	first := box.events[0]
-	if first.UserID != owner || first.Type != "task.assigned" || first.Route != "/hs/HS-9" ||
+	if first.UserID != owner || first.Type != "task.assigned" || first.Route != "/items/HS-9" ||
 		first.WorkspaceID != "maison" || first.Body != "Camille vous a assigné « Pain »." {
 		t.Fatalf("owner event = %+v", first)
 	}
@@ -170,7 +170,7 @@ func TestMentionedMembersAreToldButNotTheAuthor(t *testing.T) {
 	}
 
 	event := box.events[0]
-	if event.UserID != "admin@girdra.test" || event.Type != "mention" || event.Route != "/hs/HS-9" ||
+	if event.UserID != "admin@girdra.test" || event.Type != "mention" || event.Route != "/items/HS-9" ||
 		event.SourceEventID != "mentioned/c1/2" || event.Context["commentId"] != "c1" ||
 		event.Context["listId"] != "courses" ||
 		event.Body != "Camille vous a mentionné dans un commentaire sur « Pain »." {

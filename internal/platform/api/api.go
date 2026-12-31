@@ -43,6 +43,7 @@ import (
 	"girdra.dev/girdra/internal/push"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
+	"girdra.dev/girdra/internal/starter"
 	"girdra.dev/girdra/internal/tools"
 	"girdra.dev/girdra/internal/workflow"
 	"go.uber.org/zap"
@@ -118,6 +119,7 @@ type Handler struct {
 	assignment             *assignment.Service
 	access                 *access.Service
 	calendar               *calendar.Service
+	starter                *starter.Service
 	readiness              readinessChecker
 	httpMetrics            gin.HandlerFunc
 }

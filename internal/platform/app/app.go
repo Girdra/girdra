@@ -50,6 +50,7 @@ import (
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
 	"girdra.dev/girdra/internal/setup"
+	"girdra.dev/girdra/internal/starter"
 	"girdra.dev/girdra/internal/tools"
 	"girdra.dev/girdra/internal/workflow"
 	"girdra.dev/girdra/internal/workflowtools"
@@ -82,11 +83,12 @@ func NewSetupService(
 	accounts *account.Service,
 	configuration *settings.Service,
 	controller *settings.Controller,
+	content *starter.Service,
 	audit *securityaudit.Service,
 	cfg config.Config,
 	logger *zap.Logger,
 ) *setup.Service {
-	return setup.NewService(repository, accounts, configuration, controller, audit, logger, setup.Options{
+	return setup.NewService(repository, accounts, configuration, controller, content, audit, logger, setup.Options{
 		Environment: cfg.Environment, AllowInsecureHTTP: cfg.AllowInsecureHTTP, SettingsKeyFile: cfg.SettingsKeyFile,
 	})
 }
@@ -717,6 +719,7 @@ var Module = fx.Options(
 		NewResolvedProductivityService,
 		productivity.NewConfigurationService,
 		NewResolvedOrganizationService,
+		starter.NewService,
 		fx.Annotate(
 			NewAttachmentOwnerReader,
 			fx.As(new(attachment.OwnerReader)),
@@ -804,6 +807,7 @@ var Module = fx.Options(
 			applications.WithRoleUsageReader(members)
 		},
 		api.ConfigureAccess,
+		api.ConfigureStarter,
 		func(
 			h *api.Handler,
 			organization *productivity.OrganizationService,

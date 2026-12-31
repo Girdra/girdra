@@ -43,7 +43,7 @@ func openSetup(t *testing.T, db *Database) (*setup.Service, string) {
 
 	core, logs := observer.New(zapcore.WarnLevel)
 	service := setup.NewService(
-		NewSetupRepository(db), accounts, configuration, controller,
+		NewSetupRepository(db), accounts, configuration, controller, newStarterService(db),
 		securityaudit.NewService(NewSecurityAuditRepository(db)), zap.New(core),
 		setup.Options{Environment: "production"},
 	)
@@ -102,7 +102,7 @@ func TestConcurrentSetupsCreateOneOwner(t *testing.T) {
 
 			err := chosen.service.Complete(ctx, setup.Request{
 				Code: chosen.code, Email: email, Password: "a long enough password",
-				PublicAddress: "https://girdra.example.com",
+				PublicAddress: "https://girdra.example.com", SampleData: true,
 			})
 
 			mu.Lock()
@@ -138,6 +138,14 @@ func TestConcurrentSetupsCreateOneOwner(t *testing.T) {
 	value, err := NewSettingsRepository(db).Get(ctx)
 	if err != nil || value.AllowedGoogleEmail != installed[0] {
 		t.Fatalf("owner = %q, %v; want %q", value.AllowedGoogleEmail, err, installed[0])
+	}
+
+	for collection, want := range map[string]int64{
+		"organization_spaces": 1, "organization_lists": 1, "organization_items": 5,
+	} {
+		if count := countDocuments(t, db, collection); count != want {
+			t.Errorf("%s = %d, want %d", collection, count, want)
+		}
 	}
 
 	for _, current := range installers {

@@ -1,6 +1,7 @@
 package productivity
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"math"
@@ -60,7 +61,7 @@ const (
 )
 
 const (
-	standardPriorityName       = "Priorité"
+	defaultPriorityName        = "Priority"
 	standardPriorityProvenance = "standard:priority"
 )
 
@@ -84,7 +85,7 @@ type CustomValue struct {
 type OrganizationList struct {
 	ID      string
 	OwnerID string
-	// Historical lists without this field retain the original HS namespace.
+	// ItemPrefix numbers the new items. Empty means the default of the instance.
 	ItemPrefix    string
 	ItemPrefixSet bool `json:"-"`
 	// Slug is the optional readable address segment of the list, unique among
@@ -100,6 +101,9 @@ type OrganizationList struct {
 	SharedWith              []string
 	TagOptions              []string `json:"-"`
 	StandardPriorityDefault string   `json:"-"`
+	// PriorityName is the label of the standard priority field. Empty means
+	// defaultPriorityName.
+	PriorityName string `json:"-"`
 	// PriorityOptions are the priority labels of the list, from the most to the
 	// least urgent. Empty means defaultPriorityOptions.
 	PriorityOptions     []string `json:"-"`
@@ -343,14 +347,6 @@ type ItemPrefixRepository interface {
 	NextItemPublicIDForPrefix(context.Context, string, string) (string, error)
 }
 
-func effectiveItemPrefix(prefix string) string {
-	if prefix == "" {
-		return DefaultItemPrefix
-	}
-
-	return prefix
-}
-
 func (s *OrganizationService) ListItemPrefixes(ctx context.Context, owner string) ([]string, error) {
 	repo, ok := s.repository.(ItemPrefixRepository)
 	if !ok {
@@ -378,12 +374,12 @@ func (s *OrganizationService) validateItemPrefix(ctx context.Context, owner, pre
 		return err
 	}
 
-	if prefix == DefaultItemPrefix {
-		return nil
-	}
-
 	repo, ok := s.repository.(ItemPrefixRepository)
 	if !ok {
+		if prefix == DefaultItemPrefix {
+			return nil
+		}
+
 		return domain.ErrInvalid
 	}
 
@@ -800,15 +796,12 @@ func (s *OrganizationService) CreateList(
 	}
 
 	list.Statuses = normalizeStatuses(list.Statuses)
-	if list.ItemPrefix == "" {
-		list.ItemPrefix = DefaultItemPrefix
-	}
 
-	if err := s.validateItemPrefix(ctx, owner, list.ItemPrefix); err != nil {
+	if err := s.applyListDefaults(ctx, &list); err != nil {
 		return OrganizationList{}, err
 	}
 
-	if err := s.applyListDefaults(ctx, &list); err != nil {
+	if err := s.validateItemPrefix(ctx, owner, list.ItemPrefix); err != nil {
 		return OrganizationList{}, err
 	}
 
@@ -850,13 +843,20 @@ func (s *OrganizationService) ListLists(
 func (s *OrganizationService) prepareListPrefix(ctx context.Context, list, current *OrganizationList) error {
 	if !list.ItemPrefixSet {
 		list.ItemPrefix = current.ItemPrefix
-	} else if list.ItemPrefix == "" {
-		list.ItemPrefix = DefaultItemPrefix
 	}
 
 	list.ItemPrefixSet = false
 
-	return s.validateItemPrefix(ctx, list.OwnerID, effectiveItemPrefix(list.ItemPrefix))
+	if list.ItemPrefix == "" {
+		defaults, err := s.listDefaults(ctx)
+		if err != nil {
+			return err
+		}
+
+		list.ItemPrefix = defaults.ItemPrefix
+	}
+
+	return s.validateItemPrefix(ctx, list.OwnerID, list.ItemPrefix)
 }
 
 func (s *OrganizationService) UpdateList(ctx context.Context, list OrganizationList) (OrganizationList, error) {
@@ -876,7 +876,8 @@ func (s *OrganizationService) UpdateList(ctx context.Context, list OrganizationL
 	list.Version++
 
 	list.CreatedAt, list.Archive = cur.CreatedAt, cur.Archive
-	list.TagOptions, list.PriorityOptions = cur.TagOptions, cur.PriorityOptions
+	list.TagOptions = cur.TagOptions
+	list.PriorityName, list.PriorityOptions = cur.PriorityName, cur.PriorityOptions
 	list.StandardPriorityDefault, list.StandardTagsDefault = cur.StandardPriorityDefault, cur.StandardTagsDefault
 
 	list.Capability, list.Provenance = cur.Capability, cur.Provenance
@@ -1037,6 +1038,38 @@ func (s *OrganizationService) ArchiveList(
 	return list, s.repository.UpdateOrganizationList(ctx, list)
 }
 
+// nextItemPublicID allocates a number with the requested prefix, else with the
+// one of the list, else with the default of the instance.
+func (s *OrganizationService) nextItemPublicID(
+	ctx context.Context,
+	owner string,
+	list OrganizationList,
+	prefix string,
+) (string, error) {
+	if prefix == "" {
+		prefix = list.ItemPrefix
+	}
+
+	if prefix == "" {
+		defaults, err := s.listDefaults(ctx)
+		if err != nil {
+			return "", err
+		}
+
+		prefix = defaults.ItemPrefix
+	}
+
+	if err := s.validateItemPrefix(ctx, owner, prefix); err != nil {
+		return "", err
+	}
+
+	if repo, ok := s.repository.(ItemPrefixRepository); ok {
+		return repo.NextItemPublicIDForPrefix(ctx, owner, prefix)
+	}
+
+	return s.repository.NextItemPublicID(ctx, owner)
+}
+
 func (s *OrganizationService) CreateItem(ctx context.Context, owner, listID string, item Item) (Item, error) {
 	item.ID, item.OwnerID, item.ListID, item.Version = uuid.NewV7().String(), owner, listID, 1
 	item.StatusChangedAt = s.clock.Now().UTC()
@@ -1065,27 +1098,7 @@ func (s *OrganizationService) CreateItem(ctx context.Context, owner, listID stri
 		}
 	}
 
-	prefix := effectiveItemPrefix(list.ItemPrefix)
-	if item.ItemPrefix != "" {
-		prefix = item.ItemPrefix
-	}
-
-	if err = s.validateItemPrefix(ctx, owner, prefix); err != nil {
-		return Item{}, err
-	}
-
-	if prefix == DefaultItemPrefix {
-		item.PublicID, err = s.repository.NextItemPublicID(ctx, owner)
-	} else {
-		repo, ok := s.repository.(ItemPrefixRepository)
-		if !ok {
-			return Item{}, domain.ErrInvalid
-		}
-
-		item.PublicID, err = repo.NextItemPublicIDForPrefix(ctx, owner, prefix)
-	}
-
-	if err != nil {
+	if item.PublicID, err = s.nextItemPublicID(ctx, owner, list, item.ItemPrefix); err != nil {
 		return Item{}, err
 	}
 
@@ -1167,13 +1180,13 @@ func (s *OrganizationService) GetItemByIdempotencyKey(
 	return s.GetItem(ctx, owner, item.ID)
 }
 
-// ItemPublicIDRepository finds an item by its public identifier (HS-…).
+// ItemPublicIDRepository finds an item by its public identifier (TASK-12).
 // The Mongo adapter implements it; lightweight fakes may not.
 type ItemPublicIDRepository interface {
 	GetItemByPublicID(context.Context, string, string) (Item, error)
 }
 
-// GetItemByPublicID reads an item from its public identifier (HS-…),
+// GetItemByPublicID reads an item from its public identifier (TASK-12),
 // case-insensitively, with the same projection as GetItem.
 func (s *OrganizationService) GetItemByPublicID(ctx context.Context, owner, publicID string) (Item, error) {
 	repository, ok := s.repository.(ItemPublicIDRepository)
@@ -2257,7 +2270,8 @@ func standardFields(list OrganizationList) []FieldDefinition {
 	return []FieldDefinition{
 		{
 			ID: standardPriorityFieldID(list.ID), ListID: list.ID, OwnerID: list.OwnerID,
-			Name: standardPriorityName, Type: FieldSelect, Provenance: standardPriorityProvenance,
+			Name: cmp.Or(list.PriorityName, defaultPriorityName),
+			Type: FieldSelect, Provenance: standardPriorityProvenance,
 			Options: standardPriorityOptions(list), Default: priorityDefault, Version: 1, Order: -2,
 		},
 		{

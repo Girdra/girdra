@@ -25,6 +25,7 @@ import (
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
 	"girdra.dev/girdra/internal/setup"
+	"girdra.dev/girdra/internal/starter"
 	"girdra.dev/girdra/internal/workflow"
 	"girdra.dev/girdra/internal/workflowtools"
 	"go.uber.org/fx"
@@ -86,6 +87,7 @@ var Module = fx.Module("mongo", fx.Provide(
 	fx.Annotate(NewAccountRepository, fx.As(new(account.Repository))),
 	fx.Annotate(NewHouseholdMemberRepository, fx.As(new(household.Repository))),
 	fx.Annotate(NewAccessGrantRepository, fx.As(new(access.Repository))),
+	fx.Annotate(NewStarterRepository, fx.As(new(starter.Repository))),
 	fx.Annotate(NewCalendarFeedRepository, fx.As(new(calendar.Repository))),
 	fx.Annotate(NewPushSubscriptionRepository, fx.As(new(push.Repository))),
 	fx.Annotate(NewJobRepository, fx.As(new(job.Repository))),

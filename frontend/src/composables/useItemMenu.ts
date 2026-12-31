@@ -55,7 +55,7 @@ export function useItemMenu(context: ItemMenuContext) {
   const auth = useAuth()
   const shareDialog = useShareDialog()
   const pathOf = (item: OrganizationItem) => context.router.resolve(itemPath(item)).fullPath
-  /** Adresse lisible copiée : `/espaces/<espace>/<dossier>/<liste>?item=HS-12`. */
+  /** Adresse lisible copiée : `/espaces/<espace>/<dossier>/<liste>?item=TASK-12`. */
   const linkOf = (item: OrganizationItem) =>
     context.router.resolve(locateList(item.listId, { item: itemParam(item) })).fullPath
 

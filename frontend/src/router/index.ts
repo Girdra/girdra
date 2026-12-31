@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import { canonicalListRedirect } from '@/composables/useListLocation'
+import { legacyItemPath } from '@/lib/locations'
 import { legacyConnectorPath, legacyGitHubReturn } from '@/lib/connectorCatalog'
 const ListsView = () => import('@/views/ListsView.vue')
 const router = createRouter({
@@ -33,12 +34,14 @@ const router = createRouter({
       name: 'liste',
       component: ListsView,
     },
-    // Lien automatique « HS-… » de GitHub : ouvre l'élément dans sa liste.
+    // Stable address of an item, by its public number: opens it in its list.
     {
-      path: '/hs/:publicId',
-      name: 'element-hs',
+      path: '/items/:publicId',
+      name: 'element-public-id',
       component: () => import('@/views/ItemByPublicIdView.vue'),
     },
+    // Former address, still present in messages, calendars and GitHub autolinks.
+    { path: '/hs/:publicId', redirect: (to) => legacyItemPath(String(to.params.publicId)) },
     {
       path: '/archives',
       name: 'archives',

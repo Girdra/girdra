@@ -37,7 +37,7 @@ func (n dependencyInboxNotifier) NotifyItemDependencyResolved(
 
 	route := ""
 	if event.Dependent.PublicID != "" {
-		route = "/hs/" + event.Dependent.PublicID
+		route = productivity.ItemPath(event.Dependent.PublicID)
 	}
 
 	now := time.Now().UTC()

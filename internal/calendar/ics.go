@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"girdra.dev/girdra/internal/productivity"
 )
 
 // RefreshInterval is the polling period suggested to subscribers, through
@@ -111,7 +113,7 @@ func itemURL(baseURL string, event Event) string {
 	}
 
 	if event.PublicID != "" {
-		return baseURL + "/hs/" + event.PublicID
+		return baseURL + productivity.ItemPath(event.PublicID)
 	}
 
 	return ""

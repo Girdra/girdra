@@ -65,6 +65,7 @@ test('an empty instance opens its setup, then the owner is signed in', async ({
   await expect(page.getByTestId('setup-error')).toContainText('not the one in the API log')
 
   await page.getByLabel('Setup code').fill(CODE)
+  await page.getByLabel('Add example items').click()
   await page.getByRole('button', { name: 'Create the owner account' }).click()
   await expect(page.getByRole('heading', { name: 'À faire aujourd’hui' })).toBeVisible()
   expect(state.setup).toEqual({
@@ -72,6 +73,7 @@ test('an empty instance opens its setup, then the owner is signed in', async ({
     email: 'owner@girdra.test',
     password: PASSWORD,
     publicAddress: baseURL,
+    sampleData: true,
   })
 
   await page.goto('/setup')

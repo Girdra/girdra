@@ -241,7 +241,7 @@ func (s *Service) tell(
 	template.ItemID = item.ID
 
 	if item.PublicID != "" {
-		template.Route = "/hs/" + item.PublicID
+		template.Route = productivity.ItemPath(item.PublicID)
 	}
 
 	for _, id := range ids {

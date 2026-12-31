@@ -15,6 +15,9 @@ An empty instance opens a setup screen. It asks for:
   address. Plain HTTP needs [`ALLOW_INSECURE_HTTP`](docs/reverse-proxy.md#plain-http-on-a-local-network), except on
   `localhost`.
 
+The owner starts with a space and a list in English, ready to rename. Example items are optional, and the settings page
+removes them.
+
 The session secret is generated. An OIDC provider, S3, SMTP, GitHub, MCP and push notifications are optional: turn them
 on later in the settings. The setup closes for good once the owner exists. Run one API container until then: each one
 has its own code.
@@ -34,6 +37,11 @@ docker cp <api container>:/data/keys/settings.key girdra-settings.key
 Without the key, the stored secrets are lost: session secret, OIDC and SMTP passwords, connector tokens. When the
 database holds secrets and the key is missing, the API refuses to start instead of creating another one. Put your copy
 back in the volume, owned by user 65532 with mode `0600`, then start it again.
+
+## Item numbers
+
+Each item has a number, such as `TASK-12`, and a stable address: `https://<your domain>/items/TASK-12`. The prefix is
+chosen per list. Instances created before `TASK` became the default keep `HS`, and `/hs/…` addresses still work.
 
 ## Attachments
 

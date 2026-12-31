@@ -72,6 +72,10 @@ func TestItemPrefixSequencesSharedAndConcurrent(t *testing.T) {
 		}
 	}
 
+	if err := repo.CreateItemPrefix(ctx, "owner", "HS"); err != nil {
+		t.Fatal(err)
+	}
+
 	hs, err := repo.NextItemPublicIDForPrefix(ctx, "owner", "HS")
 	if err != nil || hs != "HS-1" {
 		t.Fatalf("legacy sequence %s: %v", hs, err)

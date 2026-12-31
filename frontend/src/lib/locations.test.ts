@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { OrganizationFolder, OrganizationList, OrganizationSpace } from '@/lib/api'
 import {
   itemParam,
+  legacyItemPath,
   listLocation,
   listSegments,
   matchesItemParam,
@@ -97,5 +98,13 @@ describe('adresses des listes', () => {
     expect(matchesItemParam({ id: 'uuid', publicId: 'HS-12' }, 'hs-12')).toBe(true)
     expect(matchesItemParam({ id: 'uuid', publicId: 'HS-12' }, 'uuid')).toBe(true)
     expect(matchesItemParam({ id: 'uuid' }, '')).toBe(false)
+  })
+})
+
+describe('legacyItemPath', () => {
+  it('keeps the former /hs/ addresses valid', () => {
+    expect(legacyItemPath('HS-12')).toBe('/items/HS-12')
+    expect(legacyItemPath('12')).toBe('/items/HS-12')
+    expect(legacyItemPath('JWT-4')).toBe('/items/JWT-4')
   })
 })

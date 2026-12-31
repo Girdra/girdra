@@ -206,6 +206,7 @@ func schemaMigrations(db *Database) []platformmigrations.Migration {
 	return []platformmigrations.Migration{
 		{Version: 43, Name: "keep-list-defaults", Up: db.keepListDefaults},
 		{Version: 44, Name: "language-neutral-search", Up: db.dropSearchIndexesOfAnotherLanguage},
+		{Version: 45, Name: "keep-item-prefix", Up: db.keepItemPrefix},
 	}
 }
 

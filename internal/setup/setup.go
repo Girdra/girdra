@@ -16,6 +16,7 @@ import (
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
+	"girdra.dev/girdra/internal/starter"
 	"go.uber.org/zap"
 )
 
@@ -33,6 +34,11 @@ type Repository interface {
 	Install(ctx context.Context, value settings.RuntimeSettings, createOwner func(context.Context) error) error
 }
 
+// StarterContent gives the new owner a first space and list.
+type StarterContent interface {
+	Install(ctx context.Context, owner string, options starter.Options) (starter.Result, error)
+}
+
 // Options come from the environment of the process.
 type Options struct {
 	Environment       string
@@ -46,6 +52,8 @@ type Request struct {
 	Email         string
 	Password      string
 	PublicAddress string
+	// SampleData adds example items to the starter content.
+	SampleData bool
 }
 
 // Service installs the instance. The setup code only lives in memory and in the
@@ -55,6 +63,7 @@ type Service struct {
 	accounts   *account.Service
 	settings   *settings.Service
 	controller *settings.Controller
+	content    StarterContent
 	audit      *securityaudit.Service
 	logger     *zap.Logger
 	options    Options
@@ -68,13 +77,14 @@ func NewService(
 	accounts *account.Service,
 	configuration *settings.Service,
 	controller *settings.Controller,
+	content StarterContent,
 	audit *securityaudit.Service,
 	logger *zap.Logger,
 	options Options,
 ) *Service {
 	return &Service{
 		repository: repository, accounts: accounts, settings: configuration,
-		controller: controller, audit: audit, logger: logger, options: options,
+		controller: controller, content: content, audit: audit, logger: logger, options: options,
 	}
 }
 
@@ -140,9 +150,13 @@ func (s *Service) Complete(ctx context.Context, request Request) error {
 		s.logger.Warn("record the setup in the security audit", zap.Error(err))
 	}
 
-	// The starter content (space, list, types) is installed here: the owner
-	// exists and the settings are active. A failure must only be logged, since
-	// the setup is already closed.
+	// The setup is closed already: a failure leaves an empty instance that works,
+	// and a browser that goes away must not interrupt the installation.
+	if _, err = s.content.Install(
+		context.WithoutCancel(ctx), value.AllowedGoogleEmail, starter.Options{SampleData: request.SampleData},
+	); err != nil {
+		s.logger.Error("install the starter content", zap.Error(err))
+	}
 
 	s.logger.Info("Girdra is set up", zap.String("public_address", value.PublicOrigin()))
 

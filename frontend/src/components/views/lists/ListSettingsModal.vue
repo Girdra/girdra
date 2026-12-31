@@ -126,7 +126,7 @@ const {
           modifie pas les numéros déjà attribués.
         </p>
         <SelectField
-          :model-value="list.itemPrefix || 'HS'"
+          :model-value="list.itemPrefix ?? ''"
           :disabled="prefixBusy"
           aria-label="Préfixe par défaut de la liste"
           :options="prefixes.map((prefix) => ({ value: prefix, label: prefix }))"
@@ -164,7 +164,7 @@ const {
         <h3 class="font-semibold">Clôture des Pull Requests GitHub</h3>
         <p class="text-sm text-muted-foreground">
           Si aucun workflow Actions n’est configuré pour le dépôt et cette liste, le premier «
-          Closes HS-XXX » d’une Pull Request fusionnée applique ce statut. Vide : premier statut «
+          Closes TASK-12 » d’une Pull Request fusionnée applique ce statut. Vide : premier statut «
           terminé », sinon premier statut « clôturé ».
         </p>
         <SelectField

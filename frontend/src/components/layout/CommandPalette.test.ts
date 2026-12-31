@@ -105,6 +105,31 @@ describe('CommandPalette', () => {
     wrapper.unmount()
   })
 
+  it('ouvre avec Entrée un élément chargé après la saisie', async () => {
+    const { wrapper } = mountPalette({ items: [], loadingItems: true })
+    const action = vi.fn()
+    await settle()
+    await type('peindre')
+    await wrapper.setProps({ items: [{ label: 'Peindre le salon', action }], loadingItems: false })
+    await settle()
+    await press('Enter')
+    expect(action).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('garde le choix en cours quand des éléments arrivent ensuite', async () => {
+    const { wrapper, action } = mountPalette({ items: [], loadingItems: true })
+    const late = vi.fn()
+    await settle()
+    await type('nouvel')
+    await wrapper.setProps({ items: [{ label: 'Nouvel évier', action: late }] })
+    await settle()
+    await press('Enter')
+    expect(action).toHaveBeenCalledOnce()
+    expect(late).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('navigue aux flèches', async () => {
     const { wrapper } = mountPalette()
     await settle()

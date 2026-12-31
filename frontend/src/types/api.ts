@@ -76,6 +76,8 @@ export interface SetupInput {
   email: string
   password: string
   publicAddress: string
+  /** Adds example items to the first list. */
+  sampleData: boolean
 }
 
 /** Moyens de connexion proposés par l'instance. */

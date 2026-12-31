@@ -9,21 +9,17 @@ import { api, ApiError } from '@/lib/api'
 import { itemParam } from '@/lib/locations'
 
 /**
- * Adresse stable d'un élément par son numéro public : `/hs/HS-12` (ou `/hs/12`) ouvre l'élément
- * dans sa liste, à l'adresse lisible de celle-ci (`/espaces/…?item=HS-12`). C'est la cible du
- * lien automatique « HS-… » configuré dans GitHub.
+ * Stable address of an item by its public number: `/items/TASK-12` opens the item in its list,
+ * at the readable address of the list (`/espaces/…?item=TASK-12`).
  */
 const route = useRoute()
 const router = useRouter()
 const notFound = ref('')
 
-function publicIdOf(value: string) {
-  const id = value.trim().toUpperCase()
-  return /^\d+$/.test(id) ? `HS-${id}` : id
-}
-
 onMounted(async () => {
-  const publicId = publicIdOf(String(route.params.publicId ?? ''))
+  const publicId = String(route.params.publicId ?? '')
+    .trim()
+    .toUpperCase()
   try {
     const workspace = useWorkspace()
     const [item] = await Promise.all([

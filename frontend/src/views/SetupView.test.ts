@@ -40,6 +40,7 @@ describe('SetupView', () => {
       email: 'owner@girdra.test',
       password: 'a long enough password',
       publicAddress: ORIGIN,
+      sampleData: false,
     })
     expect(api.passwordLogin).toHaveBeenCalledOnce()
     expect(assign).toHaveBeenCalledWith('/')

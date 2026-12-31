@@ -33,6 +33,7 @@ type setupInput struct {
 	Email         string `json:"email"`
 	Password      string `json:"password"`
 	PublicAddress string `json:"publicAddress"`
+	SampleData    bool   `json:"sampleData"`
 }
 
 // completeSetup is public: the setup code is the only protection, so every

@@ -179,7 +179,7 @@ func TestCalendarHTTPPublishesPrivateRevocableFeed(t *testing.T) {
 	if response.StatusCode != http.StatusOK ||
 		!strings.HasPrefix(response.Header.Get("Content-Type"), "text/calendar") ||
 		!strings.Contains(string(body), "SUMMARY:Changer le filtre") ||
-		!strings.Contains(string(body), "https://maison.example/hs/HS-9") ||
+		!strings.Contains(string(body), "https://maison.example/items/HS-9") ||
 		strings.Contains(string(body), "secret description") ||
 		response.Header.Get("X-Robots-Tag") == "" {
 		t.Fatalf("feed = %d %v\n%s", response.StatusCode, response.Header, body)

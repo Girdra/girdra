@@ -13,7 +13,7 @@ import (
 
 const (
 	// DefaultSpaceName is the generic workspace created for an owner who has none yet.
-	DefaultSpaceName = "Espace de travail"
+	DefaultSpaceName = "Workspace"
 
 	maxHierarchyNameLength        = 80
 	maxHierarchyDescriptionLength = 500

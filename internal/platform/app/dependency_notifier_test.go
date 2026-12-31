@@ -42,7 +42,7 @@ func TestDependencyInboxEventCanBeRebuiltFromQueuedJob(t *testing.T) {
 		"notificationTitle": "Bloquant terminé : HS-1 · Bloquant",
 		"notificationType":  "dependency.resolved",
 		"body":              "HS-2 · Dépendant n’est plus bloqué et peut avancer.",
-		"route":             "/hs/HS-2",
+		"route":             "/items/HS-2",
 		"blockerId":         "blocker",
 		"linkId":            "link-1",
 	}})
@@ -53,7 +53,7 @@ func TestDependencyInboxEventCanBeRebuiltFromQueuedJob(t *testing.T) {
 	if event.SourceEventID != "item-link/link-1/resolved/3" ||
 		event.UserID != "owner" || event.WorkspaceID != "workspace" ||
 		event.ItemID != "dependent" || event.Type != "dependency.resolved" ||
-		event.Route != "/hs/HS-2" || event.Context["blockerId"] != "blocker" ||
+		event.Route != "/items/HS-2" || event.Context["blockerId"] != "blocker" ||
 		event.Context["linkId"] != "link-1" {
 		t.Fatalf("rebuilt notification = %#v", event)
 	}

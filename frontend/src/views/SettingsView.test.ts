@@ -15,6 +15,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
       updateRuntimeSettings: vi.fn(),
       listAccountSessions: vi.fn().mockResolvedValue({ sessions: [] }),
       revokeAccountSession: vi.fn().mockResolvedValue(undefined),
+      sampleData: vi.fn().mockResolvedValue({ items: 0 }),
       passwordStatus: vi.fn().mockResolvedValue({ configured: true }),
       listAccountPasskeys: vi.fn().mockResolvedValue({ credentials: [] }),
       getPasskeyRegistrationOptions: vi.fn(),

@@ -173,3 +173,130 @@ func TestMongoNewInstanceUsesEnglishDefaults(t *testing.T) {
 		t.Errorf("priorities = %v", got)
 	}
 }
+
+func TestMongoNewInstanceNumbersItemsWithTheNeutralPrefix(t *testing.T) {
+	db, ctx, cleanup := migrationIntegrationDatabase(t)
+	defer cleanup()
+
+	// A schema 44 database that was never used has no previous number either.
+	if err := errors.Join(startOn(t, ctx, db), db.keepItemPrefix(ctx)); err != nil {
+		t.Fatal(err)
+	}
+
+	repository := NewProductivityRepository(db)
+	service := productivity.NewOrganizationService(repository, domain.UTCClock{})
+
+	list, err := service.CreateList(ctx, "owner", productivity.OrganizationList{Name: "First"})
+	if err != nil || list.ItemPrefix != "TASK" {
+		t.Fatalf("list = %+v, %v", list, err)
+	}
+
+	create := func(prefix string) (string, error) {
+		item, createErr := service.CreateItem(
+			ctx, "owner", list.ID, productivity.Item{Type: "Task", Title: "A", ItemPrefix: prefix},
+		)
+
+		return item.PublicID, createErr
+	}
+
+	if id, createErr := create(""); createErr != nil || id != "TASK-1" {
+		t.Fatalf("first item = %q, %v", id, createErr)
+	}
+
+	if _, createErr := create("HS"); !errors.Is(createErr, domain.ErrInvalid) {
+		t.Fatalf("the former prefix is still implicit: %v", createErr)
+	}
+
+	// The former prefix is an ordinary one here: it must be created first.
+	if err = service.CreateItemPrefix(ctx, "owner", "HS"); err != nil {
+		t.Fatal(err)
+	}
+
+	if id, createErr := create("HS"); createErr != nil || id != "HS-1" {
+		t.Fatalf("item with the former prefix = %q, %v", id, createErr)
+	}
+
+	if prefixes, listErr := service.ListItemPrefixes(ctx, "owner"); listErr != nil ||
+		!slices.Equal(prefixes, []string{"TASK", "HS"}) {
+		t.Fatalf("prefixes = %v, %v", prefixes, listErr)
+	}
+
+	for _, query := range []string{"TASK-1", "task1"} {
+		results, searchErr := repository.SearchItems(ctx, "owner", query, "", "", "", false)
+		if searchErr != nil || len(results) == 0 || results[0].Item.PublicID != "TASK-1" {
+			t.Errorf("search %q = %+v, %v", query, results, searchErr)
+		}
+	}
+}
+
+func TestMongoMigrationKeepsTheImplicitPrefixOfAnExistingInstance(t *testing.T) {
+	db, ctx, cleanup := migrationIntegrationDatabase(t)
+	defer cleanup()
+
+	if err := newMongoMigrationStore(db).Ensure(ctx, 44); err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	list := func(id string, extra bson.M) bson.M {
+		document := bson.M{
+			"id": id, "owner_id": "owner", "name": id, "domain": "follow_up_list", "visibility": "private",
+			"capability": "managed", "space_id": "space", "version": int64(4), "created_at": now, "updated_at": now,
+		}
+		for key, value := range extra {
+			document[key] = value
+		}
+
+		return document
+	}
+
+	if _, err := db.DB.Collection("organization_lists").InsertMany(ctx, []any{
+		list(
+			"implicit",
+			nil,
+		),
+		list("explicit", bson.M{"item_prefix": "HS"}),
+		list("custom", bson.M{"item_prefix": "JWT"}),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := db.DB.Collection(organizationItemPublicIDSequenceCollection).InsertMany(ctx, []any{
+		bson.M{"_id": "owner", "last": int64(41)},
+		bson.M{"_id": "prefix:owner:JWT", "owner_id": "owner", "prefix": "JWT", "last": int64(7)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// The second run follows an interrupted attempt.
+	if err := errors.Join(startOn(t, ctx, db), db.keepItemPrefix(ctx)); err != nil {
+		t.Fatal(err)
+	}
+
+	repository := NewProductivityRepository(db)
+	service := productivity.NewOrganizationService(repository, domain.UTCClock{})
+
+	for _, step := range []struct{ list, want string }{
+		{"implicit", "HS-42"}, {"explicit", "HS-43"}, {"custom", "JWT-8"},
+	} {
+		stored, err := repository.GetOrganizationList(ctx, "owner", step.list)
+		if err != nil || stored.Version != 4 || !stored.UpdatedAt.Equal(now) || stored.PriorityName != "Priorité" {
+			t.Fatalf("list %s = %+v, %v", step.list, stored, err)
+		}
+
+		item, err := service.CreateItem(ctx, "owner", step.list, productivity.Item{Type: "task", Title: "A"})
+		if err != nil || item.PublicID != step.want {
+			t.Fatalf("item in %s = %q, %v; want %s", step.list, item.PublicID, err, step.want)
+		}
+	}
+
+	created, err := service.CreateList(ctx, "owner", productivity.OrganizationList{Name: "Next"})
+	if err != nil || created.ItemPrefix != "HS" || created.PriorityName != "Priorité" {
+		t.Fatalf("new list = %+v, %v", created, err)
+	}
+
+	if prefixes, listErr := service.ListItemPrefixes(ctx, "owner"); listErr != nil ||
+		!slices.Equal(prefixes, []string{"HS", "JWT"}) {
+		t.Fatalf("prefixes = %v, %v", prefixes, listErr)
+	}
+}

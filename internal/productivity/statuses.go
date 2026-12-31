@@ -49,7 +49,9 @@ type StatusSet struct {
 // with other defaults keep the same vocabulary. Empty values mean the built-in ones.
 type ListDefaults struct {
 	Statuses        []ListStatus
+	PriorityName    string
 	PriorityOptions []string
+	ItemPrefix      string
 }
 
 // ListDefaultsRepository reads the defaults recorded for the instance, when
@@ -140,23 +142,39 @@ func legacyStatusGroup(name string) StatusGroup {
 	}
 }
 
-// applyListDefaults copies the defaults of the instance on a new list.
-func (s *OrganizationService) applyListDefaults(ctx context.Context, list *OrganizationList) error {
-	repository, ok := s.repository.(ListDefaultsRepository)
-	if !ok {
-		return nil
+func (s *OrganizationService) listDefaults(ctx context.Context) (ListDefaults, error) {
+	defaults := ListDefaults{}
+
+	if repository, ok := s.repository.(ListDefaultsRepository); ok {
+		var err error
+		if defaults, err = repository.ListDefaults(ctx); err != nil {
+			return ListDefaults{}, err
+		}
 	}
 
-	defaults, err := repository.ListDefaults(ctx)
+	if defaults.ItemPrefix == "" {
+		defaults.ItemPrefix = DefaultItemPrefix
+	}
+
+	return defaults, nil
+}
+
+// applyListDefaults copies the defaults of the instance on a new list.
+func (s *OrganizationService) applyListDefaults(ctx context.Context, list *OrganizationList) error {
+	defaults, err := s.listDefaults(ctx)
 	if err != nil {
 		return err
+	}
+
+	if list.ItemPrefix == "" {
+		list.ItemPrefix = defaults.ItemPrefix
 	}
 
 	if len(list.Statuses) == 0 && list.Capability != ListCapabilityProjected {
 		list.Statuses = defaults.Statuses
 	}
 
-	list.PriorityOptions = defaults.PriorityOptions
+	list.PriorityName, list.PriorityOptions = defaults.PriorityName, defaults.PriorityOptions
 
 	return nil
 }

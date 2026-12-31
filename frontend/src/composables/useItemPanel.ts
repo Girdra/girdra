@@ -77,7 +77,7 @@ export function useItemPanel(deps: {
   )
 
   /**
-   * L'élément ouvert est dans l'adresse (`?item=HS-12`, à défaut son identifiant) : lien
+   * L'élément ouvert est dans l'adresse (`?item=TASK-12`, à défaut son identifiant) : lien
    * partageable, retour du navigateur.
    */
   function syncQuery(item?: OrganizationItem) {

@@ -46,7 +46,7 @@ type PullRequestFilter struct {
 	ReviewState string
 	ChecksState string
 	// Mentions keeps the Pull Requests whose title or body names this Girdra
-	// identifier (HS-…). With it, an empty workspace reads every workspace.
+	// identifier (TASK-12). With it, an empty workspace reads every workspace.
 	Mentions string
 	// MentionsAny matches the title or body against any of these Girdra identifiers.
 	MentionsAny []string

@@ -25,7 +25,7 @@ type organizationListMCP struct {
 	MaxItemDepth int                         `json:"maxItemDepth,omitempty" jsonschema:"Profondeur maximale des items ; 0 applique la limite d'exploitation."`
 	ItemOpenMode productivity.ItemOpenMode   `json:"itemOpenMode,omitempty" jsonschema:"Mode d'ouverture des items: panel, modal ou fullscreen."`
 
-	PullRequestClosingStatusID string `json:"pullRequestClosingStatusId,omitempty" jsonschema:"Statut appliqué aux références Closes HS-XXX fusionnées si aucune règle GitHub Actions n’est configurée pour le dépôt et la liste ; vide conserve le défaut historique."`
+	PullRequestClosingStatusID string `json:"pullRequestClosingStatusId,omitempty" jsonschema:"Statut appliqué aux références Closes TASK-12 fusionnées si aucune règle GitHub Actions n’est configurée pour le dépôt et la liste ; vide conserve le défaut historique."`
 	Slug                       string `json:"slug,omitempty"                       jsonschema:"Segment lisible de l'adresse (minuscules, chiffres, tirets), unique à ce niveau ; absent, l'adresse utilise l'identifiant."`
 }
 type organizationListUpdateMCP struct {
@@ -41,7 +41,7 @@ type organizationListUpdateMCP struct {
 	Statuses     []productivity.ListStatus   `json:"statuses,omitempty"     jsonschema:"Colonnes de workflow ; absent pour ne pas les modifier. Renommer un statut (même id) renomme aussi les éléments."`
 	ItemOpenMode productivity.ItemOpenMode   `json:"itemOpenMode,omitempty" jsonschema:"Mode d'ouverture des items: panel, modal ou fullscreen ; absent pour conserver la valeur."`
 
-	PullRequestClosingStatusID *string `json:"pullRequestClosingStatusId,omitempty" jsonschema:"Statut de fallback pour les références Closes HS-XXX fusionnées sans règle GitHub Actions configurée ; chaîne vide restaure le défaut historique."`
+	PullRequestClosingStatusID *string `json:"pullRequestClosingStatusId,omitempty" jsonschema:"Statut de fallback pour les références Closes TASK-12 fusionnées sans règle GitHub Actions configurée ; chaîne vide restaure le défaut historique."`
 	MaxItemDepth               *int    `json:"maxItemDepth,omitempty"               jsonschema:"Profondeur maximale des items ; absent pour conserver la valeur."`
 	Slug                       *string `json:"slug,omitempty"                       jsonschema:"Segment lisible de l'adresse ; absent pour conserver la valeur, vide pour revenir à l'identifiant."`
 	Version                    uint64  `json:"version"`

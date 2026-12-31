@@ -84,6 +84,12 @@ watch(query, async () => {
   await nextTick()
   root.value?.highlightFirstItem()
 })
+// Items can load after the user has typed: Enter must still open the first result.
+// A result that is already highlighted stays so, because the user may have chosen it.
+watch(groups, async () => {
+  await nextTick()
+  if (!root.value?.highlightedElement?.isConnected) root.value?.highlightFirstItem()
+})
 watch(
   () => props.open,
   async (open) => {

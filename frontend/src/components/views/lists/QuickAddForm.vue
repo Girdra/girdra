@@ -46,7 +46,7 @@ const emit = defineEmits<{ submit: [] }>()
       aria-label="Préfixe de l’élément"
       class="h-8 w-auto"
       :options="[
-        { value: '', label: `Par défaut (${defaultPrefix || 'HS'})` },
+        { value: '', label: defaultPrefix ? `Par défaut (${defaultPrefix})` : 'Par défaut' },
         ...prefixes
           .filter((value) => value !== defaultPrefix)
           .map((value) => ({ value, label: value })),

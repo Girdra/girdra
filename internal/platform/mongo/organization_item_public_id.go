@@ -20,19 +20,10 @@ type organizationItemPublicIDSequence struct {
 	Last    int64  `bson:"last"`
 }
 
-func (d *Database) nextOrganizationItemPublicID(ctx context.Context, owner string) (string, error) {
-	first, err := d.nextOrganizationItemPublicIDRange(ctx, owner, 1)
-	if err != nil {
-		return "", err
-	}
-
-	return fmt.Sprintf("HS-%d", first), nil
-}
-
-// HS keeps the historical sequence key (owner alone). Other prefixes have
-// separate keys, scoped by owner, in the same atomic Mongo collection.
+// The legacy prefix keeps its historical sequence key (owner alone). Other
+// prefixes have separate keys, scoped by owner, in the same collection.
 func itemPrefixSequenceKey(owner, prefix string) string {
-	if prefix == productivity.DefaultItemPrefix {
+	if prefix == productivity.LegacyItemPrefix {
 		return owner
 	}
 
@@ -42,10 +33,6 @@ func itemPrefixSequenceKey(owner, prefix string) string {
 func (r *ProductivityRepository) CreateItemPrefix(ctx context.Context, owner, prefix string) error {
 	if err := productivity.ValidateItemPrefix(prefix); err != nil {
 		return err
-	}
-
-	if prefix == productivity.DefaultItemPrefix {
-		return nil
 	}
 
 	_, err := r.db.DB.Collection(organizationItemPublicIDSequenceCollection).UpdateOne(
@@ -66,11 +53,12 @@ func (r *ProductivityRepository) CreateItemPrefix(ctx context.Context, owner, pr
 }
 
 func (r *ProductivityRepository) HasItemPrefix(ctx context.Context, owner, prefix string) (bool, error) {
-	if prefix == productivity.DefaultItemPrefix {
-		return true, nil
+	defaultPrefix, err := r.db.defaultItemPrefix(ctx)
+	if err != nil || prefix == defaultPrefix {
+		return err == nil, err
 	}
 
-	err := r.db.DB.Collection(organizationItemPublicIDSequenceCollection).FindOne(
+	err = r.db.DB.Collection(organizationItemPublicIDSequenceCollection).FindOne(
 		ctx, bson.M{"_id": itemPrefixSequenceKey(owner, prefix), "owner_id": owner, "prefix": prefix},
 	).Err()
 	if errors.Is(err, mongo.ErrNoDocuments) {
@@ -81,6 +69,11 @@ func (r *ProductivityRepository) HasItemPrefix(ctx context.Context, owner, prefi
 }
 
 func (r *ProductivityRepository) ListItemPrefixes(ctx context.Context, owner string) ([]string, error) {
+	defaultPrefix, err := r.db.defaultItemPrefix(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	cursor, err := r.db.DB.Collection(organizationItemPublicIDSequenceCollection).Find(
 		ctx, bson.M{"owner_id": owner, "prefix": bson.M{"$type": "string"}},
 		options.Find().SetSort(bson.D{{Key: "prefix", Value: 1}}),
@@ -90,7 +83,7 @@ func (r *ProductivityRepository) ListItemPrefixes(ctx context.Context, owner str
 	}
 	defer func() { _ = cursor.Close(ctx) }()
 
-	out := []string{productivity.DefaultItemPrefix}
+	out := []string{defaultPrefix}
 
 	for cursor.Next(ctx) {
 		var row struct {
@@ -100,7 +93,7 @@ func (r *ProductivityRepository) ListItemPrefixes(ctx context.Context, owner str
 			return nil, mapError(err)
 		}
 
-		if row.Prefix != productivity.DefaultItemPrefix {
+		if row.Prefix != defaultPrefix {
 			out = append(out, row.Prefix)
 		}
 	}
@@ -113,15 +106,13 @@ func (r *ProductivityRepository) NextItemPublicIDForPrefix(ctx context.Context, 
 		return "", err
 	}
 
-	if prefix != productivity.DefaultItemPrefix {
-		exists, err := r.HasItemPrefix(ctx, owner, prefix)
-		if err != nil {
-			return "", err
-		}
+	exists, err := r.HasItemPrefix(ctx, owner, prefix)
+	if err != nil {
+		return "", err
+	}
 
-		if !exists {
-			return "", fmt.Errorf("%w: préfixe non configuré", domain.ErrInvalid)
-		}
+	if !exists {
+		return "", fmt.Errorf("%w: préfixe non configuré", domain.ErrInvalid)
 	}
 
 	first, err := r.db.nextOrganizationItemPublicIDRange(ctx, itemPrefixSequenceKey(owner, prefix), 1)
@@ -185,19 +176,24 @@ func (d *Database) itemPrefixForList(ctx context.Context, owner, listID string) 
 	err := d.DB.Collection("organization_lists").FindOne(ctx,
 		bson.M{"owner_id": owner, "id": listID},
 	).Decode(&list)
-	// Some canonical writers precede their list projection. Preserve their
-	// historical HS allocation until that list exists.
+	// Some canonical writers precede their list projection: they use the
+	// default of the instance until that list exists.
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return "", mapError(err)
 	}
 
 	if list.Prefix == "" {
-		return productivity.DefaultItemPrefix, nil
+		return d.defaultItemPrefix(ctx)
 	}
 
 	return list.Prefix, nil
 }
 
 func (r *ProductivityRepository) NextItemPublicID(ctx context.Context, owner string) (string, error) {
-	return r.db.nextOrganizationItemPublicID(ctx, owner)
+	prefix, err := r.db.defaultItemPrefix(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	return r.NextItemPublicIDForPrefix(ctx, owner, prefix)
 }

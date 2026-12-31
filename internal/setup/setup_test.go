@@ -3,6 +3,7 @@ package setup
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
+	"girdra.dev/girdra/internal/starter"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
@@ -71,18 +73,40 @@ func (a *memoryAudit) List(context.Context, string, securityaudit.Filter) ([]sec
 	return nil, nil
 }
 
+// memoryContent records what the setup asked to install.
+type memoryContent struct {
+	installed []string
+	options   starter.Options
+	err       error
+}
+
+func (c *memoryContent) Install(
+	ctx context.Context,
+	owner string,
+	options starter.Options,
+) (starter.Result, error) {
+	if err := ctx.Err(); err != nil {
+		return starter.Result{}, err
+	}
+
+	c.installed, c.options = append(c.installed, owner), options
+
+	return starter.Result{}, c.err
+}
+
 type fixture struct {
 	service  *Service
 	store    *memoryStore
 	accounts *account.Service
 	audit    *memoryAudit
+	content  *memoryContent
 	logs     *observer.ObservedLogs
 }
 
 func newFixture(t *testing.T, environment string) fixture {
 	t.Helper()
 
-	store, audit := &memoryStore{}, &memoryAudit{}
+	store, audit, content := &memoryStore{}, &memoryAudit{}, &memoryContent{}
 	core, logs := observer.New(zapcore.DebugLevel)
 	configuration := settings.NewService(store, domain.UTCClock{})
 
@@ -98,10 +122,10 @@ func newFixture(t *testing.T, environment string) fixture {
 
 	return fixture{
 		service: NewService(
-			store, accounts, configuration, controller, securityaudit.NewService(audit), zap.New(core),
+			store, accounts, configuration, controller, content, securityaudit.NewService(audit), zap.New(core),
 			Options{Environment: environment, SettingsKeyFile: "/data/keys/settings.key"},
 		),
-		store: store, accounts: accounts, audit: audit, logs: logs,
+		store: store, accounts: accounts, audit: audit, content: content, logs: logs,
 	}
 }
 
@@ -270,5 +294,39 @@ func TestParsePublicAddress(t *testing.T) {
 		case err != nil || got.String() != test.want:
 			t.Errorf("%q = %v, %v; want %q", test.raw, got, err, test.want)
 		}
+	}
+}
+
+func TestSetupInstallsTheStarterContentForTheOwner(t *testing.T) {
+	for name, failure := range map[string]error{"installed": nil, "failed": errors.New("database unavailable")} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, settings.EnvironmentProduction)
+			f.content.err = failure
+			f.service.Open()
+
+			request := Request{
+				Code: "WRONG", Email: " Owner@Example.com ", Password: testPassword,
+				PublicAddress: "https://girdra.example.com", SampleData: true,
+			}
+			if err := f.service.Complete(t.Context(), request); !errors.Is(err, ErrWrongCode) ||
+				len(f.content.installed) != 0 {
+				t.Fatalf("wrong code: %v, installed = %v", err, f.content.installed)
+			}
+
+			request.Code = f.loggedCode(t)
+
+			// The owner can sign in even without the starter content.
+			if err := f.service.Complete(t.Context(), request); err != nil || f.service.Required() {
+				t.Fatalf("setup: %v, still required = %t", err, f.service.Required())
+			}
+
+			if !slices.Equal(f.content.installed, []string{testEmail}) || !f.content.options.SampleData {
+				t.Fatalf("installed for %v with %+v", f.content.installed, f.content.options)
+			}
+
+			if logged := f.logs.FilterMessage("install the starter content").Len(); (logged == 1) != (failure != nil) {
+				t.Fatalf("logged failures = %d", logged)
+			}
+		})
 	}
 }

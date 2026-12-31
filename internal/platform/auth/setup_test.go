@@ -15,6 +15,7 @@ import (
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
 	"girdra.dev/girdra/internal/setup"
+	"girdra.dev/girdra/internal/starter"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -57,6 +58,12 @@ func (s *emptyInstance) Install(
 	return nil
 }
 
+type noContent struct{}
+
+func (noContent) Install(context.Context, string, starter.Options) (starter.Result, error) {
+	return starter.Result{}, nil
+}
+
 // newSetupFixture is a browser on the local network, in front of an empty
 // production instance that accepts plain HTTP. It returns the logged code.
 func newSetupFixture(t *testing.T) (*signInFixture, string) {
@@ -79,9 +86,18 @@ func newSetupFixture(t *testing.T) (*signInFixture, string) {
 
 	core, logs := observer.New(zapcore.WarnLevel)
 	audit := securityaudit.NewService(&auditCapture{})
-	service := setup.NewService(store, accounts, configuration, controller, audit, zap.New(core), setup.Options{
-		Environment: cfg.Environment, AllowInsecureHTTP: true,
-	})
+	service := setup.NewService(
+		store,
+		accounts,
+		configuration,
+		controller,
+		noContent{},
+		audit,
+		zap.New(core),
+		setup.Options{
+			Environment: cfg.Environment, AllowInsecureHTTP: true,
+		},
+	)
 
 	f := &signInFixture{
 		t: t, accounts: accounts, router: gin.New(), cookies: map[string]*http.Cookie{}, address: "192.168.1.50",

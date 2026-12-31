@@ -5,7 +5,7 @@ import ItemPullRequestBadge from '@/components/views/lists/ItemPullRequestBadge.
 import { api, type ItemPullRequest } from '@/lib/api'
 
 /**
- * Pull Requests GitHub qui citent l'élément par son numéro HS (titre ou description de la PR).
+ * Pull Requests GitHub qui citent l'élément par son numéro (titre ou description de la PR).
  * Lues dans la projection des Pull Requests : rien n'est copié sur l'élément.
  */
 const props = defineProps<{ itemId: string; publicId?: string }>()

@@ -71,7 +71,7 @@ func assertOrganizationItemHasPublicID(t *testing.T, ctx context.Context, db *Da
 		t.Fatalf("read item %s: %v", id, err)
 	}
 
-	if !regexp.MustCompile(`^HS-[1-9][0-9]*$`).MatchString(item.PublicID) {
+	if !regexp.MustCompile(`^TASK-[1-9][0-9]*$`).MatchString(item.PublicID) {
 		t.Fatalf("item %s public ID = %q", id, item.PublicID)
 	}
 }

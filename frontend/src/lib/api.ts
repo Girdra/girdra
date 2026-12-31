@@ -903,7 +903,7 @@ export const createOrganizationItem = async (
 }
 export const getOrganizationItem = (id: string) =>
   request<OrganizationItem>(`/v1/items/${encodeURIComponent(id)}`)
-/** Élément désigné par son numéro public (HS-…), quelle que soit sa liste. */
+/** Élément désigné par son numéro public (TASK-12), quelle que soit sa liste. */
 export const getOrganizationItemByPublicId = (publicId: string) =>
   request<OrganizationItem>(`/v1/items/by-public-id/${encodeURIComponent(publicId)}`)
 export const listItemComments = (
@@ -958,7 +958,7 @@ export const archiveItemLink = (itemId: string, link: ItemLink) =>
     json('POST', { version: link.version }),
   )
 
-/** Pull Request GitHub qui cite un élément par son numéro HS. */
+/** Pull Request GitHub qui cite un élément par son numéro. */
 export type ItemPullRequest = {
   repository: string
   number: number
@@ -967,7 +967,7 @@ export type ItemPullRequest = {
   state: string
   draft: boolean
   merged: boolean
-  /** Vaut true pour le premier HS introduit par `Closes`, déclencheur de fallback si aucune règle Actions ne couvre le dépôt/la liste. */
+  /** Vaut true pour le premier numéro introduit par `Closes`, déclencheur de fallback si aucune règle Actions ne couvre le dépôt/la liste. */
   closing: boolean
   reviewState: string
   checksState: string
@@ -1224,6 +1224,9 @@ export const api = {
     request<PasswordLink>('/auth/password/link', json('POST', { token })),
   redeemPasswordLink: (token: string, password: string) =>
     request<void>('/auth/password/redeem', json('POST', { token, password })),
+  sampleData: () => request<{ items: number }>('/v1/sample-data'),
+  removeSampleData: () =>
+    request<{ removed: number; kept: number }>('/v1/sample-data', { method: 'DELETE' }),
   passwordStatus: () => request<{ configured: boolean }>('/auth/password'),
   changePassword: (input: { currentPassword?: string; newPassword: string }) =>
     request<void>('/auth/password', json('POST', input)),

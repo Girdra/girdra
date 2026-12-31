@@ -1356,7 +1356,7 @@ func TestOrganizationHTTPCreatesAFieldFromTheMinimalPayloadOfTheViewsDialog(t *t
 			continue
 		}
 
-		foundPriority = field.Name == "Priorité" && field.Type == "select" &&
+		foundPriority = field.Name == "Priority" && field.Type == "select" &&
 			field.Provenance == "standard:priority" &&
 			strings.Join(field.Options, ",") == "Urgent,High,Normal,Low"
 	}
@@ -1447,7 +1447,7 @@ func TestOrganizationHTTPRejectsUnknownPrefixAndKeepsLegacyDefault(t *testing.T)
 	}
 
 	status, body := post("/api/v1/lists", `{"name":"Projet"}`)
-	if status != http.StatusOK || !strings.Contains(string(body), `"itemPrefix":"HS"`) {
+	if status != http.StatusOK || !strings.Contains(string(body), `"itemPrefix":"TASK"`) {
 		t.Fatalf("default list prefix: %d %s", status, body)
 	}
 

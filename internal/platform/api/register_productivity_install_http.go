@@ -14,4 +14,6 @@ func (h *Handler) registerProductivityInstall(api huma.API) {
 		"install-productivity-defaults",
 		h.installProductivityDefaults,
 	)
+	reg(api, http.MethodGet, "/api/v1/sample-data", "get-sample-data", h.getSampleData)
+	reg(api, http.MethodDelete, "/api/v1/sample-data", "remove-sample-data", h.removeSampleData)
 }

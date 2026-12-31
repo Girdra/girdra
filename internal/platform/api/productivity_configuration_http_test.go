@@ -16,6 +16,7 @@ import (
 	"girdra.dev/girdra/internal/platform/config"
 	"girdra.dev/girdra/internal/productivity"
 	"girdra.dev/girdra/internal/settings"
+	"girdra.dev/girdra/internal/starter"
 )
 
 type httpConfigurationRepository struct {
@@ -790,8 +791,11 @@ func TestProductivityInstallHTTPIsIdempotentAndPreservesListCustomization(t *tes
 		},
 		func(h *Handler) {
 			clock := fixedClock{}
-			ConfigureOrganization(h, productivity.NewOrganizationService(repository, clock))
-			ConfigureProductivity(h, productivity.NewService(viewRepository, viewRepository, clock))
+			organization := productivity.NewOrganizationService(repository, clock)
+			views := productivity.NewService(viewRepository, viewRepository, clock)
+			ConfigureStarter(h, starter.NewService(
+				&starterMemory{}, organization, h.productivityConfiguration, views, clock,
+			))
 		},
 	)
 	defer server.Close()
@@ -812,7 +816,7 @@ func TestProductivityInstallHTTPIsIdempotentAndPreservesListCustomization(t *tes
 	firstRaw, _ := io.ReadAll(first.Body)
 	first.Body = io.NopCloser(strings.NewReader(string(firstRaw)))
 
-	var report productivityInstallReport
+	var report starter.InstallReport
 	if err = json.NewDecoder(first.Body).Decode(&report); err != nil {
 		_ = first.Body.Close()
 
@@ -821,7 +825,7 @@ func TestProductivityInstallHTTPIsIdempotentAndPreservesListCustomization(t *tes
 
 	_ = first.Body.Close()
 
-	if first.StatusCode != http.StatusOK || len(report.Actions) < 5 {
+	if first.StatusCode != http.StatusOK || len(report.Actions) != 8 {
 		t.Fatalf("installation response %d: %#v: %s", first.StatusCode, report, firstRaw)
 	}
 
@@ -835,8 +839,9 @@ func TestProductivityInstallHTTPIsIdempotentAndPreservesListCustomization(t *tes
 		)
 	}
 
+	// Items refer to a type by its name.
 	if !slices.Equal(repository.list.Statuses, productivity.DefaultStatuses()) ||
-		repository.list.Commands[0].Label != "New task" {
+		repository.list.Commands[0].Label != "New task" || repository.list.Commands[0].ItemType != "Task" {
 		t.Fatalf("installed defaults are not the built-in English ones: %#v", repository.list)
 	}
 

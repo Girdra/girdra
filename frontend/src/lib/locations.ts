@@ -8,7 +8,7 @@ import { buildWorkspaceTree } from '@/lib/workspace'
  * Adresses lisibles d'une liste : `/espaces/<espace>/<dossier>/<liste>` (ou
  * `/espaces/<espace>/<liste>` pour une liste rangée directement dans l'espace). Chaque segment
  * est le slug du niveau, à défaut son identifiant. L'élément ouvert garde `?item=`, avec son
- * numéro public `HS-…` ; la vue garde `?view=`, raccourcie pour les vues standard.
+ * numéro public `TASK-12` ; la vue garde `?view=`, raccourcie pour les vues standard.
  */
 export const LIST_ROUTE_NAME = 'liste'
 export const LEGACY_LIST_PATH = '/listes'
@@ -90,7 +90,7 @@ export function viewIdFromParam(param: string, listId: string): string {
     : param
 }
 
-/** Paramètre `item` de l'adresse : le numéro public `HS-…`, à défaut l'identifiant. */
+/** Paramètre `item` de l'adresse : le numéro public `TASK-12`, à défaut l'identifiant. */
 export const itemParam = (item: { id: string; publicId?: string }) => item.publicId || item.id
 
 /** Un paramètre `item` désigne un élément par son numéro public ou son identifiant. */
@@ -133,4 +133,13 @@ export function routeListId(
   }
   const listId = route.query.listId
   return typeof listId === 'string' ? listId : ''
+}
+
+/**
+ * Target of a former `/hs/…` address. A bare number (`/hs/12`, from a GitHub autolink) always
+ * meant the `HS` prefix, whatever the default prefix of the instance is now.
+ */
+export function legacyItemPath(value: string): string {
+  const id = value.trim()
+  return `/items/${encodeURIComponent(/^\d+$/.test(id) ? `HS-${id}` : id)}`
 }

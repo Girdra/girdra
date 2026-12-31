@@ -129,15 +129,11 @@ func appendSearchResults(
 
 func normalizeSearchPublicID(query string) (string, bool) {
 	match := globalSearchPublicIDPattern.FindStringSubmatch(strings.ToUpper(strings.TrimSpace(query)))
-	if len(match) != 4 {
+	if match == nil {
 		return "", false
 	}
 
-	if match[1] != "" {
-		return "HS-" + match[1], true
-	}
-
-	return match[2] + "-" + match[3], true
+	return match[1] + match[3] + "-" + match[2] + match[4], true
 }
 
 func (r *ProductivityRepository) searchOrganizationItems(
@@ -842,4 +838,9 @@ func (builder *searchVariantBuilder) addSubstitutionVariants(word []rune) bool {
 	return true
 }
 
-var globalSearchPublicIDPattern = regexp.MustCompile(`^(?:HS-?([1-9][0-9]*)|([A-Z][A-Z0-9]{1,9})-([1-9][0-9]*))$`)
+// The hyphen is optional with the default prefixes only: with any other one,
+// "COVID19" could be a word.
+var globalSearchPublicIDPattern = regexp.MustCompile(
+	`^(?:(` + productivity.DefaultItemPrefix + `|` + productivity.LegacyItemPrefix + `)-?([1-9][0-9]*)` +
+		`|([A-Z][A-Z0-9]{1,9})-([1-9][0-9]*))$`,
+)

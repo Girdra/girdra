@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// ItemReference is a Girdra item named by its public identifier (HS-…) in a
+// ItemReference is a Girdra item named by its public identifier (TASK-12) in a
 // Pull Request. A reference following `Closes` triggers the configured fallback.
 type ItemReference struct {
 	PublicID string
@@ -19,8 +19,8 @@ var (
 	)
 )
 
-// ItemReferences lists the HS identifiers of a Pull Request title and body,
-// once each and in order of appearance. Every `Closes HS-…` marks its item as a
+// ItemReferences lists the identifiers of a Pull Request title and body,
+// once each and in order of appearance. Every `Closes TASK-12` marks its item as a
 // legacy fallback trigger; other references remain links only.
 func ItemReferences(title, body string) []ItemReference {
 	text := title + "\n" + body

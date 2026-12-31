@@ -57,6 +57,12 @@ test('le lien HS de GitHub ouvre l’élément et montre ses Pull Requests', asy
   )
   await expect(pulls).toContainText('fallback si aucune règle Actions n’est configurée')
 
-  await page.goto('/hs/HS-99')
-  await expect(page.getByText('Aucun élément ne porte le numéro HS-99.')).toBeVisible()
+  await page.goto('/hs/HS-12')
+  await expect(page).toHaveURL(/\/listes\?listId=list-1&item=HS-12/)
+
+  await page.goto('/items/hs-12')
+  await expect(page).toHaveURL(/\/listes\?listId=list-1&item=HS-12/)
+
+  await page.goto('/items/TASK-99')
+  await expect(page.getByText('Aucun élément ne porte le numéro TASK-99.')).toBeVisible()
 })
