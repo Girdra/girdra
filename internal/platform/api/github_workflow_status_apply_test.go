@@ -278,6 +278,63 @@ func TestWorkflowRunFailureAndUnlinkedItemDoNotTransition(t *testing.T) {
 	}
 }
 
+func TestPausedWorkflowRuleMovesNoItem(t *testing.T) {
+	gitHub := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(writer).Encode(map[string]string{"status": "ahead"})
+	}))
+	defer gitHub.Close()
+
+	// The active rule is the control: the same delivery does move the item.
+	for paused, want := range map[bool]string{false: "Clôturé", true: "A tester"} {
+		t.Run(fmt.Sprintf("paused=%t", paused), func(t *testing.T) {
+			fixture := newGitHubSyncFixture(t, gitHub, map[string]string{
+				githubRepositoryWorkflowStatusMappingsConfigKey: fmt.Sprintf(
+					`{"acme/girdra":[{"workflowIds":[20],"sourceStatusIds":["testing"],"targetStatusId":"done","paused":%t}]}`,
+					paused,
+				),
+			}, nil)
+			fixture.organization.comments = map[string]productivity.ItemComment{}
+			list := fixture.organization.lists["dev"]
+			list.Statuses = []productivity.ListStatus{
+				{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
+				{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+			}
+			fixture.organization.lists["dev"] = list
+			fixture.organization.items["item-12"] = productivity.Item{
+				ID: "item-12", OwnerID: "development@local", ListID: "dev", PublicID: "HS-12",
+				Type: "task", Title: "Ship", Status: "A tester", Version: 1,
+			}
+			mergedAt := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
+			fixture.pulls.values["acme/girdra#9"] = github.PullRequest{
+				ID: "pull-9", OwnerID: "development@local", WorkspaceID: "projets",
+				Repository: "acme/girdra", Number: 9, Title: "Ship", Body: "Girdra-Items: HS-12",
+				URL: "https://github.com/Acme/girdra/pull/9", Merged: true,
+				MergeCommitSHA: "merge-sha", MergedAt: &mergedAt,
+			}
+			fixture.actions.workflows["acme/girdra"] = github.ActionWorkflows{
+				Repository: "acme/girdra",
+				Workflows:  []github.ActionWorkflow{{ID: 20, Name: "Production", State: "active"}},
+			}
+
+			applyWebhook(t, fixture, "workflow_run", `{
+				"action":"completed",
+				"repository":{"full_name":"Acme/girdra"},
+				"workflow_run":{
+					"id":200,"workflow_id":20,"name":"Production","run_number":21,"run_attempt":1,
+					"head_branch":"main","status":"completed","conclusion":"success",
+					"head_sha":"production-sha",
+					"html_url":"https://github.com/Acme/girdra/actions/runs/200",
+					"updated_at":"2026-11-29T10:02:00Z"
+				}
+			}`)
+
+			if item := fixture.organization.items["item-12"]; item.Status != want {
+				t.Fatalf("status = %q, want %q", item.Status, want)
+			}
+		})
+	}
+}
+
 func TestStaleSuccessfulWorkflowDeliveryCannotOverridePersistedFailure(t *testing.T) {
 	gitHub := httptest.NewServer(http.NotFoundHandler())
 	defer gitHub.Close()

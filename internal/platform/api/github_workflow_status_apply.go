@@ -48,7 +48,7 @@ func (h *Handler) applySuccessfulWorkflowStatusRules(
 		return fmt.Errorf("règles de transition GitHub Actions invalides: %w", err)
 	}
 
-	rules := ruleMappings[repository]
+	rules := activeGitHubWorkflowStatusRules(ruleMappings[repository])
 	if len(rules) == 0 {
 		return nil
 	}

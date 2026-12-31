@@ -29,9 +29,14 @@ const ICONS = {
 const bodyId = useId()
 const mapping = computed(() => props.row.mapping)
 const display = computed(() => HEALTH_DISPLAY[props.row.health])
+const pausedCount = computed(() => props.row.automations.filter((entry) => entry.paused).length)
+const rulesAllPaused = computed(
+  () => pausedCount.value > 0 && pausedCount.value === mapping.value.workflowRules.length,
+)
 const automationCount = computed(() => {
   const count = props.row.automations.length
-  return `${count} automatisme${count > 1 ? 's' : ''}`
+  const label = `${count} automatisme${count > 1 ? 's' : ''}`
+  return pausedCount.value ? `${label}, ${pausedCount.value} en pause` : label
 })
 const lastEvent = computed(() => {
   const event = mapping.value.lastEvent
@@ -115,9 +120,16 @@ const lastEvent = computed(() => {
             class="mt-0.5 size-4 shrink-0 text-ic-secondary"
             aria-hidden="true"
           />
-          <span class="min-w-0 break-words">{{ automation.text }}</span>
+          <span class="min-w-0 break-words" :class="automation.paused && 'text-fg-secondary'">
+            <strong v-if="automation.paused" class="font-medium">En pause :</strong>
+            {{ automation.text }}
+          </span>
         </li>
       </ul>
+      <p v-if="rulesAllPaused" class="ds-caption text-fg-secondary">
+        Une règle en pause remplace toujours la clôture par «&nbsp;Closes&nbsp;» : aucune carte
+        n’avance à la fusion.
+      </p>
       <Button
         variant="ghost"
         size="sm"

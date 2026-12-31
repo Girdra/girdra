@@ -169,6 +169,17 @@ func TestMergedClosesDoesNotFallbackWhenWorkflowRuleIsConfigured(t *testing.T) {
 	}
 }
 
+func TestMergedClosesDoesNotReplacePausedWorkflowRule(t *testing.T) {
+	fixture := closingFallbackFixture(t, "testing")
+	fixture.connectors.values[0].Config[githubRepositoryWorkflowStatusMappingsConfigKey] = `{"acme/girdra":[{"workflowIds":[10],"sourceStatusIds":["doing"],"targetStatusId":"done","paused":true}]}`
+
+	applyWebhook(t, fixture, "pull_request", closingPullRequestPayload("Closes HS-12"))
+
+	if item := fixture.organization.items["bug"]; item.Status != "En cours" || item.CompletedAt != nil {
+		t.Fatalf("pausing a rule started the closing on merge: %+v", item)
+	}
+}
+
 func TestMergedNonClosesReferencesDoNotUseLegacyFallback(t *testing.T) {
 	for _, reference := range []string{"Fixes HS-12", "Resolves HS-12", "Girdra-Items: HS-12"} {
 		t.Run(reference, func(t *testing.T) {

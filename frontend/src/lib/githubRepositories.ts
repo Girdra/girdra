@@ -30,6 +30,7 @@ export const QUIET_AFTER_DAYS = 30
 export type Automation = {
   kind: 'issue-open' | 'issue-closed' | 'pull-request' | 'workflow'
   text: string
+  paused?: boolean
 }
 
 export type RepositoryRow = {
@@ -106,7 +107,7 @@ export function describeAutomations(
     },
   ]
   const merged = mergeStatusId(list)
-  // Une règle GitHub Actions remplace la clôture à la fusion.
+  // Une règle GitHub Actions remplace la clôture à la fusion, même en pause.
   if (mapping.workflowRules.length === 0 && merged)
     automations.push({
       kind: 'pull-request',
@@ -116,6 +117,7 @@ export function describeAutomations(
     automations.push({
       kind: 'workflow',
       text: describeWorkflowRule(rule, list, mapping.workflows),
+      paused: rule.paused === true,
     })
   return automations
 }

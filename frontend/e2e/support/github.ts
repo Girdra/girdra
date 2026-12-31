@@ -6,6 +6,7 @@ export type Rule = {
   branch?: string
   sourceStatusIds: string[]
   targetStatusId: string
+  paused?: boolean
 }
 export type Mapping = {
   repository: string

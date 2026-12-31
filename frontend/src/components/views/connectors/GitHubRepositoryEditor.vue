@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 
 import SelectField from '@/components/ds/SelectField.vue'
+import StatusPill from '@/components/ds/StatusPill.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Modal from '@/components/ui/Modal.vue'
@@ -137,6 +138,12 @@ function sourceChoices(rule: GitHubWorkflowStatusRule) {
       .filter((id) => !statuses.some((status) => status.id === id))
       .map((id) => ({ id, name: 'Statut supprimé' })),
   ]
+}
+
+/** Le champ disparaît à la reprise : la règle redevient identique à celle enregistrée. */
+function togglePause(rule: GitHubWorkflowStatusRule) {
+  if (rule.paused) delete rule.paused
+  else rule.paused = true
 }
 
 function toggled<T>(values: T[], value: T, checked: boolean): T[] {
@@ -305,19 +312,39 @@ async function createList() {
             :disabled="saving"
           >
             <legend class="sr-only">Règle {{ index + 1 }}</legend>
-            <div class="flex items-start justify-between gap-3">
+            <div class="grid gap-2">
+              <div class="flex flex-wrap items-center justify-end gap-1">
+                <StatusPill
+                  v-if="rule.paused"
+                  class="mr-auto"
+                  label="En pause"
+                  kind="later"
+                  tone="slate"
+                />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  :aria-label="`${rule.paused ? 'Reprendre' : 'Mettre en pause'} la règle ${index + 1} pour ${repository}`"
+                  @click="togglePause(rule)"
+                >
+                  {{ rule.paused ? 'Reprendre' : 'Mettre en pause' }}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  :aria-label="`Supprimer la règle ${index + 1} pour ${repository}`"
+                  @click="draft.rules.splice(index, 1)"
+                >
+                  Supprimer
+                </Button>
+              </div>
               <p class="ds-body-sm min-w-0 break-words">
                 {{ describeWorkflowRule(rule, list, mapping.workflows) }}
               </p>
-              <Button
-                size="sm"
-                variant="ghost"
-                class="shrink-0"
-                :aria-label="`Supprimer la règle ${index + 1} pour ${repository}`"
-                @click="draft.rules.splice(index, 1)"
-              >
-                Supprimer
-              </Button>
+              <p v-if="rule.paused" class="ds-caption text-fg-secondary">
+                Cette règle ne déplace plus aucune carte. La clôture par «&nbsp;Closes&nbsp;» ne la
+                remplace pas.
+              </p>
             </div>
             <div role="group" :aria-label="`Workflows de la règle ${index + 1}`">
               <p class="ds-caption text-fg-secondary">Workflows, tous réussis sur le même commit</p>

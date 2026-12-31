@@ -55,6 +55,16 @@ describe('automatismes d’un dépôt', () => {
     )
   })
 
+  it('signale une règle en pause sans rétablir la clôture à la fusion', () => {
+    const rules = [
+      { workflowIds: [1], sourceStatusIds: ['doing'], targetStatusId: 'done', paused: true },
+      { workflowIds: [2], sourceStatusIds: ['doing'], targetStatusId: 'done' },
+    ]
+    const automations = describeAutomations(mapping({ workflowRules: rules }), [list])
+    expect(automations.map((entry) => entry.kind)).not.toContain('pull-request')
+    expect(automations.slice(2).map((entry) => entry.paused)).toEqual([true, false])
+  })
+
   it('suit le statut de fusion choisi pour la liste', () => {
     const custom = { ...list, pullRequestClosingStatusId: 'doing' }
     expect(sentences(mapping(), [custom])[2]).toContain('la carte passe à « En cours »')

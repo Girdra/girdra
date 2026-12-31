@@ -20,6 +20,9 @@ type githubWorkflowStatusRule struct {
 	Branch          string   `json:"branch,omitempty"`
 	SourceStatusIDs []string `json:"sourceStatusIds"`
 	TargetStatusID  string   `json:"targetStatusId"`
+	// Paused keeps the rule and its settings but never applies it. The rule still
+	// replaces the closing of items on merge: a pause must not start another automation.
+	Paused bool `json:"paused,omitempty"`
 }
 
 func decodeGitHubWorkflowStatusMappings(raw string) (map[string][]githubWorkflowStatusRule, error) {
@@ -63,6 +66,7 @@ func normalizeGitHubWorkflowStatusRules(rules []githubWorkflowStatusRule) []gith
 			Branch:          strings.TrimSpace(rule.Branch),
 			SourceStatusIDs: normalizeStringSet(rule.SourceStatusIDs),
 			TargetStatusID:  strings.TrimSpace(rule.TargetStatusID),
+			Paused:          rule.Paused,
 		}
 		slices.Sort(normalized.WorkflowIDs)
 		normalized.WorkflowIDs = slices.Compact(normalized.WorkflowIDs)
@@ -70,6 +74,12 @@ func normalizeGitHubWorkflowStatusRules(rules []githubWorkflowStatusRule) []gith
 	}
 
 	return result
+}
+
+func activeGitHubWorkflowStatusRules(rules []githubWorkflowStatusRule) []githubWorkflowStatusRule {
+	return slices.DeleteFunc(normalizeGitHubWorkflowStatusRules(rules), func(rule githubWorkflowStatusRule) bool {
+		return rule.Paused
+	})
 }
 
 func normalizeStringSet(values []string) []string {
@@ -86,6 +96,8 @@ func normalizeStringSet(values []string) []string {
 	return slices.Compact(result)
 }
 
+// validateGitHubWorkflowStatusRules ignores paused rules, so that a rule whose
+// workflow disappeared can be paused. Resuming it validates it again.
 func validateGitHubWorkflowStatusRules(
 	list productivity.OrganizationList,
 	workflows github.ActionWorkflows,
@@ -108,7 +120,7 @@ func validateGitHubWorkflowStatusRules(
 		}
 	}
 
-	for _, rule := range normalizeGitHubWorkflowStatusRules(rules) {
+	for _, rule := range activeGitHubWorkflowStatusRules(rules) {
 		if len(rule.WorkflowIDs) == 0 {
 			return errors.New("sélectionnez au moins un workflow")
 		}

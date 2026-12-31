@@ -361,6 +361,8 @@ export interface GitHubWorkflowStatusRule {
   branch?: string
   sourceStatusIds: string[]
   targetStatusId: string
+  /** Règle conservée mais jamais appliquée. */
+  paused?: boolean
 }
 /** Dernier événement reçu de GitHub pour un dépôt ; `error` si son traitement a échoué. */
 export interface GitHubLastEvent {

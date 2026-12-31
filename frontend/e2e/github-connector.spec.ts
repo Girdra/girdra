@@ -139,6 +139,40 @@ test.describe('connecteur GitHub', () => {
     )
   })
 
+  test('met une règle en pause puis la reprend sans perdre ses réglages', async ({ page }) => {
+    await mockApp(page)
+    const writes = await mockGitHub(page)
+    await page.goto(PATH)
+    const rule = {
+      workflowIds: [10, 11],
+      branch: 'main',
+      sourceStatusIds: ['doing', 'testing'],
+      targetStatusId: 'done',
+    }
+    const edit = page.getByRole('button', { name: 'Modifier acme/api' })
+    const panel = page.getByRole('dialog', { name: 'acme/api' })
+    const automations = page.getByRole('list', { name: 'Automatismes de acme/api' })
+
+    await edit.click()
+    await panel.getByRole('button', { name: 'Mettre en pause la règle 1 pour acme/api' }).click()
+    await expect(panel).toContainText('Cette règle ne déplace plus aucune carte.')
+    await panel.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(panel).toBeHidden()
+    expect(writes.at(-1)?.body.workflowRules).toEqual({ 'acme/api': [{ ...rule, paused: true }] })
+    await expect(automations.getByRole('listitem').last()).toContainText('En pause : Quand « CI »')
+    await expect(
+      page.getByRole('button', { name: '3 automatismes, 1 en pause de acme/api' }),
+    ).toBeVisible()
+    expect(await horizontalOverflow(page)).toBe(0)
+
+    await edit.click()
+    await panel.getByRole('button', { name: 'Reprendre la règle 1 pour acme/api' }).click()
+    await panel.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(panel).toBeHidden()
+    expect(writes.at(-1)?.body.workflowRules).toEqual({ 'acme/api': [rule] })
+    await expect(automations).not.toContainText('En pause')
+  })
+
   test('explique une première utilisation et une lecture en échec', async ({ page }) => {
     await mockApp(page)
     await mockGitHub(page, { repositories: sampleRepositories(), failures: [422] })
