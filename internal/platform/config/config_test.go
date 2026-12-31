@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -244,5 +245,37 @@ func TestLoadFromAllowsInsecureHTTPOnlyWhenAsked(t *testing.T) {
 
 	if _, err := LoadFrom(missing, lookup(map[string]string{"ALLOW_INSECURE_HTTP": "yes"})); err == nil {
 		t.Fatal("expected ALLOW_INSECURE_HTTP error")
+	}
+}
+
+func TestLoadFromMetricsSettings(t *testing.T) {
+	load := func(values map[string]string) (Config, error) {
+		return LoadFrom(filepath.Join(t.TempDir(), "missing"), lookup(values))
+	}
+
+	for name, values := range map[string]map[string]string{
+		"default":               {},
+		"blank":                 {"METRICS_ENABLED": " "},
+		"unused port unchecked": {"METRICS_ENABLED": "false", "METRICS_PORT": "none"},
+	} {
+		if cfg, err := load(values); err != nil || cfg.MetricsEnabled {
+			t.Errorf("%s: enabled = %t, error = %v", name, cfg.MetricsEnabled, err)
+		}
+	}
+
+	if cfg, err := load(map[string]string{"METRICS_ENABLED": "true"}); err != nil ||
+		!cfg.MetricsEnabled || cfg.MetricsPort != "9090" {
+		t.Errorf("enabled: %+v, error = %v", cfg, err)
+	}
+
+	for want, values := range map[string]map[string]string{
+		"METRICS_ENABLED must be":        {"METRICS_ENABLED": "maybe"},
+		"METRICS_PORT must be":           {"METRICS_ENABLED": "true", "METRICS_PORT": "70000"},
+		"METRICS_PORT must differ":       {"METRICS_ENABLED": "true", "METRICS_PORT": "8080"},
+		"must differ from APP_PORT (90)": {"METRICS_ENABLED": "true", "METRICS_PORT": "90", "APP_PORT": "90"},
+	} {
+		if _, err := load(values); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("error = %v, want %q", err, want)
+		}
 	}
 }

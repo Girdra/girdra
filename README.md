@@ -48,6 +48,11 @@ The command prints a link, valid for one hour and usable once, to choose a new p
 Choosing a password signs the account out everywhere. Members can ask the owner for a new link, or use the forgotten
 password form when an SMTP server is configured.
 
+## Monitoring
+
+The container healthcheck uses `/health`; `/ready` also checks the database. Prometheus metrics and a Grafana
+dashboard are optional and off by default: see [docs/observability.md](docs/observability.md).
+
 ## Development
 
 Requirements: Go 1.27, Node 26 with pnpm 12, Docker.

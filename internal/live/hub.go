@@ -73,6 +73,14 @@ func NewHub(replayCapacity, subscriberBuffer int) *Hub {
 	return &Hub{capacity: replayCapacity, buffer: subscriberBuffer, subscribers: make(map[*subscriber]struct{})}
 }
 
+// Subscribers counts the attached subscribers.
+func (h *Hub) Subscribers() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	return len(h.subscribers)
+}
+
 func (h *Hub) Publish(event Event) (Event, error) {
 	if (!event.Resync && event.OwnerID == "") || (event.Resource == "" && !event.Resync) || event.Version < 0 {
 		return Event{}, ErrInvalidEvent

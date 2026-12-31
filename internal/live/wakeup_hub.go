@@ -50,6 +50,14 @@ func NewWakeupHub(subscriberBuffer int) *WakeupHub {
 	}
 }
 
+// Subscribers counts the attached subscribers.
+func (h *WakeupHub) Subscribers() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	return len(h.subscribers)
+}
+
 // Publish validates a committed journal event and notifies matching
 // owner/workspace subscribers with its sequence cursor. Slow subscribers are
 // disconnected rather than allowed to block publishers.

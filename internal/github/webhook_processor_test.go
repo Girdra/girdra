@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -79,5 +80,36 @@ func TestProcessPendingDrainsTheInboxThroughTheApplier(t *testing.T) {
 
 	if len(applier.events) != 3 || len(inbox.processed) != 2 || len(inbox.failed) != 1 || inbox.failed[0] != "2" {
 		t.Fatalf("applied = %v processed = %v failed = %v", applier.events, inbox.processed, inbox.failed)
+	}
+}
+
+type permanentInboxStub struct{ inboxStub }
+
+func (*permanentInboxStub) MarkPermanentlyFailed(context.Context, string, string, time.Time) error {
+	return nil
+}
+
+func TestWebhookProcessorReportsTheOutcomeOfEachAttempt(t *testing.T) {
+	processor := &WebhookProcessor{
+		events: &permanentInboxStub{inboxStub{pending: []WebhookEvent{
+			{DeliveryID: "1", Event: "issues"},
+			{DeliveryID: "2", Event: "check_run"},
+			{DeliveryID: "3", Event: "check_run", Attempts: 4},
+		}}},
+		clock: func() time.Time { return time.Now().UTC() },
+		lease: time.Minute,
+	}
+	processor.SetApplier(&applierStub{})
+
+	var outcomes []string
+
+	processor.SetObserver(func(outcome string) { outcomes = append(outcomes, outcome) })
+
+	if err := processor.ProcessPending(context.Background()); err == nil {
+		t.Fatal("the failing deliveries must be reported")
+	}
+
+	if got := strings.Join(outcomes, " "); got != "processed retried failed" {
+		t.Fatalf("outcomes = %s", got)
 	}
 }

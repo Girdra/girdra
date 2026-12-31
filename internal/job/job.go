@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -88,7 +90,18 @@ type (
 		lease       time.Duration
 		maxAttempts int
 		wake        chan struct{}
+		observer    func(kind, outcome string)
 	}
+)
+
+// Outcomes of one attempt, given to the observer.
+const (
+	OutcomeSucceeded  = "succeeded"
+	OutcomeRetried    = "retried"
+	OutcomeDeadLetter = "dead_letter"
+
+	// kindUnknown stands for the stored kinds that have no handler.
+	kindUnknown = "unknown"
 )
 
 const SchedulerInterval = 5 * time.Second
@@ -110,6 +123,18 @@ func (r *Runner) Register(
 	handler Handler,
 ) {
 	r.handlers[kind] = handler
+}
+
+// Kinds lists the kinds that have a handler.
+func (r *Runner) Kinds() []string { return slices.Sorted(maps.Keys(r.handlers)) }
+
+// SetObserver is called once at start, to follow the outcome of each attempt.
+func (r *Runner) SetObserver(observer func(kind, outcome string)) { r.observer = observer }
+
+func (r *Runner) observe(kind, outcome string) {
+	if r.observer != nil {
+		r.observer(kind, outcome)
+	}
 }
 
 // Trigger requests an immediate scheduler cycle after work has been persisted.
@@ -184,6 +209,8 @@ func (r *Runner) ExecuteOnce(ctx context.Context) error {
 
 	handler, ok := r.handlers[value.Kind]
 	if !ok {
+		r.observe(kindUnknown, OutcomeRetried)
+
 		return r.repository.Fail(
 			ctx,
 			value.ID,
@@ -196,9 +223,13 @@ func (r *Runner) ExecuteOnce(ctx context.Context) error {
 	if err := handler(ctx, value); err != nil {
 		if value.Attempts >= r.maxAttempts {
 			if dead, ok := r.repository.(DeadLetterRepository); ok {
+				r.observe(value.Kind, OutcomeDeadLetter)
+
 				return dead.DeadLetter(ctx, value.ID, err.Error(), now)
 			}
 		}
+
+		r.observe(value.Kind, OutcomeRetried)
 
 		return r.repository.Fail(
 			ctx,
@@ -208,6 +239,8 @@ func (r *Runner) ExecuteOnce(ctx context.Context) error {
 			now.Add(r.retryDelay(value.Attempts)),
 		)
 	}
+
+	r.observe(value.Kind, OutcomeSucceeded)
 
 	return r.repository.Complete(ctx, value.ID, now)
 }

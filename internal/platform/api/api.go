@@ -118,6 +118,8 @@ type Handler struct {
 	assignment             *assignment.Service
 	access                 *access.Service
 	calendar               *calendar.Service
+	readiness              readinessChecker
+	httpMetrics            gin.HandlerFunc
 }
 
 // localStorageChecker reports whether attachments can be written on disk.
@@ -409,9 +411,15 @@ func newRouter(
 	r.Use(
 		logging.CorrelationID(),
 		logging.Access(logger),
-		logging.Recovery(logger),
 	)
+
+	if h.httpMetrics != nil {
+		r.Use(h.httpMetrics)
+	}
+
+	r.Use(logging.Recovery(logger))
 	r.GET("/health", health(cfg.Version))
+	r.GET("/ready", h.ready)
 	authn.Register(r)
 	r.GET("/api/auth/audit", authn.Middleware(), ownerOnly(), h.listSecurityAudit)
 	r.GET("/api/github/callback", h.githubCallback)

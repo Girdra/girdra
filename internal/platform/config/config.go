@@ -31,6 +31,9 @@ type Config struct {
 	AllowInsecureHTTP bool
 	// Version est le SHA court du commit, injecté dans l'image au build (APP_VERSION).
 	Version string
+	// MetricsEnabled serves the Prometheus metrics on MetricsPort, never on Port.
+	MetricsEnabled bool
+	MetricsPort    string
 }
 
 type bootstrapConfig struct {
@@ -47,6 +50,8 @@ type bootstrapConfig struct {
 	MongoApplySchemas string `yaml:"MONGO_APPLY_SCHEMAS"`
 	AllowInsecureHTTP string `yaml:"ALLOW_INSECURE_HTTP"`
 	Version           string `yaml:"APP_VERSION"`
+	MetricsEnabled    string `yaml:"METRICS_ENABLED"`
+	MetricsPort       string `yaml:"METRICS_PORT"`
 }
 
 var bootstrapKeys = []string{
@@ -63,6 +68,8 @@ var bootstrapKeys = []string{
 	"MONGO_APPLY_SCHEMAS",
 	"ALLOW_INSECURE_HTTP",
 	"APP_VERSION",
+	"METRICS_ENABLED",
+	"METRICS_PORT",
 }
 
 func Load() (Config, error) {
@@ -82,6 +89,8 @@ func LoadFrom(
 		"MONGO_DATABASE":      "girdra",
 		"GIRDRA_FILES_DIR":    defaultFilesDir,
 		"APP_VERSION":         "dev",
+		"METRICS_ENABLED":     "false",
+		"METRICS_PORT":        "9090",
 	}
 
 	dotenv, err := readDotenv(dotenvPath)
@@ -183,6 +192,11 @@ func LoadFrom(
 		)
 	}
 
+	metricsEnabled, metricsPort, err := metricsSettings(raw)
+	if err != nil {
+		return Config{}, err
+	}
+
 	cfg := Config{
 		Environment:       raw.Environment,
 		Port:              raw.Port,
@@ -193,6 +207,8 @@ func LoadFrom(
 		MongoApplySchemas: applySchemas,
 		AllowInsecureHTTP: allowInsecureHTTP,
 		Version:           raw.Version,
+		MetricsEnabled:    metricsEnabled,
+		MetricsPort:       metricsPort,
 	}
 	switch cfg.Environment {
 	case "development", "test", "production":
@@ -203,6 +219,36 @@ func LoadFrom(
 	}
 
 	return cfg, nil
+}
+
+// metricsSettings checks the port only when metrics are enabled: a leftover
+// value must not prevent the start.
+func metricsSettings(raw bootstrapConfig) (bool, string, error) {
+	port := strings.TrimSpace(raw.MetricsPort)
+
+	value := strings.TrimSpace(raw.MetricsEnabled)
+	if value == "" {
+		return false, port, nil
+	}
+
+	enabled, err := strconv.ParseBool(value)
+	if err != nil {
+		return false, "", fmt.Errorf("METRICS_ENABLED must be true or false")
+	}
+
+	if !enabled {
+		return false, port, nil
+	}
+
+	if number, err := strconv.ParseUint(port, 10, 16); err != nil || number == 0 {
+		return false, "", fmt.Errorf("METRICS_PORT must be a port number between 1 and 65535")
+	}
+
+	if port == raw.Port {
+		return false, "", fmt.Errorf("METRICS_PORT must differ from APP_PORT (%s)", raw.Port)
+	}
+
+	return true, port, nil
 }
 
 func buildMongoURI(cfg bootstrapConfig) string {

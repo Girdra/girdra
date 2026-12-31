@@ -2,14 +2,18 @@ package logging
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
+	"girdra.dev/girdra/internal/platform/config"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/fx/fxtest"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 )
@@ -332,3 +336,34 @@ func (r *responseRecorder) Write(value []byte) (int, error) {
 }
 
 func (r *responseRecorder) WriteHeader(status int) { r.Code = status }
+
+func TestProductionLogsAreJSON(t *testing.T) {
+	file, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = file.Close() }()
+
+	stderr := os.Stderr
+	os.Stderr = file
+
+	defer func() { os.Stderr = stderr }()
+
+	logger, err := NewLogger(fxtest.NewLifecycle(t), config.Config{Environment: "production"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	logger.Info("started", zap.String("address", ":8080"))
+
+	raw, err := os.ReadFile(file.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var entry map[string]any
+	if err := json.Unmarshal(raw, &entry); err != nil || entry["msg"] != "started" || entry["address"] != ":8080" {
+		t.Fatalf("log = %q, error = %v", raw, err)
+	}
+}

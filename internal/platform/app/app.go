@@ -38,6 +38,7 @@ import (
 	"girdra.dev/girdra/internal/platform/disk"
 	"girdra.dev/girdra/internal/platform/logging"
 	platformmcp "girdra.dev/girdra/internal/platform/mcp"
+	"girdra.dev/girdra/internal/platform/metrics"
 	platformmigrations "girdra.dev/girdra/internal/platform/migrations"
 	platformmongo "girdra.dev/girdra/internal/platform/mongo"
 	platformoauth "girdra.dev/girdra/internal/platform/oauth"
@@ -634,10 +635,38 @@ func CheckAttachmentStorage(lc fx.Lifecycle, provider *storage.Provider, logger 
 	})
 }
 
+// ConfigureMetrics connects the sources of the optional metrics. Nothing is
+// installed when they are disabled.
+func ConfigureMetrics(
+	registry *metrics.Registry,
+	h *api.Handler,
+	db *platformmongo.Database,
+	hub *live.Hub,
+	wakeups *live.WakeupHub,
+	runner *job.Runner,
+	processor *github.WebhookProcessor,
+) {
+	if registry == nil {
+		return
+	}
+
+	api.ConfigureHTTPMetrics(h, registry.HTTP())
+	registry.WithQueues(db)
+	registry.WithLiveConnections("events", hub.Subscribers)
+	registry.WithLiveConnections("sync", wakeups.Subscribers)
+	registry.ExpectJobs(runner.Kinds(), job.OutcomeSucceeded, job.OutcomeRetried, job.OutcomeDeadLetter)
+	registry.ExpectWebhooks(
+		github.WebhookOutcomeProcessed, github.WebhookOutcomeRetried, github.WebhookOutcomeFailed,
+	)
+	runner.SetObserver(registry.ObserveJob)
+	processor.SetObserver(registry.ObserveWebhook)
+}
+
 var Module = fx.Options(
 	fx.Provide(
 		config.Load,
 		logging.NewLogger,
+		metrics.New,
 		func() domain.Clock { return domain.UTCClock{} },
 		settings.NewService,
 		securityaudit.NewService,
@@ -808,6 +837,9 @@ var Module = fx.Options(
 		RunGitHubWebhookProcessor,
 		RunGitHubReconciliation,
 		migrationalert.Register,
+		func(h *api.Handler, db *platformmongo.Database) { api.ConfigureReadiness(h, db) },
+		ConfigureMetrics,
+		metrics.Run,
 		RunHTTP,
 	),
 )

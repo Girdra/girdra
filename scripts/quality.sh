@@ -56,6 +56,7 @@ nginx_tests() {
   "$ROOT_DIR/frontend/nginx-gzip.test.sh"
   "$ROOT_DIR/frontend/nginx-proxy.test.sh"
   "$ROOT_DIR/frontend/nginx-dns.test.sh"
+  "$ROOT_DIR/frontend/nginx-metrics.test.sh"
 }
 
 "$ROOT_DIR/scripts/check-private-references.sh"

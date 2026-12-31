@@ -24,6 +24,23 @@ type WebhookProcessor struct {
 	applier    WebhookApplier
 	clock      func() time.Time
 	lease      time.Duration
+	observer   func(outcome string)
+}
+
+// Outcomes of one attempt, given to the observer.
+const (
+	WebhookOutcomeProcessed = "processed"
+	WebhookOutcomeRetried   = "retried"
+	WebhookOutcomeFailed    = "failed"
+)
+
+// SetObserver is called once at start, to follow the outcome of each attempt.
+func (p *WebhookProcessor) SetObserver(observer func(outcome string)) { p.observer = observer }
+
+func (p *WebhookProcessor) observe(outcome string) {
+	if p.observer != nil {
+		p.observer(outcome)
+	}
 }
 
 // WebhookApplier projects a delivery into the local read models (Issues
@@ -106,17 +123,23 @@ func (p *WebhookProcessor) handle(ctx context.Context, event WebhookEvent, now t
 	if err := p.process(ctx, event); err != nil {
 		if event.Attempts >= 5 {
 			if permanent, ok := p.events.(PermanentFailureEventRepository); ok {
+				p.observe(WebhookOutcomeFailed)
+
 				_ = permanent.MarkPermanentlyFailed(ctx, event.DeliveryID, err.Error(), now)
 
 				return err
 			}
 		}
 
+		p.observe(WebhookOutcomeRetried)
+
 		next := now.Add(time.Duration(max(event.Attempts, 1)) * time.Minute)
 		_ = p.events.MarkFailed(ctx, event.DeliveryID, err.Error(), next)
 
 		return err
 	}
+
+	p.observe(WebhookOutcomeProcessed)
 
 	return p.events.MarkProcessed(ctx, event.DeliveryID, p.clock().UTC())
 }

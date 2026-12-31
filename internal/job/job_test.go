@@ -3,6 +3,7 @@ package job
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -138,5 +139,37 @@ func TestRunnerReplayDelegatesWithoutExecutingHandler(t *testing.T) {
 			called,
 			repository.replayed,
 		)
+	}
+}
+
+func TestRunnerReportsTheOutcomeOfEachAttempt(t *testing.T) {
+	runner := NewRunner(
+		&runnerTestRepository{claimed: []Job{
+			{ID: "1", Kind: "mail", Status: StatusSending, Attempts: 1},
+			{ID: "2", Kind: "mail", Status: StatusSending, Attempts: 3},
+			{ID: "3", Kind: "sync", Status: StatusSending, Attempts: 1},
+			{ID: "4", Kind: "removed-kind", Status: StatusSending, Attempts: 1},
+		}},
+		runnerTestClock{now: time.Date(2026, 8, 18, 10, 0, 0, 0, time.UTC)},
+	)
+	runner.Register("mail", func(context.Context, Job) error { return errors.New("smtp unavailable") })
+	runner.Register("sync", func(context.Context, Job) error { return nil })
+
+	if kinds := strings.Join(runner.Kinds(), " "); kinds != "mail sync" {
+		t.Fatalf("kinds = %s", kinds)
+	}
+
+	var observed []string
+
+	runner.SetObserver(func(kind, outcome string) { observed = append(observed, kind+":"+outcome) })
+
+	for range 4 {
+		if err := runner.ExecuteOnce(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if got := strings.Join(observed, " "); got != "mail:retried mail:dead_letter sync:succeeded unknown:retried" {
+		t.Fatalf("observed = %s", got)
 	}
 }
