@@ -1,0 +1,212 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func writeDotenv(t *testing.T, content string) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), ".env")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return path
+}
+
+func lookup(values map[string]string) func(string) (string, bool) {
+	return func(key string) (string, bool) {
+		value, ok := values[key]
+
+		return value, ok
+	}
+}
+
+func TestLoadFromOldGirdraDotenvShape(t *testing.T) {
+	path := writeDotenv(
+		t,
+		"APP_ENV=development\nAPP_PORT=9000\nMONGO_HOST=127.0.0.1\nMONGO_PORT=27018\nMONGO_DATABASE=girdra_dev\nMONGO_APP_USERNAME=girdra_app\nMONGO_APP_PASSWORD=girdra_password\nGOOGLE_CLIENT_ID=ignored\n",
+	)
+
+	cfg, err := LoadFrom(path, lookup(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	//nolint:gosec // G101: fixture credentials for a local development URI.
+	if cfg.Environment != "development" || cfg.Port != "9000" ||
+		cfg.MongoDatabase != "girdra_dev" ||
+		cfg.MongoURI != "mongodb://girdra_app:girdra_password@127.0.0.1:27018/girdra_dev?authSource=girdra_dev&replicaSet=rs0" {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+}
+
+func TestLoadFromEscapesMongoCredentials(t *testing.T) {
+	path := writeDotenv(
+		t,
+		"MONGO_HOST=db.internal\nMONGO_PORT=27018\nMONGO_DATABASE=girdra_dev\nMONGO_APP_USERNAME=user@name\nMONGO_APP_PASSWORD=p:/?#\n",
+	)
+
+	cfg, err := LoadFrom(path, lookup(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := "mongodb://user%40name:p%3A%2F%3F%23@db.internal:27018/girdra_dev?authSource=girdra_dev&replicaSet=rs0"
+	if cfg.MongoURI != want {
+		t.Fatalf("MongoURI=%q want %q", cfg.MongoURI, want)
+	}
+}
+
+func TestLoadFromExplicitMongoURIWins(t *testing.T) {
+	path := writeDotenv(
+		t,
+		"MONGO_URI=mongodb://explicit.example/custom\nMONGO_HOST=ignored\nMONGO_PORT=27099\nMONGO_DATABASE=girdra_dev\nMONGO_APP_USERNAME=ignored\nMONGO_APP_PASSWORD=ignored\n",
+	)
+
+	cfg, err := LoadFrom(path, lookup(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.MongoURI != "mongodb://explicit.example/custom" ||
+		cfg.MongoDatabase != "girdra_dev" {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+}
+
+func TestLoadFromEnvironmentWinsPerMongoField(t *testing.T) {
+	path := writeDotenv(
+		t,
+		"APP_PORT=9000\nMONGO_HOST=dotenv-host\nMONGO_PORT=27018\nMONGO_DATABASE=dotenv_db\nMONGO_APP_USERNAME=dotenv_user\nMONGO_APP_PASSWORD=dotenv_password\n",
+	)
+	environment := map[string]string{
+		"APP_PORT":           "7000",
+		"MONGO_HOST":         "environment-host",
+		"MONGO_DATABASE":     "environment_db",
+		"MONGO_APP_PASSWORD": "environment_password",
+	}
+
+	cfg, err := LoadFrom(path, lookup(environment))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	//nolint:gosec // G101: fixture credentials expected from the test dotenv file.
+	want := "mongodb://dotenv_user:environment_password@environment-host:27018/environment_db?authSource=environment_db&replicaSet=rs0"
+	if cfg.Port != "7000" || cfg.MongoURI != want ||
+		cfg.MongoDatabase != "environment_db" {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+}
+
+func TestLoadFromEnvironmentExplicitURIWins(t *testing.T) {
+	path := writeDotenv(
+		t,
+		"MONGO_URI=mongodb://dotenv/girdra\nMONGO_HOST=dotenv-host\n",
+	)
+
+	cfg, err := LoadFrom(
+		path,
+		lookup(map[string]string{"MONGO_URI": "mongodb://environment/girdra"}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.MongoURI != "mongodb://environment/girdra" {
+		t.Fatalf("unexpected URI: %q", cfg.MongoURI)
+	}
+}
+
+func TestLoadFromSchemaValidationDefaultsToDisabled(t *testing.T) {
+	cfg, err := LoadFrom(filepath.Join(t.TempDir(), "missing"), lookup(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.MongoApplySchemas {
+		t.Fatal(
+			"Mongo schema application should be disabled by default for readWrite application users",
+		)
+	}
+}
+
+func TestLoadFromParsesMongoSchemaValidationFlag(t *testing.T) {
+	path := writeDotenv(t, "MONGO_APPLY_SCHEMAS=true\n")
+
+	cfg, err := LoadFrom(path, lookup(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !cfg.MongoApplySchemas {
+		t.Fatal("Mongo schema application flag was not parsed")
+	}
+}
+
+func TestLoadFromUsesDefaultsWithoutDotenv(t *testing.T) {
+	cfg, err := LoadFrom(filepath.Join(t.TempDir(), "missing"), lookup(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.Environment != "development" || cfg.Port != "8080" ||
+		cfg.MongoDatabase != "girdra" ||
+		cfg.MongoURI != "mongodb://localhost:27017/girdra" ||
+		cfg.Version != "dev" {
+		t.Fatalf("unexpected defaults: %+v", cfg)
+	}
+}
+
+func TestLoadFromReadsBuildVersion(t *testing.T) {
+	cfg, err := LoadFrom(
+		filepath.Join(t.TempDir(), "missing"),
+		lookup(map[string]string{"APP_VERSION": " 1a2b3c4 "}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.Version != "1a2b3c4" {
+		t.Fatalf("version = %q, want 1a2b3c4", cfg.Version)
+	}
+
+	blank, err := LoadFrom(
+		filepath.Join(t.TempDir(), "missing"),
+		lookup(map[string]string{"APP_VERSION": "  "}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if blank.Version != "dev" {
+		t.Fatalf("blank version = %q, want dev", blank.Version)
+	}
+}
+
+func TestLoadFromRejectsUnknownEnvironment(t *testing.T) {
+	_, err := LoadFrom(
+		filepath.Join(t.TempDir(), "missing"),
+		lookup(map[string]string{"APP_ENV": "staging"}),
+	)
+	if err == nil {
+		t.Fatal("expected APP_ENV error")
+	}
+}
+
+func TestLoadFromDoesNotExecuteDotenv(t *testing.T) {
+	path := writeDotenv(t, "APP_PORT=$(touch /tmp/girdra-dotenv-must-not-run)\n")
+
+	cfg, err := LoadFrom(path, lookup(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.Port != "$(touch /tmp/girdra-dotenv-must-not-run)" {
+		t.Fatalf("dotenv value was transformed: %q", cfg.Port)
+	}
+}

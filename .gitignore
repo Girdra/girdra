@@ -1,0 +1,17 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.private-words
+.girdra-settings-key
+/backups/
+/data/
+node_modules/
+/frontend/dist/
+/frontend/test-results/
+/frontend/playwright-report/
+__debug_bin*
+*.test
+*.out
+/api
+/healthcheck

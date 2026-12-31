@@ -1,0 +1,99 @@
+/* Arborescence : lignes de 2 rem, retrait par niveau, actions au survol ou au focus. */
+.workspace-tree {
+  padding: 0.25rem 0;
+}
+
+.workspace-tree-row {
+  display: flex;
+  min-height: var(--size-row-compact);
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: var(--radius-md);
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-text-secondary);
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.workspace-tree-row {
+  transition:
+    background-color var(--motion-fast) linear,
+    color var(--motion-fast) linear,
+    box-shadow var(--motion-fast) var(--ease-out),
+    opacity var(--motion-base) var(--ease-out);
+}
+
+.workspace-tree-row:active {
+  cursor: grabbing;
+}
+
+/* Glisser-déposer : la ligne saisie s'estompe, la ligne visée s'entoure de la teinte de marque. */
+.workspace-tree-row[data-dragging] {
+  opacity: 0.45;
+}
+
+.workspace-tree-row[data-drop-over='inside'] {
+  background: var(--color-bg-selected);
+  color: var(--color-text-brand);
+  box-shadow: inset 0 0 0 1.5px var(--color-border-brand);
+}
+
+/* Avant / après : trait de 2 px au bord de la ligne, comme l'indicateur de la vue Liste. */
+.workspace-tree-row[data-drop-over='before'] {
+  box-shadow: inset 0 2px 0 var(--color-border-brand);
+}
+
+.workspace-tree-row[data-drop-over='after'] {
+  box-shadow: inset 0 -2px 0 var(--color-border-brand);
+}
+
+.workspace-tree-row:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.workspace-tree-row:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+  color: var(--color-text-primary);
+}
+
+.workspace-tree-active,
+.workspace-tree-active:hover {
+  background: var(--color-bg-selected);
+  color: var(--color-text-brand);
+  font-weight: 500;
+}
+
+.tree-line {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  border-radius: var(--radius-md);
+}
+
+/* Guide vertical d'un niveau : montre l'appartenance sans alourdir la ligne. */
+.tree-children {
+  margin-left: 0.875rem;
+  border-left: 1px solid var(--color-border-subtle);
+  padding-left: 0.25rem;
+}
+
+/* Les actions restent visibles au toucher ; au bureau, elles apparaissent au survol et au focus. */
+.tree-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+@media (hover: hover) and (min-width: 1024px) {
+  .tree-actions {
+    opacity: 0;
+  }
+  .tree-line:hover .tree-actions,
+  .tree-line:focus-within .tree-actions {
+    opacity: 1;
+  }
+}

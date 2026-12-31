@@ -1,0 +1,66 @@
+#!/bin/sh
+# Full validation. Independent checks run side by side; each writes its own log.
+# SKIP_E2E=1 skips Playwright, SKIP_MONGO=1 skips the MongoDB integration tests.
+set -eu
+
+ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+LINT_VERSION=${GOLANGCI_LINT_VERSION:-v2.15.0}
+LINT_BIN_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/tools/golangci-lint-${LINT_VERSION}"
+LOG_DIR=$(mktemp -d)
+trap 'rm -rf "$LOG_DIR"' EXIT
+
+if [ ! -x "${LINT_BIN_DIR}/golangci-lint" ]; then
+  GOBIN="$LINT_BIN_DIR" go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${LINT_VERSION}"
+fi
+export PATH="${LINT_BIN_DIR}:${PATH}"
+
+go_lint() {
+  cd "$ROOT_DIR"
+  golangci-lint fmt --config .golangci.yml --diff
+  golangci-lint run --config .golangci.yml ./...
+}
+
+go_tests() {
+  cd "$ROOT_DIR"
+  if [ "${SKIP_MONGO:-0}" = 1 ]; then
+    go test -count=1 ./...
+  else
+    scripts/test-mongo.sh ./...
+  fi
+}
+
+frontend_unit() {
+  cd "$ROOT_DIR/frontend"
+  pnpm test:ci
+}
+
+frontend_app() {
+  cd "$ROOT_DIR/frontend"
+  pnpm format:check
+  pnpm typecheck
+  pnpm build
+  if [ "${SKIP_E2E:-0}" != 1 ]; then
+    pnpm exec playwright install chromium
+    # A free port lets several checkouts run their checks at the same time.
+    E2E_PORT=$(node -e 's=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
+    export E2E_PORT
+    E2E_MOCK_API=1 pnpm test:e2e
+  fi
+}
+
+"$ROOT_DIR/scripts/check-private-references.sh"
+(cd "$ROOT_DIR/frontend" && pnpm install --frozen-lockfile)
+
+for check in go_lint go_tests frontend_unit frontend_app; do
+  (set -e; "$check") >"$LOG_DIR/$check" 2>&1 &
+  eval "${check}_pid=$!"
+done
+
+failed=0
+for check in go_lint go_tests frontend_unit frontend_app; do
+  eval "pid=\$${check}_pid"
+  wait "$pid" || { failed=1; echo "== $check failed =="; cat "$LOG_DIR/$check"; }
+done
+[ "$failed" = 0 ] || exit 1
+
+echo 'All checks passed.'

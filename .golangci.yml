@@ -1,0 +1,51 @@
+version: "2"
+
+formatters:
+  enable:
+    - gofmt
+    - gofumpt
+    - golines
+  settings:
+    golines:
+      max-len: 120
+
+linters:
+  default: standard
+  # Deliberately absent:
+  # - exhaustruct: most struct literals rely on zero values;
+  # - gochecknoglobals: globals are immutable tables, fx modules and templates;
+  enable:
+    - nlreturn
+    - wsl_v5
+    - dupl
+    - errorlint
+    - exptostd
+    - forcetypeassert
+    - gocognit
+    - goconst
+    - gocritic
+    - gosec
+    - intrange
+    - loggercheck
+    - nestif
+    - tagliatelle
+    - thelper
+    - unconvert
+    - unparam
+    - usetesting
+  settings:
+    goconst:
+      ignore-tests: true
+  exclusions:
+    rules:
+      # BSON documents repeat field names and operators by nature.
+      - path: internal/platform/mongo/
+        linters:
+          - goconst
+      # External contracts impose these names (OAuth, OIDC, environment variables).
+      - path: (internal/mcpauth/|internal/platform/config/|internal/platform/auth/)
+        linters:
+          - tagliatelle
+
+issues:
+  fix: true

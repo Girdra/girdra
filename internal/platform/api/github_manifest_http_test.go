@@ -1,0 +1,180 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"girdra.dev/girdra/internal/connector"
+	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/platform/config"
+	"girdra.dev/girdra/internal/settings"
+)
+
+const manifestTestSessionSecret = "a secret long enough for secure session cookies"
+
+func manifestTestServer(
+	t *testing.T,
+	service *connector.Service,
+	githubAPI string,
+) *httptest.Server {
+	t.Helper()
+
+	return testRouterWithRuntime(
+		t,
+		&memoryPurchases{},
+		config.Config{Environment: "development"},
+		settings.State{
+			Settings: settings.RuntimeSettings{
+				AuthDisabled:  true,
+				AppDomain:     "girdra.example",
+				SessionSecret: manifestTestSessionSecret,
+				Version:       1,
+				UpdatedAt:     fixedClock{}.Now(),
+			},
+		},
+		func(h *Handler) {
+			h.connectors = service
+			h.githubAPIBaseURL = githubAPI
+		},
+	)
+}
+
+func TestGitHubManifestStartRefusesWithoutConnectorEncryptionKey(t *testing.T) {
+	repository := &webhookConnectorRepository{}
+	service := connector.NewServiceWithSecretBox(
+		repository,
+		fixedClock{},
+		connector.NewVersionedSecretBox(func() []connector.SecretKey { return nil }),
+	)
+
+	server := manifestTestServer(t, service, "")
+	defer server.Close()
+
+	response, err := http.Post(
+		server.URL+"/api/v1/connectors/github/manifest",
+		"application/json",
+		strings.NewReader(`{}`),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = response.Body.Close() }()
+
+	if response.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503", response.StatusCode)
+	}
+
+	var body struct {
+		Detail string `json:"detail"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(body.Detail, "Chiffrement des connecteurs") {
+		t.Fatalf("detail = %q, want a pointer to the encryption setting", body.Detail)
+	}
+
+	if len(repository.values) != 0 {
+		t.Fatalf("a pending connector was created: %#v", repository.values)
+	}
+}
+
+func TestGitHubManifestCallbackReportsEncryptionFailureAndArchivesConnector(t *testing.T) {
+	repository := &webhookConnectorRepository{}
+	keys := []connector.SecretKey{{Version: 1, Value: strings.Repeat("k", 32)}}
+	service := connector.NewServiceWithSecretBox(
+		repository,
+		fixedClock{},
+		connector.NewVersionedSecretBox(func() []connector.SecretKey { return keys }),
+	)
+
+	githubAPI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"id":7,"slug":"girdra-projects","client_id":"Iv1.x",` +
+			`"client_secret":"s","webhook_secret":"w","pem":"pem"}`))
+	}))
+	defer githubAPI.Close()
+
+	server := manifestTestServer(t, service, githubAPI.URL)
+	defer server.Close()
+
+	pending, err := service.Create(
+		t.Context(),
+		"development@local",
+		"",
+		"github",
+		connector.ProviderGitHub,
+		connector.ScopeUser,
+		map[string]string{"manifestPending": "true"},
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	state, encoded, err := github.NewAppManifestState(
+		manifestTestSessionSecret,
+		"development@local",
+		pending.ID,
+		"/apps/github/connecteur",
+		time.Now().UTC(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The key disappears between the start and GitHub's callback.
+	keys = nil
+
+	request, err := http.NewRequest(
+		http.MethodGet,
+		server.URL+"/api/github/app-manifest/callback?code=abc&state="+url.QueryEscape(encoded),
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	request.AddCookie(&http.Cookie{
+		Name:     githubManifestStateCookie,
+		Value:    state.Nonce,
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
+
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
+
+	response, err := client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = response.Body.Close()
+
+	if response.StatusCode != http.StatusFound {
+		t.Fatalf("status = %d, want 302", response.StatusCode)
+	}
+
+	location, err := url.Parse(response.Header.Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	query := location.Query()
+	if query.Get("github") != "manifest-error" || query.Get("githubValue") != "encryption" ||
+		query.Get("githubApp") != "girdra-projects" {
+		t.Fatalf("redirect = %s", location)
+	}
+
+	if repository.values[0].ArchivedAt == nil {
+		t.Fatal("pending connector should be archived after a failed save")
+	}
+}

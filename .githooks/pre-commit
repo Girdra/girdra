@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stays instant: the full validation is scripts/quality.sh.
+set -eu
+
+git diff --cached --check
+exec "$(git rev-parse --show-toplevel)/scripts/check-private-references.sh"

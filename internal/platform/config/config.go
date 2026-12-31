@@ -1,0 +1,270 @@
+package config
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+
+	uberconfig "go.uber.org/config"
+)
+
+type Config struct {
+	Environment       string
+	Port              string
+	SettingsKeyFile   string
+	MongoURI          string
+	MongoDatabase     string
+	MongoApplySchemas bool
+	// Version est le SHA court du commit, injecté dans l'image au build (APP_VERSION).
+	Version string
+}
+
+type bootstrapConfig struct {
+	Environment       string `yaml:"APP_ENV"`
+	Port              string `yaml:"APP_PORT"`
+	SettingsKeyFile   string `yaml:"GIRDRA_SETTINGS_KEY_FILE"`
+	MongoURI          string `yaml:"MONGO_URI"`
+	MongoHost         string `yaml:"MONGO_HOST"`
+	MongoPort         string `yaml:"MONGO_PORT"`
+	MongoDatabase     string `yaml:"MONGO_DATABASE"`
+	MongoAppUsername  string `yaml:"MONGO_APP_USERNAME"`
+	MongoAppPassword  string `yaml:"MONGO_APP_PASSWORD"`
+	MongoApplySchemas string `yaml:"MONGO_APPLY_SCHEMAS"`
+	Version           string `yaml:"APP_VERSION"`
+}
+
+var bootstrapKeys = []string{
+	"APP_ENV",
+	"APP_PORT",
+	"MONGO_URI",
+	"GIRDRA_SETTINGS_KEY_FILE",
+	"MONGO_HOST",
+	"MONGO_PORT",
+	"MONGO_DATABASE",
+	"MONGO_APP_USERNAME",
+	"MONGO_APP_PASSWORD",
+	"MONGO_APPLY_SCHEMAS",
+	"APP_VERSION",
+}
+
+func Load() (Config, error) {
+	return LoadFrom(".env", os.LookupEnv)
+}
+
+func LoadFrom(
+	dotenvPath string,
+	lookup func(string) (string, bool),
+) (Config, error) {
+	defaults := map[string]string{
+		"APP_ENV":             "development",
+		"APP_PORT":            "8080",
+		"MONGO_APPLY_SCHEMAS": "false",
+		"MONGO_HOST":          "localhost",
+		"MONGO_PORT":          "27017",
+		"MONGO_DATABASE":      "girdra",
+		"APP_VERSION":         "dev",
+	}
+
+	dotenv, err := readDotenv(dotenvPath)
+	if err != nil {
+		return Config{}, err
+	}
+
+	environment := make(map[string]string, len(bootstrapKeys))
+	for _, key := range bootstrapKeys {
+		if value, ok := lookup(key); ok {
+			environment[key] = value
+		}
+	}
+
+	layers := make([][]byte, 0, 3)
+
+	for _, values := range []map[string]string{defaults, dotenv, environment} {
+		raw, marshalErr := json.Marshal(values)
+		if marshalErr != nil {
+			return Config{}, fmt.Errorf(
+				"encode bootstrap config: %w",
+				marshalErr,
+			)
+		}
+
+		layers = append(layers, raw)
+	}
+
+	yamlOptions := make([]uberconfig.YAMLOption, 0, len(layers)+2)
+
+	yamlOptions = append(
+		yamlOptions,
+		uberconfig.Permissive(),
+		uberconfig.Expand(nil),
+	)
+	for _, layer := range layers {
+		yamlOptions = append(
+			yamlOptions,
+			uberconfig.Source(strings.NewReader(string(layer))),
+		)
+	}
+
+	provider, err := uberconfig.NewYAML(yamlOptions...)
+	if err != nil {
+		return Config{}, fmt.Errorf("build bootstrap config: %w", err)
+	}
+
+	var raw bootstrapConfig
+	if err = provider.Get("").Populate(&raw); err != nil {
+		return Config{}, fmt.Errorf("decode bootstrap config: %w", err)
+	}
+
+	raw.Environment = strings.TrimSpace(raw.Environment)
+	raw.Port = strings.TrimSpace(raw.Port)
+	raw.MongoURI = strings.TrimSpace(raw.MongoURI)
+	raw.MongoHost = strings.TrimSpace(raw.MongoHost)
+	raw.MongoPort = strings.TrimSpace(raw.MongoPort)
+	raw.MongoDatabase = strings.TrimSpace(raw.MongoDatabase)
+	raw.MongoAppUsername = strings.TrimSpace(raw.MongoAppUsername)
+	raw.MongoApplySchemas = strings.TrimSpace(raw.MongoApplySchemas)
+	raw.Version = strings.TrimSpace(raw.Version)
+
+	if raw.Version == "" {
+		raw.Version = "dev"
+	}
+
+	mongoURI := raw.MongoURI
+	if mongoURI == "" {
+		mongoURI = buildMongoURI(raw)
+	}
+
+	applySchemas := false
+
+	if raw.MongoApplySchemas != "" {
+		var parseErr error
+
+		applySchemas, parseErr = strconv.ParseBool(raw.MongoApplySchemas)
+		if parseErr != nil {
+			return Config{}, fmt.Errorf(
+				"MONGO_APPLY_SCHEMAS must be true or false",
+			)
+		}
+	}
+
+	cfg := Config{
+		Environment:       raw.Environment,
+		Port:              raw.Port,
+		MongoURI:          mongoURI,
+		SettingsKeyFile:   strings.TrimSpace(raw.SettingsKeyFile),
+		MongoDatabase:     raw.MongoDatabase,
+		MongoApplySchemas: applySchemas,
+		Version:           raw.Version,
+	}
+	switch cfg.Environment {
+	case "development", "test", "production":
+	default:
+		return Config{}, fmt.Errorf(
+			"APP_ENV must be one of development, test, production",
+		)
+	}
+
+	return cfg, nil
+}
+
+func buildMongoURI(cfg bootstrapConfig) string {
+	uri := url.URL{
+		Scheme: "mongodb",
+		Host:   net.JoinHostPort(cfg.MongoHost, cfg.MongoPort),
+		Path:   "/" + cfg.MongoDatabase,
+	}
+	if cfg.MongoAppUsername != "" || cfg.MongoAppPassword != "" {
+		uri.User = url.UserPassword(cfg.MongoAppUsername, cfg.MongoAppPassword)
+		query := url.Values{}
+		query.Set("authSource", cfg.MongoDatabase)
+		query.Set("replicaSet", "rs0")
+		uri.RawQuery = query.Encode()
+	}
+
+	return uri.String()
+}
+
+func readDotenv(path string) (map[string]string, error) {
+	values := make(map[string]string)
+
+	file, err := os.Open(filepath.Clean(path))
+	if os.IsNotExist(err) {
+		return values, nil
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("open dotenv %s: %w", path, err)
+	}
+
+	defer func() { _ = file.Close() }()
+
+	scanner := bufio.NewScanner(file)
+
+	lineNumber := 0
+	for scanner.Scan() {
+		lineNumber++
+
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+
+		line = strings.TrimSpace(strings.TrimPrefix(line, "export "))
+		key, value, ok := strings.Cut(line, "=")
+
+		key = strings.TrimSpace(key)
+		if !ok || !validKey(key) {
+			return nil, fmt.Errorf(
+				"invalid dotenv syntax at %s:%d",
+				path,
+				lineNumber,
+			)
+		}
+
+		if !contains(bootstrapKeys, key) {
+			continue
+		}
+
+		value = strings.TrimSpace(value)
+		if len(value) >= 2 &&
+			((value[0] == '\'' && value[len(value)-1] == '\'') || (value[0] == '"' && value[len(value)-1] == '"')) {
+			value = value[1 : len(value)-1]
+		}
+
+		values[key] = value
+	}
+
+	if err = scanner.Err(); err != nil {
+		return nil, fmt.Errorf("read dotenv %s: %w", path, err)
+	}
+
+	return values, nil
+}
+
+func validKey(key string) bool {
+	if key == "" || ((key[0] < 'A' || key[0] > 'Z') && key[0] != '_') {
+		return false
+	}
+
+	for i := 1; i < len(key); i++ {
+		if (key[i] < 'A' || key[i] > 'Z') && (key[i] < '0' || key[i] > '9') &&
+			key[i] != '_' {
+			return false
+		}
+	}
+
+	return true
+}
+
+func contains(values []string, target string) bool {
+	return slices.Contains(values, target)
+}
+
+func (c Config) Production() bool { return c.Environment == "production" }

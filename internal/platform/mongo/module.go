@@ -1,0 +1,85 @@
+package mongo
+
+import (
+	"girdra.dev/girdra/internal/access"
+	"girdra.dev/girdra/internal/apps"
+	"girdra.dev/girdra/internal/attachment"
+	"girdra.dev/girdra/internal/calendar"
+	"girdra.dev/girdra/internal/credentialgrant"
+	"girdra.dev/girdra/internal/household"
+
+	"girdra.dev/girdra/internal/connector"
+	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/job"
+	"girdra.dev/girdra/internal/mailqueue"
+	"girdra.dev/girdra/internal/mcpauth"
+	"girdra.dev/girdra/internal/notification"
+	"girdra.dev/girdra/internal/oidcclient"
+	"girdra.dev/girdra/internal/oidcprovider"
+	"girdra.dev/girdra/internal/option"
+	"girdra.dev/girdra/internal/platform/auth"
+	"girdra.dev/girdra/internal/productivity"
+	"girdra.dev/girdra/internal/push"
+	"girdra.dev/girdra/internal/recurrence"
+	"girdra.dev/girdra/internal/securityaudit"
+	"girdra.dev/girdra/internal/settings"
+	"girdra.dev/girdra/internal/workflow"
+	"girdra.dev/girdra/internal/workflowtools"
+	"go.uber.org/fx"
+)
+
+var Module = fx.Module("mongo", fx.Provide(
+	NewDatabase,
+	NewMigrationRunner,
+	NewSyncJournal,
+	fx.Annotate(
+		NewOptionRepository,
+		fx.As(new(option.Repository)),
+	),
+	fx.Annotate(NewAttachmentRepository, fx.As(new(attachment.Repository))),
+	fx.Annotate(NewRecurrenceRuleRepository, fx.As(new(recurrence.RuleRepository))),
+	fx.Annotate(NewRecurrenceOccurrenceRepository, fx.As(new(recurrence.OccurrenceRepository))),
+	fx.Annotate(NewWorkflowRepository, fx.As(new(workflow.Repository))),
+	fx.Annotate(NewWorkflowToolResultStore, fx.As(new(workflowtools.ResultStore))),
+	fx.Annotate(
+		NewProductivityRepository,
+		fx.As(fx.Self()),
+		fx.As(new(productivity.SavedViewRepository)),
+		fx.As(new(productivity.FollowUpListRepository)),
+		fx.As(new(productivity.OrganizationRepository)),
+		fx.As(new(productivity.ProductivityConfigurationRepository)),
+	),
+	fx.Annotate(NewGenericProductivitySourceResolver, fx.As(new(productivity.SourceResolver))),
+
+	fx.Annotate(NewSettingsRepository, fx.As(new(settings.Repository))),
+	fx.Annotate(NewConnectorRepository, fx.As(new(connector.Repository))),
+	fx.Annotate(
+		NewGitHubWebhookRepository,
+		fx.As(new(github.EventRepository)),
+		fx.As(new(github.ProcessingEventRepository)),
+	),
+	fx.Annotate(NewGitHubIssueLinkRepository, fx.As(new(github.IssueLinkRepository))),
+	fx.Annotate(NewGitHubPullRequestLinkRepository, fx.As(new(github.PullRequestLinkRepository))),
+	fx.Annotate(NewGitHubPullRequestProjectionRepository, fx.As(new(github.PullRequestRepository))),
+	fx.Annotate(NewGitHubSyncErrorRepository, fx.As(new(github.SyncErrorRepository))),
+	fx.Annotate(NewGitHubActionsRepository, fx.As(new(github.ActionStore))),
+	fx.Annotate(NewOAuthRepository, fx.As(new(mcpauth.Repository))),
+	fx.Annotate(NewOIDCClientRepository, fx.As(new(oidcclient.Repository))),
+	fx.Annotate(NewOIDCCredentialGrantRepository, fx.As(new(credentialgrant.Repository))),
+	fx.Annotate(NewOIDCSigningKeyStore, fx.As(new(oidcprovider.SigningKeyStore))),
+	fx.Annotate(NewOIDCProviderRepository, fx.As(new(oidcprovider.Repository))),
+	fx.Annotate(NewSecurityAuditRepository, fx.As(new(securityaudit.Repository))),
+	fx.Annotate(
+		NewRefreshTokenRepository,
+		fx.As(new(auth.RefreshTokenRepository)),
+	),
+	fx.Annotate(NewPasskeyRepository, fx.As(new(auth.PasskeyRepository))),
+	fx.Annotate(NewNotificationRepository, fx.As(new(notification.Repository))),
+	fx.Annotate(NewAppPreferencesRepository, fx.As(new(apps.Repository))),
+	fx.Annotate(NewHouseholdMemberRepository, fx.As(new(household.Repository))),
+	fx.Annotate(NewAccessGrantRepository, fx.As(new(access.Repository))),
+	fx.Annotate(NewCalendarFeedRepository, fx.As(new(calendar.Repository))),
+	fx.Annotate(NewPushSubscriptionRepository, fx.As(new(push.Repository))),
+	fx.Annotate(NewJobRepository, fx.As(new(job.Repository))),
+	fx.Annotate(NewMailRepository, fx.As(new(mailqueue.Repository))),
+), fx.Invoke(RunMigrations))

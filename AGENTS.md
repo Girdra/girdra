@@ -1,0 +1,52 @@
+# Working on Girdra
+
+Girdra is a self-hosted task and workspace platform: a Go API, a Vue interface and an MCP server over MongoDB.
+
+> **The repository is private for now.** It becomes public once it is secured and the owner agrees
+> explicitly. Write every commit as if it were already public.
+
+## Repository
+
+- `girdra.com` is the product site. `girdra.dev` hosts the open source project management and the
+  technical side: the Go module path is `girdra.dev/girdra`, npm packages (if any) use the `@girdra` scope.
+- No CI yet. Do not add a workflow until the owner asks for it; run `./scripts/quality.sh` instead.
+- Everything is written in English: code, comments, logs, API, interface source texts, documentation.
+- Nothing personal or tied to one installation: no private domain, name, e-mail, host path or secret.
+  `scripts/check-private-references.sh` runs before each commit.
+- The licence is AGPL-3.0. Check the licence of every new dependency.
+
+## Commits and pull requests
+
+- One card per commit. Name the card in the **description** of the commit, as a last line `Refs GIR-123`.
+  The same holds for the squash commit of a pull request.
+- Never name a card in the commit title, the body of a pull request, the code or the documentation:
+  the tracker is private and means nothing to outside readers.
+- Never merge or make the repository public without an explicit request from the owner.
+
+## Architecture
+
+- Every item lives in one hierarchy: Space → Folder → List → item → sub-item. A feature is a
+  configuration of that hierarchy or a link between items, never a parallel model.
+- A setting is declared at one level and inherited downwards; the most precise level wins.
+- Views, dashboards, inbox, search and MCP read the canonical source without copying it.
+- Every write goes through a domain service shared by the interface, the API, MCP and workflows, with
+  authorization, optimistic version and logical archiving.
+- Go API with Gin, Huma and Fx. Only `internal/platform/mongo` imports the MongoDB driver.
+- Dates are UTC. Business rules rely on stable identifiers, never on a displayed label.
+- Frontend: Vue, strict TypeScript, shadcn-vue components committed in the repository.
+
+## Data migrations
+
+- An incompatible change of stored data needs a new entry in `schemaMigrations`
+  (`internal/platform/mongo/migrations.go`). It must be idempotent: a failed attempt runs again at the next start.
+- A new database starts directly at the latest version, so every index and default belongs to the normal
+  start-up, not to a migration.
+- `house…` strings kept in the code are identifiers already stored in databases or bound to encrypted
+  values. Do not rename them without a migration.
+
+## Validation
+
+- `./scripts/quality.sh` is the reference: private references, lint, Go tests on a disposable MongoDB,
+  frontend format, types, unit tests, build and end-to-end tests. Run it before each push.
+- `./scripts/test-mongo.sh -run TestName ./internal/...` runs a subset against a disposable MongoDB.
+- Business rules have unit tests; endpoints have HTTP tests.

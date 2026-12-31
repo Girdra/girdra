@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import SelectField from '@/components/ds/SelectField.vue'
+import StatusIcon from '@/components/ds/StatusIcon.vue'
+import type { ListStatus } from '@/lib/api'
+import { statusKind } from '@/lib/statusKind'
+import { SOFT_TONE, toneOf } from '@/lib/tones'
+import { cn } from '@/lib/utils'
+
+const props = defineProps<{
+  modelValue: string
+  statuses: ListStatus[]
+  label: string
+  disabled?: boolean
+}>()
+const emit = defineEmits<{ change: [status: string] }>()
+
+/** A status that only the item carries (legacy text) stays selectable so it is not silently replaced. */
+const options = computed(() => {
+  const names = props.statuses.map((status) => status.name)
+  return props.modelValue && !names.includes(props.modelValue)
+    ? [...names, props.modelValue]
+    : names
+})
+const current = computed(() => props.statuses.find((s) => s.name === props.modelValue))
+const tone = computed(() => toneOf(current.value?.color) ?? 'slate')
+const kind = computed(() => statusKind(current.value?.group ?? 'unknown', props.modelValue))
+</script>
+
+<template>
+  <!-- Pastille de statut façon ClickUp : teinte du statut, majuscules, forme du statut à gauche. -->
+  <span
+    :class="
+      cn(
+        'relative inline-flex h-6 max-w-full items-center gap-1.5 rounded-md pr-1.5 pl-1.5 text-[0.6875rem] font-semibold tracking-wide uppercase',
+        SOFT_TONE[tone],
+      )
+    "
+  >
+    <StatusIcon :kind="kind" class="size-3.5" decorative />
+    <SelectField
+      :model-value="modelValue"
+      :options="[
+        ...(!modelValue ? [{ value: '', label: 'Sans statut', disabled: true }] : []),
+        ...options.map((name) => ({ value: name, label: name })),
+      ]"
+      :aria-label="label"
+      :disabled="disabled || !statuses.length"
+      class="h-6 max-w-[8.5rem] w-auto gap-1 border-transparent bg-transparent px-0.5 py-0 text-[0.6875rem] font-semibold tracking-wide uppercase shadow-none md:h-6"
+      data-no-drag
+      @click.stop
+      @update:model-value="emit('change', $event)"
+    />
+  </span>
+</template>

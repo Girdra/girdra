@@ -1,0 +1,36 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: npm
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    groups:
+      tiptap:
+        patterns:
+          - "@tiptap/*"
+    # Longer than the 24 h minimumReleaseAge of pnpm.
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: docker
+    directories:
+      - "/"
+      - "/frontend"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3

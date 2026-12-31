@@ -1,0 +1,662 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens Girdra — source : maquette Figma « Girdra — Design System »
+ * (collections Primitives, Color — Light/Dark, Space, Radius, Size).
+ *
+ * Trois couches :
+ *   1. jetons bruts `--color-*` (seul endroit où des valeurs de couleur sont écrites) ;
+ *   2. alias shadcn-vue (`--background`, `--primary`…) qui pointent vers les jetons ;
+ *   3. noms d'utilitaires Tailwind (`@theme inline`) : bg-surface, text-fg-secondary…
+ *
+ * Écarts volontaires avec la maquette, imposés par WCAG AA (voir designTokens.test.ts) :
+ *   - --color-border-input (nouveau) : bordure de champ à 3:1 minimum ;
+ *   - étiquettes cyan / vert / ambre : texte en teinte 800 en clair ;
+ *   - sombre : fond de marque et danger plus foncés pour garder le texte blanc lisible.
+ */
+:root {
+  /* bg */
+  --color-bg-app: #ffffff;
+  --color-bg-surface: #ffffff;
+  --color-bg-raised: #ffffff;
+  --color-bg-sidebar: #f7f7fa;
+  --color-bg-rail: #ececf2;
+  --color-bg-subtle: #f4f5f8;
+  --color-bg-hover: #eceef2;
+  --color-bg-pressed: #e0e3e9;
+  --color-bg-selected: #f7f6fe;
+  --color-bg-scrim: #0d1016;
+  --color-bg-inverse: #151921;
+  --color-bg-brand: #6b58d0;
+  --color-bg-brand-hover: #5849ab;
+  --color-bg-brand-subtle: #f7f6fe;
+  --color-bg-danger: #cb4142;
+  --color-bg-danger-subtle: #fef4f4;
+  --color-bg-success-subtle: #f2fbf7;
+  --color-bg-warning-subtle: #fef9f1;
+  --color-bg-info-subtle: #f3f7ff;
+
+  /* text */
+  --color-text-primary: #151921;
+  --color-text-secondary: #4c5565;
+  --color-text-tertiary: #687183;
+  --color-text-disabled: #97a0b0;
+  --color-text-on-brand: #ffffff;
+  --color-text-inverse: #ffffff;
+  --color-text-brand: #5849ab;
+  --color-text-danger: #a63638;
+  --color-text-success: #178054;
+  --color-text-warning: #855a13;
+  /* petit icône « Lié à » des vues : jaune lisible (≥ 3:1) sur fond clair. */
+  --color-icon-related: #b38000;
+  --color-text-info: #2d58b2;
+
+  /* border */
+  --color-border-subtle: #eceef2;
+  --color-border-default: #e0e3e9;
+  --color-border-strong: #c8cdd7;
+  --color-border-input: #80899a;
+  --color-border-focus: #7c66f0;
+  --color-border-brand: #7c66f0;
+  --color-border-danger: #eb4b4b;
+
+  /* icon */
+  --color-icon-primary: #363d4b;
+  --color-icon-secondary: #687183;
+  --color-icon-disabled: #c8cdd7;
+  --color-icon-brand: #6b58d0;
+
+  /* label/brand */
+  --color-label-brand-bg: #edeafd;
+  --color-label-brand-fg: #5849ab;
+  --color-label-brand-solid: #7c66f0;
+
+  /* label/blue */
+  --color-label-blue-bg: #e4edfe;
+  --color-label-blue-fg: #2d58b2;
+  --color-label-blue-solid: #3e7bfa;
+
+  /* label/cyan */
+  --color-label-cyan-bg: #def5f8;
+  --color-label-cyan-fg: #0c6475;
+  --color-label-cyan-solid: #12b5d0;
+
+  /* label/green */
+  --color-label-green-bg: #e0f5ec;
+  --color-label-green-fg: #136443;
+  --color-label-green-solid: #1fb574;
+
+  /* label/amber */
+  --color-label-amber-bg: #fdf2df;
+  --color-label-amber-fg: #855a13;
+  --color-label-amber-solid: #f2a31b;
+
+  /* label/orange */
+  --color-label-orange-bg: #fdeae0;
+  --color-label-orange-fg: #ac4c18;
+  --color-label-orange-solid: #f46b1e;
+
+  /* label/red */
+  --color-label-red-bg: #fce6e6;
+  --color-label-red-fg: #a63638;
+  --color-label-red-solid: #eb4b4b;
+
+  /* label/pink */
+  --color-label-pink-bg: #fce5f1;
+  --color-label-pink-fg: #a4336f;
+  --color-label-pink-solid: #e8479a;
+
+  /* label/slate */
+  --color-label-slate-bg: #eceef2;
+  --color-label-slate-fg: #4c5565;
+  --color-label-slate-solid: #97a0b0;
+
+  /* ombres et mode de couleur */
+  --shadow-rgb: 13 15 23;
+  color-scheme: light;
+
+  /* tailles de composants */
+  --size-control-sm: 1.75rem;
+  --size-control-md: 2rem;
+  --size-control-lg: 2.5rem;
+  --size-row-compact: 2rem;
+  --size-row-comfortable: 2.5rem;
+  --size-icon-sm: 0.875rem;
+  --size-icon-md: 1rem;
+  --size-icon-lg: 1.25rem;
+  --size-sidebar: 18rem;
+  --size-sidebar-collapsed: 3rem;
+  --size-topbar: 2.75rem;
+  --size-panel: 30rem;
+  --size-modal: 35rem;
+  --size-touch-min: 2.75rem;
+  --radius: 0.5rem;
+}
+.dark {
+  /* bg */
+  --color-bg-app: #151921;
+  --color-bg-surface: #151921;
+  --color-bg-raised: #1d222c;
+  --color-bg-sidebar: #10131a;
+  --color-bg-rail: #090b0f;
+  --color-bg-subtle: #1d222c;
+  --color-bg-hover: #252b37;
+  --color-bg-pressed: #363d4b;
+  --color-bg-selected: #1f1a3d;
+  --color-bg-scrim: #0d1016;
+  --color-bg-inverse: #f4f5f8;
+  --color-bg-brand: #6b58d0;
+  --color-bg-brand-hover: #5849ab;
+  --color-bg-brand-subtle: #1f1a3d;
+  --color-bg-danger: #cb4142;
+  --color-bg-danger-subtle: #381418;
+  --color-bg-success-subtle: #0b2c21;
+  --color-bg-warning-subtle: #39280e;
+  --color-bg-info-subtle: #121f3f;
+
+  /* text */
+  --color-text-primary: #f4f5f8;
+  --color-text-secondary: #c8cdd7;
+  --color-text-tertiary: #97a0b0;
+  --color-text-disabled: #4c5565;
+  --color-text-on-brand: #ffffff;
+  --color-text-inverse: #151921;
+  --color-text-brand: #c0b6f8;
+  --color-text-danger: #f07a7a;
+  --color-text-success: #59c898;
+  --color-text-warning: #f5bb56;
+  --color-icon-related: #f2c94c;
+  --color-text-info: #709dfb;
+
+  /* border */
+  --color-border-subtle: #1d222c;
+  --color-border-default: #252b37;
+  --color-border-strong: #363d4b;
+  --color-border-input: #687183;
+  --color-border-focus: #9e8ef4;
+  --color-border-brand: #9e8ef4;
+  --color-border-danger: #eb4b4b;
+
+  /* icon */
+  --color-icon-primary: #e0e3e9;
+  --color-icon-secondary: #97a0b0;
+  --color-icon-disabled: #4c5565;
+  --color-icon-brand: #c0b6f8;
+
+  /* label/brand */
+  --color-label-brand-bg: #30285d;
+  --color-label-brand-fg: #c0b6f8;
+  --color-label-brand-solid: #9e8ef4;
+
+  /* label/blue */
+  --color-label-blue-bg: #1a3061;
+  --color-label-blue-fg: #a2c0fd;
+  --color-label-blue-solid: #709dfb;
+
+  /* label/cyan */
+  --color-label-cyan-bg: #0a4451;
+  --color-label-cyan-fg: #8ddbe8;
+  --color-label-cyan-solid: #50c8dc;
+
+  /* label/green */
+  --color-label-green-bg: #0e4430;
+  --color-label-green-fg: #93dbbc;
+  --color-label-green-solid: #59c898;
+
+  /* label/amber */
+  --color-label-amber-bg: #5a3e10;
+  --color-label-amber-fg: #f9d392;
+  --color-label-amber-solid: #f5bb56;
+
+  /* label/orange */
+  --color-label-orange-bg: #5b2a11;
+  --color-label-orange-fg: #fab893;
+  --color-label-orange-solid: #f79159;
+
+  /* label/red */
+  --color-label-red-bg: #581e22;
+  --color-label-red-fg: #f5a9a9;
+  --color-label-red-solid: #f07a7a;
+
+  /* label/pink */
+  --color-label-pink-bg: #571d3e;
+  --color-label-pink-fg: #f4a7cf;
+  --color-label-pink-solid: #ee77b4;
+
+  /* label/slate */
+  --color-label-slate-bg: #252b37;
+  --color-label-slate-fg: #c8cdd7;
+  --color-label-slate-solid: #687183;
+
+  --shadow-rgb: 0 0 0;
+  color-scheme: dark;
+}
+
+/* Alias shadcn-vue : définis sur :root et .dark pour rester corrects dans un sous-arbre sombre. */
+:root,
+.dark {
+  --background: var(--color-bg-app);
+  --foreground: var(--color-text-primary);
+  --card: var(--color-bg-surface);
+  --card-foreground: var(--color-text-primary);
+  --popover: var(--color-bg-raised);
+  --popover-foreground: var(--color-text-primary);
+  --primary: var(--color-bg-brand);
+  --primary-foreground: var(--color-text-on-brand);
+  --secondary: var(--color-bg-subtle);
+  --secondary-foreground: var(--color-text-primary);
+  --muted: var(--color-bg-subtle);
+  --muted-foreground: var(--color-text-secondary);
+  --accent: var(--color-bg-hover);
+  --accent-foreground: var(--color-text-primary);
+  --destructive: var(--color-bg-danger);
+  --destructive-foreground: var(--color-text-on-brand);
+  --border: var(--color-border-default);
+  --input: var(--color-border-input);
+  --ring: var(--color-border-focus);
+  --sidebar: var(--color-bg-sidebar);
+  --sidebar-foreground: var(--color-text-primary);
+  --sidebar-primary: var(--color-bg-brand);
+  --sidebar-primary-foreground: var(--color-text-on-brand);
+  --sidebar-accent: var(--color-bg-selected);
+  --sidebar-accent-foreground: var(--color-text-brand);
+  --sidebar-border: var(--color-border-default);
+  --sidebar-ring: var(--color-border-focus);
+}
+
+@theme inline {
+  /* shadcn-vue */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* fonds : bg-app, bg-surface, bg-raised, bg-subtle, bg-hover… */
+  --color-app: var(--color-bg-app);
+  --color-surface: var(--color-bg-surface);
+  --color-raised: var(--color-bg-raised);
+  --color-subtle: var(--color-bg-subtle);
+  --color-hover: var(--color-bg-hover);
+  --color-pressed: var(--color-bg-pressed);
+  --color-selected: var(--color-bg-selected);
+  --color-scrim: var(--color-bg-scrim);
+  --color-inverse: var(--color-bg-inverse);
+  --color-brand: var(--color-bg-brand);
+  --color-brand-hover: var(--color-bg-brand-hover);
+  --color-brand-subtle: var(--color-bg-brand-subtle);
+  --color-danger: var(--color-bg-danger);
+  --color-danger-subtle: var(--color-bg-danger-subtle);
+  --color-success-subtle: var(--color-bg-success-subtle);
+  --color-warning-subtle: var(--color-bg-warning-subtle);
+  --color-info-subtle: var(--color-bg-info-subtle);
+
+  /* textes : text-fg-secondary… */
+  --color-fg-secondary: var(--color-text-secondary);
+  --color-fg-tertiary: var(--color-text-tertiary);
+  --color-fg-disabled: var(--color-text-disabled);
+  --color-fg-on-brand: var(--color-text-on-brand);
+  --color-fg-inverse: var(--color-text-inverse);
+  --color-fg-brand: var(--color-text-brand);
+  --color-fg-danger: var(--color-text-danger);
+  --color-fg-success: var(--color-text-success);
+  --color-fg-warning: var(--color-text-warning);
+  --color-fg-related: var(--color-icon-related);
+  --color-fg-info: var(--color-text-info);
+
+  /* bordures : border-line-subtle, border-line-input… (border-border = défaut) */
+  --color-line-subtle: var(--color-border-subtle);
+  --color-line-strong: var(--color-border-strong);
+  --color-line-input: var(--color-border-input);
+  --color-line-focus: var(--color-border-focus);
+  --color-line-brand: var(--color-border-brand);
+  --color-line-danger: var(--color-border-danger);
+
+  /* icônes : text-ic-secondary (les SVG utilisent currentColor) */
+  --color-ic-primary: var(--color-icon-primary);
+  --color-ic-secondary: var(--color-icon-secondary);
+  --color-ic-disabled: var(--color-icon-disabled);
+  --color-ic-brand: var(--color-icon-brand);
+
+  /* étiquettes de type et de statut : bg-tag-blue text-tag-blue-fg, bg-tag-blue-solid */
+  --color-tag-brand: var(--color-label-brand-bg);
+  --color-tag-brand-fg: var(--color-label-brand-fg);
+  --color-tag-brand-solid: var(--color-label-brand-solid);
+  --color-tag-blue: var(--color-label-blue-bg);
+  --color-tag-blue-fg: var(--color-label-blue-fg);
+  --color-tag-blue-solid: var(--color-label-blue-solid);
+  --color-tag-cyan: var(--color-label-cyan-bg);
+  --color-tag-cyan-fg: var(--color-label-cyan-fg);
+  --color-tag-cyan-solid: var(--color-label-cyan-solid);
+  --color-tag-green: var(--color-label-green-bg);
+  --color-tag-green-fg: var(--color-label-green-fg);
+  --color-tag-green-solid: var(--color-label-green-solid);
+  --color-tag-amber: var(--color-label-amber-bg);
+  --color-tag-amber-fg: var(--color-label-amber-fg);
+  --color-tag-amber-solid: var(--color-label-amber-solid);
+  --color-tag-orange: var(--color-label-orange-bg);
+  --color-tag-orange-fg: var(--color-label-orange-fg);
+  --color-tag-orange-solid: var(--color-label-orange-solid);
+  --color-tag-red: var(--color-label-red-bg);
+  --color-tag-red-fg: var(--color-label-red-fg);
+  --color-tag-red-solid: var(--color-label-red-solid);
+  --color-tag-pink: var(--color-label-pink-bg);
+  --color-tag-pink-fg: var(--color-label-pink-fg);
+  --color-tag-pink-solid: var(--color-label-pink-solid);
+  --color-tag-slate: var(--color-label-slate-bg);
+  --color-tag-slate-fg: var(--color-label-slate-fg);
+  --color-tag-slate-solid: var(--color-label-slate-solid);
+}
+
+@theme {
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --shadow-xs: 0 1px 2px 0 rgb(var(--shadow-rgb) / 0.06);
+  --shadow-sm:
+    0 1px 2px 0 rgb(var(--shadow-rgb) / 0.06), 0 2px 6px -1px rgb(var(--shadow-rgb) / 0.05);
+  --shadow-md:
+    0 4px 12px -2px rgb(var(--shadow-rgb) / 0.08), 0 2px 4px -1px rgb(var(--shadow-rgb) / 0.05),
+    0 0 0 1px rgb(var(--shadow-rgb) / 0.04);
+  --shadow-lg:
+    0 24px 48px -12px rgb(var(--shadow-rgb) / 0.16), 0 4px 12px -2px rgb(var(--shadow-rgb) / 0.06);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--color-border-focus) 45%, transparent);
+}
+
+/* Styles de texte de la maquette (Display, Title, Heading, Body, Caption, Overline…). */
+@utility ds-display {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+@utility ds-title-lg {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@utility ds-title-md {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility ds-heading {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+@utility ds-body {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+@utility ds-body-strong {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+@utility ds-body-sm {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 400;
+}
+@utility ds-body-sm-strong {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 500;
+}
+@utility ds-caption {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+@utility ds-overline {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+@utility ds-button {
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+@utility ds-number {
+  font-size: 1.75rem;
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dans la couche base : une règle hors couche l'emporterait sur toutes les classes border-* de Tailwind. */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+}
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+/*
+ * Dans la couche base : hors couche, `font: inherit` l'emporterait sur les styles de texte
+ * (ds-body-sm…) posés sur les boutons et les champs, qui resteraient à la taille du parent.
+ */
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hors couche : sur téléphone, un champ à moins de 16 px déclenche le zoom de Safari. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/*
+ * Mouvement. Deux durées (jamais plus de 200 ms : on rend le déplacement lisible sans faire
+ * attendre), deux courbes : « out » pour ce qui apparaît (départ vif, arrivée douce) et « spring »
+ * pour ce qui se pose (léger dépassement). Les entrées sont les seules à bouger : un écran qui
+ * en remplace un autre n'attend jamais la sortie du premier.
+ */
+@layer base {
+  :root {
+    --motion-fast: 120ms;
+    --motion-base: 180ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+/* Repère de dépôt : s'étire depuis son centre. */
+@keyframes motion-indicator-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Carte déposée : un halo de marque qui s'éteint montre où elle a atterri. */
+@keyframes motion-landed {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-border-brand) 70%, transparent);
+  }
+  35% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-border-brand) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-border-brand) 0%, transparent);
+  }
+}
+
+.dnd-indicator {
+  animation: motion-indicator-in var(--motion-fast) var(--ease-out) both;
+}
+.dnd-landed {
+  animation: motion-landed 600ms var(--ease-out) both;
+}
+
+/*
+ * Glisser-déposer. L'élément saisi au clavier se soulève et penche du côté de la dernière flèche
+ * (`--dnd-tilt`, posé par `useSortable`) ; l'élément saisi à la souris reste en place, estompé,
+ * pendant que son double suit le pointeur. La zone survolée s'éclaire pour dire où il tombera.
+ */
+[data-dnd-id] {
+  transition:
+    transform var(--motion-base) var(--ease-spring),
+    box-shadow var(--motion-base) var(--ease-out),
+    background-color var(--motion-fast) linear,
+    border-color var(--motion-fast) linear,
+    opacity var(--motion-fast) linear;
+}
+[data-dnd-grabbed='keyboard'] {
+  position: relative;
+  z-index: 10;
+  transform: rotate(var(--dnd-tilt, 1.5deg)) scale(1.02);
+  box-shadow: var(--shadow-lg);
+}
+[data-dnd-grabbed='pointer'] {
+  opacity: 0.4;
+}
+[data-dnd-zone] {
+  transition:
+    background-color var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
+}
+[data-dnd-zone][data-dnd-over='true'] {
+  background-color: color-mix(in srgb, var(--color-bg-brand) 7%, var(--color-bg-subtle));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-border-brand) 55%, transparent);
+  border-radius: var(--radius-xl);
+}
+
+/* Respecte « réduire les animations » : tout apparaît et se déplace sans mouvement. */
+@media (prefers-reduced-motion: reduce) {
+  [data-state][class*='animate-'] {
+    animation: none !important;
+  }
+  .dnd-indicator,
+  .dnd-landed {
+    animation: none !important;
+  }
+  [data-dnd-grabbed='keyboard'] {
+    transform: none;
+  }
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Cibles tactiles : au moins 44 × 44 px sur un écran tactile. Les contrôles gardent leur taille
+ * à la souris ; au doigt ils s'agrandissent (un bouton icône reste carré, une case à cocher passe
+ * à 28 px avec une marge de 8 px (24 px au minimum, WCAG 2.5.8)).
+ */
+@media (pointer: coarse) {
+  button:not(.sr-only),
+  [role='tab'],
+  [role='menuitem'],
+  [role='menuitemcheckbox'],
+  select,
+  input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='file']),
+  summary {
+    min-height: 44px;
+  }
+  button:not(.sr-only, [data-wide]),
+  [role='tab'] {
+    min-width: 44px;
+  }
+  /* Une case native ignore le remplissage : elle grandit (28 px) et s'entoure d'une marge. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    inline-size: 28px;
+    block-size: 28px;
+    margin: 8px;
+  }
+}
+
+/*
+ * Menus « ⋯ » et menus contextuels : sur téléphone ils s'ouvrent en feuille collée au bas de
+ * l'écran, à portée du pouce, au lieu de flotter près d'un bouton parfois hors d'atteinte.
+ */
+@media (max-width: 767px) {
+  [data-reka-popper-content-wrapper]:has(> [role='menu']) {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  [data-reka-popper-content-wrapper] > [role='menu'] {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 70dvh !important;
+    border-radius: 1rem 1rem 0 0;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+    box-shadow: var(--shadow-md);
+  }
+}

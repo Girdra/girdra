@@ -1,0 +1,13 @@
+.git
+.github
+.githooks
+.env
+.env.*
+.private-words
+.girdra-settings-key
+backups
+data
+docs
+frontend
+*.md
+*.test
