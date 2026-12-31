@@ -1,5 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import SelectField from '@/components/ds/SelectField.vue'
+import { t } from '@/i18n'
 import WorkflowsView from './WorkflowsView.vue'
 
 const workspace = vi.hoisted(() => ({ value: 'space-1' }))
@@ -105,5 +107,46 @@ describe('Settings › Automations', () => {
     expect(mocks.setWorkflowActive).toHaveBeenCalledWith(created, true)
     expect(wrapper.text()).toContain('The automation is on.')
     wrapper.unmount()
+  })
+
+  it('loads the automations once when the page opens', async () => {
+    mount(WorkflowsView)
+    await flushPromises()
+    expect(mocks.listOrganizationSpaces).toHaveBeenCalledOnce()
+    expect(mocks.listWorkflows).toHaveBeenCalledOnce()
+  })
+
+  it('never shows the late answer of another space', async () => {
+    mocks.listOrganizationSpaces.mockResolvedValue([
+      { id: 'space-1', name: 'Home' },
+      { id: 'space-2', name: 'Work' },
+    ])
+    const answers: Record<string, (values: unknown[]) => void> = {}
+    mocks.listWorkflows.mockImplementation(
+      (space: string) => new Promise((resolve) => (answers[space] = resolve)),
+    )
+    const wrapper = mount(WorkflowsView)
+    await flushPromises()
+    wrapper.findComponent(SelectField).vm.$emit('update:modelValue', 'space-2')
+    await flushPromises()
+    answers['space-2']!([{ ...created, id: 'workflow-2', name: 'Rule of Work' }])
+    await flushPromises()
+    answers['space-1']!([{ ...created, name: 'Rule of Home' }])
+    await flushPromises()
+    expect(wrapper.text()).toContain('Rule of Work')
+    expect(wrapper.text()).not.toContain('Rule of Home')
+  })
+
+  it('says that the creation failed, even after the list is loaded again', async () => {
+    mocks.createWorkflow.mockRejectedValue(new Error('offline'))
+    const wrapper = mount(WorkflowsView)
+    await flushPromises()
+    await wrapper.get('input[maxlength="120"]').setValue('Follow up on the works')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Create and turn on')!
+      .trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain(t('automation.createFailed'))
   })
 })

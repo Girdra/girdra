@@ -35,9 +35,8 @@ const form = reactive({
   notificationBody: '',
 })
 
-const workspaceId = computed(() => selectedWorkspaceId.value)
 const availableLists = computed(() =>
-  lists.value.filter((list) => list.spaceId === workspaceId.value && !list.archivedAt),
+  lists.value.filter((list) => list.spaceId === selectedWorkspaceId.value && !list.archivedAt),
 )
 const selectedList = computed(() => availableLists.value.find((list) => list.id === form.listId))
 const statuses = computed(() => selectedList.value?.statuses ?? [])
@@ -61,33 +60,44 @@ watch(
   { immediate: true },
 )
 
+/** Number of the last request: the answer of an older one is ignored. */
+let request = 0
+
 async function load() {
+  const current = ++request
+  workflows.value = []
   loading.value = true
   error.value = ''
   try {
-    spaces.value = await api.listOrganizationSpaces(false)
-    const preferredWorkspace = selectedWorkspaceId.value || activeWorkspaceId.value
-    selectedWorkspaceId.value =
-      spaces.value.find((space) => space.id === preferredWorkspace)?.id ?? spaces.value[0]?.id ?? ''
-    if (!selectedWorkspaceId.value) {
-      workflows.value = []
-      lists.value = []
-      return
-    }
-
-    ;[lists.value, workflows.value] = await Promise.all([
+    const [nextLists, nextWorkflows] = await Promise.all([
       api.listOrganizationLists(false),
-      api.listWorkflows(workspaceId.value),
+      api.listWorkflows(selectedWorkspaceId.value),
     ])
+    if (current !== request) return
+    lists.value = nextLists
+    workflows.value = nextWorkflows
   } catch {
-    error.value = t('automation.loadFailed')
+    if (current === request) error.value = t('automation.loadFailed')
   } finally {
-    loading.value = false
+    if (current === request) loading.value = false
   }
 }
 
-watch(workspaceId, () => void load())
-onMounted(() => void load())
+// Choosing the first space also loads its automations.
+watch(selectedWorkspaceId, () => void load())
+onMounted(async () => {
+  loading.value = true
+  try {
+    spaces.value = await api.listOrganizationSpaces(false)
+    selectedWorkspaceId.value =
+      spaces.value.find((space) => space.id === activeWorkspaceId.value)?.id ??
+      spaces.value[0]?.id ??
+      ''
+  } catch {
+    error.value = t('automation.loadFailed')
+  }
+  if (!selectedWorkspaceId.value) loading.value = false
+})
 
 function reference(name: string): WorkflowValue {
   return { type: 'string', reference: `$${name}` }
@@ -100,7 +110,13 @@ function numberReference(name: string): WorkflowValue {
 async function create() {
   error.value = ''
   success.value = ''
-  if (!workspaceId.value || !form.name.trim() || !form.listId || !form.status || form.days < 1) {
+  if (
+    !selectedWorkspaceId.value ||
+    !form.name.trim() ||
+    !form.listId ||
+    !form.status ||
+    form.days < 1
+  ) {
     error.value = t('automation.required')
     return
   }
@@ -136,7 +152,7 @@ async function create() {
           }
 
     const created = await api.createWorkflow({
-      workspaceId: workspaceId.value,
+      workspaceId: selectedWorkspaceId.value,
       name: form.name.trim(),
       version: 1,
       triggers: [
@@ -162,7 +178,8 @@ async function create() {
       retry: { maxAttempts: 1, initialDelay: 0, maxDelay: 0 },
     })
     const active = await api.setWorkflowActive(created, true)
-    workflows.value = [active, ...workflows.value]
+    if (active.workspaceId === selectedWorkspaceId.value)
+      workflows.value = [active, ...workflows.value]
     success.value = t('automation.created')
     form.name = ''
     form.conditionField = ''
@@ -170,8 +187,8 @@ async function create() {
     form.notificationTitle = ''
     form.notificationBody = ''
   } catch {
-    error.value = t('automation.createFailed')
     await load()
+    error.value = t('automation.createFailed')
   } finally {
     saving.value = false
   }
@@ -211,7 +228,6 @@ async function toggle(value: WorkflowDefinition) {
         v-model="selectedWorkspaceId"
         :aria-label="t('hierarchy.space.placeholder')"
         :options="spaces.map((space) => ({ value: space.id, label: space.name }))"
-        @update:model-value="load"
       />
     </label>
 
