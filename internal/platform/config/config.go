@@ -89,7 +89,6 @@ func LoadFrom(
 		"MONGO_DATABASE":      "girdra",
 		"GIRDRA_FILES_DIR":    defaultFilesDir,
 		"APP_VERSION":         "dev",
-		"METRICS_ENABLED":     "false",
 		"METRICS_PORT":        "9090",
 	}
 
