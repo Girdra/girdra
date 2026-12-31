@@ -15,10 +15,15 @@ import (
 	uberconfig "go.uber.org/config"
 )
 
+// defaultFilesDir is relative to the working directory; the image sets an absolute one.
+const defaultFilesDir = "data/files"
+
 type Config struct {
-	Environment       string
-	Port              string
-	SettingsKeyFile   string
+	Environment     string
+	Port            string
+	SettingsKeyFile string
+	// FilesDir holds the attachments stored on disk.
+	FilesDir          string
 	MongoURI          string
 	MongoDatabase     string
 	MongoApplySchemas bool
@@ -30,6 +35,7 @@ type bootstrapConfig struct {
 	Environment       string `yaml:"APP_ENV"`
 	Port              string `yaml:"APP_PORT"`
 	SettingsKeyFile   string `yaml:"GIRDRA_SETTINGS_KEY_FILE"`
+	FilesDir          string `yaml:"GIRDRA_FILES_DIR"`
 	MongoURI          string `yaml:"MONGO_URI"`
 	MongoHost         string `yaml:"MONGO_HOST"`
 	MongoPort         string `yaml:"MONGO_PORT"`
@@ -45,6 +51,7 @@ var bootstrapKeys = []string{
 	"APP_PORT",
 	"MONGO_URI",
 	"GIRDRA_SETTINGS_KEY_FILE",
+	"GIRDRA_FILES_DIR",
 	"MONGO_HOST",
 	"MONGO_PORT",
 	"MONGO_DATABASE",
@@ -69,6 +76,7 @@ func LoadFrom(
 		"MONGO_HOST":          "localhost",
 		"MONGO_PORT":          "27017",
 		"MONGO_DATABASE":      "girdra",
+		"GIRDRA_FILES_DIR":    defaultFilesDir,
 		"APP_VERSION":         "dev",
 	}
 
@@ -136,6 +144,11 @@ func LoadFrom(
 		raw.Version = "dev"
 	}
 
+	raw.FilesDir = strings.TrimSpace(raw.FilesDir)
+	if raw.FilesDir == "" {
+		raw.FilesDir = defaultFilesDir
+	}
+
 	mongoURI := raw.MongoURI
 	if mongoURI == "" {
 		mongoURI = buildMongoURI(raw)
@@ -159,6 +172,7 @@ func LoadFrom(
 		Port:              raw.Port,
 		MongoURI:          mongoURI,
 		SettingsKeyFile:   strings.TrimSpace(raw.SettingsKeyFile),
+		FilesDir:          raw.FilesDir,
 		MongoDatabase:     raw.MongoDatabase,
 		MongoApplySchemas: applySchemas,
 		Version:           raw.Version,

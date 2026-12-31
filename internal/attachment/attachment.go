@@ -52,9 +52,11 @@ func (o Owner) Validate() error {
 
 // Attachment is durable metadata. Its content is held by a document.BlobStore.
 type Attachment struct {
-	ID               string
-	OwnerID          string
-	Owner            Owner
+	ID      string
+	OwnerID string
+	Owner   Owner
+	// Backend names the store that holds the content under ObjectKey.
+	Backend          string
 	ObjectKey        string
 	OriginalFilename string
 	ContentType      string
@@ -76,6 +78,7 @@ func New(
 	attachment := Attachment{
 		ID:               strings.TrimSpace(id),
 		Owner:            owner.normalized(),
+		Backend:          stored.Backend,
 		ObjectKey:        strings.TrimSpace(stored.Key),
 		OriginalFilename: strings.TrimSpace(blob.Filename),
 		ContentType:      strings.TrimSpace(blob.ContentType),
@@ -103,6 +106,10 @@ func (a Attachment) Validate() error {
 		if err := domain.RequireText(field, value); err != nil {
 			return err
 		}
+	}
+
+	if a.Backend != document.BackendDisk && a.Backend != document.BackendS3 {
+		return fmt.Errorf("%w: unknown storage backend %q", domain.ErrInvalid, a.Backend)
 	}
 
 	if err := a.Owner.Validate(); err != nil {
@@ -159,6 +166,12 @@ type Repository interface {
 	List(context.Context, Owner) ([]Attachment, error)
 	CountActiveByItemIDs(context.Context, string, []string) (map[string]int, error)
 	Update(context.Context, Attachment) error
+}
+
+// KeySampler finds one stored file of a backend, to test that it stays readable.
+type KeySampler interface {
+	// LatestKey returns an empty string when the backend holds no attachment.
+	LatestKey(ctx context.Context, backend string) (string, error)
 }
 
 // OwnerReader validates an owner against its parent aggregate.
@@ -423,7 +436,7 @@ func (s *Service) Get(ctx context.Context, id string) (Attachment, error) {
 	return attachment, nil
 }
 
-// Open opens an active attachment through the currently configured blob store.
+// Open opens an active attachment from the store that holds it, whatever the store of new files is.
 func (s *Service) Open(
 	ctx context.Context,
 	id string,
@@ -437,7 +450,7 @@ func (s *Service) Open(
 		return Attachment{}, nil, domain.ErrArchived
 	}
 
-	store, err := s.stores.Store(ctx)
+	store, err := s.stores.StoreFor(ctx, attachment.Backend)
 	if err != nil {
 		return Attachment{}, nil, err
 	}

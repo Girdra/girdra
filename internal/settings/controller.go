@@ -43,6 +43,7 @@ type Controller struct {
 	environment string
 	logger      *zap.Logger
 	interval    time.Duration
+	changeCheck ChangeCheck
 	current     atomic.Pointer[Snapshot]
 	mu          sync.Mutex
 }
@@ -61,6 +62,12 @@ func NewController(
 		interval:    PollInterval,
 	}
 }
+
+// ChangeCheck refuses a settings change that would break data already stored.
+type ChangeCheck func(ctx context.Context, previous, next RuntimeSettings) error
+
+// WithChangeCheck sets the check that Update runs before saving. Call it before Run.
+func (c *Controller) WithChangeCheck(check ChangeCheck) { c.changeCheck = check }
 
 func (c *Controller) Current() *Snapshot {
 	return c.current.Load()
@@ -154,6 +161,14 @@ func (c *Controller) Update(
 	ctx context.Context,
 	value RuntimeSettings,
 ) (RuntimeSettings, error) {
+	// Before the lock: the check may wait for a remote storage. The version
+	// comparison made on save still refuses a concurrent change.
+	if previous := c.current.Load(); previous != nil && c.changeCheck != nil {
+		if err := c.changeCheck(ctx, previous.State.Settings, normalize(value)); err != nil {
+			return RuntimeSettings{}, err
+		}
+	}
+
 	c.mu.Lock()
 	defer c.mu.Unlock()
 

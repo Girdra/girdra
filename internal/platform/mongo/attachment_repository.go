@@ -1,9 +1,12 @@
 package mongo
 
 import (
+	"cmp"
 	"context"
+	"errors"
 
 	"girdra.dev/girdra/internal/attachment"
+	"girdra.dev/girdra/internal/document"
 	"girdra.dev/girdra/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -99,6 +102,32 @@ func (r *AttachmentRepository) List(
 	return result, nil
 }
 
+// LatestKey returns the storage key of the newest attachment held by a backend,
+// archived ones included, or an empty string when the backend holds none.
+func (r *AttachmentRepository) LatestKey(ctx context.Context, backend string) (string, error) {
+	ctx, cancel := withTimeout(ctx)
+	defer cancel()
+
+	filter := bson.M{"storage_backend": backend}
+	if backend == document.BackendS3 {
+		// null also matches the attachments written before the field existed.
+		filter["storage_backend"] = bson.M{"$in": bson.A{backend, nil}}
+	}
+
+	var dto attachmentDTO
+
+	err := r.collection.FindOne(
+		ctx,
+		filter,
+		options.FindOne().SetSort(bson.D{{Key: "created_at", Value: -1}}),
+	).Decode(&dto)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return "", nil
+	}
+
+	return dto.ObjectKey, mapError(err)
+}
+
 func attachmentOwnerFilter(owner attachment.Owner) bson.M {
 	filter := bson.M{"owner_type": owner.Type}
 	if owner.Type == attachment.OwnerItem {
@@ -159,6 +188,7 @@ func toAttachmentDTO(value attachment.Attachment) attachmentDTO {
 		OwnerID:          value.OwnerID,
 		OwnerType:        value.Owner.Type,
 		ItemID:           value.Owner.ItemID,
+		StorageBackend:   value.Backend,
 		ObjectKey:        value.ObjectKey,
 		OriginalFilename: value.OriginalFilename,
 		ContentType:      value.ContentType,
@@ -179,6 +209,7 @@ func fromAttachmentDTO(value attachmentDTO) attachment.Attachment {
 			Type:   value.OwnerType,
 			ItemID: value.ItemID,
 		},
+		Backend:          cmp.Or(value.StorageBackend, document.BackendS3),
 		ObjectKey:        value.ObjectKey,
 		OriginalFilename: value.OriginalFilename,
 		ContentType:      value.ContentType,

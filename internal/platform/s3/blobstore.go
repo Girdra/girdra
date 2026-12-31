@@ -147,7 +147,7 @@ func (s *BlobStore) Put(
 		return document.StoredBlob{}, err
 	}
 
-	key, err := newKey()
+	key, err := document.NewKey()
 	if err != nil {
 		return document.StoredBlob{}, fmt.Errorf("generate object key: %w", err)
 	}
@@ -176,9 +176,10 @@ func (s *BlobStore) Put(
 	}
 
 	return document.StoredBlob{
-		Key:    key,
-		Size:   size,
-		SHA256: hex.EncodeToString(hash.Sum(nil)),
+		Backend: document.BackendS3,
+		Key:     key,
+		Size:    size,
+		SHA256:  hex.EncodeToString(hash.Sum(nil)),
 	}, nil
 }
 

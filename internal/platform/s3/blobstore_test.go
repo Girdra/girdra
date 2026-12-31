@@ -222,6 +222,10 @@ func TestPutComputesSizeAndHashAndOpenRoundTrips(t *testing.T) {
 		t.Fatalf("Size = %d, want %d", stored.Size, len(content))
 	}
 
+	if stored.Backend != document.BackendS3 {
+		t.Fatalf("Backend = %q, want s3", stored.Backend)
+	}
+
 	if stored.Key == "" {
 		t.Fatal("Key is empty")
 	}

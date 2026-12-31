@@ -34,12 +34,13 @@ import (
 	"girdra.dev/girdra/internal/platform/auth"
 
 	"girdra.dev/girdra/internal/platform/config"
+	"girdra.dev/girdra/internal/platform/disk"
 	"girdra.dev/girdra/internal/platform/logging"
 	platformmcp "girdra.dev/girdra/internal/platform/mcp"
 	platformmigrations "girdra.dev/girdra/internal/platform/migrations"
 	platformmongo "girdra.dev/girdra/internal/platform/mongo"
 	platformoauth "girdra.dev/girdra/internal/platform/oauth"
-	platforms3 "girdra.dev/girdra/internal/platform/s3"
+	"girdra.dev/girdra/internal/platform/storage"
 	platformwebpush "girdra.dev/girdra/internal/platform/webpush"
 	"girdra.dev/girdra/internal/productivity"
 	"girdra.dev/girdra/internal/push"
@@ -595,6 +596,14 @@ func RunGitHubReconciliation(
 	})
 }
 
+// CheckAttachmentStorage stops the start when attachments go to a directory that
+// cannot be written, instead of failing at the first upload.
+func CheckAttachmentStorage(lc fx.Lifecycle, provider *storage.Provider, logger *zap.Logger) {
+	lc.Append(fx.Hook{
+		OnStart: func(context.Context) error { return provider.CheckStart(logger) },
+	})
+}
+
 var Module = fx.Options(
 	fx.Provide(
 		config.Load,
@@ -626,9 +635,11 @@ var Module = fx.Options(
 			fx.As(new(attachment.OwnerReader)),
 		),
 		fx.Annotate(
-			platforms3.NewRuntimeStoreProvider,
+			storage.NewProvider,
+			fx.As(fx.Self()),
 			fx.As(new(document.StoreProvider)),
 		),
+		func(cfg config.Config) *disk.BlobStore { return disk.New(cfg.FilesDir) },
 		attachment.NewService,
 		notification.NewServiceWithPush,
 		apps.NewService,
@@ -743,7 +754,12 @@ var Module = fx.Options(
 			scheduler.WithExecutor(executor)
 		},
 		RegisterDependencyJobs,
+		func(controller *settings.Controller, provider *storage.Provider) {
+			controller.WithChangeCheck(provider.CheckChange)
+		},
 		(*settings.Controller).Run,
+		CheckAttachmentStorage,
+		func(h *api.Handler, store *disk.BlobStore) { api.ConfigureLocalStorage(h, store) },
 		(*recurrence.Scheduler).Run,
 		(*StatusAgeScheduler).Run,
 		(*job.Runner).Run,

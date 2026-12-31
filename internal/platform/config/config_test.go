@@ -157,6 +157,7 @@ func TestLoadFromUsesDefaultsWithoutDotenv(t *testing.T) {
 	if cfg.Environment != "development" || cfg.Port != "8080" ||
 		cfg.MongoDatabase != "girdra" ||
 		cfg.MongoURI != "mongodb://localhost:27017/girdra" ||
+		cfg.FilesDir != "data/files" ||
 		cfg.Version != "dev" {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
@@ -185,6 +186,22 @@ func TestLoadFromReadsBuildVersion(t *testing.T) {
 
 	if blank.Version != "dev" {
 		t.Fatalf("blank version = %q, want dev", blank.Version)
+	}
+}
+
+func TestLoadFromReadsFilesDirectory(t *testing.T) {
+	for value, want := range map[string]string{" /srv/files ": "/srv/files", " ": "data/files"} {
+		cfg, err := LoadFrom(
+			filepath.Join(t.TempDir(), "missing"),
+			lookup(map[string]string{"GIRDRA_FILES_DIR": value}),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if cfg.FilesDir != want {
+			t.Fatalf("files directory for %q = %q, want %q", value, cfg.FilesDir, want)
+		}
 	}
 }
 

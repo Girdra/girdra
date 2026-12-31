@@ -131,10 +131,12 @@ type optionDTO struct {
 }
 
 type attachmentDTO struct {
-	ID               string     `bson:"id"`
-	OwnerID          string     `bson:"owner_id,omitempty"`
-	OwnerType        string     `bson:"owner_type"`
-	ItemID           string     `bson:"item_id,omitempty"`
+	ID        string `bson:"id"`
+	OwnerID   string `bson:"owner_id,omitempty"`
+	OwnerType string `bson:"owner_type"`
+	ItemID    string `bson:"item_id,omitempty"`
+	// StorageBackend is absent from attachments older than disk storage: they are all on S3.
+	StorageBackend   string     `bson:"storage_backend,omitempty"`
 	ObjectKey        string     `bson:"object_key"`
 	OriginalFilename string     `bson:"original_filename"`
 	ContentType      string     `bson:"content_type"`

@@ -116,6 +116,10 @@ func (p providerStub) Store(
 	return p.store, nil
 }
 
+func (p providerStub) StoreFor(context.Context, string) (document.BlobStore, error) {
+	return p.store, nil
+}
+
 type clockStub struct{ now time.Time }
 
 func (c clockStub) Now() time.Time { return c.now }
@@ -252,9 +256,10 @@ func TestUploadCreatesMetadataAfterBlobStorage(t *testing.T) {
 	owners := &ownerReaderStub{}
 	store := &storeStub{
 		stored: document.StoredBlob{
-			Key:    "not-a-filename",
-			Size:   0,
-			SHA256: "abc",
+			Backend: document.BackendDisk,
+			Key:     "not-a-filename",
+			Size:    0,
+			SHA256:  "abc",
 		},
 	}
 	now := time.Date(2026, 7, 28, 10, 0, 0, 0, time.FixedZone("test", 3600))
@@ -280,7 +285,7 @@ func TestUploadCreatesMetadataAfterBlobStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got.ID == "" || got.ObjectKey != "not-a-filename" ||
+	if got.ID == "" || got.Backend != document.BackendDisk || got.ObjectKey != "not-a-filename" ||
 		got.SizeBytes != 0 ||
 		got.Version != 1 ||
 		got.OwnerID != "owner" ||
@@ -304,7 +309,7 @@ func TestArchiveAndRestoreUseAttachmentVersion(t *testing.T) {
 		"attachment",
 		Owner{Type: OwnerItem, ItemID: "item"},
 		document.Blob{Filename: "file.txt", ContentType: "text/plain"},
-		document.StoredBlob{Key: "key", SHA256: "hash"},
+		document.StoredBlob{Backend: document.BackendS3, Key: "key", SHA256: "hash"},
 		now,
 	)
 	if err != nil {
@@ -345,7 +350,7 @@ func TestRenameUsesVersionAndUpdatesOnlyMetadata(t *testing.T) {
 		"attachment",
 		Owner{Type: OwnerItem, ItemID: "item"},
 		document.Blob{Filename: "old.txt", ContentType: "text/plain"},
-		document.StoredBlob{Key: "key", SHA256: "hash"},
+		document.StoredBlob{Backend: document.BackendS3, Key: "key", SHA256: "hash"},
 		now,
 	)
 	if err != nil {
@@ -396,5 +401,47 @@ func TestCountActiveByItemsScopesOwnerAndDeduplicatesIDs(t *testing.T) {
 		repository.countIDs[0] != "item-1" || repository.countIDs[1] != "item-2" {
 		t.Fatalf("unexpected count request/result: counts=%v owner=%q ids=%v",
 			counts, repository.countOwner, repository.countIDs)
+	}
+}
+
+type backendRecorder struct {
+	providerStub
+	asked string
+}
+
+func (p *backendRecorder) StoreFor(_ context.Context, backend string) (document.BlobStore, error) {
+	p.asked = backend
+
+	return nil, domain.ErrInvalid
+}
+
+func TestOpenUsesTheBackendOfTheAttachment(t *testing.T) {
+	stores := &backendRecorder{}
+	service := NewService(
+		&repositoryStub{value: Attachment{ID: "attachment", Backend: document.BackendS3}},
+		&ownerReaderStub{},
+		clockStub{},
+		stores,
+	)
+
+	if _, _, err := service.Open(context.Background(), "attachment"); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("Open() error = %v", err)
+	}
+
+	if stores.asked != document.BackendS3 {
+		t.Fatalf("opened backend %q, want s3", stores.asked)
+	}
+}
+
+func TestNewRejectsUnknownBackend(t *testing.T) {
+	_, err := New(
+		"attachment",
+		Owner{Type: OwnerItem, ItemID: "item"},
+		document.Blob{Filename: "file.pdf", ContentType: "application/pdf"},
+		document.StoredBlob{Key: "key", SHA256: "hash"},
+		time.Now(),
+	)
+	if !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("attachment without backend accepted: %v", err)
 	}
 }

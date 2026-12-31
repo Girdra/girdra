@@ -350,7 +350,7 @@ func (s *mcpAttachmentBlobStore) Put(
 	s.content = content
 
 	return document.StoredBlob{
-		Key: s.key, Size: int64(len(content)), SHA256: "mcp-test-sha256",
+		Backend: document.BackendS3, Key: s.key, Size: int64(len(content)), SHA256: "mcp-test-sha256",
 	}, nil
 }
 
@@ -368,6 +368,10 @@ func (s *mcpAttachmentBlobStore) Open(
 type mcpAttachmentStoreProvider struct{ store document.BlobStore }
 
 func (p mcpAttachmentStoreProvider) Store(context.Context) (document.BlobStore, error) {
+	return p.store, nil
+}
+
+func (p mcpAttachmentStoreProvider) StoreFor(context.Context, string) (document.BlobStore, error) {
 	return p.store, nil
 }
 

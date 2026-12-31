@@ -36,7 +36,11 @@ var Module = fx.Module("mongo", fx.Provide(
 		NewOptionRepository,
 		fx.As(new(option.Repository)),
 	),
-	fx.Annotate(NewAttachmentRepository, fx.As(new(attachment.Repository))),
+	fx.Annotate(
+		NewAttachmentRepository,
+		fx.As(new(attachment.Repository)),
+		fx.As(new(attachment.KeySampler)),
+	),
 	fx.Annotate(NewRecurrenceRuleRepository, fx.As(new(recurrence.RuleRepository))),
 	fx.Annotate(NewRecurrenceOccurrenceRepository, fx.As(new(recurrence.OccurrenceRepository))),
 	fx.Annotate(NewWorkflowRepository, fx.As(new(workflow.Repository))),

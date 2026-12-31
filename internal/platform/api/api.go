@@ -75,6 +75,7 @@ type Handler struct {
 
 	settings      *settings.Controller
 	attachments   *attachment.Service
+	localStorage  localStorageChecker
 	securityAudit *securityaudit.Service
 
 	notifications             *notification.Service
@@ -114,6 +115,11 @@ type Handler struct {
 	access                 *access.Service
 	calendar               *calendar.Service
 }
+
+// localStorageChecker reports whether attachments can be written on disk.
+type localStorageChecker interface{ Check() error }
+
+func ConfigureLocalStorage(h *Handler, checker localStorageChecker) { h.localStorage = checker }
 
 func ConfigureOIDCApplications(h *Handler, service *oidcclient.Service) {
 	h.oidcApplications = service

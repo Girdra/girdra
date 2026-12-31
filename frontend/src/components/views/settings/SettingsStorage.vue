@@ -51,12 +51,26 @@ export default defineComponent({
     <div>
       <h3 class="font-semibold">Stockage des documents</h3>
       <p class="text-sm text-muted-foreground">
-        compatible S3. Les identifiants restent uniquement dans les réglages runtime.
+        Par défaut, les fichiers sont enregistrés sur le disque du serveur. Incluez ce dossier dans
+        vos sauvegardes.
       </p>
     </div>
-    <label class="flex items-center gap-3 rounded-lg border p-3 text-sm"
-      ><input v-model="form.objectStorageEnabled" type="checkbox" />Activer le stockage objet</label
+    <p
+      v-if="!form.objectStorageEnabled && current.localStorageWritable === false"
+      role="alert"
+      class="text-sm text-fg-danger"
     >
+      Le dossier des fichiers n’est pas accessible en écriture : l’ajout de documents échouera.
+      Vérifiez le volume et ses droits, ou utilisez un stockage S3.
+    </p>
+    <label class="flex items-center gap-3 rounded-lg border p-3 text-sm"
+      ><input v-model="form.objectStorageEnabled" type="checkbox" />Utiliser un stockage objet
+      compatible S3</label
+    >
+    <p class="text-sm text-muted-foreground">
+      Ce choix concerne les nouveaux fichiers. Les anciens restent lisibles là où ils se trouvent, à
+      condition de conserver les réglages S3 s’ils y sont enregistrés.
+    </p>
     <template v-if="form.objectStorageEnabled">
       <div class="grid gap-4 md:grid-cols-2">
         <label class="grid gap-1.5 text-sm font-medium"

@@ -33,6 +33,7 @@ type runtimeSettingsBody struct {
 	MCPCodeTTLSeconds                   uint64   `json:"mcpCodeTtlSeconds"`
 	MCPRefreshTokenTTLSeconds           uint64   `json:"mcpRefreshTokenTtlSeconds"`
 	MCPSessionTimeoutSeconds            uint64   `json:"mcpSessionTimeoutSeconds"`
+	LocalStorageWritable                bool     `json:"localStorageWritable"`
 	ObjectStorageEnabled                bool     `json:"objectStorageEnabled"`
 	ObjectStorageEndpoint               string   `json:"objectStorageEndpoint"`
 	ObjectStorageRegion                 string   `json:"objectStorageRegion"`
@@ -112,7 +113,8 @@ type runtimeSettingsInput struct {
 	}
 }
 
-func runtimeView(snapshot *settings.Snapshot) runtimeSettingsBody {
+func (h *Handler) runtimeView() runtimeSettingsBody {
+	snapshot := h.settings.Current()
 	value := snapshot.State.Settings
 
 	return runtimeSettingsBody{
@@ -130,6 +132,7 @@ func runtimeView(snapshot *settings.Snapshot) runtimeSettingsBody {
 		MCPCodeTTLSeconds:                   value.MCPCodeTTLSeconds,
 		MCPRefreshTokenTTLSeconds:           value.MCPRefreshTokenTTLSeconds,
 		MCPSessionTimeoutSeconds:            value.MCPSessionTimeoutSeconds,
+		LocalStorageWritable:                h.localStorage != nil && h.localStorage.Check() == nil,
 		ObjectStorageEnabled:                value.ObjectStorageEnabled,
 		ObjectStorageEndpoint:               value.ObjectStorageEndpoint,
 		ObjectStorageRegion:                 value.ObjectStorageRegion,
@@ -170,7 +173,7 @@ func (h *Handler) getRuntimeSettings(
 ) (*runtimeSettingsOutput, error) {
 	return &runtimeSettingsOutput{
 		CacheControl: cacheControlNoStore,
-		Body:         runtimeView(h.settings.Current()),
+		Body:         h.runtimeView(),
 	}, nil
 }
 
@@ -326,7 +329,7 @@ func (h *Handler) updateRuntimeSettings(
 
 	return &runtimeSettingsOutput{
 		CacheControl: cacheControlNoStore,
-		Body:         runtimeView(h.settings.Current()),
+		Body:         h.runtimeView(),
 	}, nil
 }
 

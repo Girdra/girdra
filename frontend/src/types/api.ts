@@ -224,6 +224,7 @@ export interface RuntimeSettings {
   mcpCodeTtlSeconds: number
   mcpRefreshTokenTtlSeconds: number
   mcpSessionTimeoutSeconds: number
+  localStorageWritable?: boolean
   objectStorageEnabled: boolean
   objectStorageEndpoint: string
   objectStorageRegion: string

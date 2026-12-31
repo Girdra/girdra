@@ -1,4 +1,4 @@
-package s3
+package document
 
 import (
 	"crypto/rand"
@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-// newKey returns a unique, unguessable object key. The date prefix keeps objects
+// NewKey returns a unique, unguessable storage key. The date prefix keeps objects
 // loosely grouped for inspection; the random suffix guarantees uniqueness.
-func newKey() (string, error) {
+func NewKey() (string, error) {
 	var buf [16]byte
 	if _, err := rand.Read(buf[:]); err != nil {
 		return "", err

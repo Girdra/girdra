@@ -115,6 +115,18 @@ describe('paramètres runtime', () => {
       }),
     )
   })
+  it('explique le stockage sur disque par défaut et signale un dossier inutilisable', async () => {
+    const wrapper = mount(SettingsView)
+    await flushPromises()
+    expect(wrapper.text()).toContain('enregistrés sur le disque du serveur')
+    expect(wrapper.text()).toContain('Utiliser un stockage objet compatible S3')
+    expect(wrapper.text()).not.toContain('n’est pas accessible en écriture')
+
+    vi.mocked(api.runtimeSettings).mockResolvedValue({ ...runtime, localStorageWritable: false })
+    const broken = mount(SettingsView)
+    await flushPromises()
+    expect(broken.text()).toContain('Le dossier des fichiers n’est pas accessible en écriture')
+  })
   it('signale une origine MCP manquante au lieu de bloquer le submit nativement', async () => {
     vi.mocked(api.runtimeSettings).mockResolvedValue({
       ...runtime,
