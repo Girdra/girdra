@@ -51,6 +51,38 @@ type organizationItemDTO struct {
 }
 
 func (r *ProductivityRepository) CreateItem(ctx context.Context, v productivity.Item) error {
+	return r.createItem(ctx, v, false)
+}
+
+// CreateImportedItem stores an item with its existing public ID and advances
+// the corresponding sequence in the same transaction as the item.
+func (r *ProductivityRepository) CreateImportedItem(ctx context.Context, v productivity.Item) error {
+	return r.createItem(ctx, v, true)
+}
+
+func (r *ProductivityRepository) createItem(
+	ctx context.Context,
+	v productivity.Item,
+	imported bool,
+) error {
+	var (
+		prefix   string
+		sequence int64
+	)
+
+	if imported {
+		var err error
+
+		prefix, sequence, err = productivity.ParseItemPublicID(v.PublicID)
+		if err != nil {
+			return err
+		}
+
+		if strings.TrimSpace(v.OwnerID) == "" {
+			return domain.ErrInvalid
+		}
+	}
+
 	workspaceID, err := r.itemWorkspace(ctx, v.OwnerID, v.ListID)
 	if err != nil {
 		return err
@@ -67,7 +99,11 @@ func (r *ProductivityRepository) CreateItem(ctx context.Context, v productivity.
 		"",
 		func(transactionCtx context.Context) error {
 			item := v
-			if item.PublicID == "" {
+			if imported {
+				if err := r.advanceImportedItemSequence(transactionCtx, item.OwnerID, prefix, sequence); err != nil {
+					return err
+				}
+			} else if item.PublicID == "" {
 				prefix, prefixErr := r.db.itemPrefixForList(transactionCtx, item.OwnerID, item.ListID)
 				if prefixErr != nil {
 					return prefixErr

@@ -1,6 +1,12 @@
 package productivity
 
-import "testing"
+import (
+	"errors"
+	"math"
+	"testing"
+
+	"girdra.dev/girdra/internal/domain"
+)
 
 func TestItemPrefixAndPublicID(t *testing.T) {
 	t.Parallel()
@@ -23,6 +29,33 @@ func TestItemPrefixAndPublicID(t *testing.T) {
 	} {
 		if got := NormalizeItemPublicID(input); got != want {
 			t.Errorf("NormalizeItemPublicID(%q) = %q, want %q", input, got, want)
+		}
+	}
+}
+
+func TestParseItemPublicIDRequiresCanonicalBoundedNumbers(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		value  string
+		prefix string
+		number int64
+	}{
+		{"HS-1", "HS", 1},
+		{"TASK-42", "TASK", 42},
+		{"A2-9223372036854775807", "A2", math.MaxInt64},
+	} {
+		prefix, number, err := ParseItemPublicID(test.value)
+		if err != nil || prefix != test.prefix || number != test.number {
+			t.Errorf("ParseItemPublicID(%q) = %q, %d, %v", test.value, prefix, number, err)
+		}
+	}
+
+	for _, value := range []string{
+		"", "hs-1", " HS-1", "HS-0", "HS-01", "HS--1", "HS-9223372036854775808",
+	} {
+		if _, _, err := ParseItemPublicID(value); !errors.Is(err, domain.ErrInvalid) {
+			t.Errorf("ParseItemPublicID(%q) error = %v, want invalid", value, err)
 		}
 	}
 }

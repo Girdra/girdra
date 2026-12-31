@@ -54,6 +54,26 @@ func (r *ProductivityRepository) CreateItemPrefix(ctx context.Context, owner, pr
 	return mapError(err)
 }
 
+// advanceImportedItemSequence reserves an imported number without ever moving
+// the counter backwards. The caller must insert the item in the same transaction.
+func (r *ProductivityRepository) advanceImportedItemSequence(
+	ctx context.Context,
+	owner, prefix string,
+	number int64,
+) error {
+	_, err := r.db.DB.Collection(organizationItemPublicIDSequenceCollection).UpdateOne(
+		ctx,
+		bson.M{"_id": itemPrefixSequenceKey(owner, prefix)},
+		bson.M{
+			"$max":         bson.M{"last": number},
+			"$setOnInsert": bson.M{"owner_id": owner, "prefix": prefix},
+		},
+		options.UpdateOne().SetUpsert(true),
+	)
+
+	return mapError(err)
+}
+
 func (r *ProductivityRepository) HasItemPrefix(ctx context.Context, owner, prefix string) (bool, error) {
 	defaultPrefix, err := r.db.defaultItemPrefix(ctx)
 	if err != nil || prefix == defaultPrefix {

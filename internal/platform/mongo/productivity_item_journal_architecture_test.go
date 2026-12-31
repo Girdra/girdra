@@ -45,7 +45,7 @@ func TestProductivityItemWritesUseJournal(t *testing.T) {
 		"FindOneAndUpdate": {}, "FindOneAndDelete": {}, "FindOneAndReplace": {},
 	}
 	allowedMethods := map[string]struct{}{
-		"CreateItem": {}, "UpdateItem": {}, "BulkUpdateItems": {},
+		"createItem": {}, "UpdateItem": {}, "BulkUpdateItems": {},
 	}
 
 	for _, declaration := range declarations {

@@ -1,7 +1,9 @@
 package productivity
 
 import (
+	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
@@ -43,11 +45,27 @@ func NormalizeItemPublicID(value string) string {
 
 // PublicIDPrefix returns the prefix only for a canonical public ID.
 func PublicIDPrefix(value string) string {
-	if NormalizeItemPublicID(value) != value {
+	if value == "" || NormalizeItemPublicID(value) != value {
 		return ""
 	}
 
 	return value[:strings.IndexByte(value, '-')]
+}
+
+// ParseItemPublicID separates a canonical public ID into its prefix and sequence number.
+// The sequence must fit in the signed 64-bit counter used to allocate future IDs.
+func ParseItemPublicID(value string) (string, int64, error) {
+	prefix := PublicIDPrefix(value)
+	if prefix == "" {
+		return "", 0, fmt.Errorf("%w: invalid public item ID", domain.ErrInvalid)
+	}
+
+	number, err := strconv.ParseInt(value[len(prefix)+1:], 10, 64)
+	if err != nil {
+		return "", 0, fmt.Errorf("%w: invalid public item ID", domain.ErrInvalid)
+	}
+
+	return prefix, number, nil
 }
 
 // ItemPath is the stable address of an item in the interface. The router also
