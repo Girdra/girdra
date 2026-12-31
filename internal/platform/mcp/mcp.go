@@ -224,6 +224,7 @@ func (s *Services) WithProductivityConfiguration(value *productivity.Configurati
 func (s *Services) WithOrganization(value *productivity.OrganizationService) *Services {
 	s.organization = value
 	s.organizationTools()
+	s.listImportTools()
 
 	return s
 }

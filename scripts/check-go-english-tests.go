@@ -33,6 +33,7 @@ var frenchFixtureAllowlist = map[string]string{
 	"internal/platform/api/global_search_http_test.go":                   "accent-insensitive global search corpus",
 	"internal/platform/mongo/productivity_read_indexes_test.go":          accentedSearch,
 	"internal/platform/api/productivity_http_test.go":                    "accent-insensitive global-search fixture",
+	"internal/listtransfer/bundle_test.go":                               "French status labels in House exports",
 }
 
 // Fixture string literals are data, not comments or test diagnostics. The checker
