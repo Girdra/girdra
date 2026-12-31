@@ -76,6 +76,18 @@ describe('readable error messages', () => {
     })
   })
 
+  it('shows the specific detail of a domain error wrapped in the validation sentinel', async () => {
+    respond(422, {
+      code: 'server_detail',
+      detail: 'invalid or duplicate checklist ID',
+      params: { detail: 'invalid or duplicate checklist ID' },
+    })
+    await expect(request('/v1/items/item-1', { method: 'PUT', body: '{}' })).rejects.toMatchObject({
+      status: 422,
+      message: 'invalid or duplicate checklist ID',
+    })
+  })
+
   it('turns a network failure into a readable error with status 0', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
     const error = await request('/v1/items').catch((cause: unknown) => cause)

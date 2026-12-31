@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -23,21 +24,24 @@ func TestProblemDetailsCarryStableCodesAndEnglishMessages(t *testing.T) {
 		status int
 		code   string
 		want   string
+		params map[string]string
 	}{
 		{
 			"invalid data",
 			fmt.Errorf("%w: name is invalid", domain.ErrInvalid),
 			http.StatusUnprocessableEntity,
-			message.InvalidData.ID(),
+			message.ServerDetail.ID(),
 			"name is invalid",
+			map[string]string{"detail": "name is invalid"},
 		},
-		{"archived item", domain.ErrArchived, http.StatusConflict, message.Archived.ID(), message.Archived.Text()},
+		{"archived item", domain.ErrArchived, http.StatusConflict, message.Archived.ID(), message.Archived.Text(), nil},
 		{
 			"invalid transition",
 			fmt.Errorf("%w: this transition is not allowed", domain.ErrInvalidTransition),
 			http.StatusConflict,
-			message.InvalidTransition.ID(),
+			message.ServerDetail.ID(),
 			"this transition is not allowed",
+			map[string]string{"detail": "this transition is not allowed"},
 		},
 	}
 
@@ -50,6 +54,10 @@ func TestProblemDetailsCarryStableCodesAndEnglishMessages(t *testing.T) {
 
 			if model.Status != test.status || model.Code != test.code || model.Detail != test.want {
 				t.Fatalf("problem = status %d, code %q, detail %q", model.Status, model.Code, model.Detail)
+			}
+
+			if !reflect.DeepEqual(model.Params, test.params) {
+				t.Fatalf("problem params = %#v, want %#v", model.Params, test.params)
 			}
 		})
 	}

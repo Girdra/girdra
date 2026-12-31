@@ -105,8 +105,9 @@ var sentinelCodes = []struct {
 	{ErrForbidden, message.Forbidden},
 }
 
-// Detail returns the code and the text of err for a person. An error without its own code gets the
-// code of the sentinel that classifies it, and its text without that sentinel ("invalid entity: …").
+// Detail returns the code and text of err for a person. A bare sentinel gets its generic code;
+// additional free-form detail uses the explicit server_detail code and its detail parameter.
+// Errors already carrying a code keep it.
 func Detail(err error) message.Detail {
 	detail := message.DetailOf(err)
 	if detail.Code != "" || err == nil {
@@ -115,8 +116,12 @@ func Detail(err error) message.Detail {
 
 	for _, entry := range sentinelCodes {
 		if errors.Is(err, entry.sentinel) {
-			detail.Code = entry.code.ID()
-			if detail.Message = withoutSentinels(detail.Message); detail.Message == "" {
+			if text := withoutSentinels(detail.Message); text != "" {
+				detail.Code = message.ServerDetail.ID()
+				detail.Message = text
+				detail.Params = map[string]string{"detail": text}
+			} else {
+				detail.Code = entry.code.ID()
 				detail.Message = entry.code.Text()
 			}
 

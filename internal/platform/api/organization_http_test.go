@@ -15,6 +15,7 @@ import (
 
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/itemcompletion"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/platform/auth"
 	"girdra.dev/girdra/internal/platform/config"
 	"girdra.dev/girdra/internal/productivity"
@@ -2305,6 +2306,25 @@ func TestOrganizationHTTPChecklistsAreKeptAndExposeProgress(t *testing.T) {
 		raw, _ := io.ReadAll(response.Body)
 
 		return response.StatusCode, raw
+	}
+
+	invalidStatus, invalidBody := put(
+		`{"listId":"list-1","type":"task","title":"Maintenance","description":"","status":"","order":0,"dueAt":null,"completedAt":null,"owner":"","fields":{},"checklists":[{"id":"same","name":"First"},{"id":"same","name":"Second"}],"version":1}`,
+	)
+
+	var invalidChecklist struct {
+		Code   string            `json:"code"`
+		Detail string            `json:"detail"`
+		Params map[string]string `json:"params"`
+	}
+	if err := json.Unmarshal(invalidBody, &invalidChecklist); err != nil {
+		t.Fatal(err)
+	}
+
+	if invalidStatus != http.StatusUnprocessableEntity || invalidChecklist.Code != message.ServerDetail.ID() ||
+		invalidChecklist.Detail != "invalid or duplicate checklist ID" ||
+		invalidChecklist.Params["detail"] != "invalid or duplicate checklist ID" {
+		t.Fatalf("invalid checklist response = status %d, %#v", invalidStatus, invalidChecklist)
 	}
 
 	type result struct {
