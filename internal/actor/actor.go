@@ -19,7 +19,7 @@ var ErrNotInvited = errors.New("address is not invited in this household")
 type Role string
 
 const (
-	// RoleOwner is the configured Google account that owns the household.
+	// RoleOwner is the address of the settings that owns the household.
 	RoleOwner Role = "owner"
 	// RoleAdmin sees and changes everything, except the runtime settings.
 	RoleAdmin Role = "admin"

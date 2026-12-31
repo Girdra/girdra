@@ -2,6 +2,13 @@ import { selectDropdown } from './support/dropdown'
 import { expect, test, type Route } from '@playwright/test'
 import { mockApp } from './support/lists'
 
+const signInMethods = (oidc: { enabled: boolean; name?: string }) => ({
+  password: true,
+  passkey: true,
+  passwordRecovery: false,
+  oidc,
+})
+
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
 
@@ -20,6 +27,7 @@ test('redirige une session absente vers la connexion', async ({ page }) => {
       sessionRequests++
       return json(route, { authenticated: false }, 401)
     }
+    if (pathname === '/api/auth/methods') return json(route, signInMethods({ enabled: false }))
     return json(route, { detail: `Route E2E non simulée : ${pathname}` }, 501)
   })
 
@@ -29,7 +37,10 @@ test('redirige une session absente vers la connexion', async ({ page }) => {
   await expect.poll(() => sessionRequests).toBe(1)
   await expect(page).toHaveURL(/\/connexion$/)
   await expect(page.getByRole('heading', { name: 'Bienvenue' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Continuer avec Google' })).toBeVisible()
+  await expect(page.getByLabel('Adresse e-mail')).toBeVisible()
+  await expect(page.getByLabel('Mot de passe')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continuer avec une clé d’accès' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continuer avec Google' })).toHaveCount(0)
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
 })
 
@@ -102,6 +113,9 @@ test('connecte par passkey puis reprend le retour OIDC de Chores', async ({ page
 test('conserve le retour OIDC quand la personne choisit Google', async ({ page }) => {
   const returnTo = '/oauth/oidc/authorize?client_id=chores&state=google-state'
   let loginURL = ''
+  await page.route('**/api/auth/methods', (route) =>
+    json(route, signInMethods({ enabled: true, name: 'Google' })),
+  )
   await page.route('**/api/auth/login**', async (route) => {
     loginURL = route.request().url()
     return route.fulfill({

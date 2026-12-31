@@ -208,7 +208,7 @@ test('le propriétaire invite un utilisateur @bureau', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Inviter un utilisateur' }).click()
   const dialog = page.getByRole('dialog', { name: 'Inviter un utilisateur' })
-  await dialog.getByLabel('Adresse Google').fill('camille@girdra.test')
+  await dialog.getByLabel('Adresse e-mail').fill('camille@girdra.test')
   await dialog.getByRole('button', { name: 'Inviter' }).click()
 
   await expect(page.getByText('Invitation envoyée à camille@girdra.test.')).toBeVisible()
@@ -411,6 +411,6 @@ test('une adresse non invitée voit pourquoi la connexion a échoué', async ({ 
   )
   await page.goto('/connexion?erreur=non-invite')
   await expect(page.getByTestId('login-not-invited')).toContainText(
-    'Cette adresse Google n’a pas accès à Girdra.',
+    'Cette adresse n’a pas accès à Girdra.',
   )
 })

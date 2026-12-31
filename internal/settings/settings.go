@@ -56,7 +56,15 @@ func SecondsDuration(seconds uint64) time.Duration {
 	return time.Duration(seconds) * time.Second
 }
 
+// GoogleIssuer is the OIDC issuer of the configurations made before the issuer
+// became a setting.
+const GoogleIssuer = "https://accounts.google.com"
+
+// RuntimeSettings is the stored configuration of an instance. The Google
+// prefix of some fields is historical: they configure any OIDC provider, and
+// AllowedGoogleEmail is the e-mail address of the owner.
 type RuntimeSettings struct {
+	OIDCIssuer                       string            `json:"oidcIssuer"`
 	GoogleClientID                   string            `json:"googleClientId"`
 	GoogleClientSecret               string            `json:"googleClientSecret"`
 	GoogleRedirectURL                string            `json:"googleRedirectUrl"`
@@ -98,6 +106,42 @@ type RuntimeSettings struct {
 	MigrationAlertRecipients []string  `json:"migrationAlertRecipients"`
 	Version                  uint64    `json:"version"`
 	UpdatedAt                time.Time `json:"updatedAt"`
+}
+
+// OIDCEnabled reports whether people can sign in with the OIDC provider.
+func (v RuntimeSettings) OIDCEnabled() bool { return strings.TrimSpace(v.GoogleClientID) != "" }
+
+// EffectiveOIDCIssuer is the configured issuer, or Google by default.
+func (v RuntimeSettings) EffectiveOIDCIssuer() string {
+	if v.OIDCIssuer == "" {
+		return GoogleIssuer
+	}
+
+	return v.OIDCIssuer
+}
+
+// MailEnabled reports whether an SMTP server can send e-mails to people.
+func (v RuntimeSettings) MailEnabled() bool {
+	return strings.TrimSpace(v.SMTPHost) != "" && strings.TrimSpace(v.SMTPFrom) != ""
+}
+
+// PublicOrigin is the origin people use to open the application, or an empty
+// string when no domain is configured.
+func (v RuntimeSettings) PublicOrigin() string {
+	host := strings.TrimSuffix(strings.TrimSpace(v.AppDomain), ".")
+	if host == "" {
+		return ""
+	}
+
+	if redirect, err := url.Parse(v.GoogleRedirectURL); err == nil && redirect.Scheme != "" {
+		return redirect.Scheme + "://" + host
+	}
+
+	if base, err := parseOrigin(v.MCPPublicBaseURL); err == nil && strings.EqualFold(base.Hostname(), host) {
+		return base.String()
+	}
+
+	return schemeHTTPS + "://" + host
 }
 
 type Repository interface {
@@ -254,24 +298,50 @@ func Validate(environment string, value RuntimeSettings) error {
 		return nil
 	}
 
-	missing := make([]string, 0, 6)
+	if value.AllowedGoogleEmail == "" || value.AppDomain == "" {
+		return fmt.Errorf(
+			"%w: missing required values: the owner e-mail (allowedGoogleEmail) and appDomain",
+			domain.ErrInvalid,
+		)
+	}
 
-	for name, current := range map[string]string{
-		"googleClientId": value.GoogleClientID, "googleClientSecret": value.GoogleClientSecret,
-		"googleRedirectUrl": value.GoogleRedirectURL, "allowedGoogleEmail": value.AllowedGoogleEmail,
-		"appDomain": value.AppDomain,
+	if parsed, err := url.Parse(schemeHTTPS + "://" + value.AppDomain); err != nil ||
+		parsed.Host != value.AppDomain || parsed.Port() != "" {
+		return fmt.Errorf("%w: appDomain must be a host name", domain.ErrInvalid)
+	}
+
+	return validateOIDC(environment, value)
+}
+
+// validateOIDC accepts either no provider at all or a complete one.
+func validateOIDC(environment string, value RuntimeSettings) error {
+	if value.GoogleClientID == "" && value.GoogleClientSecret == "" &&
+		value.GoogleRedirectURL == "" && value.OIDCIssuer == "" {
+		return nil
+	}
+
+	missing := make([]string, 0, 3)
+
+	for _, field := range []struct{ name, value string }{
+		{"googleClientId", value.GoogleClientID},
+		{"googleClientSecret", value.GoogleClientSecret},
+		{"googleRedirectUrl", value.GoogleRedirectURL},
 	} {
-		if strings.TrimSpace(current) == "" {
-			missing = append(missing, name)
+		if field.value == "" {
+			missing = append(missing, field.name)
 		}
 	}
 
 	if len(missing) > 0 {
 		return fmt.Errorf(
-			"%w: missing required values: %s",
+			"%w: missing OIDC provider values: %s",
 			domain.ErrInvalid,
 			strings.Join(missing, ", "),
 		)
+	}
+
+	if err := validateIssuer(environment, value.EffectiveOIDCIssuer()); err != nil {
+		return err
 	}
 
 	redirect, err := url.Parse(value.GoogleRedirectURL)
@@ -297,6 +367,21 @@ func Validate(environment string, value RuntimeSettings) error {
 			"%w: googleRedirectUrl host must match appDomain",
 			domain.ErrInvalid,
 		)
+	}
+
+	return nil
+}
+
+func validateIssuer(environment, issuer string) error {
+	parsed, err := url.Parse(issuer)
+	if err != nil || parsed.Hostname() == "" || parsed.User != nil ||
+		parsed.RawQuery != "" || parsed.Fragment != "" ||
+		(parsed.Scheme != schemeHTTP && parsed.Scheme != schemeHTTPS) {
+		return fmt.Errorf("%w: oidcIssuer must be an absolute HTTP(S) URL", domain.ErrInvalid)
+	}
+
+	if environment == EnvironmentProduction && parsed.Scheme != schemeHTTPS {
+		return fmt.Errorf("%w: oidcIssuer must use HTTPS in production", domain.ErrInvalid)
 	}
 
 	return nil
@@ -561,6 +646,7 @@ func validateObjectStorage(environment string, value RuntimeSettings) error {
 }
 
 func normalize(value RuntimeSettings) RuntimeSettings {
+	value.OIDCIssuer = strings.TrimSpace(value.OIDCIssuer)
 	value.GoogleClientID = strings.TrimSpace(value.GoogleClientID)
 	value.GoogleClientSecret = strings.TrimSpace(value.GoogleClientSecret)
 	value.GoogleRedirectURL = strings.TrimSpace(value.GoogleRedirectURL)

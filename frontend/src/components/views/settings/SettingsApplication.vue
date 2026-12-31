@@ -62,7 +62,7 @@ export default defineComponent({
           placeholder="girdra.example"
       /></label>
       <label class="grid gap-1.5 text-sm font-medium"
-        >E-mail Google autorisé<Input
+        >E-mail du propriétaire<Input
           v-model="form.allowedGoogleEmail"
           :required="!form.authDisabled"
           type="email"

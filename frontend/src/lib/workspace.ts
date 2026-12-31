@@ -153,6 +153,7 @@ export const SECONDARY_PAGE_TITLES: Record<string, string> = {
   '/archives': 'Archives',
   '/apps/calendrier': 'Calendrier',
   '/apps/github/journal': 'GitHub : journal',
+  '/parametres/compte': 'Mon compte',
   '/parametres/automatisations': 'Automatisations',
   '/parametres/connecteurs': 'Connecteurs',
   '/parametres/types': 'Types de tâches',

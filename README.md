@@ -15,6 +15,39 @@ only: each file stays readable where it was stored, as long as the volume and th
 
 HTTPS, proxies and local network access: [docs/reverse-proxy.md](docs/reverse-proxy.md).
 
+## Accounts and sign-in
+
+One person owns an instance: the owner's e-mail address is in the settings. The owner invites the other members. Nobody
+else can open an account.
+
+| Method | Setup |
+| --- | --- |
+| E-mail and password | Always available. Passwords have at least 12 characters and are stored as argon2id hashes. |
+| Passkey | Added by each person, once signed in. |
+| OIDC provider | Optional. Set the issuer, client identifier, secret and redirect address in the settings. |
+
+**OIDC.** Any provider that publishes an OIDC discovery document works, for example Google
+(`https://accounts.google.com`), Keycloak or Authentik. The redirect address to declare at the provider is
+`https://<your domain>/api/auth/callback`. The provider must send a verified e-mail address, which has to be the owner's
+or an invited member's.
+
+**Invitations.** An invitation gives a personal link, valid for 7 days and usable once, to choose a password. Girdra
+e-mails it when an SMTP server is configured. Without one, copy the link and send it yourself.
+
+**Failed attempts.** Girdra limits sign-in attempts per account and per network address for 15 minutes. Failures made
+elsewhere do not block a browser that already signed in to the account. Behind a reverse proxy, set
+`TRUSTED_PROXIES` ([details](docs/reverse-proxy.md)); otherwise all new browsers share one limit.
+
+**Lost owner password.** On the server, run:
+
+```sh
+docker exec <api container> /app/girdra-api recovery-link
+```
+
+The command prints a link, valid for one hour and usable once, to choose a new password. It cancels the earlier links.
+Choosing a password signs the account out everywhere. Members can ask the owner for a new link, or use the forgotten
+password form when an SMTP server is configured.
+
 ## Development
 
 Requirements: Go 1.27, Node 26 with pnpm 12, Docker.

@@ -74,6 +74,7 @@ type settingsDTO struct {
 	SealedSecrets                    string            `bson:"sealed_secrets,omitempty"`
 	Type                             string            `bson:"type,omitempty"`
 	DocumentID                       string            `bson:"document_id,omitempty"`
+	OIDCIssuer                       string            `bson:"oidc_issuer,omitempty"`
 	GoogleClientID                   string            `bson:"google_client_id"`
 	GoogleClientSecret               string            `bson:"google_client_secret"`
 	GoogleRedirectURL                string            `bson:"google_redirect_url"`

@@ -1,19 +1,29 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { Home, ShieldCheck } from '@lucide/vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
+import PublicPageLayout from '@/components/layout/PublicPageLayout.vue'
 import Button from '@/components/ui/Button.vue'
-import Card from '@/components/ui/Card.vue'
+import Input from '@/components/ui/Input.vue'
 import { useAuth } from '@/composables/useAuth'
 import { ApiError, api } from '@/lib/api'
 import { oidcReturnTarget } from '@/lib/oidcReturn'
 import { browserRequestOptions, serializeAssertionCredential } from '@/lib/passkeys'
+import { rememberSignInMethod } from '@/lib/signIn'
+import type { SignInMethods } from '@/types/api'
 
 const { loginUrl } = useAuth()
 const route = useRoute()
-/** Le serveur renvoie ici une adresse Google vérifiée sans accès utilisateur à Girdra. */
+/** Le serveur renvoie ici une adresse vérifiée par le fournisseur mais sans accès à Girdra. */
 const notInvited = computed(() => route.query.erreur === 'non-invite')
+const REDIRECT_ERRORS: Record<string, string> = {
+  'oidc-indisponible':
+    'Le fournisseur de connexion ne répond pas. Réessayez plus tard ou utilisez un autre moyen.',
+  'email-non-verifie':
+    'Le fournisseur de connexion n’a pas vérifié votre adresse e-mail. Vérifiez-la chez lui, puis réessayez.',
+}
+const redirectError = computed(() => REDIRECT_ERRORS[String(route.query.erreur)] ?? '')
+const passwordSaved = computed(() => route.query.info === 'mot-de-passe-enregistre')
 const returnTo = computed(() => oidcReturnTarget(route.query.returnTo))
 const passkeysSupported = computed(
   () =>
@@ -21,36 +31,95 @@ const passkeysSupported = computed(
     typeof PublicKeyCredential !== 'undefined' &&
     typeof navigator.credentials?.get === 'function',
 )
-const busy = ref<'google' | 'passkey' | ''>('')
+const methods = ref<SignInMethods | null>(null)
+const email = ref('')
+const password = ref('')
+const recovering = ref(false)
+const busy = ref<'password' | 'passkey' | 'recovery' | ''>('')
 const error = ref('')
+const info = ref('')
 
-function login() {
+onMounted(async () => {
+  try {
+    methods.value = await api.signInMethods()
+  } catch {
+    // Mot de passe et clé d'accès restent proposés ; seul le fournisseur OIDC en dépend.
+  }
+})
+
+function loginWithProvider() {
+  rememberSignInMethod('oidc')
   const destination = new URL(loginUrl, window.location.origin)
   if (returnTo.value) destination.searchParams.set('returnTo', returnTo.value)
   window.location.assign(destination.pathname + destination.search)
 }
 
-function safeRedirect(value?: string): string {
-  if (!value) return '/'
-  try {
-    const parsed = new URL(value, window.location.origin)
-    if (
-      parsed.origin === window.location.origin &&
-      parsed.pathname === '/oauth/oidc/authorize' &&
-      !parsed.hash
-    ) {
-      return parsed.pathname + parsed.search
-    }
-  } catch {
-    // L’API ne doit jamais pouvoir transformer ce résultat en redirection externe.
+/** L'API ne doit jamais pouvoir transformer son résultat en redirection externe. */
+const finish = (redirectTo?: string) => window.location.assign(oidcReturnTarget(redirectTo) || '/')
+
+const failure = (cause: unknown, fallback: string) =>
+  cause instanceof ApiError && cause.status === 429
+    ? 'Trop de tentatives de connexion. Patientez quelques minutes, puis réessayez.'
+    : cause instanceof ApiError && (cause.status === 0 || cause.status >= 500)
+      ? cause.message
+      : fallback
+
+async function loginWithPassword() {
+  if (busy.value) return
+  info.value = ''
+  if (!email.value.trim() || !password.value) {
+    error.value = 'Saisissez votre adresse e-mail et votre mot de passe.'
+    return
   }
-  return '/'
+  busy.value = 'password'
+  error.value = ''
+  try {
+    const result = await api.passwordLogin({
+      email: email.value.trim(),
+      password: password.value,
+      ...(returnTo.value ? { returnTo: returnTo.value } : {}),
+    })
+    rememberSignInMethod('password')
+    finish(result.redirectTo)
+  } catch (cause) {
+    password.value = ''
+    error.value = failure(cause, 'Adresse e-mail ou mot de passe incorrect.')
+  } finally {
+    busy.value = ''
+  }
+}
+
+async function requestRecovery() {
+  if (busy.value) return
+  if (!email.value.trim()) {
+    error.value = 'Saisissez votre adresse e-mail.'
+    return
+  }
+  busy.value = 'recovery'
+  error.value = ''
+  try {
+    await api.requestPasswordRecovery(email.value.trim())
+    recovering.value = false
+    info.value =
+      'Si cette adresse a accès à Girdra, un lien pour choisir un nouveau mot de passe vient d’y être envoyé.'
+  } catch (cause) {
+    error.value = failure(cause, 'Envoi impossible. Vérifiez l’adresse, puis réessayez.')
+  } finally {
+    busy.value = ''
+  }
+}
+
+function toggleRecovery(value: boolean) {
+  recovering.value = value
+  error.value = ''
+  info.value = ''
 }
 
 async function loginWithPasskey() {
   if (!passkeysSupported.value || busy.value) return
   busy.value = 'passkey'
   error.value = ''
+  info.value = ''
   try {
     const options = await api.getPasskeyLoginOptions(returnTo.value || undefined)
     const credential = await navigator.credentials.get({
@@ -68,13 +137,13 @@ async function loginWithPasskey() {
       challengeId: options.challengeId,
       credential: serializeAssertionCredential(credential as PublicKeyCredential),
     })
-    window.location.assign(safeRedirect(result.redirectTo))
+    rememberSignInMethod('passkey')
+    finish(result.redirectTo)
   } catch (cause) {
-    if (cause instanceof ApiError && cause.status === 429) {
-      error.value = 'Trop de tentatives de connexion. Patientez un instant, puis réessayez.'
-    } else {
-      error.value = 'Connexion par clé d’accès impossible. Réessayez ou utilisez Google.'
-    }
+    error.value = failure(
+      cause,
+      'Connexion par clé d’accès impossible. Réessayez ou utilisez un autre moyen.',
+    )
   } finally {
     busy.value = ''
   }
@@ -82,76 +151,94 @@ async function loginWithPasskey() {
 </script>
 
 <template>
-  <main class="grid min-h-screen lg:grid-cols-2">
-    <section
-      class="hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between"
-    >
-      <div class="flex items-center gap-3 text-xl font-bold">
-        <span class="grid size-10 place-items-center rounded-xl bg-white/15"><Home /></span>
-        Girdra
-      </div>
-      <div>
-        <p class="max-w-lg text-4xl font-semibold tracking-tight">
-          Vos tâches, workspaces et projets au même endroit.
-        </p>
-        <p class="mt-4 text-primary-foreground/75">
-          Organisez votre travail dans des listes configurables et partagez les accès simplement.
-        </p>
-      </div>
-      <p class="text-sm text-primary-foreground/60">Gestion privée et sécurisée</p>
-    </section>
+  <PublicPageLayout
+    title="Bienvenue"
+    :description="
+      recovering
+        ? 'Recevez par e-mail un lien pour choisir un nouveau mot de passe.'
+        : 'Connectez-vous à votre compte Girdra.'
+    "
+  >
+    <InlineAlert v-if="notInvited" variant="error" class="mb-4" data-testid="login-not-invited">
+      Cette adresse n’a pas accès à Girdra. Demandez une invitation au propriétaire, puis
+      reconnectez-vous avec l’adresse autorisée.
+    </InlineAlert>
+    <InlineAlert v-else-if="redirectError" variant="error" class="mb-4" role="alert">
+      {{ redirectError }}
+    </InlineAlert>
+    <InlineAlert v-if="passwordSaved && !error" variant="success" class="mb-4" role="status">
+      Votre mot de passe est enregistré. Connectez-vous avec.
+    </InlineAlert>
+    <InlineAlert v-if="info" variant="info" class="mb-4" role="status">{{ info }}</InlineAlert>
+    <InlineAlert v-if="error" variant="error" class="mb-4" role="alert">{{ error }}</InlineAlert>
 
-    <section class="grid place-items-center p-5">
-      <Card class="w-full max-w-md p-6 sm:p-8">
-        <div class="mb-8">
-          <div
-            class="mb-5 grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground lg:hidden"
-          >
-            <Home />
-          </div>
-          <h1 class="text-2xl font-semibold">Bienvenue</h1>
-          <p class="mt-2 text-sm text-muted-foreground">
-            Connectez-vous avec une clé d’accès ou avec Google, le fournisseur de récupération du
-            compte.
-          </p>
-        </div>
-        <InlineAlert v-if="notInvited" variant="error" class="mb-4" data-testid="login-not-invited">
-          Cette adresse Google n’a pas accès à Girdra. Demandez une invitation au propriétaire, puis
-          reconnectez-vous avec l’adresse autorisée.
-        </InlineAlert>
-        <Button class="w-full" @click="login">
-          <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M21.35 12.2c0-.7-.06-1.2-.2-1.73H12v3.32h5.37a4.6 4.6 0 0 1-2 2.93v2.15h3.22c1.88-1.73 2.96-4.28 2.96-7.3l-.2-.37Z"
-            />
-            <path
-              fill="currentColor"
-              d="M12 21.7c2.7 0 4.95-.9 6.6-2.43l-3.22-2.55c-.9.6-2.05.97-3.38.97-2.6 0-4.8-1.75-5.6-4.1H3.07v2.22A9.97 9.97 0 0 0 12 21.7Z"
-            />
-          </svg>
-          Continuer avec Google
+    <form v-if="recovering" class="grid gap-4" novalidate @submit.prevent="requestRecovery">
+      <label class="grid gap-1.5 text-sm font-medium" for="login-email">
+        Adresse e-mail
+        <Input id="login-email" v-model="email" type="email" autocomplete="username" />
+      </label>
+      <Button type="submit" class="w-full" :disabled="busy !== ''">
+        {{ busy === 'recovery' ? 'Envoi en cours…' : 'Recevoir un lien' }}
+      </Button>
+      <Button type="button" variant="ghost" class="w-full" @click="toggleRecovery(false)">
+        Retour à la connexion
+      </Button>
+    </form>
+
+    <template v-else>
+      <form class="grid gap-4" novalidate @submit.prevent="loginWithPassword">
+        <label class="grid gap-1.5 text-sm font-medium" for="login-email">
+          Adresse e-mail
+          <Input id="login-email" v-model="email" type="email" autocomplete="username" />
+        </label>
+        <label class="grid gap-1.5 text-sm font-medium" for="login-password">
+          Mot de passe
+          <Input
+            id="login-password"
+            v-model="password"
+            type="password"
+            autocomplete="current-password"
+          />
+        </label>
+        <Button type="submit" class="w-full" :disabled="busy !== ''">
+          {{ busy === 'password' ? 'Connexion en cours…' : 'Se connecter' }}
         </Button>
         <Button
-          v-if="passkeysSupported"
-          class="mt-3 w-full"
-          variant="outline"
-          :disabled="busy !== ''"
-          @click="loginWithPasskey"
+          v-if="methods?.passwordRecovery"
+          type="button"
+          variant="ghost"
+          class="w-full"
+          @click="toggleRecovery(true)"
         >
-          {{ busy === 'passkey' ? 'Vérification en cours…' : 'Continuer avec une clé d’accès' }}
+          Mot de passe oublié ?
         </Button>
-        <p v-else class="mt-3 text-center text-sm text-muted-foreground" role="status">
-          La connexion par clé d’accès n’est pas disponible dans ce navigateur.
-        </p>
-        <InlineAlert v-if="error" class="mt-4" variant="error" role="alert">
-          {{ error }}
-        </InlineAlert>
-        <p class="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <ShieldCheck class="size-4" />
-          Accès limité au propriétaire et aux membres invités
-        </p>
-      </Card>
-    </section>
-  </main>
+      </form>
+
+      <div class="my-5 flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+        <span class="h-px flex-1 bg-border" />ou<span class="h-px flex-1 bg-border" />
+      </div>
+
+      <Button
+        v-if="passkeysSupported"
+        class="w-full"
+        variant="outline"
+        :disabled="busy !== ''"
+        @click="loginWithPasskey"
+      >
+        {{ busy === 'passkey' ? 'Vérification en cours…' : 'Continuer avec une clé d’accès' }}
+      </Button>
+      <p v-else class="text-center text-sm text-muted-foreground" role="status">
+        La connexion par clé d’accès n’est pas disponible dans ce navigateur.
+      </p>
+      <Button
+        v-if="methods?.oidc.enabled"
+        class="mt-3 w-full"
+        variant="outline"
+        :disabled="busy !== ''"
+        @click="loginWithProvider"
+      >
+        Continuer avec {{ methods.oidc.name || 'le fournisseur OIDC' }}
+      </Button>
+    </template>
+  </PublicPageLayout>
 </template>

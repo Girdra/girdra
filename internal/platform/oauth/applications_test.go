@@ -217,13 +217,13 @@ func TestApplicationOriginAndAuditFailClosed(t *testing.T) {
 		"https://girdra.test/", "https://evil.test", "null", "",
 		"https://user@girdra.test", "http://girdra.test",
 	} {
-		if applicationOrigin(origin, "https://girdra.test/api/auth/callback", "girdra.test") {
+		if applicationOrigin(origin, "https://girdra.test") {
 			t.Errorf("accepted origin %q", origin)
 		}
 	}
 
-	if !applicationOrigin("https://girdra.test", "https://girdra.test/api/auth/callback", "girdra.test") ||
-		!applicationOrigin("http://localhost:5173", "", "") {
+	if !applicationOrigin("https://girdra.test", "https://girdra.test") ||
+		!applicationOrigin("http://localhost:5173", "") {
 		t.Fatal("expected browser origins refused")
 	}
 

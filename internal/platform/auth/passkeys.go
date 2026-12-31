@@ -478,7 +478,7 @@ func (m *Manager) deletePasskey(c *gin.Context) {
 		m.auditPasskey(c, claims.Email, "account.passkey.delete", "failure")
 		c.AbortWithStatusJSON(
 			http.StatusForbidden,
-			gin.H{keyDetail: "Reconnectez-vous avec Google ou une clé d’accès avant de supprimer ce passkey."},
+			gin.H{keyDetail: "Reconnectez-vous avant de supprimer ce passkey."},
 		)
 
 		return
@@ -610,7 +610,7 @@ func (m *Manager) beginPasskeyLogin(c *gin.Context) {
 		}
 	}
 
-	if input.ReturnTo != "" && !validOIDCReturn(input.ReturnTo) {
+	if input.ReturnTo != "" && !validOIDCReturn(input.ReturnTo) && !validOAuthReturn(input.ReturnTo) {
 		c.AbortWithStatus(http.StatusBadRequest)
 
 		return
@@ -737,7 +737,9 @@ func (m *Manager) finishPasskeyLogin(c *gin.Context) {
 		return
 	}
 
-	person, admitted := m.actorFor(c.Request.Context(), m.runtime(), accessClaims{Email: email})
+	runtime := m.runtime()
+
+	person, admitted := m.actorFor(c.Request.Context(), runtime, accessClaims{Email: email})
 	if !admitted {
 		m.auditPasskey(c, email, "account.passkey.login", "failure")
 		unauthorized(c)
@@ -745,68 +747,11 @@ func (m *Manager) finishPasskeyLogin(c *gin.Context) {
 		return
 	}
 
-	if m.refreshRepository == nil {
-		serverError(c, errors.New("refresh token repository is not configured"))
-
+	if !m.openSession(c, runtime, email, person.Name, person.Picture) {
 		return
 	}
 
-	deviceID, cookieErr := c.Cookie(m.runtime().cookieName(deviceCookie))
-	if cookieErr != nil || !validDeviceID(deviceID) {
-		deviceID, err = randomToken()
-		if err != nil {
-			serverError(c, err)
-
-			return
-		}
-
-		m.setDeviceCookie(c, deviceID, int(deviceCookieTTL.Seconds()))
-	}
-
-	metadata := sessionMetadata(c, m.runtime().settings.SessionSecret, deviceID, m.runtime().production)
-	metadata.AuthenticatedAt = now
-
-	sessionRepository, supportsSessions := m.refreshRepository.(SessionRepository)
-	if !supportsSessions {
-		serverError(c, errors.New("session management repository is not configured"))
-
-		return
-	}
-
-	knownDevice, err := sessionRepository.KnownDevice(c.Request.Context(), email, metadata.DeviceKey)
-	if err != nil {
-		serverError(c, err)
-
-		return
-	}
-
-	var refresh string
-	if knownDevice {
-		refresh, err = m.issueRefreshTokenWithMetadata(
-			c.Request.Context(), email, person.Name, person.Picture, "",
-			now, now.Add(refreshTokenTTL), nil, metadata,
-		)
-	} else {
-		refresh, err = m.issueNewDeviceRefresh(
-			c.Request.Context(), email, person.Name, person.Picture, metadata, now,
-		)
-	}
-
-	if err != nil {
-		serverError(c, err)
-
-		return
-	}
-
-	m.setRefreshCookie(c, refresh, int(refreshTokenTTL.Seconds()))
-
-	if returnTo != "" {
-		m.setOIDCSessionCookie(c, email, now.Add(flowTTL))
-		c.JSON(http.StatusOK, gin.H{"redirectTo": returnTo})
-	} else {
-		c.JSON(http.StatusOK, gin.H{"authenticated": true})
-	}
-
+	m.answerLogin(c, runtime, email, returnTo)
 	m.auditPasskey(c, email, "account.passkey.login", "success")
 }
 
@@ -958,9 +903,13 @@ func (m *Manager) auditPasskey(c *gin.Context, email, action, outcome string) {
 }
 
 func (m *Manager) recordPasskeyAudit(c *gin.Context, email, action, outcome string) error {
+	return m.recordAccountAudit(c.Request.Context(), email, action, "passkey", outcome)
+}
+
+func (m *Manager) recordAccountAudit(ctx context.Context, email, action, resource, outcome string) error {
 	runtime := m.runtime()
 	if m.securityAudit == nil || runtime == nil {
-		return errors.New("passkey audit service is not configured")
+		return errors.New("account audit service is not configured")
 	}
 
 	owner := strings.ToLower(runtime.settings.AllowedGoogleEmail)
@@ -970,7 +919,7 @@ func (m *Manager) recordPasskeyAudit(c *gin.Context, email, action, outcome stri
 		actorEmail = "anonymous"
 	}
 
-	return m.securityAudit.Record(c.Request.Context(), owner, actorEmail, action, "passkey", outcome)
+	return m.securityAudit.Record(ctx, owner, actorEmail, action, resource, outcome)
 }
 
 func (m *Manager) allowPasskeyLogin(c *gin.Context) bool {

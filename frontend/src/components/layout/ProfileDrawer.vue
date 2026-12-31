@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue'
-import { LogOut, Settings, Users } from '@lucide/vue'
+import { KeyRound, LogOut, Settings, Users } from '@lucide/vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import Button from '@/components/ui/Button.vue'
 import {
@@ -39,6 +39,15 @@ watch(open, (value) => {
       </SheetHeader>
 
       <div class="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+        <RouterLink
+          to="/parametres/compte"
+          data-testid="profile-account"
+          class="flex h-10 items-center gap-2 rounded-lg border border-line-input px-3 text-sm font-medium text-fg-secondary hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
+          @click="open = false"
+        >
+          <KeyRound class="size-4" aria-hidden="true" />
+          Mon compte
+        </RouterLink>
         <a
           href="/parametres"
           data-testid="profile-settings"

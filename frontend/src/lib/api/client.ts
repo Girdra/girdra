@@ -29,6 +29,17 @@ export class ApiError extends Error {
   }
 }
 
+/** Appels faits sans session : leur 401 est un refus d'identifiants, pas une session expirée. */
+const ANONYMOUS_PATHS = [
+  '/auth/session',
+  '/auth/refresh',
+  '/auth/methods',
+  '/auth/password/',
+  '/auth/passkeys/login/',
+]
+const isAnonymous = (path: string) =>
+  ANONYMOUS_PATHS.some((entry) => (entry.endsWith('/') ? path.startsWith(entry) : path === entry))
+
 let accessToken: string | null = null
 let refreshInFlight: Promise<boolean> | null = null
 
@@ -80,7 +91,7 @@ function authenticatedHeaders(init?: RequestInit): Headers {
 
 async function checkedResponse(response: Response, path: string): Promise<Response> {
   if (response.ok) return response
-  if (response.status === 401 && path !== '/auth/session' && path !== '/auth/refresh') {
+  if (response.status === 401 && !isAnonymous(path)) {
     window.dispatchEvent(new Event('girdra-auth-required'))
   }
   const body = (await response.json().catch(() => ({}))) as ApiErrorBody
@@ -103,7 +114,7 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
 
 export async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
   const response = await send(path, init)
-  if (response.status === 401 && !retried && path !== '/auth/session' && path !== '/auth/refresh') {
+  if (response.status === 401 && !retried && !isAnonymous(path)) {
     if (await refreshAccessToken()) return request<T>(path, init, true)
   }
   await checkedResponse(response, path)

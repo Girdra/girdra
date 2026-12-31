@@ -3,7 +3,6 @@ package household
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"girdra.dev/girdra/internal/actor"
@@ -33,24 +32,34 @@ func AsInvitationMailer(value *SMTPInvitationMailer) InvitationMailer { return v
 
 // SendInvitation sends one invitation synchronously.
 func (m *SMTPInvitationMailer) SendInvitation(ctx context.Context, invitation Invitation) error {
+	return m.send(ctx, invitation.To, InvitationMessage(invitation))
+}
+
+// SendRecoveryLink sends one password recovery link synchronously.
+func (m *SMTPInvitationMailer) SendRecoveryLink(
+	ctx context.Context,
+	email, link string,
+	expiresAt time.Time,
+) error {
+	return m.send(ctx, email, RecoveryMessage(link, expiresAt))
+}
+
+func (m *SMTPInvitationMailer) send(ctx context.Context, to string, message mailer.Alert) error {
 	if m == nil || m.settings == nil {
 		return ErrMailUnavailable
 	}
 
 	snapshot := m.settings.Current()
-	if snapshot == nil {
+	if snapshot == nil || !snapshot.State.Settings.MailEnabled() {
 		return ErrMailUnavailable
 	}
 
 	value := snapshot.State.Settings
-	if strings.TrimSpace(value.SMTPHost) == "" || strings.TrimSpace(value.SMTPFrom) == "" {
-		return ErrMailUnavailable
-	}
 
 	sender, err := m.factory(mailer.Config{
 		Host: value.SMTPHost, Port: value.SMTPPort, TLS: value.SMTPUseTLS, StartTLS: value.SMTPUseStartTLS,
 		Username: value.SMTPUsername, Password: value.SMTPPassword, From: value.SMTPFrom,
-		Recipients: []string{invitation.To},
+		Recipients: []string{to},
 	})
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrMailUnavailable, err)
@@ -59,7 +68,7 @@ func (m *SMTPInvitationMailer) SendInvitation(ctx context.Context, invitation In
 	sendCtx, cancel := context.WithTimeout(ctx, invitationSendTimeout)
 	defer cancel()
 
-	return sender.SendAlert(sendCtx, InvitationMessage(invitation))
+	return sender.SendAlert(sendCtx, message)
 }
 
 // RoleLabel is the French name of a role.
@@ -78,12 +87,32 @@ func RoleLabel(role actor.Role) string {
 
 // InvitationMessage is the text of an invitation e-mail.
 func InvitationMessage(invitation Invitation) mailer.Alert {
+	instructions := "Ouvrez " + invitation.Link + " puis connectez-vous avec cette adresse : " +
+		invitation.To + ".\n\n"
+	if !invitation.ExpiresAt.IsZero() {
+		instructions = "Choisissez votre mot de passe avec ce lien personnel, " +
+			expiryText(invitation.ExpiresAt) + " :\n" + invitation.Link + "\n\n" +
+			"Vous vous connecterez ensuite avec cette adresse : " + invitation.To + ".\n\n"
+	}
+
 	return mailer.Alert{
 		Subject: invitation.InvitedBy + " vous invite dans son foyer Girdra",
 		Body: invitation.InvitedBy + " vous invite à rejoindre son foyer sur Girdra, avec le rôle « " +
-			RoleLabel(invitation.Role) + " ».\n\n" +
-			"Ouvrez " + invitation.Link + " puis choisissez « Se connecter avec Google » avec cette adresse : " +
-			invitation.To + ".\n\n" +
+			RoleLabel(invitation.Role) + " ».\n\n" + instructions +
 			"Vous verrez les espaces, listes et éléments qui vous sont partagés.",
 	}
+}
+
+// RecoveryMessage is the text of a password recovery e-mail.
+func RecoveryMessage(link string, expiresAt time.Time) mailer.Alert {
+	return mailer.Alert{
+		Subject: "Choisir un nouveau mot de passe Girdra",
+		Body: "Choisissez un nouveau mot de passe avec ce lien personnel, " +
+			expiryText(expiresAt) + " :\n" + link + "\n\n" +
+			"Si vous n’avez rien demandé, ignorez ce message : votre mot de passe ne change pas.",
+	}
+}
+
+func expiryText(at time.Time) string {
+	return "utilisable une seule fois avant le " + at.UTC().Format("02/01/2006 à 15:04") + " (UTC)"
 }

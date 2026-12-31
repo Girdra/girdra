@@ -17,6 +17,8 @@ const error = ref('')
 const success = ref('')
 const remoteChanged = ref(false)
 const form = reactive({
+  oidcEnabled: false,
+  oidcIssuer: '',
   googleClientId: '',
   googleRedirectUrl: '',
   allowedGoogleEmail: '',
@@ -94,6 +96,8 @@ watch(
 
 function fill(value: RuntimeSettings) {
   current.value = value
+  form.oidcEnabled = value.googleClientId !== ''
+  form.oidcIssuer = value.oidcIssuer ?? ''
   form.googleClientId = value.googleClientId
   form.googleRedirectUrl = value.googleRedirectUrl
   form.allowedGoogleEmail = value.allowedGoogleEmail
@@ -166,8 +170,13 @@ async function save() {
     error.value = 'Saisissez le mot de passe SMTP.'
     return
   }
-  if (googleSecret.mode === 'replace' && !googleSecret.value) {
-    error.value = 'Saisissez le nouveau secret OAuth Google.'
+  if (
+    form.oidcEnabled &&
+    (googleSecret.mode === 'replace'
+      ? !googleSecret.value
+      : !current.value.googleClientSecretConfigured)
+  ) {
+    error.value = 'Saisissez le secret client du fournisseur OIDC.'
     return
   }
   if (sessionSecret.mode === 'replace' && !sessionSecret.value) {
@@ -237,10 +246,16 @@ async function save() {
   success.value = ''
   try {
     const rotateConnectorKey = connectorEncryptionSecret.mode === 'replace'
-    const { mcpAllowedOrigins, migrationAlertRecipients, ...values } = form
+    const { oidcEnabled, mcpAllowedOrigins, migrationAlertRecipients, ...values } = form
+    // Sans fournisseur, des champs vides : l’API oublie alors aussi son secret.
+    const provider = oidcEnabled
+      ? {}
+      : { oidcIssuer: '', googleClientId: '', googleRedirectUrl: '' }
+    const replaceSecret = oidcEnabled && googleSecret.mode === 'replace'
     fill(
       await api.updateRuntimeSettings({
         ...values,
+        ...provider,
         mcpAllowedOrigins: mcpAllowedOrigins
           .split('\n')
           .map((value) => value.trim())
@@ -254,8 +269,8 @@ async function save() {
           ...(smtpSecret.mode === 'replace' ? { value: smtpSecret.value } : {}),
         },
         googleClientSecret: {
-          mode: googleSecret.mode,
-          ...(googleSecret.mode === 'replace' ? { value: googleSecret.value } : {}),
+          mode: replaceSecret ? 'replace' : 'keep',
+          ...(replaceSecret ? { value: googleSecret.value } : {}),
         },
         sessionSecret: {
           mode: sessionSecret.mode,
@@ -303,11 +318,12 @@ useLiveRefresh((event) => {
 onMounted(load)
 import SettingsHeader from '@/components/views/settings/SettingsHeader.vue'
 import SettingsApplication from '@/components/views/settings/SettingsApplication.vue'
-import SettingsGoogle from '@/components/views/settings/SettingsGoogle.vue'
+import SettingsOidc from '@/components/views/settings/SettingsOidc.vue'
 import SettingsMcp from '@/components/views/settings/SettingsMcp.vue'
 import SettingsStorage from '@/components/views/settings/SettingsStorage.vue'
 import SettingsWebPush from '@/components/views/settings/SettingsWebPush.vue'
 import SettingsMigrationAlerts from '@/components/views/settings/SettingsMigrationAlerts.vue'
+import PasswordCard from '@/components/views/settings/PasswordCard.vue'
 import PasskeysCard from '@/components/views/settings/PasskeysCard.vue'
 import SettingsSessions from '@/components/views/settings/SettingsSessions.vue'
 import SettingsSubmit from '@/components/views/settings/SettingsSubmit.vue'
@@ -355,7 +371,7 @@ provideViewContext(settingsViewKey, {
       @submit.prevent="save"
     >
       <SettingsApplication />
-      <SettingsGoogle />
+      <SettingsOidc />
       <SettingsMcp />
       <SettingsStorage />
       <section class="grid min-w-0 gap-4 rounded-xl border p-4 sm:p-5">
@@ -401,6 +417,7 @@ provideViewContext(settingsViewKey, {
       </section>
       <SettingsWebPush />
       <SettingsMigrationAlerts />
+      <PasswordCard />
       <PasskeysCard />
       <SettingsSessions />
       <SettingsSubmit />

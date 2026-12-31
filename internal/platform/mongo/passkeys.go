@@ -151,8 +151,8 @@ func (r *PasskeyRepository) DeletePasskey(
 	if err != nil {
 		return domain.ErrNotFound
 	}
-	// Google remains the account recovery method, so removing the final passkey
-	// does not remove the account's final sign-in method.
+	// Password links remain the account recovery method, so removing the final
+	// passkey never locks an account.
 	result, err := r.credentials.DeleteOne(ctx,
 		bson.M{"user_email": email, "credential_id": credentialID})
 	if err != nil {

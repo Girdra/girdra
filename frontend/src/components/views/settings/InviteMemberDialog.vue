@@ -8,7 +8,7 @@ import Modal from '@/components/ui/Modal.vue'
 import { INVITABLE_ROLES } from '@/lib/household'
 import type { HouseholdInviteInput } from '@/types/api'
 
-/** Invitation d'un utilisateur : adresse Google et rôle. */
+/** Invitation d'un utilisateur : adresse e-mail et rôle. */
 const props = defineProps<{ open: boolean; busy?: boolean; error?: string }>()
 const emit = defineEmits<{ close: []; submit: [input: HouseholdInviteInput] }>()
 
@@ -37,17 +37,17 @@ function submit() {
   <Modal
     :open="open"
     title="Inviter un utilisateur"
-    description="La personne se connecte avec Google, avec l’adresse saisie ici."
+    description="La personne reçoit un lien personnel pour choisir son mot de passe."
     @close="emit('close')"
   >
     <form class="space-y-4" novalidate @submit.prevent="submit">
       <div class="space-y-1.5">
-        <label for="invite-email" class="ds-body-sm font-medium">Adresse Google</label>
+        <label for="invite-email" class="ds-body-sm font-medium">Adresse e-mail</label>
         <Input
           id="invite-email"
           v-model="form.email"
           type="email"
-          placeholder="prenom@gmail.com"
+          placeholder="prenom@example.com"
           required
           :aria-invalid="touched && !validEmail(form.email)"
         />

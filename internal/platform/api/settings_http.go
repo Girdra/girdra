@@ -3,11 +3,14 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
+	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/settings"
 	"github.com/danielgtaylor/huma/v2"
@@ -19,6 +22,7 @@ type runtimeRefreshBody struct {
 	Error         string     `json:"error,omitempty"`
 }
 type runtimeSettingsBody struct {
+	OIDCIssuer                          string   `json:"oidcIssuer"`
 	GoogleClientID                      string   `json:"googleClientId"`
 	GoogleClientSecretConfigured        bool     `json:"googleClientSecretConfigured"`
 	GoogleRedirectURL                   string   `json:"googleRedirectUrl"`
@@ -72,6 +76,7 @@ type secretUpdate struct {
 }
 type runtimeSettingsInput struct {
 	Body struct {
+		OIDCIssuer                string       `json:"oidcIssuer" required:"false"`
 		GoogleClientID            string       `json:"googleClientId"`
 		GoogleClientSecret        secretUpdate `json:"googleClientSecret"`
 		GoogleRedirectURL         string       `json:"googleRedirectUrl"`
@@ -118,6 +123,7 @@ func (h *Handler) runtimeView() runtimeSettingsBody {
 	value := snapshot.State.Settings
 
 	return runtimeSettingsBody{
+		OIDCIssuer:                          value.OIDCIssuer,
 		GoogleClientID:                      value.GoogleClientID,
 		GoogleClientSecretConfigured:        value.GoogleClientSecret != "",
 		GoogleRedirectURL:                   value.GoogleRedirectURL,
@@ -282,6 +288,7 @@ func (h *Handler) updateRuntimeSettings(
 	}
 
 	value := settings.RuntimeSettings{
+		OIDCIssuer:                       in.Body.OIDCIssuer,
 		GoogleClientID:                   in.Body.GoogleClientID,
 		GoogleClientSecret:               clientSecret,
 		GoogleRedirectURL:                in.Body.GoogleRedirectURL,
@@ -323,6 +330,15 @@ func (h *Handler) updateRuntimeSettings(
 		MigrationAlertRecipients: in.Body.MigrationAlertRecipients,
 		Version:                  in.Body.Version,
 	}
+	if strings.TrimSpace(value.GoogleClientID+value.GoogleRedirectURL+value.OIDCIssuer) == "" {
+		// Emptying the provider turns it off: its secret has no use any more.
+		value.GoogleClientSecret = ""
+	}
+
+	if err = h.checkSignInSettings(ctx, current.State.Settings, value); err != nil {
+		return nil, problem(err)
+	}
+
 	if _, err = h.settings.Update(ctx, value); err != nil {
 		return nil, problem(err)
 	}
@@ -331,6 +347,51 @@ func (h *Handler) updateRuntimeSettings(
 		CacheControl: cacheControlNoStore,
 		Body:         h.runtimeView(),
 	}, nil
+}
+
+// checkSignInSettings refuses a change that would leave the owner without any
+// way to sign in, and a new OIDC issuer that does not answer.
+func (h *Handler) checkSignInSettings(ctx context.Context, current, next settings.RuntimeSettings) error {
+	if next.AuthDisabled {
+		return nil
+	}
+
+	owner := account.NormalizeEmail(next.AllowedGoogleEmail)
+
+	if next.OIDCEnabled() {
+		unchanged := current.OIDCEnabled() && !current.AuthDisabled &&
+			strings.TrimSpace(next.OIDCIssuer) == current.OIDCIssuer
+		if unchanged || h.checkIssuer == nil {
+			return nil
+		}
+
+		next.OIDCIssuer = strings.TrimSpace(next.OIDCIssuer)
+		if err := h.checkIssuer(ctx, next.EffectiveOIDCIssuer()); err != nil {
+			return fmt.Errorf(
+				"%w: le fournisseur OIDC ne répond pas à cette adresse d’émetteur", domain.ErrInvalid,
+			)
+		}
+
+		return nil
+	}
+
+	changed := current.OIDCEnabled() || account.NormalizeEmail(current.AllowedGoogleEmail) != owner
+	if h.accounts == nil || current.AuthDisabled || !changed {
+		return nil
+	}
+
+	configured, err := h.accounts.HasPassword(ctx, owner)
+	if err != nil {
+		return err
+	}
+
+	if !configured {
+		return fmt.Errorf(
+			"%w: sans fournisseur OIDC, le propriétaire doit d’abord avoir un mot de passe", domain.ErrInvalid,
+		)
+	}
+
+	return nil
 }
 
 func applySecret(update secretUpdate, current string) (string, error) {
@@ -369,10 +430,7 @@ func validSettingsOrigin(origin string, value settings.RuntimeSettings) bool {
 		return true
 	}
 
-	parsed, err := url.Parse(value.GoogleRedirectURL)
-	if err != nil || parsed.Scheme == "" || value.AppDomain == "" {
-		return false
-	}
+	expected := value.PublicOrigin()
 
-	return origin == parsed.Scheme+"://"+value.AppDomain
+	return expected != "" && origin == expected
 }

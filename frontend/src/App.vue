@@ -8,6 +8,8 @@ import MotionSwitch from '@/components/ui/MotionSwitch.vue'
 import { Toaster } from '@/components/ui/sonner'
 import { useAuth } from '@/composables/useAuth'
 import { useTheme } from '@/composables/useTheme'
+import { api } from '@/lib/api'
+import { lastSignInMethod } from '@/lib/signIn'
 import { oidcReturnTarget } from '@/lib/oidcReturn'
 import { clearOfflineData } from '@/pwa/offlineStore'
 const itemPanelHost = provideItemPanelHost()
@@ -21,9 +23,18 @@ const route = useRoute()
 const LIST_ROUTES = new Set(['liste', 'listes'])
 const pageKey = (current: { name?: unknown; path: string }) =>
   typeof current.name === 'string' && LIST_ROUTES.has(current.name) ? 'listes' : current.path
+async function canReplayProvider(): Promise<boolean> {
+  if (lastSignInMethod() === 'password') return false
+  try {
+    return (await api.signInMethods()).oidc.enabled
+  } catch {
+    return false
+  }
+}
+
 function redirectToLogin() {
   void clearOfflineData()
-  if (route.path !== '/connexion') {
+  if (route.path !== '/connexion' && !route.meta.public) {
     void router.replace({ path: '/connexion', query: { returnTo: route.fullPath } })
   }
 }
@@ -31,11 +42,17 @@ function redirectToLogin() {
 onMounted(async () => {
   window.addEventListener('girdra-auth-required', redirectToLogin)
   await auth.load()
-  if (!auth.user.value && !route.meta.public) await router.replace('/connexion')
+  if (!auth.user.value) {
+    // La première page peut encore se charger : sans attendre, son accès public serait inconnu.
+    await router.isReady()
+    if (!route.meta.public) await router.replace('/connexion')
+  }
   if (auth.user.value && route.path === '/connexion') {
     // Une application demande une connexion OIDC : la session Girdra existante ne
     // suffit pas (cookie d'autorisation distinct), on rejoue la connexion avec le retour.
+    // Seul un fournisseur peut la rejouer seul ; sinon la page demande de s'identifier.
     const returnTo = oidcReturnTarget(route.query.returnTo)
+    if (returnTo && (route.query.erreur || !(await canReplayProvider()))) return
     // Garde-fou : une seule relance par minute, pour ne jamais boucler si le cookie OIDC est refusé.
     const last = Number(sessionStorage.getItem('house-oidc-retry') ?? 0)
     if (returnTo && Date.now() - last > 60_000) {

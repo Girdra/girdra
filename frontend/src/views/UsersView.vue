@@ -4,6 +4,7 @@ import { UserPlus } from '@lucide/vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import SkeletonRow from '@/components/ds/SkeletonRow.vue'
+import PasswordLinkNotice from '@/components/views/settings/PasswordLinkNotice.vue'
 import InviteMemberDialog from '@/components/views/settings/InviteMemberDialog.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Button from '@/components/ui/Button.vue'
@@ -18,7 +19,7 @@ import {
   type InvitableRole,
 } from '@/lib/household'
 import { initials } from '@/lib/people'
-import type { HouseholdInviteInput, HouseholdMember } from '@/types/api'
+import type { HouseholdInviteInput, HouseholdInviteResult, HouseholdMember } from '@/types/api'
 
 /** Gestion des utilisateurs, invitations, rôles, accès aux applications et révocation. */
 const household = useHouseholdMembers()
@@ -29,6 +30,8 @@ const busy = ref(false)
 const dialogError = ref('')
 const applications = ref<HouseholdOIDCApplication[]>([])
 const applicationsError = ref('')
+/** Lien personnel à transmettre soi-même quand aucun e-mail n'est parti. */
+const handedLink = ref<HouseholdInviteResult | null>(null)
 const notice = ref<{ variant: 'success' | 'warning' | 'error'; text: string } | null>(null)
 
 onMounted(() => {
@@ -57,14 +60,31 @@ async function invite(input: HouseholdInviteInput) {
   try {
     const result = await household.invite(input)
     dialogOpen.value = false
-    notice.value = result.mailSent
-      ? { variant: 'success', text: `Invitation envoyée à ${result.member.email}.` }
-      : {
-          variant: 'warning',
-          text: `${result.member.email} est invité, mais l’e-mail n’est pas parti. ${result.mailDetail ?? ''} Transmettez-lui l’adresse ${result.link} : il se connecte avec Google, avec cette adresse.`,
-        }
+    showLink(result, `Invitation envoyée à ${result.member.email}.`)
   } catch (error) {
     dialogError.value = message(error)
+  } finally {
+    busy.value = false
+  }
+}
+
+function showLink(result: HouseholdInviteResult, sentText: string) {
+  handedLink.value = result.mailSent ? null : result
+  notice.value = result.mailSent ? { variant: 'success', text: sentText } : null
+}
+
+/** Une invitation en attente se renouvelle ; le lien d'un membre actif ouvre son compte. */
+const canRenewLink = (member: HouseholdMember) =>
+  member.status === 'invited' ? isAdmin.value : isOwner.value
+
+async function renewLink(member: HouseholdMember) {
+  busy.value = true
+  notice.value = null
+  handedLink.value = null
+  try {
+    showLink(await api.householdPasswordLink(member.id), `Lien envoyé à ${member.email}.`)
+  } catch (error) {
+    notice.value = { variant: 'error', text: message(error) }
   } finally {
     busy.value = false
   }
@@ -181,7 +201,7 @@ const editable = (member: HouseholdMember) =>
         <h2 class="ds-title-md mt-1">Utilisateurs</h2>
         <p class="ds-body-sm max-w-xl text-fg-secondary">
           Gérez les identités et les accès aux applications. Les accès aux listes se règlent depuis
-          chaque liste ; Google reste le fournisseur de connexion.
+          chaque liste.
         </p>
       </div>
       <Button v-if="isAdmin" @click="((dialogError = ''), (dialogOpen = true))">
@@ -192,6 +212,7 @@ const editable = (member: HouseholdMember) =>
     <InlineAlert v-if="notice" :variant="notice.variant" dismissible @dismiss="notice = null">
       {{ notice.text }}
     </InlineAlert>
+    <PasswordLinkNotice v-if="handedLink" :result="handedLink" @dismiss="handedLink = null" />
     <InlineAlert v-if="household.error.value" variant="error">{{
       household.error.value
     }}</InlineAlert>
@@ -306,6 +327,16 @@ const editable = (member: HouseholdMember) =>
               />
             </label>
           </div>
+          <Button
+            v-if="canRenewLink(member)"
+            variant="outline"
+            size="sm"
+            :disabled="busy"
+            :aria-label="`Nouveau lien de mot de passe pour ${member.name}`"
+            @click="renewLink(member)"
+          >
+            Nouveau lien
+          </Button>
           <Button variant="outline" size="sm" @click="revoke(member)">Retirer l’accès</Button>
           <Button
             v-if="isOwner && member.role !== 'owner' && member.email !== user?.email"

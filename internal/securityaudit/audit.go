@@ -78,6 +78,8 @@ func allowedAction(action string) bool {
 	switch action {
 	case "settings.update", "data.export", "data.delete", "mcp.write", "mcp.client.revoke",
 		"session.revoke", "account.login.new_device",
+		"account.password.login", "account.password.change", "account.password.recovery",
+		"account.password.link", "account.password.recovery_command", "household.password_link.create",
 		"oidc.application.create", "oidc.application.update", "oidc.application.disable",
 		"household.member.apps.update", "household.application.grant", "household.application.revoke",
 		"oidc.authorization", "oidc.token.issue", "oidc.token.revoke":

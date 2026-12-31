@@ -1,10 +1,11 @@
-// Package household manages the people of a household: the owner, who is the
-// configured Google account, and the members they invite by e-mail.
+// Package household manages the people of a household: the owner, whose
+// address is in the runtime settings, and the members they invite by e-mail.
 //
-// An invited member signs in with Google using the invited address. The
-// member document keeps the role, the access to finances and the profile
-// (name and picture) read from the Google OIDC token at each sign-in. Revoking
-// a member archives the document and ends their sessions.
+// An invited member signs in with the invited address, using a password, a
+// passkey or the OIDC provider. The member document keeps the role, the access
+// to finances and the profile (name and picture) read from the OIDC token at
+// each OIDC sign-in. Revoking a member archives the document, ends their
+// sessions and forgets their password.
 package household
 
 import (
@@ -17,6 +18,7 @@ import (
 	"time"
 	"uuid"
 
+	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/ownerscope"
@@ -38,7 +40,7 @@ const (
 // ErrOwnerEmail rejects an invitation of the owner's own address.
 var ErrOwnerEmail = fmt.Errorf("%w: le propriétaire fait déjà partie du foyer", domain.ErrInvalid)
 
-// ErrNotInvited means that a Google identity is not a member of the household.
+// ErrNotInvited means that an address is not a member of the household.
 var ErrNotInvited = actor.ErrNotInvited
 
 // Member is a person invited in the household.
@@ -72,6 +74,14 @@ func (m Member) Actor() actor.Actor {
 	}
 }
 
+// refreshProfile keeps the known profile when a sign-in brings none.
+func (m *Member) refreshProfile(name, picture string) {
+	name, picture = strings.TrimSpace(name), strings.TrimSpace(picture)
+	if name != "" || picture != "" {
+		m.Name, m.Picture = name, picture
+	}
+}
+
 // Repository persists members. Update is a compare-and-set on Version and
 // increments it.
 type Repository interface {
@@ -99,6 +109,20 @@ type InvitationMailer interface {
 	SendInvitation(ctx context.Context, invitation Invitation) error
 }
 
+// RecoveryMailer is the optional capability of an InvitationMailer to send a
+// link that replaces a lost password.
+type RecoveryMailer interface {
+	SendRecoveryLink(ctx context.Context, email, link string, expiresAt time.Time) error
+}
+
+// PasswordLinks makes the links that let a member choose a password.
+type PasswordLinks interface {
+	IssueLink(
+		ctx context.Context, email string, purpose account.Purpose, lifetime time.Duration,
+	) (account.IssuedLink, error)
+	Forget(ctx context.Context, email string) error
+}
+
 // ErrMailUnavailable means that the invitation was saved but not e-mailed.
 var ErrMailUnavailable = errors.New("invitation e-mail unavailable")
 
@@ -108,6 +132,8 @@ type Invitation struct {
 	InvitedBy string
 	Role      actor.Role
 	Link      string
+	// ExpiresAt is the end of a password link, zero for a plain address.
+	ExpiresAt time.Time
 }
 
 // Clock returns the current time.
@@ -119,6 +145,7 @@ type Service struct {
 	sessions    SessionRevoker
 	appSessions ApplicationSessionRevoker
 	mailer      InvitationMailer
+	links       PasswordLinks
 	now         Clock
 
 	mu    sync.Mutex
@@ -153,6 +180,13 @@ func (s *Service) WithApplicationSessions(revoker ApplicationSessionRevoker) *Se
 	return s
 }
 
+// WithPasswordLinks lets members choose a password from a link.
+func (s *Service) WithPasswordLinks(links PasswordLinks) *Service {
+	s.links = links
+
+	return s
+}
+
 // NormalizeEmail lowercases and validates an address.
 func NormalizeEmail(value string) (string, error) {
 	email := strings.ToLower(strings.TrimSpace(value))
@@ -172,15 +206,20 @@ func NormalizeEmail(value string) (string, error) {
 type InviteInput struct {
 	Email string
 	Role  actor.Role
-	// Link is the address of Girdra sent in the e-mail.
+	// Link is the sign-in address, used when password links are not wired.
 	Link string
+	// Origin is the public origin that prefixes a password link.
+	Origin string
 }
 
-// InviteResult tells whether the invitation e-mail left.
+// InviteResult holds the link to hand over, and tells whether it was e-mailed.
 type InviteResult struct {
 	Member     Member
 	MailSent   bool
 	MailDetail string
+	Link       string
+	// LinkExpiresAt is zero when Link is the plain sign-in address.
+	LinkExpiresAt time.Time
 }
 
 func requireAdmin(ctx context.Context) (string, actor.Actor, error) {
@@ -225,6 +264,13 @@ func (s *Service) Invite(ctx context.Context, input InviteInput) (InviteResult, 
 	case err == nil && !member.IsArchived():
 		return InviteResult{}, fmt.Errorf("%w: cette adresse fait déjà partie du foyer", domain.ErrConflict)
 	case err == nil:
+		if s.links != nil {
+			// The previous access is over: its password must not come back.
+			if err = s.links.Forget(ctx, email); err != nil {
+				return InviteResult{}, err
+			}
+		}
+
 		version := member.Version
 		member.ArchivedAt = nil
 		member.Role = input.Role
@@ -252,12 +298,30 @@ func (s *Service) Invite(ctx context.Context, input InviteInput) (InviteResult, 
 
 	s.forget(owner, email)
 
-	result := InviteResult{Member: member}
+	return s.sendInvitation(ctx, current, member, input)
+}
+
+func (s *Service) sendInvitation(
+	ctx context.Context,
+	current actor.Actor,
+	member Member,
+	input InviteInput,
+) (InviteResult, error) {
+	result := InviteResult{Member: member, Link: input.Link}
+
+	if s.links != nil {
+		issued, err := s.links.IssueLink(
+			ctx, member.Email, account.PurposeInvitation, account.InvitationTTL,
+		)
+		if err != nil {
+			return InviteResult{}, err
+		}
+
+		result.Link, result.LinkExpiresAt = issued.URL(input.Origin), issued.ExpiresAt
+	}
 
 	if s.mailer == nil {
-		result.MailDetail = "Aucun serveur d’envoi d’e-mails n’est configuré."
-
-		return result, nil
+		return result.withMail(ErrMailUnavailable), nil
 	}
 
 	inviter := current.Name
@@ -265,20 +329,76 @@ func (s *Service) Invite(ctx context.Context, input InviteInput) (InviteResult, 
 		inviter = current.Email
 	}
 
-	mailErr := s.mailer.SendInvitation(ctx, Invitation{
-		To: email, InvitedBy: inviter, Role: member.Role, Link: input.Link,
-	})
+	return result.withMail(s.mailer.SendInvitation(ctx, Invitation{
+		To: member.Email, InvitedBy: inviter, Role: member.Role,
+		Link: result.Link, ExpiresAt: result.LinkExpiresAt,
+	})), nil
+}
 
+func (r InviteResult) withMail(err error) InviteResult {
 	switch {
-	case mailErr == nil:
-		result.MailSent = true
-	case errors.Is(mailErr, ErrMailUnavailable):
-		result.MailDetail = "Aucun serveur d’envoi d’e-mails n’est configuré."
+	case err == nil:
+		r.MailSent = true
+	case errors.Is(err, ErrMailUnavailable):
+		r.MailDetail = "Aucun serveur d’envoi d’e-mails n’est configuré."
 	default:
-		result.MailDetail = "L’e-mail d’invitation n’a pas pu partir."
+		r.MailDetail = "L’e-mail n’a pas pu partir."
 	}
 
-	return result, nil
+	return r
+}
+
+// RenewLink makes a new password link for a member and cancels the previous
+// ones. An administrator can renew a pending invitation. Only the owner can do
+// it for an active member, because the link opens that person's account.
+func (s *Service) RenewLink(ctx context.Context, id, origin string) (InviteResult, error) {
+	owner, current, err := requireAdmin(ctx)
+	if err != nil {
+		return InviteResult{}, err
+	}
+
+	if s.links == nil {
+		return InviteResult{}, domain.ErrNotFound
+	}
+
+	member, err := s.repository.Get(ctx, owner, id)
+	if err != nil {
+		return InviteResult{}, err
+	}
+
+	if member.IsArchived() {
+		return InviteResult{}, domain.ErrArchived
+	}
+
+	if member.Role == actor.RoleOwner {
+		return InviteResult{}, domain.ErrForbidden
+	}
+
+	if member.Status != StatusActive {
+		return s.sendInvitation(ctx, current, member, InviteInput{Origin: origin})
+	}
+
+	if current.Role != actor.RoleOwner {
+		return InviteResult{}, domain.ErrForbidden
+	}
+
+	issued, err := s.links.IssueLink(
+		ctx, member.Email, account.PurposeRecovery, account.HandedRecoveryTTL,
+	)
+	if err != nil {
+		return InviteResult{}, err
+	}
+
+	result := InviteResult{Member: member, Link: issued.URL(origin), LinkExpiresAt: issued.ExpiresAt}
+
+	recovery, ok := s.mailer.(RecoveryMailer)
+	if !ok {
+		return result.withMail(ErrMailUnavailable), nil
+	}
+
+	return result.withMail(
+		recovery.SendRecoveryLink(ctx, member.Email, result.Link, result.LinkExpiresAt),
+	), nil
 }
 
 // List returns the members of the household, revoked ones last.
@@ -403,7 +523,7 @@ func cloneRoleOverrides(values map[string]string) map[string]string {
 	return result
 }
 
-// Revoke archives a member and ends their sessions.
+// Revoke archives a member, forgets their password and ends their sessions.
 func (s *Service) Revoke(ctx context.Context, id string, version uint64) (Member, error) {
 	owner, current, err := requireAdmin(ctx)
 	if err != nil {
@@ -436,6 +556,12 @@ func (s *Service) Revoke(ctx context.Context, id string, version uint64) (Member
 	}
 
 	s.forget(owner, member.Email)
+
+	if s.links != nil {
+		if err = s.links.Forget(ctx, member.Email); err != nil {
+			return updated, err
+		}
+	}
 
 	if s.sessions != nil {
 		if err = s.sessions.RevokeAll(ctx, member.Email, now); err != nil {
@@ -471,8 +597,9 @@ func removedApplicationKeys(before, after []string) []string {
 	return removed
 }
 
-// Admit records the Google sign-in of an invited address. It refreshes the
-// name and picture from the OIDC token and marks the invitation accepted.
+// Admit records the sign-in of an invited address and marks the invitation
+// accepted. It refreshes the name and picture from the OIDC token; a local
+// sign-in has neither and keeps the known ones.
 func (s *Service) Admit(ctx context.Context, owner, email, name, picture string) (actor.Actor, error) {
 	owner = strings.ToLower(strings.TrimSpace(owner))
 	email = strings.ToLower(strings.TrimSpace(email))
@@ -490,7 +617,7 @@ func (s *Service) Admit(ctx context.Context, owner, email, name, picture string)
 
 		now := s.now()
 		version := member.Version
-		member.Name, member.Picture = strings.TrimSpace(name), strings.TrimSpace(picture)
+		member.refreshProfile(name, picture)
 		member.LastLoginAt, member.UpdatedAt = &now, now
 
 		if member.Status != StatusActive {
@@ -514,7 +641,7 @@ func (s *Service) Admit(ctx context.Context, owner, email, name, picture string)
 	return actor.Actor{}, domain.ErrConflict
 }
 
-// RecordOwner keeps the owner's name and picture from the Google OIDC token,
+// RecordOwner keeps the owner's name and picture from the OIDC token, if any,
 // so that members see the owner's avatar. The owner document is created on
 // the owner's first sign-in and can never be revoked or changed.
 func (s *Service) RecordOwner(ctx context.Context, owner, name, picture string) error {
@@ -542,7 +669,7 @@ func (s *Service) RecordOwner(ctx context.Context, owner, name, picture string) 
 		}
 
 		version := member.Version
-		member.Name, member.Picture = strings.TrimSpace(name), strings.TrimSpace(picture)
+		member.refreshProfile(name, picture)
 		member.Role, member.Status, member.ArchivedAt = actor.RoleOwner, StatusActive, nil
 		member.LastLoginAt, member.UpdatedAt = &now, now
 

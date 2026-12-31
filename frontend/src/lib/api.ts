@@ -1065,6 +1065,9 @@ import type {
   OptionUpdateInput,
   RuntimeSettings,
   RuntimeSettingsUpdate,
+  SignInMethods,
+  LoginResult,
+  PasswordLink,
   NotificationSubscription,
   WebPushConfiguration,
   WebPushSubscriptionInput,
@@ -1209,6 +1212,18 @@ export const api = {
   listAccountSessions: () => request<{ sessions: AccountSession[] }>('/auth/sessions'),
   revokeAccountSession: (id: string) =>
     request<void>(`/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  signInMethods: () => request<SignInMethods>('/auth/methods'),
+  passwordLogin: (input: { email: string; password: string; returnTo?: string }) =>
+    request<LoginResult>('/auth/password/login', json('POST', input)),
+  requestPasswordRecovery: (email: string) =>
+    request<void>('/auth/password/forgot', json('POST', { email })),
+  inspectPasswordLink: (token: string) =>
+    request<PasswordLink>('/auth/password/link', json('POST', { token })),
+  redeemPasswordLink: (token: string, password: string) =>
+    request<void>('/auth/password/redeem', json('POST', { token, password })),
+  passwordStatus: () => request<{ configured: boolean }>('/auth/password'),
+  changePassword: (input: { currentPassword?: string; newPassword: string }) =>
+    request<void>('/auth/password', json('POST', input)),
   listAccountPasskeys: () => request<{ credentials: AccountPasskey[] }>('/auth/passkeys'),
   getPasskeyRegistrationOptions: () =>
     request<PasskeyRegistrationOptions>('/auth/passkeys/registration/options', {
@@ -1231,11 +1246,7 @@ export const api = {
   verifyPasskeyLogin: (input: {
     challengeId: string
     credential: PublicKeyCredentialAssertionJSON
-  }) =>
-    request<{ authenticated: boolean; redirectTo?: string }>(
-      '/auth/passkeys/login/verify',
-      json('POST', input),
-    ),
+  }) => request<LoginResult>('/auth/passkeys/login/verify', json('POST', input)),
   renameAccountPasskey: (id: string, displayName: string) =>
     request<void>(`/auth/passkeys/${encodeURIComponent(id)}`, {
       method: 'PATCH',
@@ -1366,6 +1377,11 @@ export const api = {
     ),
   inviteHouseholdMember: (body: HouseholdInviteInput) =>
     request<HouseholdInviteResult>('/v1/household/members', json('POST', body)),
+  householdPasswordLink: (id: string) =>
+    request<HouseholdInviteResult>(
+      `/v1/household/members/${encodeURIComponent(id)}/password-link`,
+      json('POST'),
+    ),
   updateHouseholdMember: (
     id: string,
     body: {

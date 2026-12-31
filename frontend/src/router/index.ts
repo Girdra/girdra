@@ -8,6 +8,12 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/connexion', name: 'connexion', component: LoginView, meta: { public: true } },
+    {
+      path: '/mot-de-passe',
+      name: 'mot-de-passe',
+      component: () => import('@/views/SetPasswordView.vue'),
+      meta: { public: true },
+    },
     { path: '/', name: 'accueil', component: HomeView },
     {
       path: '/listes',
@@ -48,6 +54,11 @@ const router = createRouter({
       path: '/parametres',
       name: 'parametres',
       component: () => import('@/views/SettingsView.vue'),
+    },
+    {
+      path: '/parametres/compte',
+      name: 'parametres-compte',
+      component: () => import('@/views/AccountView.vue'),
     },
     {
       path: '/parametres/automatisations',

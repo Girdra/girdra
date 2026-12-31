@@ -100,6 +100,7 @@ func toSettingsDTO(value settings.RuntimeSettings) settingsDTO {
 	return settingsDTO{
 		Type:               settings.TypeRuntime,
 		DocumentID:         settings.DocumentID,
+		OIDCIssuer:         value.OIDCIssuer,
 		GoogleClientID:     value.GoogleClientID,
 		GoogleClientSecret: value.GoogleClientSecret,
 		GoogleRedirectURL:  value.GoogleRedirectURL,
@@ -149,6 +150,7 @@ func toSettingsDTO(value settings.RuntimeSettings) settingsDTO {
 
 func fromSettingsDTO(value settingsDTO) settings.RuntimeSettings {
 	return settings.RuntimeSettings{
+		OIDCIssuer:         value.OIDCIssuer,
 		GoogleClientID:     value.GoogleClientID,
 		GoogleClientSecret: value.GoogleClientSecret,
 		GoogleRedirectURL:  value.GoogleRedirectURL,

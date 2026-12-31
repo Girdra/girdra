@@ -60,11 +60,14 @@ type householdInviteInput struct {
 }
 
 type householdInviteOutput struct {
-	Body struct {
+	CacheControl string `header:"Cache-Control"`
+	Body         struct {
 		Member     householdMemberBody `json:"member"`
 		MailSent   bool                `json:"mailSent"`
 		MailDetail string              `json:"mailDetail,omitempty"`
 		Link       string              `json:"link"`
+		// LinkExpiresAt is set when the link lets the member choose a password.
+		LinkExpiresAt *time.Time `json:"linkExpiresAt,omitempty"`
 	}
 }
 
@@ -104,17 +107,29 @@ func householdMemberResponse(value household.Member, applications ...oidcclient.
 	}
 }
 
-// invitationLink is the Girdra address put in invitation e-mails.
-func (h *Handler) invitationLink() string {
+// publicOrigin is the Girdra address put in invitation links, empty when no
+// domain is configured.
+func (h *Handler) publicOrigin() string {
 	if h.settings != nil {
 		if snapshot := h.settings.Current(); snapshot != nil {
-			if domainName := strings.TrimSpace(snapshot.State.Settings.AppDomain); domainName != "" {
-				return "https://" + domainName + "/connexion"
-			}
+			return snapshot.State.Settings.PublicOrigin()
 		}
 	}
 
-	return "/connexion"
+	return ""
+}
+
+func householdInviteResponse(result household.InviteResult, applications []oidcclient.Client) *householdInviteOutput {
+	output := &householdInviteOutput{CacheControl: cacheControlNoStore}
+	output.Body.Member = householdMemberResponse(result.Member, applications...)
+	output.Body.MailSent, output.Body.MailDetail = result.MailSent, result.MailDetail
+	output.Body.Link = result.Link
+
+	if !result.LinkExpiresAt.IsZero() {
+		output.Body.LinkExpiresAt = &result.LinkExpiresAt
+	}
+
+	return output
 }
 
 func (h *Handler) listHouseholdMembers(ctx context.Context, _ *struct{}) (*householdMembersOutput, error) {
@@ -176,21 +191,57 @@ func (h *Handler) inviteHouseholdMember(
 		return nil, problem(domain.ErrNotFound)
 	}
 
-	link := h.invitationLink()
+	origin := h.publicOrigin()
 
 	result, err := h.household.Invite(ctx, household.InviteInput{
 		Email: input.Body.Email, Role: actor.Role(input.Body.Role),
-		Link: link,
+		Link: origin + "/connexion", Origin: origin,
 	})
 	if err != nil {
 		return nil, problem(err)
 	}
 
-	output := &householdInviteOutput{}
-	output.Body.Member = householdMemberResponse(result.Member, h.applicationCatalog(ctx)...)
-	output.Body.MailSent, output.Body.MailDetail, output.Body.Link = result.MailSent, result.MailDetail, link
+	return householdInviteResponse(result, h.applicationCatalog(ctx)), nil
+}
 
-	return output, nil
+type householdMemberIDInput struct {
+	ID string `path:"id"`
+}
+
+// renewHouseholdPasswordLink returns a new link to copy, for an invitation
+// that expired or a member who lost their password.
+func (h *Handler) renewHouseholdPasswordLink(
+	ctx context.Context,
+	input *householdMemberIDInput,
+) (*householdInviteOutput, error) {
+	if h.household == nil {
+		return nil, problem(domain.ErrNotFound)
+	}
+
+	member, err := h.household.Get(ctx, input.ID)
+	if err != nil {
+		return nil, problem(err)
+	}
+
+	events := []memberApplicationAuditEvent{{
+		action: "household.password_link.create", resource: member.Email,
+	}}
+	if err = h.recordMemberApplicationAudit(ctx, events, "started"); err != nil {
+		return nil, problem(err)
+	}
+
+	result, err := h.household.RenewLink(ctx, input.ID, h.publicOrigin())
+	if err != nil {
+		_ = h.recordMemberApplicationAudit(ctx, events, auditOutcomeFailure)
+
+		return nil, problem(err)
+	}
+
+	if err = h.recordMemberApplicationAudit(ctx, events, auditOutcomeSuccess); err != nil {
+		return nil, problem(err)
+	}
+
+	return householdInviteResponse(result, h.applicationCatalog(ctx)), nil
 }
 
 func (h *Handler) updateHouseholdMember(
@@ -547,6 +598,10 @@ func (h *Handler) registerHousehold(api huma.API) {
 	reg(
 		api, http.MethodPost, "/api/v1/household/members/{id}/revoke", "revoke-household-member",
 		h.revokeHouseholdMember,
+	)
+	reg(
+		api, http.MethodPost, "/api/v1/household/members/{id}/password-link", "renew-household-password-link",
+		h.renewHouseholdPasswordLink,
 	)
 }
 

@@ -414,7 +414,7 @@ func TestInvitationMessageNamesRoleAndLink(t *testing.T) {
 		t.Fatalf("subject = %q", message.Subject)
 	}
 
-	for _, part := range []string{"lecture seule", "https://girdra.test/connexion", "f@example.com", "Google"} {
+	for _, part := range []string{"lecture seule", "https://girdra.test/connexion", "f@example.com", "connectez-vous"} {
 		if !strings.Contains(message.Body, part) {
 			t.Errorf("body lacks %q: %s", part, message.Body)
 		}

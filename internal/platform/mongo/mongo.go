@@ -83,6 +83,7 @@ func (d *Database) withTransaction(
 
 func (d *Database) ensureIndexes(ctx context.Context) error {
 	indexes := map[string][]mongo.IndexModel{
+		accountPasswordLinksCollection: accountPasswordLinkIndexes(),
 		authenticatorRecordsCollection: {
 			{
 				Keys:    bson.D{{Key: "credential_id", Value: 1}},

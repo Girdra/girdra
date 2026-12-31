@@ -44,7 +44,7 @@ func (h *Handler) applicationRoleAccess(c *gin.Context) {
 
 	snapshot := h.runtime.Current()
 	if snapshot == nil || !applicationOrigin(c.GetHeader("Origin"),
-		snapshot.State.Settings.GoogleRedirectURL, snapshot.State.Settings.AppDomain) {
+		snapshot.State.Settings.PublicOrigin()) {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: "Origine refusée."})
 
 		return
@@ -68,7 +68,7 @@ func (h *Handler) ownerApplicationAccess(c *gin.Context) {
 	// no cross-origin cookie request may mutate the registry in dev mode either.
 	snapshot := h.runtime.Current()
 	if snapshot == nil || !applicationOrigin(c.GetHeader("Origin"),
-		snapshot.State.Settings.GoogleRedirectURL, snapshot.State.Settings.AppDomain) {
+		snapshot.State.Settings.PublicOrigin()) {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: "Origine refusée."})
 
 		return
@@ -77,7 +77,7 @@ func (h *Handler) ownerApplicationAccess(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 64<<10)
 }
 
-func applicationOrigin(origin, callback, domain string) bool {
+func applicationOrigin(origin, public string) bool {
 	candidate, err := url.Parse(origin)
 	if err != nil || candidate.Scheme == "" || candidate.Host == "" ||
 		candidate.User != nil || candidate.Path != "" || candidate.RawQuery != "" ||
@@ -90,10 +90,7 @@ func applicationOrigin(origin, callback, domain string) bool {
 		return true
 	}
 
-	redirect, err := url.Parse(callback)
-
-	return err == nil && redirect.Scheme == "https" && domain != "" &&
-		origin == redirect.Scheme+"://"+domain
+	return candidate.Scheme == "https" && origin == public
 }
 
 func applicationError(c *gin.Context, err error) {

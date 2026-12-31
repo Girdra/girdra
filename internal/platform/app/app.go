@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"girdra.dev/girdra/internal/access"
+	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/apps"
 	"girdra.dev/girdra/internal/assignment"
 	"girdra.dev/girdra/internal/attachment"
@@ -640,6 +641,7 @@ var Module = fx.Options(
 		func() domain.Clock { return domain.UTCClock{} },
 		settings.NewService,
 		securityaudit.NewService,
+		account.NewService,
 		auth.NewBuilder,
 		NewRuntimeController,
 		auth.NewManagerWithSecurity,
@@ -757,6 +759,15 @@ var Module = fx.Options(
 			organization.WithAssignees(service)
 			organization.WithMentions(service)
 			api.ConfigureAssignment(h, service)
+		},
+		func(h *api.Handler, accounts *account.Service, builder *auth.Builder) {
+			api.ConfigureSignIn(h, accounts, builder.CheckIssuer)
+		},
+		func(members *household.Service, accounts *account.Service) {
+			members.WithPasswordLinks(accounts)
+		},
+		func(authn *auth.Manager, accounts *account.Service, mailer *household.SMTPInvitationMailer) {
+			authn.SetAccounts(accounts, mailer)
 		},
 		func(authn *auth.Manager, members *household.Service) { authn.SetMemberDirectory(members) },
 		func(authn *auth.Manager, repository auth.PasskeyRepository) {

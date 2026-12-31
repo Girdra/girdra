@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"girdra.dev/girdra/internal/access"
+	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/apps"
 	"girdra.dev/girdra/internal/assignment"
 	"girdra.dev/girdra/internal/attachment"
@@ -111,6 +112,8 @@ type Handler struct {
 	githubEvents           github.EventRepository
 	apps                   *apps.Service
 	household              *household.Service
+	accounts               *account.Service
+	checkIssuer            func(context.Context, string) error
 	oidcApplications       *oidcclient.Service
 	assignment             *assignment.Service
 	access                 *access.Service
@@ -121,6 +124,15 @@ type Handler struct {
 type localStorageChecker interface{ Check() error }
 
 func ConfigureLocalStorage(h *Handler, checker localStorageChecker) { h.localStorage = checker }
+
+// ConfigureSignIn lets the runtime settings check the sign-in methods.
+func ConfigureSignIn(
+	h *Handler,
+	accounts *account.Service,
+	checkIssuer func(context.Context, string) error,
+) {
+	h.accounts, h.checkIssuer = accounts, checkIssuer
+}
 
 func ConfigureOIDCApplications(h *Handler, service *oidcclient.Service) {
 	h.oidcApplications = service

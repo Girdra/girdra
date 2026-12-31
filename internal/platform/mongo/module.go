@@ -2,6 +2,7 @@ package mongo
 
 import (
 	"girdra.dev/girdra/internal/access"
+	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/apps"
 	"girdra.dev/girdra/internal/attachment"
 	"girdra.dev/girdra/internal/calendar"
@@ -80,6 +81,7 @@ var Module = fx.Module("mongo", fx.Provide(
 	fx.Annotate(NewPasskeyRepository, fx.As(new(auth.PasskeyRepository))),
 	fx.Annotate(NewNotificationRepository, fx.As(new(notification.Repository))),
 	fx.Annotate(NewAppPreferencesRepository, fx.As(new(apps.Repository))),
+	fx.Annotate(NewAccountRepository, fx.As(new(account.Repository))),
 	fx.Annotate(NewHouseholdMemberRepository, fx.As(new(household.Repository))),
 	fx.Annotate(NewAccessGrantRepository, fx.As(new(access.Repository))),
 	fx.Annotate(NewCalendarFeedRepository, fx.As(new(calendar.Repository))),

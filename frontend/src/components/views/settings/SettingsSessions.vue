@@ -86,6 +86,12 @@ export default defineComponent({
         'mcp.client.revoke': 'Révocation d’un client MCP',
         'session.revoke': 'Déconnexion à distance',
         'account.login.new_device': 'Connexion depuis un nouvel appareil',
+        'account.password.login': 'Connexion par mot de passe',
+        'account.password.change': 'Changement de mot de passe',
+        'account.password.link': 'Mot de passe choisi depuis un lien',
+        'account.password.recovery': 'Mot de passe oublié',
+        'account.password.recovery_command': 'Lien de récupération créé sur le serveur',
+        'household.password_link.create': 'Lien de mot de passe pour un membre',
       }
       return labels[action] ?? action
     }
@@ -203,6 +209,8 @@ export default defineComponent({
             { value: 'mcp.client.revoke', label: 'Révocations des clients MCP' },
             { value: 'session.revoke', label: 'Déconnexions de sessions' },
             { value: 'account.login.new_device', label: 'Nouvelles connexions' },
+            { value: 'account.password.login', label: 'Connexions par mot de passe' },
+            { value: 'account.password.change', label: 'Changements de mot de passe' },
           ]"
       /></label>
       <Button type="button" variant="outline" class="self-end" @click="loadAudit">Filtrer</Button>

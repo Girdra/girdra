@@ -186,7 +186,7 @@ async function disable(application: OIDCApplication) {
       >
       <h2 class="ds-title-md mt-1">Applications clientes</h2>
       <p class="ds-body-sm text-fg-secondary">
-        Préparez les clients OIDC de l’écosystème. La connexion Google de Girdra et les clients MCP
+        Préparez les clients OIDC de l’écosystème. La connexion à Girdra et les clients MCP
         continuent de fonctionner indépendamment. Les connexions OIDC des applications ne sont pas
         encore activées.
       </p>

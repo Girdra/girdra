@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   updateHouseholdMember: vi.fn(),
   revokeHouseholdMember: vi.fn(),
   deleteMemberPasskeys: vi.fn(),
+  householdPasswordLink: vi.fn(),
 }))
 vi.mock('@/lib/api', () => ({
   ApiError: class ApiError extends Error {},
@@ -92,7 +93,8 @@ describe('UsersView', () => {
       member: member({ status: 'invited' }),
       mailSent: false,
       mailDetail: 'Aucun serveur d’envoi d’e-mails n’est configuré.',
-      link: 'https://girdra.example.com/connexion',
+      link: 'https://girdra.example.com/mot-de-passe#token',
+      linkExpiresAt: '2026-12-31T10:00:00Z',
     })
     const wrapper = await mountView()
     await wrapper.find('button').trigger('click')
@@ -111,8 +113,47 @@ describe('UsersView', () => {
       email: 'camille@example.com',
       role: 'member',
     })
-    expect(wrapper.text()).toContain('https://girdra.example.com/connexion')
+    const notice = wrapper.get('[data-testid="password-link"]')
+    expect(notice.text()).toContain('https://girdra.example.com/mot-de-passe#token')
+    expect(notice.text()).toContain('Aucun serveur d’envoi')
+
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    await notice
+      .findAll('button')
+      .find((button) => button.text() === 'Copier le lien')!
+      .trigger('click')
+    await settle()
+    vi.unstubAllGlobals()
+    expect(writeText).toHaveBeenCalledWith('https://girdra.example.com/mot-de-passe#token')
+    expect(notice.text()).toContain('Lien copié')
     expect(wrapper.text()).toContain('Camille')
+  })
+
+  it('makes a new password link for a member', async () => {
+    mocks.householdMembers.mockResolvedValue([member({})])
+    mocks.householdPasswordLink.mockResolvedValue({
+      member: member({}),
+      mailSent: false,
+      link: 'https://girdra.example.com/mot-de-passe#recovery',
+    })
+    const wrapper = await mountView()
+    const renew = () =>
+      wrapper.findAll('button').find((button) => button.text() === 'Nouveau lien')!
+    await renew().trigger('click')
+    await settle()
+    expect(mocks.householdPasswordLink).toHaveBeenCalledWith('m1')
+    expect(wrapper.get('[data-testid="password-link"]').text()).toContain('#recovery')
+
+    mocks.householdPasswordLink.mockResolvedValue({
+      member: member({}),
+      mailSent: true,
+      link: 'https://girdra.example.com/mot-de-passe#mailed',
+    })
+    await renew().trigger('click')
+    await settle()
+    expect(wrapper.find('[data-testid="password-link"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Lien envoyé à camille@example.com.')
   })
 
   it('revokes a member', async () => {

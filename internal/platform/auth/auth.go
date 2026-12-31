@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/notification"
@@ -38,7 +39,6 @@ const (
 	flowTTL           = 10 * time.Minute
 	consentTTL        = 5 * time.Minute
 	deviceCookieTTL   = 365 * 24 * time.Hour
-	googleIssuer      = "https://accounts.google.com"
 
 	// Members of the session payload returned by the /me and /session endpoints.
 	keyAuthenticated = "authenticated"
@@ -83,18 +83,29 @@ type Runtime struct {
 	oauth         *oauth2.Config
 	verifier      *oidc.IDTokenVerifier
 	cookies       *codec
+	// discover finds the provider when it did not answer at start.
+	discover func(context.Context) (*oidc.Provider, error)
 }
 
 type ProviderLoader func(context.Context, string) (*oidc.Provider, error)
 
+// providerRetryDelay spaces the discoveries of a provider that is down, so
+// that sign-in requests do not wait for it one after the other.
+const providerRetryDelay = 10 * time.Second
+
+// Builder prepares the sign-in settings of a configuration.
 type Builder struct {
 	production   bool
 	allowHTTP    bool
 	loadProvider ProviderLoader
 	mu           sync.Mutex
 	provider     *oidc.Provider
+	issuer       string
+	failure      error
+	failedAt     time.Time
 }
 
+// NewBuilder returns a builder that discovers providers over the network.
 func NewBuilder(cfg config.Config) *Builder {
 	return &Builder{
 		production:   cfg.Production(),
@@ -103,6 +114,9 @@ func NewBuilder(cfg config.Config) *Builder {
 	}
 }
 
+// Build makes the runtime of a configuration. An OIDC provider that does not
+// answer is discovered again at the next OIDC sign-in: the other sign-in
+// methods must work meanwhile.
 func (b *Builder) Build(
 	ctx context.Context,
 	state settings.State,
@@ -116,46 +130,97 @@ func (b *Builder) Build(
 		allowHTTP:     b.allowHTTP,
 		cookies:       newCodec(value.SessionSecret),
 	}
-	if state.SetupRequired || value.AuthDisabled {
+	if state.SetupRequired || value.AuthDisabled || !value.OIDCEnabled() {
 		return runtime, nil
 	}
 
-	provider, err := b.providerFor(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("discover Google OIDC: %w", err)
+	runtime.discover = func(ctx context.Context) (*oidc.Provider, error) {
+		return b.providerFor(ctx, value.EffectiveOIDCIssuer())
 	}
 
-	runtime.oauth = &oauth2.Config{
+	if provider, err := runtime.discover(ctx); err == nil {
+		runtime.oauth, runtime.verifier = oidcClient(value, provider)
+	}
+
+	return runtime, nil
+}
+
+// CheckIssuer verifies that an issuer publishes a valid OIDC configuration.
+func (b *Builder) CheckIssuer(ctx context.Context, issuer string) error {
+	_, err := b.discover(ctx, issuer)
+
+	return err
+}
+
+func (b *Builder) providerFor(ctx context.Context, issuer string) (*oidc.Provider, error) {
+	b.mu.Lock()
+
+	if b.issuer == issuer {
+		if b.provider != nil || time.Since(b.failedAt) < providerRetryDelay {
+			defer b.mu.Unlock()
+
+			return b.provider, b.failure
+		}
+	}
+
+	b.mu.Unlock()
+
+	return b.discover(ctx, issuer)
+}
+
+func (b *Builder) discover(ctx context.Context, issuer string) (*oidc.Provider, error) {
+	discoveryCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	provider, err := b.loadProvider(discoveryCtx, issuer)
+	if err != nil {
+		err = fmt.Errorf("discover OIDC provider: %w", err)
+	}
+
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	switch {
+	case err == nil:
+		b.issuer, b.provider, b.failure = issuer, provider, nil
+	case b.issuer != issuer || b.provider == nil:
+		b.issuer, b.provider, b.failure, b.failedAt = issuer, nil, err, time.Now()
+	}
+
+	return provider, err
+}
+
+func oidcClient(
+	value settings.RuntimeSettings,
+	provider *oidc.Provider,
+) (*oauth2.Config, *oidc.IDTokenVerifier) {
+	return &oauth2.Config{
 		ClientID:     value.GoogleClientID,
 		ClientSecret: value.GoogleClientSecret,
 		RedirectURL:  value.GoogleRedirectURL,
 		Endpoint:     provider.Endpoint(),
 		Scopes:       []string{oidc.ScopeOpenID, "email", "profile"},
-	}
-	runtime.verifier = provider.Verifier(
-		&oidc.Config{ClientID: value.GoogleClientID},
-	)
-
-	return runtime, nil
+	}, provider.Verifier(&oidc.Config{ClientID: value.GoogleClientID})
 }
 
-func (b *Builder) providerFor(ctx context.Context) (*oidc.Provider, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	if b.provider != nil {
-		return b.provider, nil
+// oidcClient returns the provider client, discovering it if it was not available.
+func (r *Runtime) oidcClient(ctx context.Context) (*oauth2.Config, *oidc.IDTokenVerifier, error) {
+	if r.oauth != nil {
+		return r.oauth, r.verifier, nil
 	}
 
-	discoveryCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-
-	provider, err := b.loadProvider(discoveryCtx, googleIssuer)
-	if err == nil {
-		b.provider = provider
+	if r.discover == nil {
+		return nil, nil, errors.New("OIDC provider is not configured")
 	}
 
-	return provider, err
+	provider, err := r.discover(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	client, verifier := oidcClient(r.settings, provider)
+
+	return client, verifier, nil
 }
 
 type Manager struct {
@@ -168,16 +233,20 @@ type Manager struct {
 	securityAudit     *securityaudit.Service
 	members           MemberDirectory
 	oidcSessions      OIDCSessionDirectory
+	accounts          *account.Service
+	recovery          RecoveryMailer
+	limits            passwordLimits
 }
 
 // MemberDirectory admits the invited members of the household. The owner is
-// the configured Google address and never goes through it.
+// the address of the settings and never goes through it.
 type MemberDirectory interface {
-	// Admit records the Google sign-in of an invited address.
+	// Admit records the sign-in of an invited address. Name and picture are
+	// empty when the sign-in method does not know them.
 	Admit(ctx context.Context, owner, email, name, picture string) (actor.Actor, error)
 	// Lookup returns the actor of an active member.
 	Lookup(ctx context.Context, owner, email string) (actor.Actor, error)
-	// RecordOwner keeps the owner's Google name and picture for the members.
+	// RecordOwner keeps the owner's name and picture for the members.
 	RecordOwner(ctx context.Context, owner, name, picture string) error
 }
 
@@ -195,14 +264,14 @@ type LoginNotifier interface {
 func NewManager(
 	controller *settings.Controller,
 ) *Manager {
-	return &Manager{controller: controller}
+	return &Manager{controller: controller, limits: newPasswordLimits()}
 }
 
 func NewManagerWithRefresh(
 	controller *settings.Controller,
 	repository RefreshTokenRepository,
 ) *Manager {
-	return &Manager{controller: controller, refreshRepository: repository}
+	return &Manager{controller: controller, refreshRepository: repository, limits: newPasswordLimits()}
 }
 
 func NewManagerWithSecurity(
@@ -213,7 +282,7 @@ func NewManagerWithSecurity(
 ) *Manager {
 	return &Manager{
 		controller: controller, refreshRepository: repository,
-		notifications: notifications, securityAudit: audit,
+		notifications: notifications, securityAudit: audit, limits: newPasswordLimits(),
 	}
 }
 
@@ -326,6 +395,7 @@ func (m *Manager) Register(router *gin.Engine) {
 	group.DELETE("/passkeys/members/:email", m.Middleware(), m.deleteMemberPasskeys)
 	group.POST("/passkeys/login/options", m.beginPasskeyLogin)
 	group.POST("/passkeys/login/verify", m.finishPasskeyLogin)
+	m.registerPasswords(group)
 }
 
 func (m *Manager) Middleware() gin.HandlerFunc {
@@ -394,6 +464,20 @@ func (m *Manager) beginLogin(c *gin.Context, returnTo string) {
 		return
 	}
 
+	if !runtime.settings.OIDCEnabled() {
+		c.Redirect(http.StatusFound, loginPage(returnTo, ""))
+
+		return
+	}
+
+	client, _, err := runtime.oidcClient(c.Request.Context())
+	if err != nil {
+		_ = c.Error(err)
+		c.Redirect(http.StatusFound, loginPage(returnTo, errorOIDCUnavailable))
+
+		return
+	}
+
 	state, err := randomToken()
 	if err != nil {
 		serverError(c, err)
@@ -425,7 +509,7 @@ func (m *Manager) beginLogin(c *gin.Context, returnTo string) {
 	runtime.setCookie(c, runtime.cookieName(flowCookie), encoded, int(flowTTL.Seconds()))
 	c.Redirect(
 		http.StatusFound,
-		runtime.oauth.AuthCodeURL(
+		client.AuthCodeURL(
 			state,
 			oidc.Nonce(nonce),
 			oauth2.AccessTypeOnline,
@@ -468,7 +552,15 @@ func (m *Manager) callback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
 
-	token, err := runtime.oauth.Exchange(ctx, c.Query("code"))
+	client, verifier, err := runtime.oidcClient(ctx)
+	if err != nil {
+		_ = c.Error(err)
+		c.Redirect(http.StatusFound, loginPage(pending.ReturnTo, errorOIDCUnavailable))
+
+		return
+	}
+
+	token, err := client.Exchange(ctx, c.Query("code"))
 	if err != nil {
 		unauthorized(c)
 
@@ -482,7 +574,7 @@ func (m *Manager) callback(c *gin.Context) {
 		return
 	}
 
-	idToken, err := runtime.verifier.Verify(ctx, raw)
+	idToken, err := verifier.Verify(ctx, raw)
 	if err != nil {
 		unauthorized(c)
 
@@ -490,128 +582,53 @@ func (m *Manager) callback(c *gin.Context) {
 	}
 
 	var identity claims
-	if err = idToken.Claims(&identity); err != nil || !identity.EmailVerified ||
+	if err = idToken.Claims(&identity); err != nil ||
 		!constantEqual(identity.Nonce, pending.Nonce) {
 		unauthorized(c)
 
 		return
 	}
 
-	isOwner := constantEqual(strings.ToLower(identity.Email), runtime.settings.AllowedGoogleEmail)
-	if !isOwner && !m.admitMember(c, runtime, identity) {
-		return
-	}
-
-	if isOwner && m.members != nil {
-		// Best effort: the avatar of the owner is a convenience for members.
-		_ = m.members.RecordOwner(
-			c.Request.Context(), runtime.settings.AllowedGoogleEmail, identity.Name, identity.Picture,
-		)
-	}
-
-	if m.refreshRepository == nil {
-		serverError(c, errors.New("refresh token repository is not configured"))
+	if !identity.EmailVerified {
+		// Anyone could otherwise claim an invited address at some providers.
+		c.Redirect(http.StatusFound, loginPage(pending.ReturnTo, errorUnverifiedEmail))
 
 		return
 	}
 
-	deviceID, err := c.Cookie(runtime.cookieName(deviceCookie))
-	if err != nil || !validDeviceID(deviceID) {
-		deviceID, err = randomToken()
-		if err != nil {
-			serverError(c, err)
+	email := strings.ToLower(identity.Email)
 
-			return
-		}
-
-		m.setDeviceCookie(c, deviceID, int(deviceCookieTTL.Seconds()))
-	}
-
-	metadata := sessionMetadata(c, runtime.settings.SessionSecret, deviceID, runtime.production)
-
-	sessionRepository, supportsSessions := m.refreshRepository.(SessionRepository)
-	if !supportsSessions {
-		serverError(c, errors.New("session management repository is not configured"))
-
+	isOwner := constantEqual(email, runtime.settings.AllowedGoogleEmail)
+	if !isOwner && !m.admitMember(c, runtime, identity, pending.ReturnTo) {
 		return
 	}
 
-	knownDevice, err := sessionRepository.KnownDevice(
-		c.Request.Context(),
-		strings.ToLower(identity.Email),
-		metadata.DeviceKey,
-	)
-	if err != nil {
-		serverError(c, err)
+	if isOwner {
+		m.recordOwner(c, runtime, identity.Name, identity.Picture)
+	}
 
+	if !m.openSession(c, runtime, email, identity.Name, identity.Picture) {
 		return
 	}
 
-	now := time.Now().UTC()
-	metadata.AuthenticatedAt = now
-
-	var refresh string
-	if knownDevice {
-		refresh, err = m.issueRefreshTokenWithMetadata(
-			c.Request.Context(),
-			strings.ToLower(identity.Email),
-			identity.Name,
-			identity.Picture,
-			"",
-			now,
-			now.Add(refreshTokenTTL),
-			nil,
-			metadata,
-		)
-	} else {
-		refresh, err = m.issueNewDeviceRefresh(
-			c.Request.Context(), strings.ToLower(identity.Email), identity.Name,
-			identity.Picture, metadata, now,
-		)
-	}
-
-	if err != nil {
-		serverError(c, err)
-
-		return
-	}
-
-	m.setRefreshCookie(c, refresh, int(refreshTokenTTL.Seconds()))
-
-	destination := "/"
-
-	if validOIDCReturn(pending.ReturnTo) {
-		m.setOIDCSessionCookie(
-			c,
-			strings.ToLower(identity.Email),
-			time.Now().UTC().Add(flowTTL),
-		)
-
-		destination = pending.ReturnTo
-	} else if isOwner && validOAuthReturn(pending.ReturnTo) {
-		m.setMCPSessionCookie(
-			c,
-			strings.ToLower(identity.Email),
-			time.Now().
-				UTC().
-				Add(settings.SecondsDuration(runtime.settings.MCPSessionTimeoutSeconds)),
-		)
-
-		destination = pending.ReturnTo
-	}
-
-	c.Redirect(http.StatusFound, destination)
+	c.Redirect(http.StatusFound, m.returnDestination(c, runtime, email, pending.ReturnTo))
 }
 
-// notInvitedPath is where a verified Google address that is not a member of
+// notInvitedPath is where a verified address that is not a member of
 // the household lands.
-const notInvitedPath = "/connexion?erreur=non-invite"
+const notInvitedPath = loginPath + "?erreur=" + errorNotInvited
 
 // admitMember lets an invited address sign in. It answers the request itself
-// when the address is not invited or the directory fails.
-func (m *Manager) admitMember(c *gin.Context, runtime *Runtime, identity claims) bool {
+// when the address is not invited or the directory fails. returnTo is kept, so
+// that the person can go on with another sign-in method.
+func (m *Manager) admitMember(
+	c *gin.Context,
+	runtime *Runtime,
+	identity claims,
+	returnTo string,
+) bool {
 	if m.members == nil {
-		c.Redirect(http.StatusFound, notInvitedPath)
+		c.Redirect(http.StatusFound, loginPage(returnTo, errorNotInvited))
 
 		return false
 	}
@@ -628,7 +645,7 @@ func (m *Manager) admitMember(c *gin.Context, runtime *Runtime, identity claims)
 	}
 
 	if errors.Is(err, actor.ErrNotInvited) || errors.Is(err, domain.ErrNotFound) {
-		c.Redirect(http.StatusFound, notInvitedPath)
+		c.Redirect(http.StatusFound, loginPage(returnTo, errorNotInvited))
 
 		return false
 	}

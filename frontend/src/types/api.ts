@@ -65,7 +65,29 @@ export interface HouseholdInviteResult {
   member: HouseholdMember
   mailSent: boolean
   mailDetail?: string
+  /** Lien à transmettre : choix du mot de passe, ou simple page de connexion sans échéance. */
   link: string
+  linkExpiresAt?: string
+}
+
+/** Moyens de connexion proposés par l'instance. */
+export interface SignInMethods {
+  password: boolean
+  passkey: boolean
+  oidc: { enabled: boolean; name?: string }
+  /** Un e-mail peut être envoyé pour un mot de passe oublié. */
+  passwordRecovery: boolean
+}
+
+export interface LoginResult {
+  authenticated?: boolean
+  redirectTo?: string
+}
+
+export interface PasswordLink {
+  email: string
+  purpose: 'invitation' | 'recovery'
+  expiresAt: string
 }
 
 export interface AccessTokenResponse {
@@ -210,6 +232,8 @@ export interface RuntimeRefreshStatus {
   error?: string
 }
 export interface RuntimeSettings {
+  /** Émetteur OIDC ; vide pour Google. Les champs `google…` valent pour tout fournisseur. */
+  oidcIssuer?: string
   googleClientId: string
   googleClientSecretConfigured: boolean
   googleRedirectUrl: string
@@ -258,6 +282,7 @@ export interface SecretUpdate {
   value?: string
 }
 export interface RuntimeSettingsUpdate {
+  oidcIssuer?: string
   googleClientId: string
   googleClientSecret: SecretUpdate
   googleRedirectUrl: string

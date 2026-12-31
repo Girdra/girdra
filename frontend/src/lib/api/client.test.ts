@@ -59,6 +59,19 @@ describe('messages d’erreur lisibles', () => {
     expect((error as Error).message).not.toContain('Failed to fetch')
   })
 
+  it.each(['/auth/password/login', '/auth/passkeys/login/verify'])(
+    'laisse un refus d’identifiants à la page de connexion : %s',
+    async (path) => {
+      respond(401, { detail: 'Adresse e-mail ou mot de passe incorrect.' })
+      const required = vi.fn()
+      window.addEventListener('girdra-auth-required', required)
+      await expect(request(path, { method: 'POST' })).rejects.toMatchObject({ status: 401 })
+      window.removeEventListener('girdra-auth-required', required)
+      expect(fetch).toHaveBeenCalledOnce()
+      expect(required).not.toHaveBeenCalled()
+    },
+  )
+
   it('télécharge un binaire avec le jeton rafraîchi après un 401', async () => {
     const fetchMock = vi
       .fn()

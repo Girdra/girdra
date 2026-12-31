@@ -15,6 +15,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
       updateRuntimeSettings: vi.fn(),
       listAccountSessions: vi.fn().mockResolvedValue({ sessions: [] }),
       revokeAccountSession: vi.fn().mockResolvedValue(undefined),
+      passwordStatus: vi.fn().mockResolvedValue({ configured: true }),
       listAccountPasskeys: vi.fn().mockResolvedValue({ credentials: [] }),
       getPasskeyRegistrationOptions: vi.fn(),
       verifyPasskeyRegistration: vi.fn(),
@@ -126,6 +127,62 @@ describe('paramètres runtime', () => {
     const broken = mount(SettingsView)
     await flushPromises()
     expect(broken.text()).toContain('Le dossier des fichiers n’est pas accessible en écriture')
+  })
+  it('retire le fournisseur OIDC sans exiger ses champs', async () => {
+    const wrapper = mount(SettingsView)
+    await flushPromises()
+    const toggle = wrapper
+      .findAll('label')
+      .find((label) => label.text().includes('Proposer la connexion avec un fournisseur OIDC'))!
+    await toggle.get('input').setValue(false)
+    expect(wrapper.text()).not.toContain('Identifiant client')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const update = vi.mocked(api.updateRuntimeSettings).mock.calls[0]![0]
+    expect(update).toMatchObject({
+      oidcIssuer: '',
+      googleClientId: '',
+      googleRedirectUrl: '',
+      googleClientSecret: { mode: 'keep' },
+    })
+    expect(update).not.toHaveProperty('oidcEnabled')
+  })
+  it('configure un autre fournisseur OIDC avec son secret', async () => {
+    vi.mocked(api.runtimeSettings).mockResolvedValue({
+      ...runtime,
+      googleClientId: '',
+      googleClientSecretConfigured: false,
+      googleRedirectUrl: '',
+    })
+    const wrapper = mount(SettingsView)
+    await flushPromises()
+    const field = (text: string) =>
+      wrapper
+        .findAll('label')
+        .find((label) => label.text().includes(text))!
+        .get('input')
+    await field('Proposer la connexion').setValue(true)
+    expect((field('Adresse de redirection').element as HTMLInputElement).value).toBe(
+      'https://girdra.test/api/auth/callback',
+    )
+    await field('Émetteur').setValue('https://id.example')
+    await field('Identifiant client').setValue('client')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Saisissez le secret client du fournisseur OIDC.')
+    expect(api.updateRuntimeSettings).not.toHaveBeenCalled()
+
+    await field('Remplacer le secret').setValue()
+    await wrapper.get('[aria-label="Nouveau secret client OIDC"]').setValue('secret')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.updateRuntimeSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        oidcIssuer: 'https://id.example',
+        googleClientId: 'client',
+        googleClientSecret: { mode: 'replace', value: 'secret' },
+      }),
+    )
   })
   it('signale une origine MCP manquante au lieu de bloquer le submit nativement', async () => {
     vi.mocked(api.runtimeSettings).mockResolvedValue({
