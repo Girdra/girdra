@@ -151,7 +151,7 @@ const iconButton =
           v-if="versions.mismatch.value"
           class="size-1.5 rounded-full bg-fg-warning"
           aria-hidden="true"
-        />{{ versions.front }}
+        />{{ versions.front.split('+')[0] }}
       </button>
       <GlobalSearch
         :lists="searchLists"

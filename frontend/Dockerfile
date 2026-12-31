@@ -1,19 +1,23 @@
 # syntax=docker/dockerfile:1.7
-FROM node:26-alpine AS build
+# The built files are the same for every platform.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Node 26 n'embarque plus corepack : pnpm est installé via npm, à version figée.
 RUN npm install --global pnpm@12.4.1
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 COPY . .
-# SHA court du commit, intégré au bundle (import.meta.env.VITE_APP_VERSION).
-ARG GIT_SHA=dev
+# Version and commit, such as 1.2.3+1a2b3c4d5e6f, written in the bundle.
+ARG APP_VERSION=dev
 ARG VITE_SYNC_REPLICA_ENABLED=true
-ENV VITE_APP_VERSION=${GIT_SHA} \
+ENV VITE_APP_VERSION=${APP_VERSION} \
     VITE_SYNC_REPLICA_ENABLED=${VITE_SYNC_REPLICA_ENABLED}
 RUN pnpm build
 
 FROM nginx:1.31.0
+LABEL org.opencontainers.image.title="Girdra web" \
+      org.opencontainers.image.licenses="AGPL-3.0" \
+      org.opencontainers.image.source="https://github.com/NyeKo-ItL/girdra"
 # Mettre à jour les paquets de la distribution avant de réduire les privilèges.
 RUN apt-get update \
     && apt-get upgrade -y \

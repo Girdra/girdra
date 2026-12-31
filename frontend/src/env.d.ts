@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 interface ImportMetaEnv {
-  /** SHA court du commit du build (injecté par l'image : --build-arg GIT_SHA). */
+  /** Version and commit of the image (--build-arg APP_VERSION). */
   readonly VITE_APP_VERSION?: string
   readonly VITE_SYNC_REPLICA_ENABLED?: string
 }

@@ -11,6 +11,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { useAppVersions } from '@/composables/useAppVersions'
+import { sourceUrl } from '@/lib/version'
 
 /**
  * Tiroir du profil, ouvert depuis le profil de la barre latérale ou la version de la barre
@@ -89,6 +90,14 @@ watch(open, (value) => {
             Le front et l’API ne sont pas sur le même commit : un déploiement est peut-être en
             cours. Rechargez la page pour récupérer la dernière version du front.
           </InlineAlert>
+          <a
+            :href="sourceUrl(versions.front)"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="source-code"
+            class="ds-body-sm mt-1 inline-flex min-h-6 items-center text-fg-tertiary pointer-coarse:min-h-11 underline underline-offset-2 hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none"
+            >Code source (AGPL-3.0)</a
+          >
         </section>
       </div>
 

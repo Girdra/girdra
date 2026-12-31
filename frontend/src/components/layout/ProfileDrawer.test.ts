@@ -29,6 +29,7 @@ const mountDrawer = (open = true) =>
 afterEach(() => {
   document.body.innerHTML = ''
   versions.load.mockReset()
+  state.front = '1a2b3c4'
   state.api.value = '1a2b3c4'
   state.state.value = 'ready'
   state.mismatch.value = false
@@ -79,6 +80,15 @@ describe('ProfileDrawer', () => {
     expect(
       link.compareDocumentPosition(document.body.querySelector('#profile-version-title')!),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    wrapper.unmount()
+  })
+
+  it('propose le code source de la version en service', async () => {
+    state.front = '1.2.3+1a2b3c4d5e6f'
+    const wrapper = mountDrawer()
+    await flushPromises()
+    const link = document.body.querySelector<HTMLAnchorElement>('[data-testid="source-code"]')!
+    expect(link.href).toBe('https://github.com/NyeKo-ItL/girdra/tree/1a2b3c4d5e6f')
     wrapper.unmount()
   })
 

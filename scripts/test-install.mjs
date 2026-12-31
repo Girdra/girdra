@@ -2,8 +2,8 @@
 // Installs Girdra with compose.yaml as a user would, then restarts, backs up, restores and adds HTTPS.
 //   node scripts/test-install.mjs
 // It builds the images from this checkout, unless GIRDRA_API_IMAGE, GIRDRA_WEB_IMAGE and GIRDRA_VERSION
-// name existing ones. DOCKER_DEFAULT_PLATFORM=linux/amd64 tests another architecture; Docker then needs its
-// containerd image store.
+// name existing ones. With --published, it uses the images that compose.yaml names by default.
+// DOCKER_DEFAULT_PLATFORM=linux/amd64 tests another architecture; Docker then needs its containerd image store.
 // Everything it creates has a unique name and is removed at the end. It needs a few minutes, so
 // scripts/quality.sh does not run it.
 import assert from 'node:assert/strict'
@@ -46,6 +46,7 @@ async function eventually(description, check) {
 }
 
 function images() {
+  if (process.argv.includes('--published')) return {}
   const { GIRDRA_API_IMAGE, GIRDRA_WEB_IMAGE, GIRDRA_VERSION } = process.env
   if (GIRDRA_API_IMAGE && GIRDRA_WEB_IMAGE && GIRDRA_VERSION) {
     return { GIRDRA_API_IMAGE, GIRDRA_WEB_IMAGE, GIRDRA_VERSION }

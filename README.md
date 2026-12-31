@@ -114,6 +114,8 @@ Requirements: Go 1.27, Node 26 with pnpm 12, Docker.
 node scripts/test-install.mjs # after a change of compose.yaml, a Dockerfile, backup.sh or restore.sh
 ```
 
+To publish the images: [docs/publish.md](docs/publish.md).
+
 ## Licence
 
 [AGPL-3.0](LICENSE)

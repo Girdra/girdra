@@ -34,7 +34,7 @@ type Config struct {
 	MongoApplySchemas bool
 	// AllowInsecureHTTP lets production sessions work over plain HTTP on a trusted network.
 	AllowInsecureHTTP bool
-	// Version est le SHA court du commit, injecté dans l'image au build (APP_VERSION).
+	// Version is the version and the commit of the image, such as 1.2.3+1a2b3c4d5e6f (APP_VERSION).
 	Version string
 	// MetricsEnabled serves the Prometheus metrics on MetricsPort, never on Port.
 	MetricsEnabled bool
