@@ -18,7 +18,8 @@ covers what differs.
   [reverse-proxy.md](reverse-proxy.md#trusted_proxies).
 - A manager that holds the volumes. MongoDB and the API stay on it (`node.role == manager`): with several nodes, make
   sure it is always the same one.
-- Images from a private registry need `docker login` on the manager, and `--with-registry-auth` below.
+- While the images are private, the manager must be signed in to the registry with an account that can read the packages
+  (a token with `read:packages`): `docker login ghcr.io`. Check with `docker pull <image>:<version>` before you start.
 
 ## Install
 
@@ -40,9 +41,16 @@ docker service logs girdra_api 2>&1 | grep 'setup code'
 Keep `girdra` as the name of the stack: the web service reaches the API as `girdra_api`, the full name that cannot
 resolve to the `api` of another stack on the shared network.
 
-The code appears a few seconds after the start: repeat the second command if it shows nothing. Open
-`https://` and your domain, then follow [the first start](install.md#first-start). Give the same address as public address.
-The certificate is requested at the first visit and can take a minute.
+The first start takes up to a minute while MongoDB prepares its replica set: `docker service ls` then shows `1/1` for
+the three services. The code appears a few seconds later: repeat the second command if it shows nothing.
+
+Open `https://` and your domain, then follow [the first start](install.md#first-start). Give the same address as public
+address. The certificate is requested at the first visit and can take a minute. To check from the server, once the
+certificate is issued:
+
+```sh
+curl -fsS https://girdra.example.com/api/health
+```
 
 `docker stack rm girdra` stops the services and keeps the volumes. **`docker volume rm` of `girdra_keys` or
 `girdra_mongo-secrets` loses the data for good.**
@@ -65,6 +73,19 @@ The result is like `10.0.7.5/24`: write `10.0.7.5/32`. Several Traefik tasks giv
 
 When Traefik is recreated, its address can change. The symptom is the page "Girdra refuses plain HTTP" on an `https://`
 address: update the value, run `docker stack deploy` again, and the web service restarts alone.
+
+## When it does not start
+
+- **`docker stack deploy` is refused with `denied` or `no such image`**: the registry sign-in is missing or cannot read
+  the packages. See the requirements.
+- **A service stays at `0/1`**: read why with `docker service ps --no-trunc girdra_<name>` and `docker service logs girdra_<name>`.
+  The API restarts on its own until MongoDB is ready.
+- **The page "Girdra refuses plain HTTP" on an `https://` address**: the address in `GIRDRA_TRUSTED_PROXIES` is not the one of
+  Traefik, see [above](#trusted-proxies).
+- **No certificate**: Traefik issues it at the first visit, so check its log, the DNS record and that the port of the
+  challenge reaches Traefik. Girdra plays no part in it.
+- **404 from Traefik**: the domain in `GIRDRA_DOMAIN` differs from the one you open, or the network in
+  `GIRDRA_TRAEFIK_NETWORK` is not the one Traefik reads.
 
 ## Update
 
@@ -106,3 +127,4 @@ answer with a page suits the pages, not the API: its clients expect the JSON err
 
 `scripts/check-swarm.sh` renders the stack with `docker stack config` and checks that the two MongoDB scripts match the ones
 in `compose.yaml`. `scripts/quality.sh` runs it. It does not start a Swarm: try a new version on a test stack first.
+To try the stack without touching a real Swarm, run it in a throwaway `docker:dind` container with `docker swarm init`.
