@@ -1,7 +1,7 @@
 # Install, update and back up with Docker Compose
 
 `compose.yaml` runs the three services of Girdra: `web`, `api` and `mongo`. Only `web` is published, on the loopback
-interface by default.
+interface by default. On Docker Swarm behind Traefik, follow [swarm.md](swarm.md) instead: it covers the stack file and what differs.
 
 ## Requirements
 

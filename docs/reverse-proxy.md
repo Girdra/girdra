@@ -125,6 +125,10 @@ http:
           - url: http://web:8080
 ```
 
+### Traefik on Docker Swarm
+
+A Traefik that reads Swarm labels needs no file: [swarm.md](swarm.md) gives the labels and the stack.
+
 ### Nginx
 
 Image `nginx:1.30.9-alpine`. Mount this file as `/etc/nginx/conf.d/girdra.conf` and your certificate
