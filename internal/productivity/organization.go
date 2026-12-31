@@ -1072,8 +1072,93 @@ func (s *OrganizationService) nextItemPublicID(
 }
 
 func (s *OrganizationService) CreateItem(ctx context.Context, owner, listID string, item Item) (Item, error) {
+	return s.createItem(ctx, owner, listID, item, false)
+}
+
+// ImportedItemRepository stores an imported item and reserves its public ID
+// atomically. It is not a general-purpose route for choosing an item number.
+type ImportedItemRepository interface {
+	CreateImportedItem(context.Context, Item) error
+}
+
+// CreateImportedItem validates an item with an existing public ID. The caller
+// must authorize the import and resolve list, parent and member references first.
+func (s *OrganizationService) CreateImportedItem(
+	ctx context.Context,
+	owner, listID string,
+	item Item,
+) (Item, error) {
+	return s.createItem(ctx, owner, listID, item, true)
+}
+
+func setCreatedItemDates(item *Item, now time.Time, imported bool) {
+	if !imported || item.StatusChangedAt.IsZero() {
+		item.StatusChangedAt = now
+	} else {
+		item.StatusChangedAt = item.StatusChangedAt.UTC()
+	}
+
+	if !imported || item.CreatedAt.IsZero() {
+		item.CreatedAt = now
+	} else {
+		item.CreatedAt = item.CreatedAt.UTC()
+	}
+
+	if !imported || item.UpdatedAt.IsZero() {
+		item.UpdatedAt = now
+	} else {
+		item.UpdatedAt = item.UpdatedAt.UTC()
+	}
+}
+
+func (s *OrganizationService) setCreatedItemPublicID(
+	ctx context.Context,
+	owner string,
+	list OrganizationList,
+	item *Item,
+	imported bool,
+) error {
+	if imported {
+		_, _, err := ParseItemPublicID(item.PublicID)
+
+		return err
+	}
+
+	id, err := s.nextItemPublicID(ctx, owner, list, item.ItemPrefix)
+	item.PublicID = id
+
+	return err
+}
+
+func (s *OrganizationService) storeCreatedItem(ctx context.Context, item Item, imported bool) error {
+	if imported {
+		repository, ok := s.repository.(ImportedItemRepository)
+		if !ok {
+			return fmt.Errorf("%w: item import is unavailable", domain.ErrInvalid)
+		}
+
+		return repository.CreateImportedItem(ctx, item)
+	}
+
+	if err := s.repository.CreateItem(ctx, item); err != nil {
+		return err
+	}
+
+	s.announceAssignees(ctx, item, nil)
+
+	return nil
+}
+
+func (s *OrganizationService) createItem(
+	ctx context.Context,
+	owner, listID string,
+	item Item,
+	imported bool,
+) (Item, error) {
 	item.ID, item.OwnerID, item.ListID, item.Version = uuid.NewV7().String(), owner, listID, 1
-	item.StatusChangedAt = s.clock.Now().UTC()
+
+	now := s.clock.Now().UTC()
+	setCreatedItemDates(&item, now, imported)
 
 	list, err := s.repository.GetOrganizationList(ctx, owner, listID)
 	if err != nil {
@@ -1099,13 +1184,10 @@ func (s *OrganizationService) CreateItem(ctx context.Context, owner, listID stri
 		}
 	}
 
-	if item.PublicID, err = s.nextItemPublicID(ctx, owner, list, item.ItemPrefix); err != nil {
+	if err = s.setCreatedItemPublicID(ctx, owner, list, &item, imported); err != nil {
 		return Item{}, err
 	}
 
-	now := s.clock.Now().UTC()
-
-	item.CreatedAt, item.UpdatedAt = now, now
 	if item.Order == 0 {
 		if item.Order, err = s.nextItemOrder(ctx, owner, listID); err != nil {
 			return Item{}, err
@@ -1135,11 +1217,9 @@ func (s *OrganizationService) CreateItem(ctx context.Context, owner, listID stri
 		return Item{}, err
 	}
 
-	if err = s.repository.CreateItem(ctx, item); err != nil {
+	if err = s.storeCreatedItem(ctx, item, imported); err != nil {
 		return Item{}, err
 	}
-
-	s.announceAssignees(ctx, item, nil)
 
 	return item, nil
 }

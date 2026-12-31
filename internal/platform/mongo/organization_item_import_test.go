@@ -155,3 +155,37 @@ func TestImportedItemAndAllocationShareOneSequence(t *testing.T) {
 		t.Fatalf("subsequent allocation = %q, %v after %q", next, err, allocated)
 	}
 }
+
+func TestImportedItemThroughServiceKeepsIDAndNextNumber(t *testing.T) {
+	db, ctx, cleanup := financialIntegrationDatabaseForTest(t)
+	defer cleanup()
+
+	const owner = "import-owner"
+	if _, err := db.DB.Collection("organization_lists").InsertOne(ctx, bson.M{
+		"id": "list", "owner_id": owner, "space_id": "space", "domain": "follow_up_list",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	repository := NewProductivityRepository(db)
+	service := productivity.NewOrganizationService(repository, domain.UTCClock{})
+
+	imported, err := service.CreateImportedItem(ctx, owner, "list", productivity.Item{
+		PublicID: "HS-123", Type: "task", Title: "Imported",
+	})
+	if err != nil || imported.PublicID != "HS-123" {
+		t.Fatalf("imported item = %+v, %v", imported, err)
+	}
+
+	stored, err := repository.GetItemByPublicID(ctx, owner, "HS-123")
+	if err != nil || stored.ID != imported.ID {
+		t.Fatalf("stored item = %+v, %v", stored, err)
+	}
+
+	next, err := service.CreateItem(ctx, owner, "list", productivity.Item{
+		Type: "task", Title: "Next", ItemPrefix: "HS",
+	})
+	if err != nil || next.PublicID != "HS-124" {
+		t.Fatalf("new item = %+v, %v; want HS-124", next, err)
+	}
+}
