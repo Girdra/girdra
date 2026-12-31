@@ -41,8 +41,21 @@ The settings page lists the authorized assistants. Revoking one ends its access.
 The assistant receives the current list, with a description and a schema for each tool. Most tools cover one kind of
 object. They take an `operation` and its `input`:
 
+Use a list ID returned by `girdra_lists`. This example uses the default item type and status, and assigns the item to the instance owner:
+
 ```json
-{ "operation": "create_item", "input": { "listId": "…", "type": "Task", "title": "Book the train tickets" } }
+{
+  "operation": "create_item",
+  "input": {
+    "listId": "<list-id>",
+    "type": "Task",
+    "title": "Book the train tickets",
+    "description": "",
+    "status": "Not started",
+    "order": 0,
+    "owner": "owner"
+  }
+}
 ```
 
 The main ones:
