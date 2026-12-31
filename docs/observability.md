@@ -56,6 +56,8 @@ Then open <http://127.0.0.1:3000> and sign in as `admin`.
 
 - The file expects services named `api`, `web` and `mongo`, with `api` on the default network of the project.
   It only changes `api`. Keep the `observability/` directory next to it.
+- To use both files in every command, `scripts/restore.sh` included, write
+  `COMPOSE_FILE=compose.yaml:compose.observability.yaml` and `GRAFANA_ADMIN_PASSWORD` in the `.env` file.
 - Compose refuses to start without `GRAFANA_ADMIN_PASSWORD`. It is applied when the Grafana volume is created;
   change it later in Grafana.
 - Only Grafana is published, on the loopback interface. `GRAFANA_PORT` changes its port. From another machine,

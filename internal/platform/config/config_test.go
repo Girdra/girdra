@@ -62,6 +62,36 @@ func TestLoadFromEscapesMongoCredentials(t *testing.T) {
 	}
 }
 
+func TestLoadFromReadsMongoPasswordFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "password")
+	values := map[string]string{
+		"MONGO_HOST":              "mongo",
+		"MONGO_APP_USERNAME":      "girdra",
+		"MONGO_APP_PASSWORD":      "ignored",
+		"MONGO_APP_PASSWORD_FILE": path,
+	}
+	dotenv := filepath.Join(t.TempDir(), "missing")
+
+	if _, err := LoadFrom(dotenv, lookup(values)); err == nil {
+		t.Fatal("a missing password file was accepted")
+	}
+
+	//nolint:gosec // G101: fixture credentials.
+	for content, want := range map[string]string{
+		"from-file\n": "mongodb://girdra:from-file@mongo:27017/girdra?authSource=girdra&replicaSet=rs0",
+		"\n":          "",
+	} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		cfg, err := LoadFrom(dotenv, lookup(values))
+		if (err != nil) != (want == "") || cfg.MongoURI != want {
+			t.Fatalf("password file %q: URI %q, error %v", content, cfg.MongoURI, err)
+		}
+	}
+}
+
 func TestLoadFromExplicitMongoURIWins(t *testing.T) {
 	path := writeDotenv(
 		t,

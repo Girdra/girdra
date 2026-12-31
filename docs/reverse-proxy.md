@@ -40,12 +40,13 @@ writes a deprecation notice to the log.
 ## Network
 
 The examples below expect this layout. The proxy reaches Girdra as `web`, and the fixed subnet gives
-a stable value for `TRUSTED_PROXIES`. Add it to your Compose file, with the image and files of your
-proxy:
+a stable value for `TRUSTED_PROXIES`. Write it in `compose.override.yaml`, next to `compose.yaml`, with
+the image and files of your proxy. The [Caddy profile](install.md#https-with-caddy) needs none of this.
 
 ```yaml
 services:
   web:
+    ports: !reset [] # only the proxy reaches Girdra
     environment:
       TRUSTED_PROXIES: 172.30.80.0/24
     networks: [default, proxy]

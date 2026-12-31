@@ -58,6 +58,9 @@ nginx_tests() {
   "$ROOT_DIR/frontend/nginx-proxy.test.sh"
   "$ROOT_DIR/frontend/nginx-dns.test.sh"
   "$ROOT_DIR/frontend/nginx-metrics.test.sh"
+  # Only reads the files. scripts/test-install.mjs tests the installation itself.
+  GRAFANA_ADMIN_PASSWORD=check docker compose --env-file /dev/null --profile '*' \
+    -f "$ROOT_DIR/compose.yaml" -f "$ROOT_DIR/compose.observability.yaml" config --quiet
 }
 
 "$ROOT_DIR/scripts/check-private-references.sh"

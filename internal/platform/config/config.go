@@ -42,21 +42,23 @@ type Config struct {
 }
 
 type bootstrapConfig struct {
-	Environment       string `yaml:"APP_ENV"`
-	Port              string `yaml:"APP_PORT"`
-	SettingsKeyFile   string `yaml:"GIRDRA_SETTINGS_KEY_FILE"`
-	FilesDir          string `yaml:"GIRDRA_FILES_DIR"`
-	MongoURI          string `yaml:"MONGO_URI"`
-	MongoHost         string `yaml:"MONGO_HOST"`
-	MongoPort         string `yaml:"MONGO_PORT"`
-	MongoDatabase     string `yaml:"MONGO_DATABASE"`
-	MongoAppUsername  string `yaml:"MONGO_APP_USERNAME"`
-	MongoAppPassword  string `yaml:"MONGO_APP_PASSWORD"`
-	MongoApplySchemas string `yaml:"MONGO_APPLY_SCHEMAS"`
-	AllowInsecureHTTP string `yaml:"ALLOW_INSECURE_HTTP"`
-	Version           string `yaml:"APP_VERSION"`
-	MetricsEnabled    string `yaml:"METRICS_ENABLED"`
-	MetricsPort       string `yaml:"METRICS_PORT"`
+	Environment      string `yaml:"APP_ENV"`
+	Port             string `yaml:"APP_PORT"`
+	SettingsKeyFile  string `yaml:"GIRDRA_SETTINGS_KEY_FILE"`
+	FilesDir         string `yaml:"GIRDRA_FILES_DIR"`
+	MongoURI         string `yaml:"MONGO_URI"`
+	MongoHost        string `yaml:"MONGO_HOST"`
+	MongoPort        string `yaml:"MONGO_PORT"`
+	MongoDatabase    string `yaml:"MONGO_DATABASE"`
+	MongoAppUsername string `yaml:"MONGO_APP_USERNAME"`
+	MongoAppPassword string `yaml:"MONGO_APP_PASSWORD"`
+	// MongoAppPasswordFile holds the password instead, so that it stays out of the environment.
+	MongoAppPasswordFile string `yaml:"MONGO_APP_PASSWORD_FILE"`
+	MongoApplySchemas    string `yaml:"MONGO_APPLY_SCHEMAS"`
+	AllowInsecureHTTP    string `yaml:"ALLOW_INSECURE_HTTP"`
+	Version              string `yaml:"APP_VERSION"`
+	MetricsEnabled       string `yaml:"METRICS_ENABLED"`
+	MetricsPort          string `yaml:"METRICS_PORT"`
 }
 
 var bootstrapKeys = []string{
@@ -70,6 +72,7 @@ var bootstrapKeys = []string{
 	"MONGO_DATABASE",
 	"MONGO_APP_USERNAME",
 	"MONGO_APP_PASSWORD",
+	"MONGO_APP_PASSWORD_FILE",
 	"MONGO_APPLY_SCHEMAS",
 	"ALLOW_INSECURE_HTTP",
 	"APP_VERSION",
@@ -173,6 +176,11 @@ func LoadFrom(
 
 	mongoURI := raw.MongoURI
 	if mongoURI == "" {
+		raw.MongoAppPassword, err = mongoPassword(raw)
+		if err != nil {
+			return Config{}, err
+		}
+
 		mongoURI = buildMongoURI(raw)
 	}
 
@@ -258,6 +266,26 @@ func metricsSettings(raw bootstrapConfig) (bool, string, error) {
 	}
 
 	return true, port, nil
+}
+
+// mongoPassword prefers MONGO_APP_PASSWORD_FILE.
+func mongoPassword(raw bootstrapConfig) (string, error) {
+	path := strings.TrimSpace(raw.MongoAppPasswordFile)
+	if path == "" {
+		return raw.MongoAppPassword, nil
+	}
+
+	content, err := os.ReadFile(path) // #nosec G304 G703 -- path is supplied by the deployment operator.
+	if err != nil {
+		return "", fmt.Errorf("read MONGO_APP_PASSWORD_FILE: %w", err)
+	}
+
+	password := strings.TrimSpace(string(content))
+	if password == "" {
+		return "", fmt.Errorf("MONGO_APP_PASSWORD_FILE %q is empty", path)
+	}
+
+	return password, nil
 }
 
 func buildMongoURI(cfg bootstrapConfig) string {
