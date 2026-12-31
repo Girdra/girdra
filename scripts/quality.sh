@@ -18,7 +18,8 @@ export PATH="${LINT_BIN_DIR}:${PATH}"
 go_lint() {
   cd "$ROOT_DIR"
   golangci-lint fmt --config .golangci.yml --diff
-  golangci-lint run --config .golangci.yml ./...
+  # Wait for a lint started from another checkout instead of failing.
+  golangci-lint run --allow-serial-runners --config .golangci.yml ./...
 }
 
 go_tests() {
