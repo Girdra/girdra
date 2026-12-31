@@ -3,8 +3,9 @@ import type { LocationQueryRaw, RouteLocationNormalizedLoaded, Router } from 'vu
 import type { useListViews } from '@/composables/useListViews'
 import { locateList } from '@/composables/useListLocation'
 import { viewParam } from '@/lib/locations'
+import { t } from '@/i18n'
 
-/** Actions de la barre de vues : nouvelle vue, enregistrement sous un autre nom, lien, adresse. */
+/** Actions of the view bar: new view, save under another name, link, address. */
 export function useListViewBar(deps: {
   views: ReturnType<typeof useListViews>
   route: RouteLocationNormalizedLoaded
@@ -35,7 +36,7 @@ export function useListViewBar(deps: {
     ).toString()
     try {
       await navigator.clipboard.writeText(link)
-      viewNotice.value = 'Lien copié.'
+      viewNotice.value = t('common.linkCopied')
     } catch {
       viewNotice.value = link
     }

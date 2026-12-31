@@ -1,6 +1,6 @@
 import type { AttachmentOwnerType } from './technical'
 
-/** Rôle d'une personne dans le foyer : le propriétaire, ou un membre invité. */
+/** Role of a person: the owner, or an invited member. */
 export type HouseholdRole = 'owner' | 'admin' | 'member' | 'reader'
 
 export interface AuthSession {
@@ -16,7 +16,7 @@ export interface HouseholdMember {
   id: string
   email: string
   name: string
-  /** Photo de profil Google, lue dans le token OIDC à chaque connexion. */
+  /** Google profile picture, read from the OIDC token on each sign-in. */
   picture?: string
   role: HouseholdRole
   apps?: readonly string[]
@@ -38,10 +38,10 @@ export interface HouseholdInviteInput {
   role: Exclude<HouseholdRole, 'owner'>
 }
 
-/** Niveau de l'arborescence qu'un partage ouvre ; les droits descendent sous ce niveau. */
+/** Level of the tree opened by a share; the rights go down below this level. */
 export type AccessLevel = 'space' | 'folder' | 'list' | 'item' | 'view'
 
-/** Droit d'un membre sur ce qui lui est partagé. */
+/** Right of a member on what is shared with them. */
 export type AccessPermission = 'read' | 'edit'
 
 export interface AccessGrant {
@@ -51,9 +51,9 @@ export interface AccessGrant {
   resourceId: string
   permission: AccessPermission
   grantedBy?: string
-  /** Vrai quand le partage porte sur une ressource au-dessus (espace, dossier, liste, parent). */
+  /** True when the share is on a resource above (space, folder, list, parent). */
   inherited: boolean
-  /** Nom de la ressource qui porte le partage. */
+  /** Name of the resource that carries the share. */
   sourceName?: string
   version: number
   archivedAt?: string
@@ -65,7 +65,7 @@ export interface HouseholdInviteResult {
   member: HouseholdMember
   mailSent: boolean
   mailDetail?: string
-  /** Lien à transmettre : choix du mot de passe, ou simple page de connexion sans échéance. */
+  /** Link to pass on: password choice, or a simple sign-in page without an expiry date. */
   link: string
   linkExpiresAt?: string
 }
@@ -80,12 +80,12 @@ export interface SetupInput {
   sampleData: boolean
 }
 
-/** Moyens de connexion proposés par l'instance. */
+/** Sign-in methods offered by the instance. */
 export interface SignInMethods {
   password: boolean
   passkey: boolean
   oidc: { enabled: boolean; name?: string }
-  /** Un e-mail peut être envoyé pour un mot de passe oublié. */
+  /** An email can be sent for a forgotten password. */
   passwordRecovery: boolean
 }
 
@@ -165,9 +165,9 @@ export interface User {
   email: string
   name: string
   picture?: string
-  /** Absent pour une session antérieure aux rôles : traité comme le propriétaire. */
+  /** Absent for a session older than roles: handled like the owner. */
   role?: HouseholdRole
-  /** Fiche de membre de la personne ; absente pour le propriétaire. */
+  /** Member record of the person; absent for the owner. */
   memberId?: string
 }
 export interface TimestampedResource {
@@ -242,7 +242,7 @@ export interface RuntimeRefreshStatus {
   error?: string
 }
 export interface RuntimeSettings {
-  /** Émetteur OIDC ; vide pour Google. Les champs `google…` valent pour tout fournisseur. */
+  /** OIDC issuer; empty for Google. The `google…` fields apply to any provider. */
   oidcIssuer?: string
   googleClientId: string
   googleClientSecretConfigured: boolean
@@ -371,10 +371,10 @@ export interface GitHubWorkflowStatusRule {
   branch?: string
   sourceStatusIds: string[]
   targetStatusId: string
-  /** Règle conservée mais jamais appliquée. */
+  /** Rule that is kept but never applied. */
   paused?: boolean
 }
-/** Dernier événement reçu de GitHub pour un dépôt ; `error` si son traitement a échoué. */
+/** Last event received from GitHub for a repository; `error` if its processing failed. */
 export interface GitHubLastEvent {
   event: string
   status: string
@@ -484,7 +484,7 @@ export interface GitHubWorkflow {
   state?: string
   url?: string
 }
-/** Jobs et étapes terminés d'un run en cours : GitHub ne donne pas de pourcentage. */
+/** Finished jobs and steps of a current run: GitHub does not give a percentage. */
 export interface GitHubRunProgress {
   completedJobs: number
   totalJobs: number
@@ -498,16 +498,19 @@ export interface GitHubNextRun {
   cron?: string
   workflowId?: number
   workflowName?: string
-  /** Date déduite de l'intervalle des derniers runs programmés, faute de lire le workflow. */
+  /**
+   * Date estimated from the interval between the last scheduled runs, since the workflow cannot be
+   * read.
+   */
   estimated: boolean
 }
-/** Résumé des Actions d'un dépôt pour la liste reliée. */
+/** Summary of the Actions of a repository for the linked list. */
 export interface GitHubPermissionGap {
   name: string
   required: string
   current?: string
 }
-/** Écart entre l’App GitHub (et son installation) et le manifeste Girdra. */
+/** Gap between the GitHub App (and its installation) and the Girdra manifest. */
 export interface GitHubAppGrant {
   checkable: boolean
   upToDate: boolean
@@ -522,7 +525,7 @@ export interface GitHubAppGrant {
 }
 export interface GitHubActionsOverview {
   repository: string
-  /** `local` : runs enregistrés par Girdra ; `webhooks` : journal brut, GitHub pas encore lu. */
+  /** `local`: runs recorded by Girdra; `webhooks`: raw log, GitHub not read yet. */
   source: 'local' | 'webhooks'
   syncedAt?: string
   workflowId?: number
@@ -539,7 +542,7 @@ export interface GitHubSyncError {
   message: string
   occurredAt: string
 }
-/** Synchronisation GitHub lancée en arrière-plan, suivie par son statut. */
+/** GitHub sync started in the background, followed through its status. */
 export interface GitHubSyncRun {
   kind?: 'issues' | 'reconcile'
   repository?: string
@@ -551,7 +554,7 @@ export interface GitHubSyncRun {
   issuesSkipped: number
   pullRequests: number
   pullRequestsSkipped: number
-  /** Exécutions GitHub Actions relues pendant une réconciliation. */
+  /** GitHub Actions runs read again during a reconciliation. */
   actionRuns?: number
   errors: { repository?: string; message: string }[]
 }

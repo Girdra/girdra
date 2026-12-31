@@ -3,12 +3,10 @@ import { watchEffect } from 'vue'
 import { initials } from '@/lib/people'
 
 /**
- * Mentions « @ » dans les commentaires.
- *
- * Une mention s'écrit dans le markdown `@[Nom](member:ID)` : le nom garde le texte lisible
- * depuis l'API, MCP ou un export, l'identifiant (fiche de membre, ou `owner` pour le
- * propriétaire) sert à prévenir la personne. À l'affichage, le nom et la photo viennent
- * des utilisateurs, pour suivre un changement de nom ; le nom écrit sert de repli.
+ * “@” mentions in comments. A mention is written in markdown as `@[Name](member:ID)`: the name
+ * keeps the text readable from the API, MCP or an export, the id (member record, or `owner` for the
+ * owner) is used to notify the person. On display, the name and the picture come from the members,
+ * to follow a change of name; the written name is the fallback.
  */
 export type MentionCandidate = { id: string; name: string; picture?: string }
 
@@ -16,17 +14,17 @@ const MENTION_SOURCE = String.raw`@\[([^\]\n]*)\]\(member:([A-Za-z0-9_-]{1,128})
 const MENTION_AT_START = new RegExp(`^${MENTION_SOURCE}`)
 const MENTION_ANYWHERE = new RegExp(MENTION_SOURCE)
 
-/** Nom écrit dans le markdown : ni crochet ni saut de ligne, pour ne pas casser la syntaxe. */
+/** Name written in the markdown: no bracket or line break, so that the syntax is not broken. */
 const writtenName = (name: string) =>
   name
     .replace(/[[\]\n\r]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim() || 'membre'
+    .trim() || 'member'
 
-/** Markdown d'une mention. */
+/** Markdown of a mention. */
 export const mentionMarkdown = (id: string, name: string) => `@[${writtenName(name)}](member:${id})`
 
-/** Identifiants mentionnés par un commentaire, une fois chacun, dans l'ordre d'apparition. */
+/** Ids mentioned by a comment, once each, in order of appearance. */
 export function commentMentions(markdown: string): string[] {
   const ids: string[] = []
   for (const match of markdown.matchAll(new RegExp(MENTION_SOURCE, 'g'))) {
@@ -37,9 +35,9 @@ export function commentMentions(markdown: string): string[] {
 }
 
 /**
- * Recherche en cours après un « @ » : le texte saisi depuis l'arobase jusqu'au curseur, ou
- * `null` hors mention. L'arobase doit ouvrir un mot (début de ligne ou après une espace),
- * pour ne pas réagir au milieu d'une adresse e-mail.
+ * Search running after an “@”: the text typed from the at sign to the cursor, or `null` outside a
+ * mention. The at sign must start a word (start of a line or after a space), so that nothing
+ * happens in the middle of an email address.
  */
 export function mentionQuery(textBeforeCursor: string): string | null {
   const match = /(?:^|[\s(])@([^\s@[\]()]{0,40})$/.exec(textBeforeCursor)
@@ -52,7 +50,9 @@ const fold = (value: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-/** Membres proposés pour une recherche : un mot du nom commence par la saisie (sans accents). */
+/**
+ * Members suggested for a search: a word of the name starts with the typed text (ignoring accents).
+ */
 export function filterMentionCandidates(
   candidates: readonly MentionCandidate[],
   query: string,
@@ -75,8 +75,8 @@ type MentionDirectory = () => readonly MentionCandidate[]
 let directory: MentionDirectory = () => []
 
 /**
- * Source des noms et photos affichés dans les mentions (les utilisateurs). Lue dans
- * un effet réactif : une mention rendue avant le chargement des membres se met à jour.
+ * Source of the names and pictures shown in mentions (the members). Read in a reactive effect: a
+ * mention rendered before the members are loaded updates itself.
  */
 export function setMentionDirectory(source: MentionDirectory) {
   directory = source
@@ -103,7 +103,7 @@ function renderChip(dom: HTMLElement, id: string, writtenLabel: string) {
   dom.append(avatar, label)
 }
 
-/** Nœud « mention » de l'éditeur markdown : `@[Nom](member:ID)`, affiché avatar + nom. */
+/** “mention” node of the markdown editor: `@[Name](member:ID)`, shown as avatar + name. */
 export const Mention = Node.create({
   name: 'mention',
   group: 'inline',

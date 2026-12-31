@@ -17,7 +17,7 @@ vi.mock('@/lib/api', () => ({ api: mocks }))
 const baseList = {
   id: 'list-1',
   ownerId: 'owner',
-  name: 'Travaux',
+  name: 'Works',
   description: '',
   domain: 'tasks',
   icon: '',
@@ -26,9 +26,9 @@ const baseList = {
   commands: [],
   spaceId: 'space-1',
   statuses: [
-    { id: 'todo', name: 'À faire', group: 'active' },
-    { id: 'doing', name: 'En cours', group: 'active' },
-    { id: 'done', name: 'Terminé', group: 'done' },
+    { id: 'todo', name: 'To do', group: 'active' },
+    { id: 'doing', name: 'In progress', group: 'active' },
+    { id: 'done', name: 'Done', group: 'done' },
   ],
   version: 1,
 }
@@ -37,7 +37,7 @@ const created = {
   id: 'workflow-1',
   ownerId: 'owner',
   workspaceId: 'space-1',
-  name: 'Relancer les travaux',
+  name: 'Follow up on the works',
   version: 1,
   active: false,
   triggers: [],
@@ -49,7 +49,7 @@ const created = {
 beforeEach(() => {
   workspace.value = 'space-1'
   for (const mock of Object.values(mocks)) mock.mockReset()
-  mocks.listOrganizationSpaces.mockResolvedValue([{ id: 'space-1', name: 'Maison' }])
+  mocks.listOrganizationSpaces.mockResolvedValue([{ id: 'space-1', name: 'Home' }])
   mocks.listOrganizationLists.mockResolvedValue([baseList])
   mocks.listWorkflows.mockResolvedValue([])
   mocks.createWorkflow.mockResolvedValue(created)
@@ -60,33 +60,33 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('Paramètres › Automatisations', () => {
-  it('ne rend pas de second repère main dans celui de la coque', () => {
+describe('Settings › Automations', () => {
+  it('renders no second main landmark inside the one of the shell', () => {
     expect(mount(WorkflowsView).find('main').exists()).toBe(false)
   })
 
-  it('crée et active une règle de durée dans un statut avec une action de changement de statut', async () => {
+  it('creates and enables a rule on the time spent in a status that changes the status', async () => {
     const wrapper = mount(WorkflowsView, { attachTo: document.body })
     await flushPromises()
 
-    await wrapper.get('input[maxlength="120"]').setValue('Relancer les travaux')
+    await wrapper.get('input[maxlength="120"]').setValue('Follow up on the works')
     await wrapper.get('input[type="number"]').setValue(3)
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Créer et activer')!
+      .find((button) => button.text() === 'Create and turn on')!
       .trigger('click')
     await flushPromises()
 
     expect(mocks.createWorkflow).toHaveBeenCalledWith(
       expect.objectContaining({
         workspaceId: 'space-1',
-        name: 'Relancer les travaux',
+        name: 'Follow up on the works',
         triggers: [
           expect.objectContaining({
             kind: 'status_age',
             source: 'productivity',
             event: 'status_age',
-            status: 'À faire',
+            status: 'To do',
             days: 3,
             locationId: 'list-1',
           }),
@@ -103,7 +103,7 @@ describe('Paramètres › Automatisations', () => {
       }),
     )
     expect(mocks.setWorkflowActive).toHaveBeenCalledWith(created, true)
-    expect(wrapper.text()).toContain('L’automatisation est activée.')
+    expect(wrapper.text()).toContain('The automation is on.')
     wrapper.unmount()
   })
 })

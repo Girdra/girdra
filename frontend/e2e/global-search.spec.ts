@@ -2,15 +2,15 @@ import { selectDropdown } from './support/dropdown'
 import { expect, test } from '@playwright/test'
 import { baseItem, list as baseList, mockApp } from './support/lists'
 
-test('la recherche globale affiche un extrait serveur filtrable et surligne le terme', async ({
+test('the global search shows a server excerpt that can be filtered and highlights the term', async ({
   page,
 }) => {
   await mockApp(page, [
     {
       ...baseItem,
       id: 'item-search',
-      title: 'Préparer un café',
-      status: 'À faire',
+      title: 'Prepare the café',
+      status: 'To do',
       order: 1,
       version: 1,
     },
@@ -26,44 +26,44 @@ test('la recherche globale affiche un extrait serveur filtrable et surligne le t
             id: 'item-search',
             listId: 'list-1',
             type: 'task',
-            title: 'Préparer un café',
+            title: 'Prepare the café',
             description: '',
-            status: 'À faire',
+            status: 'To do',
             order: 1,
             version: 1,
           },
-          excerpt: 'Acheter le café moulu',
+          excerpt: 'Buy supplies for the café',
           highlight: 'café',
         },
       ]),
     })
   })
-  await page.goto('/parametres')
+  await page.goto('/settings')
   if ((page.viewportSize()?.width ?? 1280) < 640)
-    await page.getByRole('button', { name: 'Ouvrir la recherche globale' }).click()
-  const search = page.getByRole('textbox', { name: 'Recherche globale' })
+    await page.getByRole('button', { name: 'Open global search' }).click()
+  const search = page.getByRole('textbox', { name: 'Global search' })
   await search.fill('cafe')
-  await expect(page.getByText('Préparer un café')).toBeVisible()
+  await expect(page.getByText('Prepare the café')).toBeVisible()
   await expect(page.locator('mark')).toHaveText('café')
 
   await selectDropdown(page.getByTestId('global-search-list'), 'list-1')
   await page.getByTestId('global-search-type').fill('task')
-  await selectDropdown(page.getByTestId('global-search-status'), 'À faire')
-  await page.getByLabel('Inclure les éléments archivés').check()
+  await selectDropdown(page.getByTestId('global-search-status'), 'To do')
+  await page.getByLabel('Include archived items').check()
   await expect.poll(() => searchURL?.searchParams.get('listId')).toBe('list-1')
   await expect.poll(() => searchURL?.searchParams.get('type')).toBe('task')
-  await expect.poll(() => searchURL?.searchParams.get('status')).toBe('À faire')
+  await expect.poll(() => searchURL?.searchParams.get('status')).toBe('To do')
   await expect.poll(() => searchURL?.searchParams.get('includeArchived')).toBe('true')
 })
 
-test('la recherche globale par PublicID ouvre le résultat dans sa liste', async ({ page }) => {
+test('the global search by public id opens the result in its list', async ({ page }) => {
   const target = {
     ...baseItem,
     id: 'public-id-item',
     listId: 'list-2',
     publicId: 'HS-42',
-    title: 'Retrouver le compte rendu',
-    status: 'À faire',
+    title: 'Find the meeting notes',
+    status: 'To do',
     order: 1,
     version: 1,
   }
@@ -72,7 +72,7 @@ test('la recherche globale par PublicID ouvre le résultat dans sa liste', async
   await page.route('**/api/v1/lists?archived=false', (route) =>
     route.fulfill({
       contentType: 'application/json',
-      body: JSON.stringify([baseList, { ...baseList, id: 'list-2', name: 'Projets' }]),
+      body: JSON.stringify([baseList, { ...baseList, id: 'list-2', name: 'Projects' }]),
     }),
   )
   let requestedQuery = ''
@@ -90,28 +90,26 @@ test('la recherche globale par PublicID ouvre le résultat dans sa liste', async
     })
   })
 
-  await page.goto('/parametres')
+  await page.goto('/settings')
   if ((page.viewportSize()?.width ?? 1280) < 640)
-    await page.getByRole('button', { name: 'Ouvrir la recherche globale' }).click()
-  await page.getByRole('textbox', { name: 'Recherche globale' }).fill('hs42')
+    await page.getByRole('button', { name: 'Open global search' }).click()
+  await page.getByRole('textbox', { name: 'Global search' }).fill('hs42')
   await expect(page.locator('mark')).toHaveText('HS-42')
   await expect.poll(() => requestedQuery).toBe('hs42')
 
   await page.locator('a[href*="listId=list-2"]').click()
   // The page is displayed before checking the address: a fallback would have changed it by then.
-  await expect(page.getByRole('heading', { name: 'Projets', level: 1 })).toBeAttached()
+  await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeAttached()
   await expect(page).toHaveURL(/listId=list-2&item=HS-42/)
 })
 
-test('la recherche textuelle d’une vue trouve un PublicID sans casse ni tiret', async ({
-  page,
-}) => {
+test('the text search of a view finds a public id without case or hyphen', async ({ page }) => {
   const target = {
     ...baseItem,
     id: 'public-id-item',
     publicId: 'HS-42',
-    title: 'Retrouver le compte rendu',
-    status: 'À faire',
+    title: 'Find the meeting notes',
+    status: 'To do',
     order: 1,
     version: 1,
   }
@@ -120,21 +118,21 @@ test('la recherche textuelle d’une vue trouve un PublicID sans casse ni tiret'
     {
       ...baseItem,
       id: 'other-item',
-      title: 'Préparer le matériel',
-      status: 'À faire',
+      title: 'Prepare the equipment',
+      status: 'To do',
       order: 2,
       version: 1,
     },
   ])
-  await page.goto('/listes?listId=list-1')
+  await page.goto('/lists?listId=list-1')
 
-  const search = page.getByRole('searchbox', { name: 'Rechercher dans la vue' })
+  const search = page.getByRole('searchbox', { name: 'Search the view' })
   await expect(search).toBeVisible()
   await search.fill('hs42')
   await expect(page.getByText(target.title)).toBeVisible()
-  await expect(page.getByText('Préparer le matériel')).toHaveCount(0)
+  await expect(page.getByText('Prepare the equipment')).toHaveCount(0)
 
   await search.fill('HS-42')
   await expect(page.getByText(target.title)).toBeVisible()
-  await expect(page.getByText('Préparer le matériel')).toHaveCount(0)
+  await expect(page.getByText('Prepare the equipment')).toHaveCount(0)
 })

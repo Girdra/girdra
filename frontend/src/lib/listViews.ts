@@ -8,6 +8,8 @@ import type {
 } from '@/lib/api'
 import { matchesAssignees } from '@/lib/assignees'
 import { fieldIdOf, fieldSortValue, isFieldColumn } from '@/lib/customFields'
+import { t } from '@/i18n'
+import { compareText, formatDay } from '@/i18n/format'
 
 export type ViewKind = ViewConfiguration['kind']
 export type ViewFilter = ViewConfiguration['filters'][number]
@@ -23,10 +25,10 @@ export type ViewDensity = ViewConfiguration['density']
 export type ChildrenMode = NonNullable<ViewConfiguration['children']>
 
 export const CHILDREN_MODES: Array<{ mode: ChildrenMode; label: string; hint: string }> = [
-  { mode: 'separate', label: 'Lignes séparées', hint: 'Chaque enfant est une ligne, indentée.' },
-  { mode: 'grouped', label: 'Groupés sous le parent', hint: 'Les enfants suivent leur parent.' },
-  { mode: 'tree', label: 'Arbre repliable', hint: 'Un parent se plie et se déplie.' },
-  { mode: 'roots', label: 'Éléments racine seuls', hint: 'Les enfants sont masqués.' },
+  { mode: 'separate', label: t('view.children.separate'), hint: t('view.children.separateHint') },
+  { mode: 'grouped', label: t('view.children.grouped'), hint: t('view.children.groupedHint') },
+  { mode: 'tree', label: t('view.children.tree'), hint: t('view.children.treeHint') },
+  { mode: 'roots', label: t('view.children.roots'), hint: t('view.children.rootsHint') },
 ]
 
 /** Everything a view saves; the search box is deliberately transient. */
@@ -42,7 +44,7 @@ export type ViewState = {
   children: ChildrenMode
   hideClosed: boolean
   visibleStatuses: string[]
-  /** Board : afficher aussi les colonnes vides. */
+  /** Board: also show the empty columns. */
   showEmptyColumns: boolean
 }
 
@@ -208,11 +210,11 @@ const isAssignedToMeFilter = (node: ViewFilterNode) =>
   node.values.length === 1 &&
   node.values[0] === 'me'
 
-/** La vue montre-t-elle seulement les éléments assignés à la personne connectée ? */
+/** Does the view only show the items assigned to the signed-in person? */
 export const isAssignedToMe = (state: ViewState) =>
   filterExpressionFromState(state).children.some(isAssignedToMeFilter)
 
-/** Raccourci « Assigné à moi » : ajoute ou retire le filtre, sans toucher aux autres. */
+/** “Assigned to me” shortcut: adds or removes the filter, without touching the others. */
 export function toggleAssignedToMe(state: ViewState): ViewState {
   const expression = filterExpressionFromState(state)
   if (expression.children.some(isAssignedToMeFilter))
@@ -226,7 +228,7 @@ export function toggleAssignedToMe(state: ViewState): ViewState {
     operator: 'in',
     values: ['me'],
   }
-  // Avec des conditions en OU, le raccourci s'ajoute à l'ensemble, il ne s'y substitue pas.
+  // With OR conditions, the shortcut is added to the whole, it does not replace it.
   const next: FilterExpression =
     expression.logic === 'or' && expression.children.length > 1
       ? { kind: 'group', logic: 'and', children: [expression, leaf] }
@@ -252,87 +254,87 @@ export const removeFilterAt = (state: ViewState, index: number): ViewState => {
 export const MAX_SORTS = 3
 
 export const VIEW_KINDS: Array<{ kind: ViewKind; label: string; description: string }> = [
-  { kind: 'list', label: 'Liste', description: 'Lignes groupées, la vue la plus flexible.' },
+  { kind: 'list', label: t('common.list'), description: t('view.kind.listHint') },
   {
     kind: 'board',
-    label: 'Board',
-    description: 'Colonnes par statut : glissez les cartes pour avancer le travail.',
+    label: t('view.kind.board'),
+    description: t('view.kind.boardHint'),
   },
-  { kind: 'table', label: 'Tableau', description: 'Une ligne par élément, une colonne par champ.' },
+  { kind: 'table', label: t('view.kind.table'), description: t('view.kind.tableHint') },
   {
     kind: 'cards',
-    label: 'Cartes',
-    description: 'Cartes pour parcourir les éléments d’un coup d’œil.',
+    label: t('view.kind.cards'),
+    description: t('view.kind.cardsHint'),
   },
-  { kind: 'calendar', label: 'Calendrier', description: 'Éléments classés par échéance.' },
+  { kind: 'calendar', label: t('apps.calendar.title'), description: t('view.kind.calendarHint') },
 ]
 
 export const COLUMN_LABELS: Record<string, string> = {
-  title: 'Titre',
-  status: 'Statut',
-  dueAt: 'Échéance',
-  type: 'Type',
-  assignees: 'Assigné à',
+  title: t('common.title'),
+  status: t('common.status'),
+  dueAt: t('item.dueDate'),
+  type: t('common.type'),
+  assignees: t('item.assignees'),
 }
 
 export const GROUP_LABELS: Record<string, string> = {
-  '': 'Aucun regroupement',
-  status: 'Statut',
-  type: 'Type',
-  dueAt: 'Échéance',
+  '': t('view.noGrouping'),
+  status: t('common.status'),
+  type: t('common.type'),
+  dueAt: t('item.dueDate'),
 }
 
 export const SORT_LABELS: Record<string, string> = {
-  order: 'Ordre',
-  title: 'Titre',
-  status: 'Statut',
-  type: 'Type',
-  dueAt: 'Échéance',
-  publicId: 'Identifiant Girdra',
+  order: t('view.order'),
+  title: t('common.title'),
+  status: t('common.status'),
+  type: t('common.type'),
+  dueAt: t('item.dueDate'),
+  publicId: t('view.girdraId'),
 }
 
 export const FILTER_FIELDS: Array<{ field: string; label: string }> = [
-  { field: 'title', label: 'Titre' },
-  { field: 'status', label: 'Statut' },
-  { field: 'type', label: 'Type' },
-  { field: 'dueAt', label: 'Échéance' },
-  { field: 'assignees', label: 'Assigné à' },
-  { field: 'completedAt', label: 'Date d’achèvement' },
-  { field: 'hasParent', label: 'A un parent' },
-  { field: 'isParent', label: 'Est un parent' },
-  { field: 'parentId', label: 'Identifiant du parent' },
-  { field: 'parentType', label: 'Type du parent' },
-  { field: 'depth', label: 'Profondeur' },
-  { field: 'descendants', label: 'Descendants de' },
+  { field: 'title', label: t('common.title') },
+  { field: 'status', label: t('common.status') },
+  { field: 'type', label: t('common.type') },
+  { field: 'dueAt', label: t('item.dueDate') },
+  { field: 'assignees', label: t('item.assignees') },
+  { field: 'completedAt', label: t('item.completedAt') },
+  { field: 'hasParent', label: t('view.filter.hasParent') },
+  { field: 'isParent', label: t('view.filter.isParent') },
+  { field: 'parentId', label: t('view.filter.parentId') },
+  { field: 'parentType', label: t('view.filter.parentType') },
+  { field: 'depth', label: t('view.filter.depth') },
+  { field: 'descendants', label: t('view.filter.descendantsOf') },
 ]
 
 export const FILTER_OPERATORS: Record<string, Array<{ operator: string; label: string }>> = {
-  title: [{ operator: 'contains', label: 'contient' }],
-  status: [{ operator: 'in', label: 'est parmi' }],
-  type: [{ operator: 'in', label: 'est parmi' }],
+  title: [{ operator: 'contains', label: t('view.operator.contains') }],
+  status: [{ operator: 'in', label: t('view.operator.in') }],
+  type: [{ operator: 'in', label: t('view.operator.in') }],
   dueAt: [
-    { operator: 'before', label: 'avant le' },
-    { operator: 'on', label: 'le' },
-    { operator: 'after', label: 'après le' },
-    { operator: 'empty', label: 'est vide' },
-    { operator: 'not-empty', label: 'est renseignée' },
+    { operator: 'before', label: t('view.operator.before') },
+    { operator: 'on', label: t('view.operator.on') },
+    { operator: 'after', label: t('view.operator.after') },
+    { operator: 'empty', label: t('view.operator.empty') },
+    { operator: 'not-empty', label: t('view.operator.notEmpty') },
   ],
   completedAt: [
-    { operator: 'before', label: 'avant le' },
-    { operator: 'after', label: 'après le' },
-    { operator: 'older-than-days', label: 'il y a plus de jours que' },
-    { operator: 'newer-than-days', label: 'il y a moins de jours que' },
+    { operator: 'before', label: t('view.operator.before') },
+    { operator: 'after', label: t('view.operator.after') },
+    { operator: 'older-than-days', label: t('view.operator.olderThan') },
+    { operator: 'newer-than-days', label: t('view.operator.newerThan') },
   ],
-  hasParent: [{ operator: 'eq', label: 'est' }],
-  isParent: [{ operator: 'eq', label: 'est' }],
-  parentId: [{ operator: 'eq', label: 'est' }],
-  parentType: [{ operator: 'eq', label: 'est' }],
-  depth: [{ operator: 'eq', label: 'est' }],
-  descendants: [{ operator: 'of', label: 'de l’item' }],
+  hasParent: [{ operator: 'eq', label: t('view.operator.is') }],
+  isParent: [{ operator: 'eq', label: t('view.operator.is') }],
+  parentId: [{ operator: 'eq', label: t('view.operator.is') }],
+  parentType: [{ operator: 'eq', label: t('view.operator.is') }],
+  depth: [{ operator: 'eq', label: t('view.operator.is') }],
+  descendants: [{ operator: 'of', label: t('view.operator.ofItem') }],
   assignees: [
-    { operator: 'in', label: 'est parmi' },
-    { operator: 'empty', label: 'personne' },
-    { operator: 'not-empty', label: 'quelqu’un' },
+    { operator: 'in', label: t('view.operator.in') },
+    { operator: 'empty', label: t('view.operator.nobody') },
+    { operator: 'not-empty', label: t('view.operator.somebody') },
   ],
 }
 
@@ -384,8 +386,8 @@ export const cloneState = (state: ViewState): ViewState => ({
 export const stateKey = (state: ViewState) => JSON.stringify(cloneState(state))
 
 /**
- * Key of what saving a view writes: a filter still being edited (no value yet) is never saved,
- * so it does not make the view « modifiée » either.
+ * Key of what saving a view writes: a filter still being edited (no value yet) is never saved, so
+ * it does not mark the view as changed either.
  */
 export const savedStateKey = (state: ViewState) => {
   const expression = savedFilterExpression(filterExpressionFromState(state))
@@ -482,15 +484,15 @@ export function isBuiltinViewId(id: string) {
 }
 
 const builtinKinds: Array<{ kind: ViewKind; name: string }> = [
-  { kind: 'list', name: 'Liste' },
-  { kind: 'board', name: 'Board' },
-  { kind: 'table', name: 'Tableau' },
+  { kind: 'list', name: t('common.list') },
+  { kind: 'board', name: t('view.kind.board') },
+  { kind: 'table', name: t('view.kind.table') },
 ]
 
 /** The view of a list: explicit location, else the single list of its configuration. */
 export function viewListId(view: SavedView): string {
   if (view.location?.level === 'list') return view.location.id
-  // Un modèle de vue garde la liste d'origine dans sa configuration sans lui appartenir.
+  // A view template keeps the original list in its configuration without belonging to it.
   if (view.location) return ''
   return view.configuration?.listIds?.length === 1 ? (view.configuration.listIds[0] ?? '') : ''
 }
@@ -505,8 +507,8 @@ export function isStandardView(view: SavedView, kind: ViewKind, listId: string):
 }
 
 /**
- * Onglets d'une liste. `builtin: false` retire les vues intégrées : un membre à qui seules des vues
- * sont partagées ne voit qu'elles.
+ * Tabs of a list. `builtin: false` removes the built-in views: a member with whom only views are
+ * shared sees nothing else.
  */
 export function listViewTabs(
   listId: string,
@@ -568,8 +570,6 @@ export function defaultTabId(tabs: ViewTab[]): string {
   )
 }
 
-const compareText = (a: string, b: string) => a.localeCompare(b, 'fr')
-
 function publicIDParts(item: OrganizationItem): { prefix: string; digits: string } | undefined {
   const match = /^([A-Z][A-Z0-9]{1,9})-([1-9]\d*)$/i.exec(item.publicId?.trim() ?? '')
   return match ? { prefix: match[1]!.toUpperCase(), digits: match[2]! } : undefined
@@ -584,7 +584,7 @@ function comparePublicID(a: OrganizationItem, b: OrganizationItem, direction: nu
 
   const comparison =
     left.prefix !== right.prefix
-      ? left.prefix.localeCompare(right.prefix, 'fr')
+      ? compareText(left.prefix, right.prefix)
       : left.digits.length !== right.digits.length
         ? left.digits.length - right.digits.length
         : left.digits < right.digits
@@ -636,8 +636,8 @@ function compareBy(
       }
       const leftRank = priorityRank(a)
       const rightRank = priorityRank(b)
-      // Missing (or stale/invalid) priorities are always after configured values,
-      // matching the dedicated « Sans priorité » group in either sort direction.
+      // Missing (or stale/invalid) priorities are always after configured values, matching the
+      // dedicated “No priority” group in either sort direction.
       if (leftRank === undefined) return rightRank === undefined ? 0 : 1
       if (rightRank === undefined) return -1
       return (leftRank - rightRank) * direction
@@ -742,12 +742,12 @@ function matchesFieldFilter(item: OrganizationItem, filter: ViewFilter): boolean
     case 'not-empty':
       return texts.length > 0
     case 'contains': {
-      const needle = (values[0] ?? '').toLocaleLowerCase('fr')
-      return texts.some((text) => text.toLocaleLowerCase('fr').includes(needle))
+      const needle = (values[0] ?? '').toLowerCase()
+      return texts.some((text) => text.toLowerCase().includes(needle))
     }
     case 'eq':
     case 'in':
-      // an unchecked box has no text: « Non » matches it
+      // an unchecked box has no text: “No” matches it
       if (values.includes('false') && texts.length === 0) return true
       if (fieldValue?.type === 'amount') {
         if (fieldValue.amount === undefined || !Number.isSafeInteger(fieldValue.amount))
@@ -774,48 +774,50 @@ export function filterOperatorsFor(
 ): Array<{ operator: string; label: string }> {
   if (!isFieldColumn(field)) return FILTER_OPERATORS[field] ?? []
   const empties = [
-    { operator: 'empty', label: 'est vide' },
-    { operator: 'not-empty', label: 'est renseigné' },
+    { operator: 'empty', label: t('view.operator.empty') },
+    { operator: 'not-empty', label: t('view.operator.notEmpty') },
   ]
   switch (customField?.type) {
     case 'select':
     case 'multi-select':
     case 'tags':
     case 'relation':
-      return [{ operator: 'in', label: 'est parmi' }, ...empties]
+      return [{ operator: 'in', label: t('view.operator.in') }, ...empties]
     case 'checkbox':
-      return [{ operator: 'eq', label: 'est' }]
+      return [{ operator: 'eq', label: t('view.operator.is') }]
     case 'number':
     case 'amount':
-      return [{ operator: 'eq', label: 'est égal à' }, ...empties]
+      return [{ operator: 'eq', label: t('view.operator.equals') }, ...empties]
     case 'date':
       return [
-        { operator: 'before', label: 'avant le' },
-        { operator: 'on', label: 'le' },
-        { operator: 'after', label: 'après le' },
+        { operator: 'before', label: t('view.operator.before') },
+        { operator: 'on', label: t('view.operator.on') },
+        { operator: 'after', label: t('view.operator.after') },
         ...empties,
       ]
     default:
-      return [{ operator: 'contains', label: 'contient' }, ...empties]
+      return [{ operator: 'contains', label: t('view.operator.contains') }, ...empties]
   }
 }
 
-/** Libellé d'un champ de filtre : propriété de l'item ou champ personnalisé de la liste. */
+/** Label of a filter field: item property or custom field of the list. */
 export function filterFieldLabel(
   field: string,
   customFields: Array<Pick<OrganizationField, 'id' | 'name'>> = [],
 ): string {
   if (isFieldColumn(field))
-    return customFields.find((entry) => entry.id === fieldIdOf(field))?.name ?? 'Champ supprimé'
+    return (
+      customFields.find((entry) => entry.id === fieldIdOf(field))?.name ?? t('view.deletedField')
+    )
   return FILTER_FIELDS.find((entry) => entry.field === field)?.label ?? field
 }
 
-/** Résumé court d'un filtre pour sa puce : « Statut : À faire, En cours ». */
+/** Short summary of a filter for its chip: “Status: To do, In progress”. */
 export function filterSummary(
   filter: ViewFilter,
   customFields: Array<Pick<OrganizationField, 'id' | 'name' | 'type'>> = [],
-  /** Nom d'une personne assignée, d'après son identifiant. */
-  assigneeName: (id: string) => string = (id) => (id === 'me' ? 'moi' : id),
+  /** Name of an assigned person, from their id. */
+  assigneeName: (id: string) => string = (id) => (id === 'me' ? t('common.me') : id),
 ): string {
   const label = filterFieldLabel(filter.field, customFields)
   const custom = isFieldColumn(filter.field)
@@ -825,25 +827,32 @@ export function filterSummary(
     (entry) => entry.operator === filter.operator,
   )
   const values = (filter.values ?? []).map((value) =>
-    value === 'true' ? 'oui' : value === 'false' ? 'non' : value,
+    value === 'true' ? t('common.yes') : value === 'false' ? t('common.no') : value,
   )
   if (filter.operator === 'empty' || filter.operator === 'not-empty')
-    return `${label} ${operator?.label ?? ''}`.trim()
+    return t('view.filter.state', { field: label, operator: operator?.label }).trim()
   if (filter.field === 'assignees')
-    return `${label} : ${(filter.values ?? []).map(assigneeName).join(', ')}`
+    return t('common.labelValue', {
+      label,
+      value: (filter.values ?? []).map(assigneeName).join(', '),
+    })
   if (['status', 'type', 'title'].includes(filter.field) || custom)
-    return `${label} : ${values.join(', ')}`
-  return `${label} ${operator?.label ?? ''} ${values.join(', ')}`.trim()
+    return t('common.labelValue', { label, value: values.join(', ') })
+  return t('view.filter.condition', {
+    field: label,
+    operator: operator?.label,
+    value: values.join(', '),
+  }).trim()
 }
 
-// Le serveur filtre de même une vue partagée seule à un membre (`internal/productivity/view_match.go`) :
-// toute évolution des filtres se fait des deux côtés.
+// The server filters a view shared on its own with a member in the same way
+// (`internal/productivity/view_match.go`): any change to the filters is made on both sides.
 export function matchesFilter(
   item: OrganizationItem,
   filter: ViewFilter,
   items: OrganizationItem[] = [],
   now = new Date(),
-  /** Identifiant d'assignation de la personne qui lit la vue (« Assigné à moi »). */
+  /** Assignment id of the person who reads the view (“Assigned to me”). */
   me = '',
 ): boolean {
   if (!isCompleteFilter(filter)) return true
@@ -851,8 +860,8 @@ export function matchesFilter(
   switch (filter.field) {
     case 'title':
       return itemTitle(item)
-        .toLocaleLowerCase('fr')
-        .includes((values[0] ?? '').toLocaleLowerCase('fr'))
+        .toLowerCase()
+        .includes((values[0] ?? '').toLowerCase())
     case 'status':
     case 'type': {
       const value = filter.field === 'status' ? itemStatus(item) : itemType(item)
@@ -941,11 +950,11 @@ function matchesFilterExpression(
 
 /** Options of `applyViewState` that come from the list rather than from the view. */
 export type ApplyOptions = {
-  /** Statuses of the `done` and `closed` groups, hidden by « Masquer les éléments terminés ». */
+  /** Statuses of the `done` and `closed` groups, hidden by “Hide finished items”. */
   closedStatuses?: string[]
   /** Definitions allow standard fields to use their semantic ordering. */
   fields?: OrganizationField[]
-  /** Identifiant d'assignation de la personne connectée, pour « Assigné à moi ». */
+  /** Assignment id of the signed-in person, for “Assigned to me”. */
   me?: string
 }
 
@@ -962,14 +971,14 @@ export function applyViewState(
   options: ApplyOptions = {},
   now = new Date(),
 ): OrganizationItem[] {
-  const needle = search.trim().toLocaleLowerCase('fr')
+  const needle = search.trim().toLowerCase()
   const publicIDNeedle = needle.replace(/-/g, '')
   const expression = filterExpressionFromState(state)
   const filtered = items.filter((item) => {
-    const publicID = item.publicId?.toLocaleLowerCase('fr')
+    const publicID = item.publicId?.toLowerCase()
     const matchesSearch =
       !needle ||
-      itemTitle(item).toLocaleLowerCase('fr').includes(needle) ||
+      itemTitle(item).toLowerCase().includes(needle) ||
       Boolean(
         publicID &&
         (publicID.includes(needle) ||
@@ -992,8 +1001,8 @@ export function applyViewState(
 }
 
 /**
- * Tri au clic sur un en-tête du Tableau : croissant, décroissant, puis retiré, sans toucher aux
- * autres critères du tri multiple. Un nouveau critère passe en premier.
+ * Sort by click on a Table header: ascending, descending, then removed, without touching the other
+ * criteria of the multiple sort. A new criterion goes first.
  */
 export function toggleHeaderSort(sorts: ViewSort[], field: string): ViewSort[] {
   const current = sorts.find((sort) => sort.field === field)
@@ -1005,15 +1014,15 @@ export function toggleHeaderSort(sorts: ViewSort[], field: string): ViewSort[] {
   return sorts.filter((sort) => sort.field !== field)
 }
 
-/** Champs proposés par « Ajouter un tri » : « Ordre » est déjà le tri par défaut, sans effet. */
+/** Fields offered by “Add a sort”: “Order” is already the default sort, without effect. */
 export function nextSortField(sorts: ViewSort[], fields: string[]): string | undefined {
   const used = new Set(sorts.map((sort) => sort.field))
   return fields.find((field) => field !== 'order' && !used.has(field))
 }
 
 /**
- * Opérateur suivant d'un filtre : la valeur saisie est gardée quand le nouvel opérateur en attend
- * une du même genre (« avant le » → « après le »), effacée sinon.
+ * Next operator of a filter: the value entered is kept when the new operator expects one of the
+ * same kind (“before” → “after”), cleared otherwise.
  */
 export function withOperator(filter: ViewFilter, operator: string): ViewFilter {
   const noValue = (op: string) => op === 'empty' || op === 'not-empty'
@@ -1024,12 +1033,12 @@ export function withOperator(filter: ViewFilter, operator: string): ViewFilter {
   return { ...filter, operator, values: keep ? [...filter.values] : [] }
 }
 
-/** Statuts proposés par le filtre : ceux de la liste dans l'ordre du workflow, puis les autres. */
+/** Statuses offered by the filter: those of the list in workflow order, then the others. */
 export function statusFilterChoices(listStatuses: string[], used: string[]): string[] {
   return [...new Set([...listStatuses, ...used])]
 }
 
-/** Contrôles de la barre qui ont un effet dans chaque type de vue. */
+/** Controls of the bar that have an effect in each type of view. */
 export function viewControls(kind: ViewKind) {
   return {
     group: kind === 'list',
@@ -1044,7 +1053,7 @@ export type GroupOptions = {
   statusOrder?: string[]
   /** Statuses shown even when empty, so an item can be dropped into them. */
   includeStatuses?: string[]
-  /** Champs disponibles pour le regroupement par valeur. */
+  /** Fields available for grouping by value. */
   fields?: OrganizationField[]
 }
 
@@ -1080,14 +1089,16 @@ export function groupItems(
               ? itemType(item)
               : utcDay(itemDueAt(item))
     const empty =
-      { status: 'Sans statut', type: 'Sans type', dueAt: 'Sans échéance' }[groupBy] ?? ''
+      { status: t('status.none'), type: t('view.noType'), dueAt: t('calendarView.undated') }[
+        groupBy
+      ] ?? ''
     const label =
       groupField?.type === 'tags'
-        ? tagSet.join(', ') || 'Sans tags'
+        ? tagSet.join(', ') || t('view.noTags')
         : groupField?.provenance === 'standard:priority'
-          ? raw || 'Sans priorité'
+          ? raw || t('view.noPriority')
           : groupBy === 'dueAt' && raw
-            ? new Date(`${raw}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' })
+            ? formatDay(raw)
             : raw || empty
     const group = groups.get(raw) ?? { key: raw, label, items: [] }
     group.items.push(item)
@@ -1113,7 +1124,7 @@ export function groupItems(
   })
 }
 
-export const duplicateName = (name: string) => `${name} (copie)`
+export const duplicateName = (name: string) => t('itemActions.copyName', { title: name })
 
 export function distinctValues(items: OrganizationItem[], field: 'status' | 'type'): string[] {
   const read = field === 'status' ? itemStatus : itemType
@@ -1127,8 +1138,8 @@ export const legacyDensity = (density: ViewDensity): 'confortable' | 'compact' =
   density === 'comfortable' ? 'confortable' : 'compact'
 
 /**
- * Statuts affichés en colonnes du Board après avoir coché ou décoché `name` (vide : tous). Une
- * colonne au moins reste visible : tout décocher reviendrait à tout afficher.
+ * Statuses shown as Board columns after checking or unchecking `name` (empty: all). At least one
+ * column stays visible: unchecking everything would mean showing everything.
  */
 export function toggleVisibleStatus(
   all: string[],

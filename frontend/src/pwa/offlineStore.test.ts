@@ -23,7 +23,7 @@ import {
 let cacheKeyOwner = 'owner@example.test'
 let cacheKeyFailure: Error | undefined
 
-// Le serveur dérive une clé racine stable par compte (`GET /v1/sync/cache-key`).
+// The server derives a stable root key per account (`GET /v1/sync/cache-key`).
 vi.mock('@/lib/api/client', () => ({
   request: vi.fn(async (path: string) => {
     if (path !== '/v1/sync/cache-key') throw new Error(`unexpected request ${path}`)
@@ -40,7 +40,7 @@ function shoppingList(ownerId: string): OrganizationList {
   return {
     id: 'shopping',
     ownerId,
-    name: 'Courses',
+    name: 'Groceries',
     description: '',
     domain: 'tasks',
     icon: '',
@@ -52,11 +52,11 @@ function shoppingList(ownerId: string): OrganizationList {
 }
 
 function otherList(ownerId: string): OrganizationList {
-  return { ...shoppingList(ownerId), id: 'other-list', name: 'Autre espace' }
+  return { ...shoppingList(ownerId), id: 'other-list', name: 'Other space' }
 }
 
-describe('coffre hors ligne chiffré', () => {
-  it('chiffre les données financières avant persistance et les déchiffre côté navigateur', async () => {
+describe('encrypted offline vault', () => {
+  it('encrypts the financial data before it is stored and decrypts it in the browser', async () => {
     vi.stubGlobal('crypto', webcrypto)
     const state: OfflineState = {
       ownerId: 'owner@example.test',
@@ -65,11 +65,11 @@ describe('coffre hors ligne chiffré', () => {
         courses: [
           {
             id: 'item-1',
-            listId: 'courses',
+            listId: 'groceries',
             type: 'task',
-            title: 'Achat',
-            description: 'Confidentiel',
-            status: 'À faire',
+            title: 'Purchase',
+            description: 'Confidential',
+            status: 'To do',
             order: 0,
             fields: {
               montant: { type: 'amount', amount: 123456 },
@@ -78,7 +78,7 @@ describe('coffre hors ligne chiffré', () => {
           },
         ],
       },
-      recentListIds: ['courses'],
+      recentListIds: ['groceries'],
       operations: [],
     }
 
@@ -86,12 +86,12 @@ describe('coffre hors ligne chiffré', () => {
     const storedBytes = new TextDecoder().decode(encrypted.ciphertext)
 
     expect(encrypted.key.extractable).toBe(false)
-    expect(storedBytes).not.toContain('Confidentiel')
+    expect(storedBytes).not.toContain('Confidential')
     expect(storedBytes).not.toContain('123456')
     await expect(decryptOfflinePayload(encrypted)).resolves.toEqual(state)
   })
 
-  it('supprime le vault quand le compte change dans le même onglet', async () => {
+  it('deletes the vault when the account changes in the same tab', async () => {
     await bindOfflineOwner(null)
     await bindOfflineOwner('Alice@Example.test')
     await (
@@ -100,7 +100,7 @@ describe('coffre hors ligne chiffré', () => {
       {
         id: 'shopping',
         ownerId: 'alice@example.test',
-        name: 'Courses',
+        name: 'Groceries',
         description: '',
         domain: 'tasks',
         icon: '',
@@ -118,7 +118,7 @@ describe('coffre hors ligne chiffré', () => {
     await bindOfflineOwner(null)
   })
 
-  it('conserve le coffre lisible après un rechargement de la page (F5)', async () => {
+  it('keeps the vault readable after a reload of the page (F5)', async () => {
     vi.stubGlobal('crypto', webcrypto)
     await bindOfflineOwner(null)
     await bindOfflineOwner('owner@example.test')
@@ -137,7 +137,7 @@ describe('coffre hors ligne chiffré', () => {
     expect(before.keyId).toBeTruthy()
     expect(before).not.toHaveProperty('key')
 
-    // Un rechargement repart d’un contexte JavaScript neuf : la mémoire du module est perdue.
+    // A reload starts from a new JavaScript context: the memory of the module is lost.
     vi.resetModules()
     const reloaded = await import('./offlineStore')
     await reloaded.bindOfflineOwner('owner@example.test')
@@ -146,7 +146,7 @@ describe('coffre hors ligne chiffré', () => {
     await expect(reloaded.offlineQueueSummary()).resolves.toMatchObject({ pending: 1 })
     await expect(reloaded.queuedOperations()).resolves.toMatchObject([{ id: 'offline-op' }])
 
-    // Un second onglet du même compte partage le coffre au lieu de le verrouiller.
+    // A second tab of the same account shares the vault instead of locking it.
     vi.resetModules()
     const secondTab = await import('./offlineStore')
     await secondTab.bindOfflineOwner('owner@example.test')
@@ -162,7 +162,7 @@ describe('coffre hors ligne chiffré', () => {
     await bindOfflineOwner(null)
   })
 
-  it('verrouille le coffre d’un autre compte sans écraser son ciphertext', async () => {
+  it('locks the vault of another account without overwriting its ciphertext', async () => {
     vi.stubGlobal('crypto', webcrypto)
     await bindOfflineOwner(null)
     await bindOfflineOwner('owner@example.test')
@@ -193,7 +193,7 @@ describe('coffre hors ligne chiffré', () => {
     await bindOfflineOwner(null)
   })
 
-  it('signale une clé indisponible sans toucher au coffre', async () => {
+  it('reports an unavailable key without touching the vault', async () => {
     vi.stubGlobal('crypto', webcrypto)
     await bindOfflineOwner(null)
     await bindOfflineOwner('owner@example.test')
@@ -217,7 +217,7 @@ describe('coffre hors ligne chiffré', () => {
     await bindOfflineOwner(null)
   })
 
-  it('abandonne uniquement le conflit choisi et conserve les mises à jour ultérieures', () => {
+  it('discards only the chosen conflict and keeps the later updates', () => {
     const base: OfflineState = {
       ownerId: 'owner@example.test',
       lists: [],
@@ -228,9 +228,9 @@ describe('coffre hors ligne chiffré', () => {
             id: 'item-1',
             listId: 'shopping',
             type: 'task',
-            title: 'Pâtes',
-            description: 'note conservée',
-            status: 'À faire',
+            title: 'Pasta',
+            description: 'kept note',
+            status: 'To do',
             order: 0,
             version: 5,
           },
@@ -244,13 +244,13 @@ describe('coffre hors ligne chiffré', () => {
             id: 'item-1',
             listId: 'shopping',
             type: 'task',
-            title: 'Pâtes',
+            title: 'Pasta',
             description: '',
-            status: 'À faire',
+            status: 'To do',
             order: 0,
             version: 3,
           },
-          changes: { description: 'modification en conflit' },
+          changes: { description: 'conflicting change' },
           status: 'conflict',
         },
         {
@@ -260,13 +260,13 @@ describe('coffre hors ligne chiffré', () => {
             id: 'item-1',
             listId: 'shopping',
             type: 'task',
-            title: 'Pâtes',
-            description: 'modification en conflit',
-            status: 'À faire',
+            title: 'Pasta',
+            description: 'conflicting change',
+            status: 'To do',
             order: 0,
             version: 4,
           },
-          changes: { title: 'Pâtes complètes' },
+          changes: { title: 'Wholewheat pasta' },
           status: 'pending',
         },
       ],
@@ -276,12 +276,12 @@ describe('coffre hors ligne chiffré', () => {
 
     expect(base.operations).toMatchObject([{ id: 'later', rebase: true }])
     expect(base.items.shopping?.[0]).toMatchObject({
-      title: 'Pâtes',
-      description: 'note conservée',
+      title: 'Pasta',
+      description: 'kept note',
     })
   })
 
-  it('invalide le cache de liste périmé après abandon sans modification ultérieure', () => {
+  it('invalidates the outdated list cache after a discard without a later change', () => {
     const state: OfflineState = {
       ownerId: 'owner@example.test',
       lists: [],
@@ -292,9 +292,9 @@ describe('coffre hors ligne chiffré', () => {
             id: 'item-1',
             listId: 'shopping',
             type: 'task',
-            title: 'Ancienne valeur locale',
+            title: 'Old local value',
             description: '',
-            status: 'À faire',
+            status: 'To do',
             order: 0,
             version: 2,
           },
@@ -308,13 +308,13 @@ describe('coffre hors ligne chiffré', () => {
             id: 'item-1',
             listId: 'shopping',
             type: 'task',
-            title: 'Ancienne valeur locale',
+            title: 'Old local value',
             description: '',
-            status: 'À faire',
+            status: 'To do',
             order: 0,
             version: 2,
           },
-          changes: { title: 'valeur locale en conflit' },
+          changes: { title: 'conflicting local value' },
           status: 'conflict',
         },
       ],
@@ -326,7 +326,7 @@ describe('coffre hors ligne chiffré', () => {
     expect(state.items.shopping).toBeUndefined()
   })
 
-  it('rebases les mises à jour locales restantes sur la réponse serveur', () => {
+  it('rebases the remaining local updates on the server answer', () => {
     const base: OfflineState = {
       ownerId: 'owner@example.test',
       lists: [],
@@ -337,13 +337,13 @@ describe('coffre hors ligne chiffré', () => {
             id: 'item-1',
             listId: 'shopping',
             type: 'task',
-            title: 'Titre optimiste',
-            description: 'ancienne valeur locale',
-            status: 'À faire',
+            title: 'Optimistic title',
+            description: 'old local value',
+            status: 'To do',
             order: 0,
             fields: {
-              edited: { type: 'text', text: 'nouvelle valeur locale' },
-              unchanged: { type: 'text', text: 'ancienne base' },
+              edited: { type: 'text', text: 'new local value' },
+              unchanged: { type: 'text', text: 'old base' },
             },
             version: 4,
           },
@@ -357,13 +357,13 @@ describe('coffre hors ligne chiffré', () => {
             id: 'item-1',
             listId: 'shopping',
             type: 'task',
-            title: 'Titre initial',
+            title: 'Initial title',
             description: '',
-            status: 'À faire',
+            status: 'To do',
             order: 0,
             version: 3,
           },
-          changes: { description: 'ancienne valeur locale' },
+          changes: { description: 'old local value' },
           status: 'pending',
         },
         {
@@ -373,21 +373,21 @@ describe('coffre hors ligne chiffré', () => {
             id: 'item-1',
             listId: 'shopping',
             type: 'task',
-            title: 'Titre initial',
-            description: 'ancienne valeur locale',
-            status: 'À faire',
+            title: 'Initial title',
+            description: 'old local value',
+            status: 'To do',
             order: 0,
             fields: {
-              edited: { type: 'text', text: 'ancienne valeur locale' },
-              unchanged: { type: 'text', text: 'ancienne base' },
+              edited: { type: 'text', text: 'old local value' },
+              unchanged: { type: 'text', text: 'old base' },
             },
             version: 4,
           },
           changes: {
-            title: 'Titre optimiste',
+            title: 'Optimistic title',
             fields: {
-              edited: { type: 'text', text: 'nouvelle valeur locale' },
-              unchanged: { type: 'text', text: 'ancienne base' },
+              edited: { type: 'text', text: 'new local value' },
+              unchanged: { type: 'text', text: 'old base' },
             },
           },
           status: 'pending',
@@ -398,13 +398,13 @@ describe('coffre hors ligne chiffré', () => {
       id: 'item-1',
       listId: 'shopping',
       type: 'task',
-      title: 'Titre initial',
-      description: 'valeur distante',
-      status: 'À faire',
+      title: 'Initial title',
+      description: 'remote value',
+      status: 'To do',
       order: 0,
       fields: {
-        edited: { type: 'text', text: 'ancienne valeur locale' },
-        unchanged: { type: 'text', text: 'valeur distante' },
+        edited: { type: 'text', text: 'old local value' },
+        unchanged: { type: 'text', text: 'remote value' },
         remoteOnly: { type: 'text', text: 'champ distant' },
       },
       version: 8,
@@ -414,25 +414,25 @@ describe('coffre hors ligne chiffré', () => {
 
     expect(base.operations).toMatchObject([{ id: 'later-op', rebase: true }])
     expect(base.items.shopping?.[0]).toMatchObject({
-      title: 'Titre optimiste',
-      description: 'valeur distante',
+      title: 'Optimistic title',
+      description: 'remote value',
       version: 9,
       fields: {
-        edited: { type: 'text', text: 'nouvelle valeur locale' },
-        unchanged: { type: 'text', text: 'valeur distante' },
+        edited: { type: 'text', text: 'new local value' },
+        unchanged: { type: 'text', text: 'remote value' },
         remoteOnly: { type: 'text', text: 'champ distant' },
       },
     })
   })
 
-  it('rebase une édition serveur après la réussite d’une opération en ID temporaire', () => {
+  it('rebases a server edit after the success of an operation with a temporary id', () => {
     const saved: OrganizationItem = {
       id: 'server-item',
       listId: 'shopping',
       type: 'task',
-      title: 'Pain complet',
+      title: 'Wholewheat bread',
       description: '',
-      status: 'À faire',
+      status: 'To do',
       order: 0,
       version: 2,
     }
@@ -446,7 +446,7 @@ describe('coffre hors ligne chiffré', () => {
           id: 'later-server-update',
           kind: 'update',
           item: { ...saved, version: 3 },
-          changes: { description: 'Avec mie complète' },
+          changes: { description: 'With wholewheat bread' },
           status: 'pending',
         },
       ],
@@ -457,13 +457,13 @@ describe('coffre hors ligne chiffré', () => {
     expect(state.operations).toMatchObject([{ id: 'later-server-update', rebase: true }])
     expect(state.items.shopping?.[0]).toMatchObject({
       id: 'server-item',
-      title: 'Pain complet',
-      description: 'Avec mie complète',
+      title: 'Wholewheat bread',
+      description: 'With wholewheat bread',
       offlinePending: true,
     })
   })
 
-  it('reprojette une édition en attente après un GET avant la lecture hors ligne suivante', async () => {
+  it('projects a pending edit again after a GET before the next offline read', async () => {
     vi.stubGlobal('crypto', webcrypto)
     await bindOfflineOwner(null)
     await bindOfflineOwner('owner@example.test')
@@ -471,31 +471,31 @@ describe('coffre hors ligne chiffré', () => {
       id: 'item-1',
       listId: 'shopping',
       type: 'task',
-      title: 'Lait',
+      title: 'Milk',
       description: 'base',
-      status: 'À faire',
+      status: 'To do',
       order: 0,
       version: 1,
     }
     await cacheListItems('shopping', [original])
-    await enqueueUpdate(original, { title: 'Lait demi-écrémé' })
+    await enqueueUpdate(original, { title: 'Semi-skimmed milk' })
 
     const onlineProjection = await cacheListItems('shopping', [
-      { ...original, title: 'Lait', description: 'modification serveur', version: 2 },
+      { ...original, title: 'Milk', description: 'server change', version: 2 },
     ])
 
     expect(onlineProjection).toMatchObject([
       {
-        title: 'Lait demi-écrémé',
-        description: 'modification serveur',
+        title: 'Semi-skimmed milk',
+        description: 'server change',
         offlinePending: true,
       },
     ])
     await expect(cachedListItems('shopping')).resolves.toMatchObject([
       {
         id: 'item-1',
-        title: 'Lait demi-écrémé',
-        description: 'modification serveur',
+        title: 'Semi-skimmed milk',
+        description: 'server change',
         version: 3,
         offlinePending: true,
       },
@@ -503,7 +503,7 @@ describe('coffre hors ligne chiffré', () => {
     await clearOfflineData()
   })
 
-  it('conserve le marqueur incertain d’un PUT initial dont la réponse a été perdue', async () => {
+  it('keeps the uncertain marker of an initial PUT whose answer was lost', async () => {
     vi.stubGlobal('crypto', webcrypto)
     await bindOfflineOwner(null)
     await bindOfflineOwner('owner@example.test')
@@ -511,22 +511,22 @@ describe('coffre hors ligne chiffré', () => {
       id: 'item-1',
       listId: 'shopping',
       type: 'task',
-      title: 'Lait',
+      title: 'Milk',
       description: '',
-      status: 'À faire',
+      status: 'To do',
       order: 0,
       version: 1,
     }
 
-    await enqueueUpdate(original, { title: 'Lait bio' }, true)
+    await enqueueUpdate(original, { title: 'Organic milk' }, true)
 
     await expect(queuedOperations()).resolves.toMatchObject([
-      { kind: 'update', changes: { title: 'Lait bio' }, uncertain: true },
+      { kind: 'update', changes: { title: 'Organic milk' }, uncertain: true },
     ])
     await clearOfflineData()
   })
 
-  it('résout atomiquement une édition temporaire après la fin concurrente de la création', async () => {
+  it('resolves a temporary edit atomically after the concurrent end of the creation', async () => {
     vi.stubGlobal('crypto', webcrypto)
     await bindOfflineOwner(null)
     await bindOfflineOwner('owner@example.test')
@@ -542,16 +542,16 @@ describe('coffre hors ligne chiffré', () => {
     }
     await cacheListItems('shopping', [])
     await enqueueCreate(temporaryItem)
-    await enqueueUpdate({ ...temporaryItem, offlinePending: true }, { title: 'Pain complet' })
+    await enqueueUpdate({ ...temporaryItem, offlinePending: true }, { title: 'Wholewheat bread' })
     const operationsBeforeCreate = await queuedOperations()
     const createOperation = operationsBeforeCreate.find((operation) => operation.kind === 'create')
     const firstUpdate = operationsBeforeCreate.find((operation) => operation.kind === 'update')
     if (createOperation?.kind !== 'create' || firstUpdate?.kind !== 'update')
-      throw new Error('La création et sa première édition doivent rester en file.')
+      throw new Error('The creation and its first edit must stay queued.')
     const created: OrganizationItem = {
       ...temporaryItem,
       id: 'server-item',
-      status: 'À faire',
+      status: 'To do',
       version: 1,
     }
     await completeQueuedCreate(createOperation.id, temporaryItem.id, created)
@@ -559,7 +559,7 @@ describe('coffre hors ligne chiffré', () => {
     const [updated, updatedAgain] = await Promise.all([
       enqueueUpdate(
         { ...temporaryItem, offlinePending: true },
-        { description: 'Avec mie complète' },
+        { description: 'With wholewheat bread' },
       ),
       enqueueUpdate({ ...temporaryItem, offlinePending: true }, { order: 2 }),
     ])
@@ -570,18 +570,22 @@ describe('coffre hors ligne chiffré', () => {
         id: firstUpdate.id,
         item: { id: temporaryItem.id },
         serverId: 'server-item',
-        changes: { title: 'Pain complet' },
+        changes: { title: 'Wholewheat bread' },
         rebase: true,
       },
       {
         kind: 'update',
-        item: { id: 'server-item', title: 'Pain complet' },
-        changes: { description: 'Avec mie complète' },
+        item: { id: 'server-item', title: 'Wholewheat bread' },
+        changes: { description: 'With wholewheat bread' },
         rebase: true,
       },
       {
         kind: 'update',
-        item: { id: 'server-item', title: 'Pain complet', description: 'Avec mie complète' },
+        item: {
+          id: 'server-item',
+          title: 'Wholewheat bread',
+          description: 'With wholewheat bread',
+        },
         changes: { order: 2 },
         rebase: true,
       },
@@ -589,7 +593,7 @@ describe('coffre hors ligne chiffré', () => {
 
     await completeQueuedUpdate(
       firstUpdate.id,
-      { ...created, title: 'Pain complet', version: 2 },
+      { ...created, title: 'Wholewheat bread', version: 2 },
       temporaryItem.id,
     )
     await expect(queuedOperations()).resolves.toMatchObject([
@@ -599,22 +603,22 @@ describe('coffre hors ligne chiffré', () => {
     await expect(cachedListItems('shopping')).resolves.toMatchObject([
       {
         id: 'server-item',
-        title: 'Pain complet',
-        description: 'Avec mie complète',
+        title: 'Wholewheat bread',
+        description: 'With wholewheat bread',
         order: 2,
         offlinePending: true,
       },
     ])
     expect(updated).toMatchObject({
       id: 'server-item',
-      title: 'Pain complet',
-      description: 'Avec mie complète',
+      title: 'Wholewheat bread',
+      description: 'With wholewheat bread',
       offlinePending: true,
     })
     expect(updatedAgain).toMatchObject({
       id: 'server-item',
-      title: 'Pain complet',
-      description: 'Avec mie complète',
+      title: 'Wholewheat bread',
+      description: 'With wholewheat bread',
       order: 2,
       offlinePending: true,
     })

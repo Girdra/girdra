@@ -1,42 +1,65 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import router from './index'
 
-describe('route legacy des options', () => {
-  afterEach(() => {
-    router.replace('/')
+describe('application addresses', () => {
+  afterEach(async () => {
+    await router.replace('/')
   })
 
-  it('redirige /options vers les paramètres', async () => {
-    await router.push('/options')
-
-    expect(router.currentRoute.value.fullPath).toBe('/parametres')
+  it.each([
+    ['/connexion', '/login'],
+    ['/mot-de-passe', '/set-password'],
+    ['/listes', '/lists'],
+    ['/espaces/maison', '/spaces/maison'],
+    ['/espaces/maison/achats/courses', '/spaces/maison/achats/courses'],
+    ['/archives', '/archive'],
+    ['/tableaux-de-bord', '/dashboards'],
+    ['/options', '/settings'],
+    ['/parametres', '/settings'],
+    ['/parametres/compte', '/settings/account'],
+    ['/parametres/automatisations', '/settings/automations'],
+    ['/parametres/connecteurs', '/settings/connectors'],
+    ['/parametres/connecteurs/github', '/apps/github/connector'],
+    ['/parametres/types', '/settings/types'],
+    ['/parametres/foyer', '/settings/members'],
+    ['/parametres/utilisateurs', '/settings/members'],
+    ['/parametres/applications', '/settings/applications'],
+    ['/parametres/modeles', '/settings/templates'],
+    ['/apps/github/connecteur', '/apps/github/connector'],
+    ['/apps/github/journal', '/apps/github/log'],
+    ['/apps/calendrier', '/apps/calendar'],
+    ['/hs/12', '/items/HS-12'],
+    ['/hs/TASK-7', '/items/TASK-7'],
+    ['/github/pull-requests', '/apps/github/pull-requests'],
+  ])('redirects the former address %s and keeps its query and hash', (former, current) => {
+    // `resolve` does not follow redirects: the navigation does.
+    return router.push(`${former}?item=HS-12&view=board#comments`).then(() => {
+      expect(router.currentRoute.value.fullPath).toBe(`${current}?item=HS-12&view=board#comments`)
+    })
   })
 
-  it('redirige l’ancienne adresse du foyer vers Utilisateurs', async () => {
-    await router.push('/parametres/foyer')
+  it('keeps the token of a password link sent with the former address', async () => {
+    await router.push('/mot-de-passe#secret-token')
 
-    expect(router.currentRoute.value.fullPath).toBe('/parametres/utilisateurs')
+    expect(router.currentRoute.value.fullPath).toBe('/set-password#secret-token')
+    expect(router.currentRoute.value.meta.public).toBe(true)
   })
 
-  it('ouvre la page des automatisations depuis les paramètres', async () => {
-    await router.push('/parametres/automatisations')
+  it('finishes a GitHub authorization started with the former address', async () => {
+    await router.push('/parametres/connecteurs?github=choose&githubValue=c1')
 
-    expect(router.currentRoute.value.name).toBe('parametres-automatisations')
+    expect(router.currentRoute.value.fullPath).toBe(
+      '/apps/github/connector?github=choose&githubValue=c1',
+    )
   })
 
-  it('ouvre GitHub dans son app, anciennes adresses comprises', async () => {
+  it('opens GitHub in its app', async () => {
     await router.push('/apps/github')
     expect(router.currentRoute.value.path).toBe('/apps/github/pull-requests')
+  })
 
-    await router.push('/github/pull-requests')
-    expect(router.currentRoute.value.path).toBe('/apps/github/pull-requests')
-
-    await router.push('/apps/github/journal')
-    expect(router.currentRoute.value.name).toBe('app-github-journal')
-
-    await router.push('/parametres/connecteurs/github?github=choose&githubValue=c1')
-    expect(router.currentRoute.value.fullPath).toBe(
-      '/apps/github/connecteur?github=choose&githubValue=c1',
-    )
+  it('goes home for an unknown address', async () => {
+    await router.push('/unknown/page')
+    expect(router.currentRoute.value.fullPath).toBe('/')
   })
 })

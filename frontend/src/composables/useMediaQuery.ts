@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref } from 'vue'
 
-/** Vrai tant que la requête média correspond ; suit les changements de taille de fenêtre. */
+/** True while the media query matches; follows the changes of window size. */
 export function useMediaQuery(query: string) {
   const list = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query) : null
   const matches = ref(list?.matches ?? false)

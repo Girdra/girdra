@@ -8,9 +8,9 @@ const item: OrganizationItem = {
   id: 'a',
   listId: 'l',
   type: 'task',
-  title: 'Peindre le salon',
+  title: 'Paint the living room',
   description: '',
-  status: 'À faire',
+  status: 'To do',
   order: 1,
   version: 1,
 }
@@ -24,26 +24,26 @@ function mountBadges(badge?: ItemLinkBadge) {
 }
 
 describe('ItemLinkIndicators', () => {
-  it('n’affiche rien sans relation active', () => {
+  it('shows nothing without an active relation', () => {
     expect(mountBadges({ related: 0, blockedBy: 0, blocking: 0 }).html()).not.toContain(
       'item-link-indicators',
     )
     expect(mountBadges(undefined).find('[data-testid="item-link-indicators"]').exists()).toBe(false)
   })
 
-  it('montre un petit icône jaune pour un item lié', () => {
+  it('shows a small yellow icon for a linked item', () => {
     const wrapper = mountBadges({ related: 2, blockedBy: 0, blocking: 0 })
     const icon = wrapper.get('[data-testid="item-link-related"]')
     expect(icon.classes()).toContain('text-fg-related')
-    expect(icon.attributes('aria-label')).toBe('Peindre le salon : Lié à 2 éléments')
+    expect(icon.attributes('aria-label')).toBe('Paint the living room: Related to 2 items')
     expect(wrapper.find('[data-testid="item-link-dependency"]').exists()).toBe(false)
   })
 
-  it('montre un petit icône rouge pour un item bloqué ou bloquant', () => {
+  it('shows a small red icon for a blocked or blocking item', () => {
     const wrapper = mountBadges({ related: 1, blockedBy: 1, blocking: 2 })
     const icon = wrapper.get('[data-testid="item-link-dependency"]')
     expect(icon.classes()).toContain('text-fg-danger')
-    expect(icon.attributes('title')).toBe('Bloqué par 1 élément ouvert · Bloque 2 éléments')
+    expect(icon.attributes('title')).toBe('Blocked by 1 open item · Blocks 2 items')
     expect(wrapper.find('[data-testid="item-link-related"]').exists()).toBe(true)
   })
 })

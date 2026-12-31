@@ -3,16 +3,16 @@ import type { OrganizationField, OrganizationItem } from '@/lib/api'
 import { buildViewCsv, exportFilename } from './viewCsv'
 
 const fields: OrganizationField[] = [
-  { id: 'price', name: 'Prix', type: 'amount' } as OrganizationField,
+  { id: 'price', name: 'Price', type: 'amount' } as OrganizationField,
   { id: 'note', name: 'Note', type: 'text' } as OrganizationField,
 ]
 const item = {
   id: 'item-1',
   listId: 'list-1',
   type: 'task',
-  title: 'Tâche; "importante"',
-  description: 'ne doit pas être exportée',
-  status: 'En cours',
+  title: 'Task; "important"',
+  description: 'must not be exported',
+  status: 'In progress',
   dueAt: '2026-12-24T23:30:00-02:00',
   order: 1,
   version: 1,
@@ -23,26 +23,26 @@ const item = {
   source: { available: true, amountCents: 500 },
 } as OrganizationItem
 
-describe('export CSV des vues', () => {
-  it('exporte seulement les colonnes et items passés, avec montants/date lisibles en français', () => {
+describe('CSV export of the views', () => {
+  it('only exports the given columns and items, with readable amounts and dates', () => {
     const csv = buildViewCsv(
       [item],
       ['title', 'status', 'dueAt', 'amount', 'field:price'],
       (column) =>
-        ({ title: 'Titre', status: 'Statut', dueAt: 'Échéance', amount: 'Total' })[column] ??
-        'Prix',
+        ({ title: 'Title', status: 'Status', dueAt: 'Due date', amount: 'Total' })[column] ??
+        'Price',
       fields,
     )
 
-    expect(csv).toContain('\uFEFF"Titre";"Statut";"Échéance";"Total";"Prix"\r\n')
-    expect(csv).toContain('"Tâche; ""importante"""')
-    expect(csv).toContain('"25/12/2026"')
-    expect(csv).toContain('"5,00 €";"123,45 €"')
+    expect(csv).toContain('﻿"Title";"Status";"Due date";"Total";"Price"\r\n')
+    expect(csv).toContain('"Task; ""important"""')
+    expect(csv).toContain('"12/25/2026"')
+    expect(csv).toContain('"€5.00";"€123.45"')
     expect(csv).not.toContain('description')
     expect(csv).not.toContain('Note')
   })
 
-  it('protège les cellules susceptibles d’être interprétées comme des formules', () => {
+  it('protects the cells that could be read as formulas', () => {
     const csv = buildViewCsv([item], ['field:note'], () => 'Note', fields)
     expect(csv).toContain(`"'=HYPERLINK(""https://example.com"")"`)
 
@@ -54,19 +54,19 @@ describe('export CSV des vues', () => {
     expect(protectedMinus).toContain(`"'-SUM(A1:A2)"`)
   })
 
-  it('préserve les montants négatifs numériques sans désactiver la protection du texte', () => {
+  it('keeps the negative numeric amounts without disabling the protection of the text', () => {
     const negative = {
       ...item,
       fields: { ...item.fields, price: { type: 'amount', amount: -30000 } },
       source: { available: true, amountCents: -30000 },
     } as OrganizationItem
-    const csv = buildViewCsv([negative], ['amount', 'field:price'], () => 'Montant', fields)
+    const csv = buildViewCsv([negative], ['amount', 'field:price'], () => 'Amount', fields)
 
-    expect(csv).toContain('"-300,00 €";"-300,00 €"')
-    expect(csv).not.toContain(`"'-300,00 €"`)
+    expect(csv).toContain('"-€300.00";"-€300.00"')
+    expect(csv).not.toContain(`"'-€300.00"`)
   })
 
-  it('crée un nom de fichier prévisible sans caractères de chemin', () => {
-    expect(exportFilename('Étage / travaux', 'Vue — à faire')).toBe('etage-travaux-vue-a-faire.csv')
+  it('creates a predictable file name without path characters', () => {
+    expect(exportFilename('Étage / travaux', 'View — to do')).toBe('etage-travaux-view-to-do.csv')
   })
 })

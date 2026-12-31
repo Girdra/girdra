@@ -5,7 +5,7 @@ import Collapse from './Collapse.vue'
 import MotionSwitch from './MotionSwitch.vue'
 
 describe('MotionSwitch', () => {
-  it('remplace le contenu aussitôt, sans attendre une animation de sortie', async () => {
+  it('replaces the content at once, without waiting for an exit animation', async () => {
     const page = ref('a')
     const Host = defineComponent({
       setup: () => () => h(MotionSwitch, null, () => h('div', { key: page.value }, page.value)),
@@ -22,7 +22,7 @@ describe('MotionSwitch', () => {
 })
 
 describe('Collapse', () => {
-  it('monte et démonte son contenu sans bloquer quand rien ne sait s’animer', async () => {
+  it('mounts and unmounts its content without blocking when nothing can animate', async () => {
     const open = ref(true)
     const Host = defineComponent({
       setup: () => () => h(Collapse, null, () => (open.value ? h('p', 'contenu') : undefined)),

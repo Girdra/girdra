@@ -1,8 +1,8 @@
 import { computed, ref } from 'vue'
 
 /**
- * Sélection multiple d'éléments par identifiant. Un clic avec Maj sélectionne toute la plage entre
- * le dernier élément cliqué et celui-ci, dans l'ordre d'affichage fourni par l'appelant.
+ * Multiple selection of items by id. A click with Shift selects the whole range between the last
+ * clicked item and this one, in the display order given by the caller.
  */
 export function useSelection() {
   const ids = ref<string[]>([])
@@ -30,7 +30,7 @@ export function useSelection() {
     ids.value = []
     anchor = ''
   }
-  /** Retire de la sélection les éléments qui ne sont plus affichés (archivés, filtrés). */
+  /** Removes from the selection the items that are no longer displayed (archived, filtered). */
   function retain(available: string[]) {
     const keep = new Set(available)
     if (ids.value.some((id) => !keep.has(id))) ids.value = ids.value.filter((id) => keep.has(id))

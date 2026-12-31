@@ -4,7 +4,7 @@ import { useSelection } from './useSelection'
 const order = ['a', 'b', 'c', 'd', 'e']
 
 describe('useSelection', () => {
-  it('ajoute et retire un élément', () => {
+  it('adds and removes an item', () => {
     const selection = useSelection()
     selection.toggle('b')
     selection.toggle('d')
@@ -14,7 +14,7 @@ describe('useSelection', () => {
     expect([...selection.ids.value]).toEqual(['d'])
   })
 
-  it('sélectionne une plage avec Maj, dans l’ordre d’affichage', () => {
+  it('selects a range with Shift, in display order', () => {
     const selection = useSelection()
     selection.toggle('b', order)
     selection.toggle('e', order, true)
@@ -23,13 +23,13 @@ describe('useSelection', () => {
     expect(new Set(selection.ids.value)).toEqual(new Set(['a', 'b', 'c', 'd', 'e']))
   })
 
-  it('traite Maj sans point de départ comme un simple clic', () => {
+  it('handles Shift without a starting point as a plain click', () => {
     const selection = useSelection()
     selection.toggle('c', order, true)
     expect(selection.ids.value).toEqual(['c'])
   })
 
-  it('tout sélectionner, tout effacer, ne garder que ce qui reste affiché', () => {
+  it('selects all, clears all, keeps only what is still displayed', () => {
     const selection = useSelection()
     selection.setAll(order)
     selection.retain(['a', 'c'])

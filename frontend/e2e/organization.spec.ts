@@ -4,10 +4,8 @@ import { mockApp } from './support/lists'
 
 const now = '2026-08-22T12:00:00.000Z'
 
-test.describe('organisation par listes', () => {
-  test('ouvre une liste même si les items d’une autre liste sont indisponibles', async ({
-    page,
-  }) => {
+test.describe('organization by lists', () => {
+  test('opens a list even when the items of another list are unavailable', async ({ page }) => {
     const requestedLists: string[] = []
     const itemReadMeasurements: Array<{
       listId: string
@@ -19,8 +17,8 @@ test.describe('organisation par listes', () => {
         id: 'item-1',
         listId: 'list-1',
         type: 'task',
-        title: 'Élément visible',
-        status: 'À faire',
+        title: 'Visible item',
+        status: 'To do',
         order: 1,
         version: 1,
       },
@@ -48,8 +46,8 @@ test.describe('organisation par listes', () => {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify([
-            { id: 'list-1', name: 'Liste active', domain: 'tasks', visibility: 'private' },
-            { id: 'list-2', name: 'Liste indisponible', domain: 'tasks', visibility: 'private' },
+            { id: 'list-1', name: 'Active list', domain: 'tasks', visibility: 'private' },
+            { id: 'list-2', name: 'List unavailable', domain: 'tasks', visibility: 'private' },
           ]),
         })
       if (url.pathname === '/api/v1/items') {
@@ -80,16 +78,16 @@ test.describe('organisation par listes', () => {
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     })
 
-    await page.goto('/listes?listId=list-1')
-    await expect(page.getByText('Élément visible')).toBeVisible()
+    await page.goto('/lists?listId=list-1')
+    await expect(page.getByText('Visible item')).toBeVisible()
     expect(requestedLists).toEqual(['list-1'])
     expect(itemReadMeasurements).toHaveLength(1)
     expect(itemReadMeasurements[0]).toMatchObject({
       listId: 'list-1',
       responseBytes: new TextEncoder().encode(activeItemsBody).byteLength,
     })
-    // Base synthétique de l’ancien Promise.all : deux requêtes, réponse active plus
-    // l’erreur de la liste inutilisée, attente du délai simulé de 100 ms.
+    // Synthetic baseline of the former Promise.all: two requests, active response plus the error of
+    // the unused list, waiting for the simulated delay of 100 ms.
     const simulatedBeforeRequests = 2
     const simulatedBeforeBytes =
       new TextEncoder().encode(activeItemsBody).byteLength +
@@ -103,7 +101,7 @@ test.describe('organisation par listes', () => {
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
 
-  test('charge l’espace listes avec les bons MIME types et permet la navigation au clavier', async ({
+  test('loads the lists workspace with the right MIME types and supports keyboard navigation', async ({
     page,
   }) => {
     let listRequests = 0
@@ -152,18 +150,18 @@ test.describe('organisation par listes', () => {
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
 
-    await page.goto('/listes')
-    await expect(page.getByRole('heading', { name: 'Espaces et listes', level: 1 })).toBeVisible()
-    await expect(page.getByRole('alert')).toContainText('Impossible de charger les listes.')
-    await page.getByRole('button', { name: 'Réessayer' }).click()
-    await expect(page.getByText('Aucune liste pour le moment.')).toBeVisible()
+    await page.goto('/lists')
+    await expect(page.getByRole('heading', { name: 'Spaces and lists', level: 1 })).toBeVisible()
+    await expect(page.getByRole('alert')).toContainText('Could not load the lists.')
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(page.getByText('No lists yet.')).toBeVisible()
 
-    // Sur téléphone, la navigation principale est dans le tiroir du menu.
-    const menuButton = page.getByRole('button', { name: 'Ouvrir le menu' })
+    // On a phone, the main navigation is in the menu drawer.
+    const menuButton = page.getByRole('button', { name: 'Open the menu' })
     if (await menuButton.isVisible()) await menuButton.click()
     const homeLink = page
-      .getByRole('navigation', { name: 'Navigation principale' })
-      .getByRole('link', { name: 'Accueil' })
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Home' })
     await homeLink.focus()
     await expect(homeLink).toBeFocused()
     await page.keyboard.press('Enter')
@@ -177,13 +175,13 @@ test.describe('organisation par listes', () => {
     )
   })
 
-  test('crée une liste, affiche un champ et met à jour un item typé', async ({ page }) => {
+  test('creates a list, shows a field and updates a typed item', async ({ page }) => {
     let lists = [
       {
         id: 'list-1',
         ownerId: 'e2e@girdra.test',
-        name: 'Projets',
-        description: 'Éléments à suivre',
+        name: 'Projects',
+        description: 'Items to follow',
         domain: 'tasks',
         icon: 'shopping-bag',
         color: 'blue',
@@ -195,7 +193,7 @@ test.describe('organisation par listes', () => {
       {
         id: 'list-2',
         ownerId: 'e2e@girdra.test',
-        name: 'Autre liste',
+        name: 'Other list',
         domain: 'tasks',
         visibility: 'shared',
         version: 1,
@@ -208,7 +206,7 @@ test.describe('organisation par listes', () => {
       listId: 'list-1',
       ownerId: 'e2e@girdra.test',
       type: 'task',
-      title: 'Préparer la présentation',
+      title: 'Prepare the presentation',
       description: '',
       status: 'todo',
       order: 1,
@@ -217,7 +215,7 @@ test.describe('organisation par listes', () => {
         available: true,
         itemId: 'source-task',
         listId: 'list-2',
-        title: 'Tâche liée',
+        title: 'Linked task',
         status: 'confirmed',
         date: now,
       },
@@ -232,7 +230,7 @@ test.describe('organisation par listes', () => {
         listId: 'list-2',
         ownerId: 'e2e@girdra.test',
         type: 'task',
-        title: 'Source tâche',
+        title: 'Source task',
         description: '',
         status: 'todo',
         order: 1,
@@ -243,41 +241,41 @@ test.describe('organisation par listes', () => {
       {
         ...item,
         id: 'item-archived',
-        title: 'Ancienne tâche',
+        title: 'Old task',
         sourceRef: { domain: 'item', id: 'source-archived' },
         source: {
           available: true,
           archived: true,
           itemId: 'source-archived',
           listId: 'list-2',
-          title: 'Ancienne tâche',
+          title: 'Old task',
         },
       },
       {
         ...item,
         id: 'item-missing',
-        title: 'Tâche absente',
+        title: 'Missing task',
         sourceRef: { domain: 'item', id: 'source-missing' },
         source: { available: false },
       },
       {
         ...item,
         id: 'item-related',
-        title: 'Autre tâche liée',
+        title: 'Other linked task',
         sourceRef: { domain: 'item', id: 'source-related' },
         source: {
           available: true,
           itemId: 'source-related',
           listId: 'list-2',
-          title: 'Autre tâche liée',
+          title: 'Other linked task',
         },
       },
       {
         ...item,
         id: 'item-follow-up-list',
-        title: 'Suivi du projet',
+        title: 'Project follow-up',
         sourceRef: { domain: 'follow_up_list', id: 'list-1' },
-        source: { available: true, title: 'Suivi du projet' },
+        source: { available: true, title: 'Project follow-up' },
       },
     ]
     await page.route('**/api/**', async (route) => {
@@ -313,7 +311,7 @@ test.describe('organisation par listes', () => {
       }
       if (request.method() === 'POST' && url.pathname === '/api/v1/lists') {
         const body = request.postDataJSON() as Record<string, unknown>
-        const created = { ...lists[0], ...body, id: 'list-2', name: 'Liste créée', version: 1 }
+        const created = { ...lists[0], ...body, id: 'list-2', name: 'List created', version: 1 }
         lists = [...lists, created]
         return route.fulfill({
           status: 200,
@@ -355,46 +353,46 @@ test.describe('organisation par listes', () => {
       return route.fulfill({ status: 404, contentType: 'application/json', body: '{}' })
     })
 
-    await page.goto('/listes')
+    await page.goto('/lists')
     await page.waitForTimeout(500)
-    await expect(page.getByText('Tâche liée').first()).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Tâche liée' }).first()).toHaveAttribute(
+    await expect(page.getByText('Linked task').first()).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Linked task' }).first()).toHaveAttribute(
       'href',
-      /listes\?listId=list-2&item=source-task/,
+      /lists\?listId=list-2&item=source-task/,
     )
-    await expect(page.getByText('Source archivée').first()).toBeVisible()
-    await expect(page.getByText('Source indisponible').first()).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Autre tâche liée' })).toHaveAttribute(
+    await expect(page.getByText('Source archived').first()).toBeVisible()
+    await expect(page.getByText('Source unavailable').first()).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Other linked task' })).toHaveAttribute(
       'href',
-      /listes\?listId=list-2&item=source-related/,
+      /lists\?listId=list-2&item=source-related/,
     )
-    await expect(page.getByRole('link', { name: 'Suivi du projet' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Project follow-up' })).toHaveAttribute(
       'href',
-      /listes\?listId=list-1/,
+      /lists\?listId=list-1/,
     )
-    for (const name of ['Tableau', 'Liste']) {
+    for (const name of ['Table', 'List']) {
       await page.getByRole('tab', { name, exact: true }).click()
-      await expect(page.getByRole('link', { name: 'Tâche liée' }).first()).toHaveAttribute(
+      await expect(page.getByRole('link', { name: 'Linked task' }).first()).toHaveAttribute(
         'href',
-        /listes\?listId=list-2&item=source-task/,
+        /lists\?listId=list-2&item=source-task/,
       )
       await expect(
         page
           .locator('section[aria-live="polite"]')
-          .getByRole('link', { name: 'Tâche liée' })
+          .getByRole('link', { name: 'Linked task' })
           .first(),
-      ).toHaveAttribute('href', /listes\?listId=list-2&item=source-task/)
+      ).toHaveAttribute('href', /lists\?listId=list-2&item=source-task/)
     }
 
     const created = await page.evaluate(async () => {
       const response = await fetch('/api/v1/lists', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: 'Liste créée', domain: 'tasks', visibility: 'private' }),
+        body: JSON.stringify({ name: 'List created', domain: 'tasks', visibility: 'private' }),
       })
       return response.json()
     })
-    expect(created.name).toBe('Liste créée')
+    expect(created.name).toBe('List created')
     const updated = await page.evaluate(async () => {
       const response = await fetch('/api/v1/items/item-1', {
         method: 'PUT',
@@ -402,39 +400,39 @@ test.describe('organisation par listes', () => {
         body: JSON.stringify({
           listId: 'list-1',
           type: 'task',
-          title: 'Présentation préparée',
+          title: 'Presentation prepared',
           fields: { estimation: { type: 'amount', amount: 130000 } },
           version: 1,
         }),
       })
       return response.json()
     })
-    expect(updated.title).toBe('Présentation préparée')
+    expect(updated.title).toBe('Presentation prepared')
     expect(updated.fields.estimation.amount).toBe(130000)
     const fields = await page.evaluate(async () =>
       (await fetch('/api/v1/fields?listId=list-1')).json(),
     )
     expect(fields[0].name).toBe('Estimation')
-    await page.getByRole('link', { name: 'Tâche liée' }).first().click()
-    await expect(page).toHaveURL(/\/listes\?listId=list-2&item=source-task/)
+    await page.getByRole('link', { name: 'Linked task' }).first().click()
+    await expect(page).toHaveURL(/\/lists\?listId=list-2&item=source-task/)
   })
 
-  test('saisit une échéance avec heure dans le panneau et le calendrier', async ({ page }) => {
+  test('types a due date with a time in the panel and the calendar', async ({ page }) => {
     const list = {
       id: 'list-date',
-      name: 'Échéances',
+      name: 'Due dates',
       domain: 'tasks',
       visibility: 'private',
       version: 1,
-      statuses: [{ id: 'todo', name: 'À faire', color: 'gray', group: 'active' }],
+      statuses: [{ id: 'todo', name: 'To do', color: 'gray', group: 'active' }],
     }
     let item = {
       id: 'item-date',
       listId: list.id,
       type: 'task',
-      title: 'Vérifier une échéance',
+      title: 'Check a due date',
       description: '',
-      status: 'À faire',
+      status: 'To do',
       order: 1,
       dueAt: '2026-12-03T00:00:00Z',
       fields: {},
@@ -507,28 +505,26 @@ test.describe('organisation par listes', () => {
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     })
 
-    await page.goto('/listes?listId=list-date&item=item-date')
-    await expect(page.getByRole('heading', { name: 'Détail de l’élément' })).toBeVisible()
-    const dateInput = page.getByRole('textbox', { name: 'Échéance', exact: true })
+    await page.goto('/lists?listId=list-date&item=item-date')
+    await expect(page.getByRole('heading', { name: 'Item details' })).toBeVisible()
+    const dateInput = page.getByRole('textbox', { name: 'Due date', exact: true })
     await expect(dateInput).toBeVisible()
     expect((await dateInput.boundingBox())?.width).toBeGreaterThan(120)
-    await page.getByRole('button', { name: 'Ouvrir le calendrier : Échéance', exact: true }).click()
-    await page.getByRole('button', { name: 'jeudi 3 décembre 2026', exact: true }).click()
-    const timeInput = page.getByRole('textbox', { name: 'Heure de l’échéance', exact: true })
+    await page.getByRole('button', { name: 'Open the calendar: Due date', exact: true }).click()
+    await page.getByRole('button', { name: 'Thursday, December 3, 2026', exact: true }).click()
+    const timeInput = page.getByRole('textbox', { name: 'Due time', exact: true })
     await timeInput.fill('14:45')
     await timeInput.blur()
     const expectedUTC = await page.evaluate(() => new Date('2026-12-03T14:45').toISOString())
     await expect.poll(() => savedDates.at(-1)).toBe(expectedUTC)
-    await expect(page.getByRole('heading', { name: 'Détail de l’élément' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Item details' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Ouvrir le calendrier : Échéance', exact: true }).click()
-    await page.getByRole('button', { name: 'Demain' }).click()
+    await page.getByRole('button', { name: 'Open the calendar: Due date', exact: true }).click()
+    await page.getByRole('button', { name: 'Tomorrow' }).click()
     await expect.poll(() => savedDates.length).toBeGreaterThan(1)
   })
 
-  test('les listes de tâches n’appellent pas les read models financiers hors scope', async ({
-    page,
-  }) => {
+  test('the task lists do not call the financial read models out of scope', async ({ page }) => {
     let financialFlowRequests = 0
     await mockApp(page)
     await page.route('**/api/v1/financial-flows', async (route) => {
@@ -536,13 +532,13 @@ test.describe('organisation par listes', () => {
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     })
 
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
 
-    await expect(page.getByRole('heading', { name: 'Maison', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible()
     expect(financialFlowRequests).toBe(0)
   })
 
-  test('archive et conflit sont exposés par le cycle API mobile', async ({ page }) => {
+  test('archiving and conflicts are exposed by the mobile API cycle', async ({ page }) => {
     await page.route('**/api/auth/refresh', async (route) => {
       await route.fulfill({
         status: 200,
@@ -564,7 +560,7 @@ test.describe('organisation par listes', () => {
       await route.fulfill({
         status: 409,
         contentType: 'application/json',
-        body: JSON.stringify({ detail: 'conflit de version' }),
+        body: JSON.stringify({ detail: 'version conflict' }),
       })
     })
     await page.goto('/')
@@ -580,13 +576,11 @@ test.describe('organisation par listes', () => {
     expect(status).toBe(409)
   })
 
-  test('ajoute, filtre, enregistre et protège une vue depuis la barre de vues', async ({
-    page,
-  }) => {
+  test('adds, filters, saves and protects a view from the views bar', async ({ page }) => {
     const list = {
       id: 'list-1',
       ownerId: 'e2e@girdra.test',
-      name: 'Projets prioritaires',
+      name: 'Priority projects',
       description: '',
       domain: 'tasks',
       icon: '',
@@ -606,15 +600,15 @@ test.describe('organisation par listes', () => {
       status,
       order,
       version: 1,
-      ...(status === 'Terminé'
+      ...(status === 'Done'
         ? { completedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString() }
         : {}),
       createdAt: now,
       updatedAt: now,
     })
     const items = [
-      item('i1', 'Préparer un dossier', 'À faire', 1),
-      item('i2', 'Relire une note', 'Terminé', 2),
+      item('i1', 'Prepare a file', 'To do', 1),
+      item('i2', 'Read a note again', 'Done', 2),
     ]
     let views: Array<Record<string, unknown>> = []
     const writes: Array<{ method: string; body: Record<string, unknown> }> = []
@@ -636,9 +630,9 @@ test.describe('organisation par listes', () => {
       if (url.pathname === '/api/v1/saved-views/ensure-standard' && method === 'POST') {
         const { listId } = request.postDataJSON() as { listId: string }
         const definitions = [
-          { kind: 'list', name: 'Liste', groupBy: 'status' },
+          { kind: 'list', name: 'List', groupBy: 'status' },
           { kind: 'board', name: 'Board', groupBy: 'status' },
-          { kind: 'table', name: 'Tableau', groupBy: '' },
+          { kind: 'table', name: 'Table', groupBy: '' },
         ]
         for (const [order, standard] of definitions.entries()) {
           const id = `house:install:${listId}:${standard.kind}`
@@ -703,147 +697,138 @@ test.describe('organisation par listes', () => {
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
 
-    await page.goto('/listes?listId=list-1')
-    const tabs = page.getByRole('tablist', { name: 'Vues de la liste' })
-    await expect(tabs.getByRole('tab')).toHaveText(['Liste', 'Board', 'Tableau'])
-    await expect(tabs.getByRole('tab', { name: 'Liste' })).toHaveAttribute('aria-selected', 'true')
+    await page.goto('/lists?listId=list-1')
+    const tabs = page.getByRole('tablist', { name: 'List views' })
+    await expect(tabs.getByRole('tab')).toHaveText(['List', 'Board', 'Table'])
+    await expect(tabs.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true')
     expect(
       await tabs.evaluate((element) => [
         getComputedStyle(element).overflowX,
         getComputedStyle(element).overflowY,
       ]),
     ).toEqual(['auto', 'hidden'])
-    for (const name of ['Liste', 'Board', 'Tableau']) {
+    for (const name of ['List', 'Board', 'Table']) {
       await tabs.getByRole('tab', { name }).click()
-      await expect(page.getByRole('button', { name: `Actions de la vue ${name}` })).toBeVisible()
-      // Le regroupement n'a d'effet que dans la Liste : il n'est proposé que là.
-      if (name === 'Liste')
-        await expect(page.getByRole('button', { name: 'Grouper : Statut' })).toBeVisible()
-      else await expect(page.getByRole('button', { name: /^Grouper/ })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: `Actions for the view ${name}` })).toBeVisible()
+      // Grouping only has an effect in the List view: it is only offered there.
+      if (name === 'List')
+        await expect(page.getByRole('button', { name: 'Group: Status' })).toBeVisible()
+      else await expect(page.getByRole('button', { name: /^Group/ })).toHaveCount(0)
     }
-    await tabs.getByRole('tab', { name: 'Liste' }).click()
+    await tabs.getByRole('tab', { name: 'List' }).click()
 
-    // Navigation au clavier entre les onglets.
-    await tabs.getByRole('tab', { name: 'Liste' }).focus()
+    // Keyboard navigation between the tabs.
+    await tabs.getByRole('tab', { name: 'List' }).focus()
     await page.keyboard.press('ArrowRight')
     await expect(tabs.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('ArrowRight')
-    await expect(tabs.getByRole('tab', { name: 'Tableau' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
-    // Vue standard : l'adresse garde seulement son type (`view=table`).
+    await expect(tabs.getByRole('tab', { name: 'Table' })).toHaveAttribute('aria-selected', 'true')
+    // Built-in view: the address only keeps its type (`view=table`).
     await expect(page).toHaveURL(/view=table(&|$)/)
 
-    // « + Vue » : ajoute une vue Tableau épinglée.
-    await page.getByRole('button', { name: 'Vue', exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: 'Ajouter une vue' })
-    await dialog.getByText('Tableau', { exact: true }).click()
-    await dialog.getByLabel('Nom de la vue').fill('À faire')
-    await dialog.getByRole('button', { name: 'Ajouter la vue' }).click()
-    await expect(tabs.getByRole('tab', { name: 'À faire' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
-    expect(writes.find(({ body }) => body.name === 'À faire')!.body).toMatchObject({
-      name: 'À faire',
+    // “+ View”: adds a pinned Table view.
+    await page.getByRole('button', { name: 'View', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add a view' })
+    await dialog.getByText('Table', { exact: true }).click()
+    await dialog.getByLabel('View name').fill('To do')
+    await dialog.getByRole('button', { name: 'Add the view' }).click()
+    await expect(tabs.getByRole('tab', { name: 'To do' })).toHaveAttribute('aria-selected', 'true')
+    expect(writes.find(({ body }) => body.name === 'To do')!.body).toMatchObject({
+      name: 'To do',
       pinned: true,
       location: { level: 'list', id: 'list-1' },
       configuration: { kind: 'table', listIds: ['list-1'] },
     })
 
-    // Filtre par statut : modification non enregistrée puis enregistrement. Une ligne de tableau
-    // (ou une carte sur téléphone) = un menu « Actions de … ».
-    const itemMenus = () => page.getByRole('button', { name: /^Actions de (?!la vue)/ })
+    // Filter by status: unsaved change, then save. A table row (or a card on a phone) = one
+    // “Actions for …” menu.
+    const itemMenus = () => page.getByRole('button', { name: /^Actions for (?!the view)/ })
     await expect(itemMenus()).toHaveCount(2)
-    await page.getByRole('heading', { name: 'Projets prioritaires', level: 1 }).click()
+    await page.getByRole('heading', { name: 'Priority projects', level: 1 }).click()
     await page.keyboard.press('ArrowDown')
-    const itemDetail = page.getByLabel('Détail de l’élément')
-    await expect(itemDetail).toContainText('Préparer un dossier')
-    const listSearch = page.getByLabel('Rechercher dans la vue')
-    await listSearch.fill('introuvable')
-    await expect(listSearch).toHaveValue('introuvable')
+    const itemDetail = page.getByLabel('Item details')
+    await expect(itemDetail).toContainText('Prepare a file')
+    const listSearch = page.getByLabel('Search the view')
+    await listSearch.fill('missing')
+    await expect(listSearch).toHaveValue('missing')
     await expect(itemMenus()).toHaveCount(0)
-    await expect(itemDetail).toContainText('Préparer un dossier')
+    await expect(itemDetail).toContainText('Prepare a file')
     await listSearch.fill('')
     await expect(itemMenus()).toHaveCount(2)
-    await page.getByRole('heading', { name: 'Projets prioritaires', level: 1 }).click()
+    await page.getByRole('heading', { name: 'Priority projects', level: 1 }).click()
     await page.keyboard.press('ArrowDown')
-    await expect(itemDetail).toContainText('Relire une note')
-    await page.getByRole('button', { name: /^Filtrer/ }).click()
-    await page.getByRole('button', { name: 'Ajouter un filtre' }).click()
-    await page.getByRole('combobox', { name: 'Champ du filtre 1' }).click()
-    await page.getByRole('option', { name: 'Statut', exact: true }).click()
-    await page.getByRole('checkbox', { name: 'À faire' }).click()
+    await expect(itemDetail).toContainText('Read a note again')
+    await page.getByRole('button', { name: /^Filter/ }).click()
+    await page.getByRole('button', { name: 'Add a filter' }).click()
+    await page.getByRole('combobox', { name: 'Field of filter 1' }).click()
+    await page.getByRole('option', { name: 'Status', exact: true }).click()
+    await page.getByRole('checkbox', { name: 'To do' }).click()
     await expect(itemMenus()).toHaveCount(1)
-    await expect(page.getByText('Vue modifiée')).toBeVisible()
+    await expect(page.getByText('View changed')).toBeVisible()
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
-    await expect(page.getByText('Vue modifiée')).toBeHidden()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText('View changed')).toBeHidden()
     expect(writes.find(({ method }) => method === 'PUT')).toMatchObject({
       method: 'PUT',
       body: {
         version: 1,
-        configuration: { filters: [{ field: 'status', operator: 'in', values: ['À faire'] }] },
+        configuration: { filters: [{ field: 'status', operator: 'in', values: ['To do'] }] },
       },
     })
 
-    // Le filtre d’achèvement utilise la date source et se conserve avec la vue.
-    await page.getByRole('button', { name: /^Filtrer/ }).click()
-    await page.getByRole('combobox', { name: 'Champ du filtre 1' }).click()
-    await page.getByRole('option', { name: 'Date d’achèvement', exact: true }).click()
-    await page.getByRole('combobox', { name: 'Opérateur du filtre 1' }).click()
-    await page.getByRole('option', { name: 'il y a plus de jours que', exact: true }).click()
-    await page.getByRole('spinbutton', { name: 'Valeur du filtre 1' }).fill('3')
+    // The completion filter uses the source date and is kept with the view.
+    await page.getByRole('button', { name: /^Filter/ }).click()
+    await page.getByRole('combobox', { name: 'Field of filter 1' }).click()
+    await page.getByRole('option', { name: 'Completion date', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Operator of filter 1' }).click()
+    await page.getByRole('option', { name: 'more days ago than', exact: true }).click()
+    await page.getByRole('spinbutton', { name: 'Value of filter 1' }).fill('3')
     await expect(itemMenus()).toHaveCount(1)
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     expect(writes.filter(({ method }) => method === 'PUT').at(-1)?.body).toMatchObject({
       configuration: {
         filters: [{ field: 'completedAt', operator: 'older-than-days', values: ['3'] }],
       },
     })
 
-    // Le rechargement conserve la vue et son filtre.
+    // Reloading keeps the view and its filter.
     await page.reload()
-    await expect(tabs.getByRole('tab', { name: 'À faire' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    await expect(tabs.getByRole('tab', { name: 'To do' })).toHaveAttribute('aria-selected', 'true')
     await expect(itemMenus()).toHaveCount(1)
 
     const downloadPromise = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Actions de la vue À faire' }).click()
-    await page.getByRole('menuitem', { name: 'Exporter la vue en CSV' }).click()
+    await page.getByRole('button', { name: 'Actions for the view To do' }).click()
+    await page.getByRole('menuitem', { name: 'Export the view as CSV' }).click()
     const download = await downloadPromise
-    expect(download.suggestedFilename()).toBe('projets-prioritaires-a-faire.csv')
+    expect(download.suggestedFilename()).toBe('priority-projects-to-do.csv')
 
-    // Protection : l'enregistrement direct disparaît au profit d'une nouvelle vue.
-    await page.getByRole('button', { name: 'Actions de la vue À faire' }).click()
-    await page.getByRole('menuitem', { name: 'Protéger la vue' }).click()
-    await expect(tabs.getByLabel('Vue protégée')).toBeVisible()
-    await page.getByRole('button', { name: 'Trier', exact: true }).click()
-    await page.getByRole('button', { name: 'Ajouter un tri' }).click()
+    // Protection: saving directly gives way to a new view.
+    await page.getByRole('button', { name: 'Actions for the view To do' }).click()
+    await page.getByRole('menuitem', { name: 'Protect the view' }).click()
+    await expect(tabs.getByLabel('Protected view')).toBeVisible()
+    await page.getByRole('button', { name: 'Sort', exact: true }).click()
+    await page.getByRole('button', { name: 'Add a sort' }).click()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeHidden()
-    await expect(page.getByRole('button', { name: 'Enregistrer comme nouvelle vue' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Save as a new view' })).toBeVisible()
 
     expect(pageErrors).toEqual([])
   })
 
-  test('déplace des cartes du Board à la souris et au clavier, puis ajoute un champ', async ({
+  test('moves cards of the Board with the mouse and the keyboard, then adds a field', async ({
     page,
     isMobile,
   }) => {
     const statuses = [
-      { id: 's1', name: 'À faire', color: 'gray', group: 'active' },
-      { id: 's2', name: 'En cours', color: 'blue', group: 'active' },
-      { id: 's3', name: 'Terminé', color: 'green', group: 'done' },
+      { id: 's1', name: 'To do', color: 'gray', group: 'active' },
+      { id: 's2', name: 'In progress', color: 'blue', group: 'active' },
+      { id: 's3', name: 'Done', color: 'green', group: 'done' },
     ]
     const list = {
       id: 'list-1',
       ownerId: 'e2e@girdra.test',
-      name: 'Rénovation',
+      name: 'Renovation',
       description: '',
       domain: 'follow_up_list',
       icon: '',
@@ -855,9 +840,9 @@ test.describe('organisation par listes', () => {
       updatedAt: now,
     }
     let items: Array<Record<string, unknown>> = [
-      ['i1', 'Peinture', 'À faire', 1024],
-      ['i2', 'Parquet', 'À faire', 2048],
-      ['i3', 'Plinthes', 'En cours', 1024],
+      ['i1', 'Painting', 'To do', 1024],
+      ['i2', 'Parquet', 'To do', 2048],
+      ['i3', 'Plinthes', 'In progress', 1024],
     ].map(([id, title, status, order]) => ({
       id,
       listId: 'list-1',
@@ -897,7 +882,7 @@ test.describe('organisation par listes', () => {
             ...body.changes,
             ...(target.order !== undefined ? { order: target.order } : {}),
             version: current.version + 1,
-            completedAt: body.changes.status === 'Terminé' ? now : null,
+            completedAt: body.changes.status === 'Done' ? now : null,
           }
           writes.push({
             id: target.id,
@@ -940,20 +925,20 @@ test.describe('organisation par listes', () => {
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
 
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
     await page.getByRole('tab', { name: 'Board' }).click()
-    const column = (name: string) => page.getByRole('region', { name: `Colonne ${name}` })
-    await expect(column('À faire').locator('[data-dnd-id]')).toHaveCount(2)
+    const column = (name: string) => page.getByRole('region', { name: `Column ${name}` })
+    await expect(column('To do').locator('[data-dnd-id]')).toHaveCount(2)
 
-    // Glisser à la souris : une carte vers une autre colonne, y compris sous les cartes.
-    const card = column('À faire').locator('[data-dnd-id="i1"]')
-    const target = column('Terminé')
+    // Mouse drag: a card to another column, including below the cards.
+    const card = column('To do').locator('[data-dnd-id="i1"]')
+    const target = column('Done')
     const from = (await card.boundingBox())!
     const viewport = page.viewportSize()!
     await page.mouse.move(from.x + 30, from.y + 12)
     await page.mouse.down()
     await page.mouse.move(from.x + 60, from.y + 30, { steps: 4 })
-    // Sur un écran étroit le board défile seul quand le pointeur reste au bord.
+    // On a narrow screen the board scrolls by itself when the pointer stays at the edge.
     await page.mouse.move(viewport.width - 6, from.y + 30, { steps: 4 })
     await expect
       .poll(async () => {
@@ -968,43 +953,43 @@ test.describe('organisation par listes', () => {
       { steps: 8 },
     )
     await page.mouse.up()
-    await expect(column('Terminé').locator('[data-dnd-id="i1"]')).toBeVisible()
+    await expect(column('Done').locator('[data-dnd-id="i1"]')).toBeVisible()
     await expect.poll(() => writes.length).toBe(1)
-    expect(writes[0]).toMatchObject({ id: 'i1', status: 'Terminé', version: 1 })
+    expect(writes[0]).toMatchObject({ id: 'i1', status: 'Done', version: 1 })
     expect(writes[0]!.completedAt).toEqual(expect.any(String))
 
-    // Au clavier : saisir, flèche droite, déposer.
-    const peinture = column('En cours').locator('[data-dnd-id="i3"]')
+    // With the keyboard: grab, right arrow, drop.
+    const peinture = column('In progress').locator('[data-dnd-id="i3"]')
     await peinture.focus()
     await page.keyboard.press('Space')
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('Space')
-    await expect(column('Terminé').locator('[data-dnd-id="i3"]')).toBeVisible()
+    await expect(column('Done').locator('[data-dnd-id="i3"]')).toBeVisible()
     await expect.poll(() => writes.length).toBe(2)
-    expect(writes[1]).toMatchObject({ id: 'i3', status: 'Terminé' })
+    expect(writes[1]).toMatchObject({ id: 'i3', status: 'Done' })
 
-    // Alternative sans glisser : le menu d'actions de la carte, sous-menu « Déplacer vers la colonne ».
-    await page.getByRole('button', { name: 'Actions de Parquet' }).click()
-    await page.getByRole('menuitem', { name: /Déplacer vers la colonne/ }).focus()
+    // Alternative without dragging: the actions menu of the card, submenu “Move to column”.
+    await page.getByRole('button', { name: 'Actions for Parquet' }).click()
+    await page.getByRole('menuitem', { name: /Move to a column/ }).focus()
     await page.keyboard.press('ArrowRight')
-    await page.getByRole('menuitemcheckbox', { name: 'En cours' }).click()
-    await expect(column('En cours').locator('[data-dnd-id="i2"]')).toBeVisible()
+    await page.getByRole('menuitemcheckbox', { name: 'In progress' }).click()
+    await expect(column('In progress').locator('[data-dnd-id="i2"]')).toBeVisible()
 
-    // Sur téléphone le tableau devient des cartes (voir e2e/mobile.spec.ts) : pas de colonnes à éditer.
+    // On a phone the table becomes cards (see e2e/mobile.spec.ts): there is no column to edit.
     if (isMobile) {
       expect(pageErrors).toEqual([])
       return
     }
 
-    // Champ ajoutable depuis la vue tableau, puis saisie en place.
-    await page.getByRole('tab', { name: 'Tableau' }).click()
-    await page.getByRole('button', { name: 'Ajouter un champ' }).click()
-    await page.getByLabel('Nom du champ').fill('Budget')
+    // Field that can be added from the table view, then filled in place.
+    await page.getByRole('tab', { name: 'Table' }).click()
+    await page.getByRole('button', { name: 'Add a field' }).click()
+    await page.getByLabel('Field name').fill('Budget')
     await selectDropdown(page.getByLabel('Type', { exact: true }), 'amount')
-    await page.getByRole('button', { name: 'Créer le champ' }).click()
+    await page.getByRole('button', { name: 'Create the field' }).click()
     await expect(page.getByRole('columnheader', { name: 'Budget' })).toBeVisible()
-    await page.getByRole('button', { name: /Budget de Peinture/ }).click()
-    await page.getByLabel('Budget de Peinture', { exact: true }).fill('1250,5')
+    await page.getByRole('button', { name: /Budget of Painting/ }).click()
+    await page.getByLabel('Budget of Painting', { exact: true }).fill('1250,5')
     await page.keyboard.press('Enter')
     await expect.poll(() => writes.length).toBe(4)
     expect(writes[3]).toMatchObject({
@@ -1014,13 +999,13 @@ test.describe('organisation par listes', () => {
     expect(pageErrors).toEqual([])
   })
 
-  test('le bouton + du Board fusionne l’écho live de création sans doublon ni PR historique', async ({
+  test('the + button of the Board merges the live echo of a creation without a duplicate or an old PR', async ({
     page,
   }) => {
     const statuses = [
-      { id: 'todo', name: 'À faire', color: 'gray', group: 'active' },
-      { id: 'doing', name: 'En cours', color: 'blue', group: 'active' },
-      { id: 'done', name: 'Terminé', color: 'green', group: 'done' },
+      { id: 'todo', name: 'To do', color: 'gray', group: 'active' },
+      { id: 'doing', name: 'In progress', color: 'blue', group: 'active' },
+      { id: 'done', name: 'Done', color: 'green', group: 'done' },
     ]
     const list = {
       id: 'list-1',
@@ -1042,9 +1027,9 @@ test.describe('organisation par listes', () => {
       ownerId: 'e2e@girdra.test',
       publicId: 'HS-100',
       type: 'task',
-      title: 'Carte existante',
+      title: 'Existing card',
       description: '',
-      status: 'À faire',
+      status: 'To do',
       order: 1024,
       version: 1,
       createdAt: now,
@@ -1089,7 +1074,7 @@ test.describe('organisation par listes', () => {
           type: body.type,
           title: body.title,
           description: '',
-          status: 'À faire',
+          status: 'To do',
           order: 2048,
           version: 1,
           createdAt: now,
@@ -1136,28 +1121,26 @@ test.describe('organisation par listes', () => {
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
 
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
     await page.getByRole('tab', { name: 'Board' }).click()
-    const column = page.getByRole('region', { name: 'Colonne À faire' })
-    await page.getByRole('button', { name: 'Ajouter en haut dans À faire' }).click()
-    await page
-      .getByRole('textbox', { name: 'Titre du nouvel élément dans À faire' })
-      .fill('Nouvelle carte')
+    const column = page.getByRole('region', { name: 'Column To do' })
+    await page.getByRole('button', { name: 'Add at the top of To do' }).click()
+    await page.getByRole('textbox', { name: 'Title of the new item in To do' }).fill('New card')
     await page.keyboard.press('Enter')
 
     const createdCard = column.locator('[data-dnd-id="created"]')
     await expect(createdCard).toBeVisible()
     await expect(column.locator('[data-dnd-id="created"]')).toHaveCount(1)
     await expect(column.locator('[data-dnd-id]').first()).toHaveAttribute('data-dnd-id', 'created')
-    await expect(createdCard).toContainText('Nouvelle carte')
+    await expect(createdCard).toContainText('New card')
     await expect.poll(() => newItemPullRequestsLoaded).toBe(true)
-    await expect(createdCard.locator('ul[aria-label^="Pull Requests liées"]')).toHaveCount(0)
+    await expect(createdCard.locator('ul[aria-label^="Linked pull requests"]')).toHaveCount(0)
     expect(statusUpdateCalls).toBe(0)
     expect(items.find((item) => item.id === 'created')?.version).toBe(2)
     expect(pageErrors).toEqual([])
   })
 
-  test('crée, modifie, déplace et archive espaces, dossiers et listes depuis l’arbre', async ({
+  test('creates, edits, moves and archives spaces, folders and lists from the tree', async ({
     page,
   }) => {
     type Doc = Record<string, unknown>
@@ -1165,7 +1148,7 @@ test.describe('organisation par listes', () => {
       {
         id: 'home',
         ownerId: 'o',
-        name: 'Maison',
+        name: 'Home',
         description: '',
         icon: 'home',
         color: '',
@@ -1175,10 +1158,10 @@ test.describe('organisation par listes', () => {
     ]
     let folders: Doc[] = [
       {
-        id: 'achats',
+        id: 'purchases',
         ownerId: 'o',
         spaceId: 'home',
-        name: 'Achats et devis',
+        name: 'Purchases and quotes',
         icon: '',
         color: '',
         order: 1,
@@ -1187,9 +1170,9 @@ test.describe('organisation par listes', () => {
     ]
     let lists: Doc[] = [
       {
-        id: 'l-achats',
+        id: 'l-purchases',
         ownerId: 'o',
-        name: 'Achats',
+        name: 'Purchases',
         description: '',
         domain: 'purchases',
         icon: '',
@@ -1197,7 +1180,7 @@ test.describe('organisation par listes', () => {
         visibility: 'private',
         commands: [],
         spaceId: 'home',
-        folderId: 'achats',
+        folderId: 'purchases',
         order: 1,
         version: 1,
         createdAt: now,
@@ -1310,26 +1293,26 @@ test.describe('organisation par listes', () => {
     // The breadcrumb is a desktop affordance; on a phone the title alone is shown.
     const expectCrumbs = async (crumbs: string) => {
       if ((page.viewportSize()?.width ?? 1280) >= 640)
-        await expect(page.getByRole('navigation', { name: 'Fil d’Ariane' })).toContainText(crumbs)
+        await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText(crumbs)
     }
 
-    await page.goto('/listes?listId=l-achats')
-    const tree = page.getByRole('tree', { name: 'Espaces, dossiers et listes' })
+    await page.goto('/lists?listId=l-purchases')
+    const tree = page.getByRole('tree', { name: 'Spaces, folders and lists' })
     // On a phone the tree lives in a drawer that closes after each navigation.
     const showTree = async () => {
       if ((page.viewportSize()?.width ?? 1280) >= 1024) return
-      const drawer = page.getByRole('dialog', { name: 'Menu principal' })
-      // Sélecteur hors rôles : une fenêtre ouverte au-dessus masque le tiroir aux lecteurs d'écran.
+      const drawer = page.getByRole('dialog', { name: 'Main menu' })
+      // Selector without roles: a dialog opened above hides the drawer from screen readers.
       if ((await page.locator('[data-slot="sheet-content"]').count()) === 0)
-        await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+        await page.getByRole('button', { name: 'Open the menu' }).click()
       await expect(drawer).toBeVisible()
       // Wait for the slide-in transition to end before interacting.
       await expect.poll(async () => (await tree.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(0)
     }
-    // Le tiroir est modal : le reste de la page est masqué tant qu'il est ouvert.
+    // The drawer is modal: the rest of the page is hidden while it is open.
     const hideTree = async () => {
       if ((page.viewportSize()?.width ?? 1280) >= 1024) return
-      const drawer = page.getByRole('dialog', { name: 'Menu principal' })
+      const drawer = page.getByRole('dialog', { name: 'Main menu' })
       if ((await page.locator('[data-slot="sheet-content"]').count()) > 0) {
         await expect(drawer).toBeVisible()
         await page.keyboard.press('Escape')
@@ -1337,50 +1320,54 @@ test.describe('organisation par listes', () => {
       await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(0)
     }
     // The initial navigation closes the drawer once it settles: open it only afterwards.
-    await expect(page.getByRole('heading', { name: 'Achats', level: 1, exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Purchases', level: 1, exact: true }),
+    ).toBeVisible()
     await showTree()
-    await expect(tree.getByRole('treeitem', { name: 'Maison' })).toHaveAttribute(
+    await expect(tree.getByRole('treeitem', { name: 'Home' })).toHaveAttribute(
       'aria-expanded',
       'true',
     )
-    await expect(tree.getByRole('treeitem', { name: 'Achats', exact: true })).toHaveAttribute(
+    await expect(tree.getByRole('treeitem', { name: 'Purchases', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
     )
     await hideTree()
-    await expect(page.getByRole('heading', { name: 'Achats', level: 1, exact: true })).toBeVisible()
-    await expectCrumbs('Maison/Achats et devis')
+    await expect(
+      page.getByRole('heading', { name: 'Purchases', level: 1, exact: true }),
+    ).toBeVisible()
+    await expectCrumbs('Home/Purchases and quotes')
 
-    // Nouvel espace « Dev Hello asso ».
+    // New space “Dev Acme”.
     await showTree()
-    await page.getByRole('button', { name: 'Nouvel espace' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Nouvel espace' })
-    await expect(dialog.getByLabel('Nom de l’espace')).toBeFocused()
-    await dialog.getByLabel('Nom de l’espace').fill('Dev Hello asso')
+    await page.getByRole('button', { name: 'New space' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New space' })
+    await expect(dialog.getByLabel('Space name')).toBeFocused()
+    await dialog.getByLabel('Space name').fill('Dev Acme')
     await dialog.getByLabel('Code').check({ force: true })
-    await dialog.getByLabel('Bleu').check({ force: true })
-    await dialog.getByRole('button', { name: 'Créer' }).click()
-    await expect(tree.getByRole('treeitem', { name: 'Dev Hello asso' })).toBeVisible()
+    await dialog.getByLabel('Blue').check({ force: true })
+    await dialog.getByRole('button', { name: 'Create' }).click()
+    await expect(tree.getByRole('treeitem', { name: 'Dev Acme' })).toBeVisible()
 
-    // Nouveau dossier puis nouvelle liste dedans ; la liste s'ouvre avec son fil d'Ariane.
+    // New folder, then a new list inside; the list opens with its breadcrumb.
     await showTree()
-    await page.getByRole('button', { name: 'Ajouter dans Dev Hello asso' }).click()
-    await page.getByRole('menuitem', { name: 'Nouveau dossier' }).click()
-    const folderDialog = page.getByRole('dialog', { name: 'Nouveau dossier' })
-    await expect(folderDialog).toContainText('Dans Dev Hello asso')
-    await folderDialog.getByLabel('Nom du dossier').fill('Sprints')
-    await folderDialog.getByRole('button', { name: 'Créer' }).click()
+    await page.getByRole('button', { name: 'Add to Dev Acme' }).click()
+    await page.getByRole('menuitem', { name: 'New folder' }).click()
+    const folderDialog = page.getByRole('dialog', { name: 'New folder' })
+    await expect(folderDialog).toContainText('In Dev Acme')
+    await folderDialog.getByLabel('Folder name').fill('Sprints')
+    await folderDialog.getByRole('button', { name: 'Create' }).click()
     await expect(tree.getByRole('treeitem', { name: 'Sprints' })).toBeVisible()
     await showTree()
-    await page.getByRole('button', { name: 'Nouvelle liste dans Sprints' }).click()
-    await page.getByLabel('Nom de la liste').fill('Backlog')
-    await page.getByRole('button', { name: 'Créer' }).click()
+    await page.getByRole('button', { name: 'New list in Sprints' }).click()
+    await page.getByLabel('List name').fill('Backlog')
+    await page.getByRole('button', { name: 'Create' }).click()
     await expect(
       page.getByRole('heading', { name: 'Backlog', level: 1, exact: true }),
     ).toBeVisible()
-    await expectCrumbs('Dev Hello asso/Sprints')
-    // Adresse lisible : slug proposé à chaque niveau depuis le nom.
-    await expect(page).toHaveURL(/\/espaces\/dev-hello-asso\/sprints\/backlog\?view=list$/)
+    await expectCrumbs('Dev Acme/Sprints')
+    // Readable address: a slug is suggested from the name at each level.
+    await expect(page).toHaveURL(/\/spaces\/dev-acme\/sprints\/backlog\?view=list$/)
     await showTree()
     await expect(tree.getByRole('treeitem', { name: 'Backlog' })).toHaveAttribute(
       'aria-current',
@@ -1388,49 +1375,49 @@ test.describe('organisation par listes', () => {
     )
     await tree
       .getByRole('treeitem', { name: 'Sprints' })
-      .dragTo(tree.getByRole('treeitem', { name: 'Maison' }))
+      .dragTo(tree.getByRole('treeitem', { name: 'Home' }))
     await expect.poll(() => folders.find((entry) => entry.name === 'Sprints')?.spaceId).toBe('home')
     await expect.poll(() => lists.find((entry) => entry.name === 'Backlog')?.spaceId).toBe('home')
-    await expectCrumbs('Maison/Sprints')
-    // Après le déplacement, l'adresse suit : l'espace sans slug garde son identifiant.
-    await expect(page).toHaveURL(/\/espaces\/home\/sprints\/backlog\?view=list$/)
+    await expectCrumbs('Home/Sprints')
+    // After the move, the address follows: the space without a slug keeps its id.
+    await expect(page).toHaveURL(/\/spaces\/home\/sprints\/backlog\?view=list$/)
 
-    // Modification de la liste depuis sa page : le nom change partout.
+    // Editing the list from its page: the name changes everywhere.
     await hideTree()
-    await page.getByRole('button', { name: 'Modifier la liste' }).click()
-    await page.getByLabel('Nom de la liste').fill('Backlog produit')
-    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await page.getByRole('button', { name: 'Edit the list' }).click()
+    await page.getByLabel('List name').fill('Product backlog')
+    await page.getByRole('button', { name: 'Save' }).click()
     await showTree()
-    await expect(tree.getByRole('treeitem', { name: 'Backlog produit' })).toBeVisible()
+    await expect(tree.getByRole('treeitem', { name: 'Product backlog' })).toBeVisible()
 
-    // Déplacement vers un dossier de « Maison ».
+    // Move to a folder of “Home”.
     await showTree()
-    await page.getByRole('button', { name: 'Actions de la liste Backlog produit' }).click()
-    await page.getByRole('menuitem', { name: 'Déplacer vers…' }).click()
-    await page.getByRole('dialog').getByText('Maison / Achats et devis').click()
-    await page.getByRole('button', { name: 'Déplacer', exact: true }).click()
-    await expect(page.getByRole('dialog', { name: /Déplacer/ })).toBeHidden()
+    await page.getByRole('button', { name: 'Actions for the list Product backlog' }).click()
+    await page.getByRole('menuitem', { name: 'Move to…' }).click()
+    await page.getByRole('dialog').getByText('Home / Purchases and quotes').click()
+    await page.getByRole('button', { name: 'Move', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: /Move/ })).toBeHidden()
     await hideTree()
-    await expect(page.getByRole('heading', { name: 'Backlog produit', level: 1 })).toBeVisible()
-    await expectCrumbs('Maison/Achats et devis')
+    await expect(page.getByRole('heading', { name: 'Product backlog', level: 1 })).toBeVisible()
+    await expectCrumbs('Home/Purchases and quotes')
 
-    // Archive un dossier vide ; ses descendants ont déjà été déplacés.
+    // Archive an empty folder; what it contained has already moved.
     await showTree()
-    await page.getByRole('button', { name: 'Actions du dossier Sprints' }).click()
-    await page.getByRole('menuitem', { name: 'Archiver le dossier' }).click()
-    await page.getByRole('button', { name: 'Archiver', exact: true }).click()
+    await page.getByRole('button', { name: 'Actions for the folder Sprints' }).click()
+    await page.getByRole('menuitem', { name: 'Archive this folder' }).click()
+    await page.getByRole('button', { name: 'Archive', exact: true }).click()
     await showTree()
     await expect(tree.getByRole('treeitem', { name: 'Sprints' })).toBeHidden()
 
-    // L’archivage du dossier non vide ne cascade pas vers la liste active.
+    // Archiving a folder that is not empty does not cascade to the active list.
     await showTree()
-    await page.getByRole('button', { name: 'Actions du dossier Achats et devis' }).click()
-    await page.getByRole('menuitem', { name: 'Archiver le dossier' }).click()
-    await expect(page.getByRole('dialog')).toContainText('Les éléments descendants restent actifs')
-    await page.getByRole('button', { name: 'Archiver', exact: true }).click()
-    await expect.poll(() => folders.find((entry) => entry.id === 'achats')?.archivedAt).toBe(now)
-    expect(lists.find((entry) => entry.name === 'Backlog produit')?.archivedAt).toBeUndefined()
-    await expect(tree.getByRole('treeitem', { name: 'Achats et devis' })).toBeHidden()
+    await page.getByRole('button', { name: 'Actions for the folder Purchases and quotes' }).click()
+    await page.getByRole('menuitem', { name: 'Archive this folder' }).click()
+    await expect(page.getByRole('dialog')).toContainText('The items inside stay active')
+    await page.getByRole('button', { name: 'Archive', exact: true }).click()
+    await expect.poll(() => folders.find((entry) => entry.id === 'purchases')?.archivedAt).toBe(now)
+    expect(lists.find((entry) => entry.name === 'Product backlog')?.archivedAt).toBeUndefined()
+    await expect(tree.getByRole('treeitem', { name: 'Purchases and quotes' })).toBeHidden()
 
     expect(pageErrors).toEqual([])
   })

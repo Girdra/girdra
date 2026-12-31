@@ -12,6 +12,7 @@ import {
 import Button from '@/components/ui/Button.vue'
 import { itemParam } from '@/lib/locations'
 import type { PaletteItem } from '@/lib/palette'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   lists: Pick<OrganizationList, 'id' | 'name' | 'statuses' | 'folderId' | 'archivedAt'>[]
@@ -47,8 +48,8 @@ const navigationResults = computed(() => {
     return [
       {
         label: folder.name,
-        description: `${space?.name ?? 'Espace'} · Dossier`,
-        to: `/listes?listId=${encodeURIComponent(list.id)}`,
+        description: t('search.folderIn', { space: space?.name ?? t('common.space') }),
+        to: `/lists?listId=${encodeURIComponent(list.id)}`,
       },
     ]
   })
@@ -102,7 +103,7 @@ onBeforeUnmount(() => {
 })
 
 function resultPath(result: GlobalSearchResult) {
-  return `/listes?listId=${encodeURIComponent(result.item.listId)}&item=${encodeURIComponent(itemParam(result.item))}`
+  return `/lists?listId=${encodeURIComponent(result.item.listId)}&item=${encodeURIComponent(itemParam(result.item))}`
 }
 
 function clearSearch() {
@@ -127,7 +128,7 @@ function fold(value: string) {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('fr')
+    .toLowerCase()
 }
 </script>
 
@@ -137,7 +138,7 @@ function fold(value: string) {
       variant="ghost"
       size="icon"
       class="sm:hidden"
-      aria-label="Ouvrir la recherche globale"
+      :aria-label="t('search.open')"
       @click="mobileOpen = !mobileOpen"
       ><Search
     /></Button>
@@ -151,12 +152,12 @@ function fold(value: string) {
       <Search
         class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
       />
-      <label for="global-search" class="sr-only">Recherche globale</label>
+      <label for="global-search" class="sr-only">{{ t('search.title') }}</label>
       <input
         id="global-search"
         v-model="query"
         class="h-10 w-full rounded-lg border bg-background pl-9 pr-9 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        placeholder="Rechercher dans Girdra…"
+        :placeholder="t('search.placeholder')"
         autocomplete="off"
       />
       <Button
@@ -164,61 +165,63 @@ function fold(value: string) {
         variant="ghost"
         size="icon"
         class="absolute right-0 top-0 size-10"
-        aria-label="Effacer la recherche"
+        :aria-label="t('search.clear')"
         @click="clearSearch"
         ><X
       /></Button>
       <div
         v-if="query"
         class="absolute inset-x-0 top-12 z-30 max-h-[min(70vh,32rem)] overflow-y-auto rounded-lg border bg-card p-2 shadow-lg"
-        aria-label="Filtres et résultats de recherche"
+        :aria-label="t('search.filters')"
       >
         <div class="grid grid-cols-2 gap-2 border-b pb-2">
           <label class="text-xs text-muted-foreground">
-            Liste
+            {{ t('common.list') }}
             <SelectField
               v-model="listId"
               data-testid="global-search-list"
-              aria-label="Liste"
+              :aria-label="t('common.list')"
               class="mt-1 h-8"
               :options="[
-                { value: '', label: 'Toutes les listes' },
+                { value: '', label: t('search.allLists') },
                 ...lists.map((list) => ({ value: list.id, label: list.name })),
               ]"
             />
           </label>
           <label class="text-xs text-muted-foreground">
-            Type
+            {{ t('common.type') }}
             <input
               v-model="type"
               data-testid="global-search-type"
               class="mt-1 h-8 w-full rounded border bg-background px-2 text-sm"
-              placeholder="Tous les types"
+              :placeholder="t('search.allTypes')"
             />
           </label>
           <label class="text-xs text-muted-foreground">
-            Statut
+            {{ t('common.status') }}
             <SelectField
               v-model="status"
               data-testid="global-search-status"
-              aria-label="Statut"
+              :aria-label="t('common.status')"
               class="mt-1 h-8"
               :options="[
-                { value: '', label: 'Tous les statuts' },
+                { value: '', label: t('search.allStatuses') },
                 ...filteredStatuses.map((value) => ({ value, label: value })),
               ]"
             />
           </label>
           <label class="flex items-center gap-2 self-end pb-2 text-xs">
             <input v-model="includeArchived" type="checkbox" />
-            Inclure les éléments archivés
+            {{ t('search.includeArchived') }}
           </label>
         </div>
         <p v-if="searching" class="px-2 py-3 text-sm text-muted-foreground" aria-live="polite">
-          Recherche dans les éléments…
+          {{ t('search.searching') }}
         </p>
         <template v-if="navigationResults.length">
-          <p class="px-2 py-1 text-xs font-semibold uppercase text-muted-foreground">Navigation</p>
+          <p class="px-2 py-1 text-xs font-semibold uppercase text-muted-foreground">
+            {{ t('search.navigation') }}
+          </p>
           <RouterLink
             v-for="item in navigationResults"
             :key="item.label"
@@ -233,13 +236,13 @@ function fold(value: string) {
           </RouterLink>
         </template>
         <p v-else-if="error" class="px-2 py-3 text-sm text-destructive" role="alert">
-          La recherche est momentanément indisponible.
+          {{ t('search.unavailable') }}
         </p>
         <p
           v-else-if="!results.length && !navigationResults.length"
           class="px-2 py-3 text-sm text-muted-foreground"
         >
-          Aucun élément correspondant.
+          {{ t('search.empty') }}
         </p>
         <RouterLink
           v-for="result in results"

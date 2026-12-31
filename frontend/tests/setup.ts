@@ -11,7 +11,7 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 })
 
-// jsdom n'implémente pas ces API utilisées par reka-ui (menus, popovers, listes).
+// jsdom does not implement these APIs used by reka-ui (menus, popovers, lists).
 class ResizeObserverStub {
   observe() {}
   unobserve() {}

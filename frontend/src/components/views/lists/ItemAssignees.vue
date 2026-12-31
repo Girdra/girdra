@@ -4,7 +4,7 @@ import AvatarStack from '@/components/ds/AvatarStack.vue'
 import { assigneePeople } from '@/lib/assignees'
 import { useHouseholdMembers } from '@/composables/useHouseholdMembers'
 
-/** Ronds d'avatar des personnes assignées à un élément, dans les lignes, cartes et colonnes. */
+/** Avatars of the people assigned to an item, in rows, cards and columns. */
 const props = defineProps<{ assignees?: string[] | undefined }>()
 
 const household = useHouseholdMembers()

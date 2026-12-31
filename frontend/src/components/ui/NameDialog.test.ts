@@ -8,10 +8,10 @@ afterEach(() => {
   wrapper = undefined
   document.body.innerHTML = ''
 })
-// reka-ui rend la fenêtre dans un portail après un cycle de rendu.
+// reka-ui renders the dialog in a portal after one render cycle.
 const mountDialog = async (props: Partial<InstanceType<typeof NameDialog>['$props']> = {}) => {
   wrapper = mount(NameDialog, {
-    props: { open: true, title: 'Nouvel élément', label: 'Titre', ...props },
+    props: { open: true, title: 'New item', label: 'Title', ...props },
     attachTo: document.body,
   })
   for (let i = 0; i < 3; i++) await wrapper.vm.$nextTick()
@@ -30,32 +30,32 @@ const submit = async () => {
 }
 
 describe('NameDialog', () => {
-  it('affiche le titre, le libellé, le texte d’aide et prérempli la valeur initiale', async () => {
-    await mountDialog({ initial: 'Tableau', description: 'Dans Achats' })
+  it('shows the title, the label, the help text and the initial value', async () => {
+    await mountDialog({ initial: 'Table', description: 'In Purchases' })
     const dialog = $('[role="dialog"]')
     expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe(
-      'Nouvel élément',
+      'New item',
     )
-    expect(document.body.textContent).toContain('Titre')
-    expect(document.body.textContent).toContain('Dans Achats')
-    expect($<HTMLInputElement>('input').value).toBe('Tableau')
+    expect(document.body.textContent).toContain('Title')
+    expect(document.body.textContent).toContain('In Purchases')
+    expect($<HTMLInputElement>('input').value).toBe('Table')
   })
 
-  it('met le focus sur le champ et sélectionne la valeur initiale', async () => {
-    const dialog = await mountDialog({ initial: 'Tableau' })
+  it('focuses the field and selects the initial value', async () => {
+    const dialog = await mountDialog({ initial: 'Table' })
     await dialog.vm.$nextTick()
     await dialog.vm.$nextTick()
     expect(document.activeElement).toBe($('input'))
   })
 
-  it('émet le nom nettoyé à la validation', async () => {
+  it('emits the cleaned name when submitted', async () => {
     const dialog = await mountDialog()
-    await type('  Courses  ')
+    await type('  Groceries  ')
     await submit()
-    expect(dialog.emitted('submit')).toEqual([['Courses']])
+    expect(dialog.emitted('submit')).toEqual([['Groceries']])
   })
 
-  it('refuse un nom vide et désactive le bouton', async () => {
+  it('refuses an empty name and disables the button', async () => {
     const dialog = await mountDialog({ initial: 'X' })
     await type('   ')
     expect($<HTMLButtonElement>('button[type="submit"]').disabled).toBe(true)
@@ -63,31 +63,31 @@ describe('NameDialog', () => {
     expect(dialog.emitted('submit')).toBeUndefined()
   })
 
-  it('n’émet rien pendant l’enregistrement et l’indique', async () => {
+  it('emits nothing while saving and says so', async () => {
     const dialog = await mountDialog({ initial: 'X', busy: true })
     await submit()
     expect(dialog.emitted('submit')).toBeUndefined()
-    expect(document.body.textContent).toContain('Enregistrement…')
+    expect(document.body.textContent).toContain('Saving…')
   })
 
-  it('affiche l’erreur et le libellé du bouton choisi', async () => {
+  it('shows the error and the label of the chosen button', async () => {
     await mountDialog({
-      error: 'Impossible d’ajouter cet élément.',
-      confirmLabel: 'Ajouter',
+      error: 'Could not add this item.',
+      confirmLabel: 'Add',
       initial: 'X',
     })
-    expect($('[role="alert"]').textContent).toBe('Impossible d’ajouter cet élément.')
-    expect(document.body.textContent).toContain('Ajouter')
+    expect($('[role="alert"]').textContent).toBe('Could not add this item.')
+    expect(document.body.textContent).toContain('Add')
   })
 
-  it('se réinitialise à chaque ouverture et se ferme avec Annuler', async () => {
+  it('resets each time it opens and closes with Cancel', async () => {
     const dialog = await mountDialog({ initial: 'Premier' })
-    await type('Brouillon')
+    await type('Draft')
     await dialog.setProps({ open: false })
     await dialog.setProps({ open: true, initial: 'Second' })
     expect($<HTMLInputElement>('input').value).toBe('Second')
     ;[...document.body.querySelectorAll('button')]
-      .find((button) => button.textContent === 'Annuler')!
+      .find((button) => button.textContent === 'Cancel')!
       .click()
     await dialog.vm.$nextTick()
     expect(dialog.emitted('close')).toHaveLength(1)

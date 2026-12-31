@@ -19,14 +19,15 @@ import {
   type ViewState,
   type ViewTab,
 } from '@/lib/listViews'
+import { t } from '@/i18n'
 
 const AUTOSAVE_KEY = 'girdra-list-view-autosave'
 const AUTOSAVE_DELAY_MS = 700
-/** Durée d'affichage d'un message (« Vue enregistrée. ») avant qu'il ne s'efface. */
+/** How long a message (“View saved.”) stays before it goes away. */
 const NOTICE_MS = 4000
 const VIEW_DOMAIN = 'follow_up_list'
 
-/** État de l'enregistrement automatique, affiché à la place de « Vue modifiée ». */
+/** Autosave state, shown instead of “View changed”. */
 export type AutosaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error'
 
 function readAutosave(): Record<string, boolean> {
@@ -77,7 +78,7 @@ const bodyFromView = (view: SavedView): SaveBody => ({
 export function useListViews(
   listId: Ref<string>,
   requestedViewId: Ref<string>,
-  /** Seules des vues de la liste sont partagées au membre : pas de vue intégrée. */
+  /** Only views of the list are shared with the member: no built-in view. */
   viewsOnly: Ref<boolean> = ref(false),
 ) {
   const savedViews = ref<SavedView[]>([])
@@ -104,7 +105,7 @@ export function useListViews(
   /** A filter still being edited (no value yet) changes nothing and does not modify the view. */
   const dirty = computed(() => savedStateKey(state.value) !== savedStateKey(baseline.value))
   const isProtected = computed(() => Boolean(activeTab.value?.protected))
-  // Un membre consulte les vues de ce qui lui est partagé : il ne les enregistre pas.
+  // A member reads the views of what is shared with them: they do not save them.
   const { isAdmin } = useAuth()
   const canSaveTab = (tab?: ViewTab) =>
     Boolean(isAdmin.value && tab && !tab.builtin && !tab.protected && tab.view)
@@ -168,7 +169,7 @@ export function useListViews(
     const legacy = /^builtin:(list|board|table):(.+)$/.exec(id)
     if (legacy && legacy[2] === listId.value)
       return tabs.value.find((tab) => tab.standard && tab.kind === legacy[1])?.id
-    // L'adresse raccourcie (`view=board`) désigne la vue standard, à défaut la vue intégrée.
+    // The short address (`view=board`) names the standard view, otherwise the built-in view.
     const standard = /^house:install:(.+):(list|board|table)$/.exec(id)
     if (standard && standard[1] === listId.value)
       return tabs.value.find(
@@ -198,7 +199,7 @@ export function useListViews(
       drafts.value = {}
       activeId.value = ''
       openInitialView()
-      if (initializationFailed) notice.value = 'Impossible d’initialiser les vues standard.'
+      if (initializationFailed) notice.value = t('view.initFailed')
     })()
     pendingLoad = { listId: requestedListId, promise }
     try {
@@ -213,7 +214,7 @@ export function useListViews(
       savedViews.value = ((await api.listSavedViews()) ?? []).filter(Boolean)
       notice.value = message
     } catch {
-      notice.value = 'Impossible de recharger les vues.'
+      notice.value = t('view.reloadFailed')
     }
   }
 
@@ -235,13 +236,13 @@ export function useListViews(
         return true
       } catch (cause) {
         if (cause instanceof ApiError && cause.status === 409) {
-          await reload('La vue a été modifiée ailleurs. Les vues ont été rechargées.')
+          await reload(t('view.conflict'))
           if (!tabs.value.some((tab) => tab.id === activeId.value)) {
             activeId.value = ''
             openInitialView()
           }
         } else {
-          // La raison donnée par le serveur suit le message, pour savoir quoi corriger.
+          // The reason given by the server follows the message, to know what to fix.
           notice.value = cause instanceof ApiError ? `${failure} ${cause.message}` : failure
         }
         return false
@@ -278,8 +279,8 @@ export function useListViews(
       )
       replace(created)
       open(created.id)
-      notice.value = 'Vue ajoutée.'
-    }, 'Impossible d’ajouter cette vue.')
+      notice.value = t('view.added')
+    }, t('view.addFailed'))
   }
 
   /** The changes move to the new view: the view they were made on goes back to its saved state. */
@@ -293,8 +294,8 @@ export function useListViews(
       cancelAutosave()
       state.value = cloneState(baseline.value)
       open(created.id)
-      notice.value = 'Vue enregistrée.'
-    }, 'Impossible d’enregistrer cette vue.')
+      notice.value = t('view.saved')
+    }, t('view.saveFailed'))
   }
 
   /** Number of view saves queued or running: a change is re-sent only once they are done. */
@@ -321,10 +322,10 @@ export function useListViews(
       if (id === activeId.value) {
         baseline.value = cloneState(snapshot)
         if (options.silent) autosaveStatus.value = 'saved'
-        else notice.value = 'Vue enregistrée.'
+        else notice.value = t('view.saved')
       }
       if (drafts.value[id] && savedStateKey(drafts.value[id]) === key) delete drafts.value[id]
-    }, 'Impossible d’enregistrer cette vue.').then((ok) => {
+    }, t('view.saveFailed')).then((ok) => {
       queuedSaves -= 1
       if (!ok && options.silent && id === activeId.value) autosaveStatus.value = 'error'
       // A change made while this save was running is sent next.
@@ -343,7 +344,7 @@ export function useListViews(
     cancelAutosave()
     state.value = cloneState(baseline.value)
     delete drafts.value[activeId.value]
-    notice.value = 'Modifications annulées.'
+    notice.value = t('view.discarded')
   }
 
   function setAutosaveFor(id: string, enabled: boolean) {
@@ -410,17 +411,17 @@ export function useListViews(
       // Setting a default releases the previous one server-side.
       if (patch.default) await reload(message)
       else notice.value = message
-    }, 'Impossible de modifier cette vue.')
+    }, t('view.updateFailed'))
   }
 
   const rename = (id: string, name: string) =>
-    name.trim() ? patchView(id, { name: name.trim() }, 'Vue renommée.') : Promise.resolve()
+    name.trim() ? patchView(id, { name: name.trim() }, t('view.renamed')) : Promise.resolve()
   const togglePinned = (id: string) => {
     const view = savedViews.value.find((entry) => entry.id === id)
     return patchView(
       id,
       { pinned: !view?.pinned },
-      view?.pinned ? 'Vue désépinglée.' : 'Vue épinglée.',
+      view?.pinned ? t('view.unpinned') : t('view.pinned'),
     )
   }
   const toggleProtected = (id: string) => {
@@ -428,7 +429,7 @@ export function useListViews(
     return patchView(
       id,
       { protected: !view?.protected },
-      view?.protected ? 'Protection retirée.' : 'Vue protégée.',
+      view?.protected ? t('view.unprotected') : t('view.protected'),
     )
   }
   const toggleDefault = (id: string) => {
@@ -436,10 +437,10 @@ export function useListViews(
     return patchView(
       id,
       { default: !view?.default },
-      view?.default ? 'Vue par défaut retirée.' : 'Vue par défaut définie.',
+      view?.default ? t('view.defaultRemoved') : t('view.defaultSet'),
     )
   }
-  const setIcon = (id: string, icon: string) => patchView(id, { icon }, 'Icône modifiée.')
+  const setIcon = (id: string, icon: string) => patchView(id, { icon }, t('view.iconChanged'))
 
   async function duplicate(id: string) {
     const tab = tabs.value.find((entry) => entry.id === id)
@@ -454,21 +455,21 @@ export function useListViews(
       )
       replace(created)
       open(created.id)
-      notice.value = 'Vue dupliquée.'
-    }, 'Impossible de dupliquer cette vue.')
+      notice.value = t('view.duplicated')
+    }, t('view.duplicateFailed'))
   }
 
-  /** Modèles de vue enregistrés, proposés à l'ajout d'une vue dans n'importe quelle liste. */
+  /** Saved view templates, offered when a view is added to any list. */
   const templates = computed(() => activeViewTemplates(savedViews.value))
 
-  /** État de la vue tel qu'il s'affiche, modifications en cours comprises. */
+  /** State of the view as it is displayed, current changes included. */
   function snapshotOf(id: string): ViewState | undefined {
     const tab = tabs.value.find((entry) => entry.id === id)
     if (!tab) return undefined
     return cloneState(id === activeId.value ? state.value : stateOf(tab))
   }
 
-  /** Enregistre la vue telle qu'elle s'affiche (modifications en cours comprises) comme modèle. */
+  /** Saves the view as it is displayed (current changes included) as a template. */
   async function saveAsTemplate(id: string, name: string) {
     const snapshot = snapshotOf(id)
     if (!snapshot) return false
@@ -477,13 +478,13 @@ export function useListViews(
         newViewBody(name, snapshot, { location: TEMPLATE_LOCATION, pinned: false }),
       )
       replace(created)
-      notice.value = `Modèle « ${created.name} » enregistré : ajoutez-le depuis « Ajouter une vue ».`
-    }, 'Impossible d’enregistrer ce modèle de vue.')
+      notice.value = t('view.template.saved', { name: created.name })
+    }, t('view.template.saveFailed'))
   }
 
   /**
-   * Crée dans la liste courante une vue copiée d'un modèle. Les champs personnalisés sont
-   * retrouvés par nom et type, les statuts par nom ; ce qui manque est retiré et signalé.
+   * Creates in the current list a view copied from a template. Custom fields are matched by name
+   * and type, statuses by name; what is missing is removed and reported.
    */
   async function createFromTemplate(
     templateId: string,
@@ -511,9 +512,9 @@ export function useListViews(
       replace(created)
       open(created.id)
       notice.value = adapted.dropped.length
-        ? `Vue ajoutée depuis le modèle, sans : ${adapted.dropped.join(', ')}.`
-        : 'Vue ajoutée depuis le modèle.'
-    }, 'Impossible d’ajouter une vue depuis ce modèle.')
+        ? t('view.template.addedWithout', { names: adapted.dropped.join(', ') })
+        : t('view.template.added')
+    }, t('view.template.addFailed'))
   }
 
   async function removeTemplate(id: string) {
@@ -522,8 +523,8 @@ export function useListViews(
       if (!template) return
       await api.archiveSavedView(template.id, template.version)
       savedViews.value = savedViews.value.filter((view) => view.id !== id)
-      notice.value = 'Modèle de vue supprimé.'
-    }, 'Impossible de supprimer ce modèle de vue.')
+      notice.value = t('view.template.deleted')
+    }, t('view.template.deleteFailed'))
   }
 
   /** Reorders persisted tabs of the same pinned group by `direction` places; orders are renumbered. */
@@ -547,8 +548,8 @@ export function useListViews(
             await api.updateSavedView(view.id, { ...bodyFromView(view), order: position + 1 }),
           )
       }
-      notice.value = 'Vue déplacée.'
-    }, 'Impossible de déplacer cette vue.')
+      notice.value = t('view.moved')
+    }, t('view.moveFailed'))
   }
 
   async function moveToStart(id: string) {
@@ -569,8 +570,8 @@ export function useListViews(
             await api.updateSavedView(view.id, { ...bodyFromView(view), order: position + 1 }),
           )
       }
-      notice.value = 'Vue déplacée en première position.'
-    }, 'Impossible de déplacer la vue.')
+      notice.value = t('view.movedFirst')
+    }, t('view.moveFailed'))
   }
 
   async function remove(id: string) {
@@ -586,8 +587,8 @@ export function useListViews(
         activeId.value = ''
         open(defaultTabId(tabs.value))
       }
-      notice.value = 'Vue supprimée.'
-    }, 'Impossible de supprimer cette vue.')
+      notice.value = t('view.deleted')
+    }, t('view.deleteFailed'))
   }
 
   watch(listId, () => {

@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-# Test d’intégration Docker : le JSON de l’API et les assets texte sont compressés,
-# le flux SSE et les réponses OAuth ne le sont pas. Aucun port de l’hôte n’est exposé.
+# Docker integration test: the JSON of the API and the text assets are compressed,
+# the SSE stream and the OAuth responses are not. No host port is published.
 dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 tmp=$(mktemp -d)
 name="girdra-nginx-gzip-$$"
@@ -17,7 +17,7 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 docker network create "$name" >/dev/null
 
-# 20 Kio de JSON répétitif, servis en fichier (nginx limite la taille d’un paramètre `return`).
+# 20 KiB of repetitive JSON, served as a file (nginx limits the size of a `return` parameter).
 awk 'BEGIN { printf "["; for (i = 0; i < 400; i++) printf "%s{\"title\":\"Carte %d\",\"status\":\"Backlog\"}", (i ? "," : ""), i; printf "]" }' > "$tmp/payload.json"
 cp "$tmp/payload.json" "$tmp/payload.dat"
 cat > "$tmp/api.conf" <<'EOT'
@@ -52,20 +52,20 @@ until headers /api/v1/items | grep -qi 'HTTP/1.1 200'; do
   attempts=$((attempts + 1))
   if [ "$attempts" -ge 40 ]; then
     docker logs "$name-web" >&2
-    echo 'Le web ne répond pas.' >&2
+    echo 'The web server does not answer.' >&2
     exit 1
   fi
   sleep 0.5
 done
 
-headers /api/v1/items | grep -qi 'Content-Encoding: gzip' || { echo 'Le JSON de l’API n’est pas compressé.' >&2; exit 1; }
+headers /api/v1/items | grep -qi 'Content-Encoding: gzip' || { echo 'The JSON of the API is not compressed.' >&2; exit 1; }
 headers /api/v1/items | grep -qi 'Vary: Accept-Encoding' || { echo 'Vary: Accept-Encoding manquant.' >&2; exit 1; }
 if headers /api/v1/events | grep -qi 'Content-Encoding'; then
-  echo 'Le flux SSE ne doit pas être compressé.' >&2
+  echo 'The SSE stream must not be compressed.' >&2
   exit 1
 fi
 if headers /oauth/token | grep -qi 'Content-Encoding'; then
-  echo 'Les réponses OAuth ne doivent pas être compressées.' >&2
+  echo 'The OAuth responses must not be compressed.' >&2
   exit 1
 fi
-echo 'nginx gzip : OK'
+echo 'nginx gzip: OK'

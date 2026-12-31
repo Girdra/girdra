@@ -20,11 +20,11 @@ type Options = {
   selectedListId: () => string
   selectedItemId: () => string
   isAdmin: () => boolean
-  /** Éléments montés par les vues ; absent, tous les éléments de la liste comptent. */
+  /** Items mounted by the views; when absent, all the items of the list count. */
   rendered?: () => ReadonlySet<string>
 }
 
-/** Projections annexes de la liste : jamais une seconde source d'écriture. */
+/** Side projections of the list: never a second source of writes. */
 export function useListEnrichment(options: Options) {
   const activeList = computed(options.list)
   const listItems = computed(options.items)
@@ -36,8 +36,8 @@ export function useListEnrichment(options: Options) {
   const selectedItemId = computed(options.selectedItemId)
   const isAdmin = computed(options.isAdmin)
 
-  // Seuls les éléments montés ont besoin de leurs badges : une liste de milliers d'éléments ne
-  // déclenche plus des dizaines de requêtes. Sans vue pour le dire, tous le sont.
+  // Only the mounted items need their badges: a list of thousands of items no longer triggers
+  // dozens of requests. Without a view to tell, all of them count as mounted.
   const targetItems = computed(() => {
     const rendered = options.rendered?.()
     return rendered ? listItems.value.filter((item) => rendered.has(item.id)) : listItems.value
@@ -97,7 +97,7 @@ export function useListEnrichment(options: Options) {
   const pullRequestsByPublicID = ref<Record<string, ItemPullRequest[]>>({})
   const pullRequestFetched = new Set<string>()
   let pullRequestBatchGeneration = 0
-  /** `reset` efface tout (autre liste) ; `onlyMissing` ne lit que les badges encore inconnus. */
+  /** `reset` clears everything (other list); `onlyMissing` only reads the badges still unknown. */
   async function loadPullRequests(reset = false, onlyMissing = false) {
     const generation = ++pullRequestBatchGeneration
     if (reset) {
@@ -124,7 +124,7 @@ export function useListEnrichment(options: Options) {
         ),
       }
     } catch {
-      // Une relecture live en échec conserve les derniers badges connus.
+      // A live read that fails keeps the last known badges.
     }
   }
   let pullRequestsList = ''
@@ -164,7 +164,7 @@ export function useListEnrichment(options: Options) {
       attachmentCounts.value = {}
     }
     const itemIDs = targetIds.value.filter((id) => !onlyMissing || !attachmentFetched.has(id))
-    // Les pièces jointes ne sont pas encore partagées aux membres.
+    // Attachments are not shared with members yet.
     if (!itemIDs.length || !isAdmin.value) return
 
     try {
@@ -182,7 +182,7 @@ export function useListEnrichment(options: Options) {
       if (generation === attachmentCountGeneration) attachmentCounts.value = {}
     }
   }
-  /** Relit les compteurs des éléments affichés (après un ajout ou un retrait de pièce jointe). */
+  /** Reads the counters of the displayed items again (after an attachment is added or removed). */
   const loadAttachmentCounts = () => fetchAttachmentCounts(false)
   watch(
     () => `${activeList.value.id}\u0000${targetIds.value.join('\u0000')}`,
@@ -206,8 +206,8 @@ export function useListEnrichment(options: Options) {
     const itemIDs = targetItems.value.filter(
       (item) => !onlyMissing || !linkFetchedVersions.has(item.id),
     )
-    // Les relations ne sont pas encore projetées avec les permissions de partage.
-    // Garder la route admin-only évite des 403 silencieux et toute fuite de liens.
+    // Relations are not projected with the sharing permissions yet. Keeping the route for
+    // administrators only avoids silent 403 responses and any leak of links.
     if (!itemIDs.length || !isAdmin.value) {
       if (!isAdmin.value) linkBadges.value = {}
       return
@@ -231,11 +231,11 @@ export function useListEnrichment(options: Options) {
       if (generation === linkBadgeGeneration) linkBadges.value = {}
     }
   }
-  /** Relit les badges de tous les éléments affichés (un bloquant a changé ailleurs). */
+  /** Reads the badges of all displayed items again (a blocker changed elsewhere). */
   const loadLinkBadges = () => fetchLinkBadges(false)
-  // Un bloquant terminé ou une relation ajoutée depuis le panneau change les compteurs : on relit
-  // quand un statut, une version ou l'item ouvert change, en regroupant les rafales ; un élément
-  // qui apparaît n'est lu qu'une fois, sans relancer les autres.
+  // A finished blocker or a relation added from the panel changes the counters: read again when a
+  // status, a version or the open item changes, grouping bursts; an item that appears is only read
+  // once, without reading the others again.
   watch(
     () =>
       `${activeList.value.id}\u0000${selectedItemId.value}\u0000${targetItems.value

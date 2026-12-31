@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('rejoue les invalidations dans l’ordre et relit les éléments concernés', async ({ page }) => {
+test('replays the invalidations in order and reads the affected items again', async ({ page }) => {
   await page.goto('/')
 
   const result = await page.evaluate(async () => {
@@ -17,9 +17,9 @@ test('rejoue les invalidations dans l’ordre et relit les éléments concernés
             id,
             listId: 'list-1',
             type: 'task',
-            title: `Nouvelle version ${id}`,
+            title: `New version ${id}`,
             description: '',
-            status: 'En cours',
+            status: 'In progress',
             order: 1,
             version: fetches.length,
           }
@@ -50,7 +50,7 @@ test('rejoue les invalidations dans l’ordre et relit les éléments concernés
   expect(result).toEqual({
     fetches: ['item-a', 'item-b'],
     cursor: 2,
-    itemA: 'Nouvelle version item-a',
-    itemB: 'Nouvelle version item-b',
+    itemA: 'New version item-a',
+    itemB: 'New version item-b',
   })
 })

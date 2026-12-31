@@ -1,18 +1,17 @@
 /**
- * Intention d'un dépôt sur une ligne : repositionner avant ou après, ou devenir enfant.
- *
- * Références : le hitbox `tree-item` d'Atlassian Pragmatic drag and drop découpe une
- * ligne en ¼ haut (avant), ½ milieu (enfant) et ¼ bas (après). Girdra réduit la zone « enfant »
- * pour qu'un dépôt « à peu près en dessous » ne crée jamais de lien : les bords occupent 30 %
- * de la hauteur chacun, et la zone centrale reste d'au moins `MIN_CHILD_PX` pour rester
- * atteignable (Fitts ; WCAG 2.5.8 recommande des cibles d'au moins 24 px, la hauteur d'une ligne
- * étant bornée par la mise en page). Le lien reste aussi accessible sans glisser (menu de la ligne).
+ * Intent of a drop on a row: move before or after, or become a child. Reference: the `tree-item`
+ * hitbox of Atlassian Pragmatic drag and drop splits a row into top ¼ (before), middle ½ (child)
+ * and bottom ¼ (after). Girdra reduces the “child” zone so that a drop “more or less below” never
+ * creates a link: the edges take 30% of the height each, and the central zone keeps at least
+ * `MIN_CHILD_PX` to stay reachable (Fitts; WCAG 2.5.8 recommends targets of at least 24 px, while
+ * the height of a row is limited by the layout). The link can also be made without dragging (menu
+ * of the row).
  */
 export type DropIntent = 'before' | 'child' | 'after'
 
-/** Part de la hauteur de la ligne consacrée à chaque bord de repositionnement. */
+/** Part of the row height given to each edge for moving. */
 export const EDGE_RATIO = 0.3
-/** Hauteur minimale de la zone « enfant », en pixels CSS. */
+/** Minimum height of the “child” zone, in CSS pixels. */
 export const MIN_CHILD_PX = 14
 
 export function dropIntent(offsetY: number, height: number, canNest = true): DropIntent {

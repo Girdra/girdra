@@ -19,8 +19,8 @@ import {
 import type { MenuEntry } from '@/lib/itemMenu'
 
 /**
- * Rend les entrées d'un menu avec les primitives du menu déroulant (« ⋯ ») ou du menu
- * contextuel (clic droit) : les deux affichent exactement les mêmes choix.
+ * Renders the entries of a menu with the primitives of the dropdown menu (“⋯”) or of the context
+ * menu (right click): both show exactly the same choices.
  */
 const props = defineProps<{ entries: MenuEntry[]; kit: 'dropdown' | 'context' }>()
 const emit = defineEmits<{ select: [id: string] }>()

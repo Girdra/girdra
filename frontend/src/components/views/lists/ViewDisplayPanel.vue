@@ -11,10 +11,11 @@ import {
   type ViewDensity,
   type ViewKind,
 } from '@/lib/listViews'
+import { t } from '@/i18n'
 
 /**
- * Réglages d'affichage d'une vue, selon son type : densité et sous-éléments (Liste), colonnes de
- * statut et colonnes vides (Board), masquage des éléments terminés (toutes).
+ * Display settings of a view, depending on its type: density and sub-items (List), status columns
+ * and empty columns (Board), hiding finished items (all).
  */
 const props = defineProps<{
   kind: ViewKind
@@ -22,7 +23,7 @@ const props = defineProps<{
   children: ChildrenMode
   hideClosed: boolean
   name: string
-  /** Statuts de la liste, dans l'ordre du workflow (colonnes du Board). */
+  /** Statuses of the list, in workflow order (columns of the Board). */
   statuses?: string[]
   visibleStatuses?: string[]
   showEmptyColumns?: boolean
@@ -39,12 +40,12 @@ const controls = computed(() => viewControls(props.kind))
 const all = computed(() => props.statuses ?? [])
 const shown = (status: string) =>
   !props.visibleStatuses?.length || props.visibleStatuses.includes(status)
-/** La dernière colonne visible ne peut pas être masquée. */
+/** The last visible column cannot be hidden. */
 const lastShown = (status: string) =>
   shown(status) && all.value.filter((entry) => shown(entry)).length === 1
 const DENSITIES: Array<{ value: ViewDensity; label: string }> = [
-  { value: 'comfortable', label: 'Confortable' },
-  { value: 'compact', label: 'Compacte' },
+  { value: 'comfortable', label: t('viewDisplay.comfortable') },
+  { value: 'compact', label: t('viewDisplay.compact') },
 ]
 const id = (suffix: string) => `${props.name}-${suffix}`
 </script>
@@ -56,7 +57,7 @@ const id = (suffix: string) => `${props.name}-${suffix}`
         :id="id('density')"
         class="ds-caption mb-1 flex items-center gap-1.5 font-medium text-fg-secondary"
       >
-        <Rows3 class="size-3.5" aria-hidden="true" />Densité
+        <Rows3 class="size-3.5" aria-hidden="true" />{{ t('viewDisplay.density') }}
       </p>
       <RadioGroup
         class="gap-1"
@@ -77,7 +78,7 @@ const id = (suffix: string) => `${props.name}-${suffix}`
     </div>
     <div v-if="controls.children" class="grid gap-1">
       <p :id="id('children')" class="ds-caption mb-1 font-medium text-fg-secondary">
-        Sous-éléments
+        {{ t('item.subitems') }}
       </p>
       <RadioGroup
         class="gap-1"
@@ -100,7 +101,7 @@ const id = (suffix: string) => `${props.name}-${suffix}`
     </div>
     <div v-if="controls.boardColumns && all.length" class="grid gap-1">
       <p :id="id('columns')" class="ds-caption mb-1 font-medium text-fg-secondary">
-        Colonnes de statut
+        {{ t('viewDisplay.statusColumns') }}
       </p>
       <div class="grid gap-0.5" role="group" :aria-labelledby="id('columns')">
         <label
@@ -126,7 +127,7 @@ const id = (suffix: string) => `${props.name}-${suffix}`
           :model-value="Boolean(showEmptyColumns)"
           @update:model-value="emit('update:showEmptyColumns', $event === true)"
         />
-        Afficher les colonnes vides
+        {{ t('board.showEmpty') }}
       </label>
     </div>
     <label class="flex min-h-8 cursor-pointer items-center gap-2">
@@ -134,7 +135,7 @@ const id = (suffix: string) => `${props.name}-${suffix}`
         :model-value="hideClosed"
         @update:model-value="emit('update:hideClosed', $event === true)"
       />
-      Masquer les éléments terminés ou fermés
+      {{ t('viewDisplay.hideClosed') }}
     </label>
   </div>
 </template>

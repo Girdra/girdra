@@ -39,7 +39,7 @@ describe('ProductivityDashboardView', () => {
   beforeEach(() => {
     listOrganizationLists
       .mockReset()
-      .mockResolvedValue([{ id: 'list-1', name: 'Achats', domain: 'purchases' }])
+      .mockResolvedValue([{ id: 'list-1', name: 'Purchases', domain: 'purchases' }])
     listOrganizationFields
       .mockReset()
       .mockResolvedValue([
@@ -47,32 +47,32 @@ describe('ProductivityDashboardView', () => {
       ])
     listProductivityDashboards.mockReset().mockResolvedValue([])
     getProductivityDashboard.mockReset().mockResolvedValue({
-      dashboard: { id: 'dashboard-1', name: 'Achats' },
+      dashboard: { id: 'dashboard-1', name: 'Purchases' },
       widgets: [
-        { id: 'count', title: 'Éléments à suivre', kind: 'count', count: 4 },
-        { id: 'progress', title: 'Progression', kind: 'progress', progress: 25 },
+        { id: 'count', title: 'Items to follow', kind: 'count', count: 4 },
+        { id: 'progress', title: 'Progress', kind: 'progress', progress: 25 },
       ],
     })
     createProductivityDashboard.mockReset().mockResolvedValue({
       id: 'dashboard-1',
       ownerId: 'owner',
-      name: 'Mon tableau de bord',
+      name: 'My dashboard',
       listIds: ['list-1'],
       widgets: [],
       version: 1,
     })
   })
 
-  it('ne rend pas de second repère main dans celui de la coque', () => {
+  it('renders no second main landmark inside the one of the shell', () => {
     expect(mount(DashboardView).find('main').exists()).toBe(false)
   })
 
-  it('crée une synthèse de liste et affiche les métriques serveur', async () => {
+  it('creates a list summary and shows the server metrics', async () => {
     const wrapper = mount(DashboardView)
     await flushPromises()
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Créer le tableau de bord')!
+      .find((button) => button.text() === 'Create the dashboard')!
       .trigger('click')
     await flushPromises()
     expect(createProductivityDashboard).toHaveBeenCalledWith(
@@ -84,24 +84,24 @@ describe('ProductivityDashboardView', () => {
         ]),
       }),
     )
-    expect(wrapper.text()).toContain('4 éléments')
-    expect(wrapper.text()).toContain('25 %')
+    expect(wrapper.text()).toContain('4 items')
+    expect(wrapper.text()).toContain('25%')
   })
 
-  it('arrondit les valeurs numériques des widgets à deux décimales', async () => {
-    listProductivityDashboards.mockResolvedValue([{ id: 'dashboard-1', name: 'Achats' }])
+  it('rounds the numeric values of the widgets to two decimals', async () => {
+    listProductivityDashboards.mockResolvedValue([{ id: 'dashboard-1', name: 'Purchases' }])
     getProductivityDashboard.mockResolvedValue({
-      dashboard: { id: 'dashboard-1', name: 'Achats' },
+      dashboard: { id: 'dashboard-1', name: 'Purchases' },
       widgets: [
         { id: 'rank', title: 'Position moyenne', kind: 'average', value: 2517.3333333333335 },
       ],
     })
     const wrapper = mount(DashboardView)
     await flushPromises()
-    expect(wrapper.text()).toMatch(/2\s517,33(?!\d)/)
+    expect(wrapper.text()).toMatch(/2,517\.33(?!\d)/)
   })
 
-  it('configure les widgets somme, moyenne et répartition depuis les champs de la liste', async () => {
+  it('configures the sum, average and distribution widgets from the fields of the list', async () => {
     const wrapper = mount(DashboardView)
     await flushPromises()
     await wrapper.get('input[value="sum"]').setValue(true)
@@ -109,7 +109,7 @@ describe('ProductivityDashboardView', () => {
     await wrapper.get('input[value="distribution"]').setValue(true)
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Créer le tableau de bord')!
+      .find((button) => button.text() === 'Create the dashboard')!
       .trigger('click')
     await flushPromises()
     expect(createProductivityDashboard).toHaveBeenCalledWith(
@@ -123,12 +123,14 @@ describe('ProductivityDashboardView', () => {
     )
   })
 
-  it('présente une erreur de chargement dimensionnée et permet de réessayer', async () => {
+  it('presents a sized loading error and lets the user retry', async () => {
     listOrganizationLists.mockRejectedValueOnce(new Error('offline'))
     const wrapper = mount(DashboardView)
     await flushPromises()
-    expect(wrapper.text()).toContain('Vous pouvez réessayer le chargement.')
-    listOrganizationLists.mockResolvedValue([{ id: 'list-1', name: 'Achats', domain: 'purchases' }])
+    expect(wrapper.text()).toContain('You can try to load it again.')
+    listOrganizationLists.mockResolvedValue([
+      { id: 'list-1', name: 'Purchases', domain: 'purchases' },
+    ])
     await wrapper.get('button').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)

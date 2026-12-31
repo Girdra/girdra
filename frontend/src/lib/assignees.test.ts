@@ -28,41 +28,41 @@ const members = [
   member('lea', 'Léa'),
   member('owner', 'Alex', { role: 'owner' }),
   member('camille', 'Camille', { picture: 'https://example.test/c.png' }),
-  member('old', 'Ancien', { archivedAt: '2026-12-01T00:00:00Z' }),
+  member('old', 'Old', { archivedAt: '2026-12-01T00:00:00Z' }),
 ]
 
 describe('assignation', () => {
-  it('identifie la personne connectée : sa fiche, ou le propriétaire', () => {
+  it('identifies the signed-in person: their record, or the owner', () => {
     expect(assigneeIdOf({ memberId: 'camille' })).toBe('camille')
     expect(assigneeIdOf({})).toBe('owner')
     expect(assigneeIdOf(null)).toBe('')
   })
 
-  it('propose le propriétaire en tête, sans les membres révoqués', () => {
+  it('offers the owner first, without the revoked members', () => {
     expect(assignableMembers(members).map((entry) => entry.id)).toEqual(['owner', 'camille', 'lea'])
   })
 
-  it('montre les personnes assignées avec leur photo', () => {
+  it('shows the assigned members with their photo', () => {
     expect(assigneePeople(['camille', 'inconnu', 'lea'], members)).toEqual([
       { name: 'Camille', src: 'https://example.test/c.png' },
       { name: 'Léa' },
     ])
   })
 
-  it('ajoute et retire une personne', () => {
+  it('adds and removes a person', () => {
     expect(toggleAssignee(['lea'], 'camille')).toEqual(['lea', 'camille'])
     expect(toggleAssignee(['lea', 'camille'], 'lea')).toEqual(['camille'])
     expect(toggleAssignee(undefined, 'lea')).toEqual(['lea'])
   })
 
-  it('filtre « Assigné à moi », à quelqu’un ou à personne', () => {
+  it('filters “Assigned to me”, by person or by nobody', () => {
     expect(matchesAssignees(['camille'], 'in', ['me'], 'camille')).toBe(true)
     expect(matchesAssignees(['lea'], 'in', ['me'], 'camille')).toBe(false)
     expect(matchesAssignees(['lea'], 'in', ['me'], '')).toBe(false)
     expect(matchesAssignees(['lea'], 'in', ['camille', 'lea'], 'owner')).toBe(true)
     expect(matchesAssignees([], 'empty', [], 'owner')).toBe(true)
     expect(matchesAssignees(undefined, 'not-empty', [], 'owner')).toBe(false)
-    expect(assigneeLabel('me', members)).toBe('moi')
+    expect(assigneeLabel('me', members)).toBe('me')
     expect(assigneeLabel('lea', members)).toBe('Léa')
   })
 })

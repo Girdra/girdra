@@ -25,10 +25,11 @@ import { viewIdFromParam } from '@/lib/locations'
 import { activeWorkspaceId } from '@/lib/workspaceScope'
 import { isSyncReplicaEnabled } from '@/lib/sync/feature'
 import { reconcileReplicaItems } from '@/lib/sync/reconcile-items'
+import { t } from '@/i18n'
 
 /**
- * Espace listes : charge les listes, leurs éléments et leurs champs, choisit la liste affichée
- * d'après l'adresse et délègue l'écran d'une liste à `ListScreen`.
+ * Lists workspace: loads the lists, their items and their fields, chooses the displayed list from
+ * the address and hands the screen of a list to `ListScreen`.
  */
 const route = useRoute()
 const router = useRouter()
@@ -46,7 +47,7 @@ let itemRequest = 0
 let fieldRequest = 0
 const location = useListLocation()
 const { user, isAdmin } = useAuth()
-/** Liste de l'adresse : segments lisibles (`/espaces/…`) ou `?listId=` historique. */
+/** List of the address: readable segments (`/spaces/…`) or historical `?listId=`. */
 const requestedListId = computed(() => location.currentListId.value)
 const requestedViewId = computed(() =>
   viewIdFromParam(String(route.query.view ?? ''), selectedListId.value),
@@ -97,7 +98,7 @@ function normalizeLists(values: OrganizationList[]) {
     .filter((list): list is OrganizationList => Boolean(list && typeof list.id === 'string'))
     .map((list) => ({
       ...list,
-      name: safeText(list.name) || 'Liste sans nom',
+      name: safeText(list.name) || t('lists.untitled'),
       description: safeText(list.description),
       commands: Array.isArray(list.commands) ? list.commands : [],
       sharedWith: Array.isArray(list.sharedWith) ? list.sharedWith : [],
@@ -112,7 +113,7 @@ function normalizeLists(values: OrganizationList[]) {
 }
 
 async function loadItems(list: OrganizationList): Promise<OrganizationItem[]> {
-  // Sans description : elle se lit à l'ouverture de la carte.
+  // Without a description: it is read when the card opens.
   const loaded = (await api.listOrganizationItems(list.id, false, { summary: true })) ?? []
   return markSummaryItems(loaded.filter(Boolean).map(normalizeItem), items.value[list.id])
 }
@@ -134,8 +135,8 @@ async function load(silent = false, onlySelectedList = false) {
         const incomingIds = new Set(current.map((item) => item.id))
         const reconciled = current.map((item) => {
           const latest = existing.get(item.id)
-          // Un déplacement local en attente de confirmation n'est pas écrasé par une lecture partie
-          // avant lui, même à version égale.
+          // A local move waiting for confirmation is not overwritten by a read that started before
+          // it, even at the same version.
           return latest &&
             (latest.version > item.version ||
               (latest.localWritePending === true && latest.version === item.version))
@@ -154,7 +155,7 @@ async function load(silent = false, onlySelectedList = false) {
       }
     } catch (cause) {
       if (request === itemRequest && selectedListId.value === selected.id) {
-        selectedListError.value = 'Impossible de charger les éléments de cette liste.'
+        selectedListError.value = t('lists.itemsLoadFailed')
         conflict.value = cause instanceof ApiError && cause.status === 409
       }
     } finally {
@@ -170,9 +171,9 @@ async function load(silent = false, onlySelectedList = false) {
     const previousSelection = selectedListId.value
     const [loadedLists, loadedDashboards] = await Promise.all([
       api.listOrganizationLists(),
-      // Les tableaux de bord restent réservés aux administrateurs.
+      // Dashboards stay reserved for administrators.
       isAdmin.value ? api.listProductivityDashboards() : Promise.resolve([]),
-      // L'arborescence résout les segments lisibles de l'adresse (`/espaces/…`).
+      // The tree resolves the readable segments of the address (`/spaces/…`).
       location.loaded.value ? undefined : location.load().catch(() => undefined),
     ])
     lists.value = normalizeLists(loadedLists ?? [])
@@ -186,9 +187,7 @@ async function load(silent = false, onlySelectedList = false) {
     await views.load()
   } catch (cause) {
     conflict.value = cause instanceof ApiError && cause.status === 409
-    error.value = conflict.value
-      ? 'Les listes ont changé depuis votre dernière lecture.'
-      : 'Impossible de charger les listes.'
+    error.value = conflict.value ? t('lists.changed') : t('lists.loadFailed')
   } finally {
     loading.value = false
   }
@@ -229,9 +228,9 @@ watch(requestedListId, (value) => {
   if (value && lists.value.some((list) => list.id === value)) selectedListId.value = value
 })
 /**
- * Garde l'adresse lisible de la liste affichée : après un renommage d'adresse ou un déplacement,
- * l'ancienne adresse ne désigne plus la liste et est remplacée ; une adresse à identifiants
- * devient celle à slugs. Une adresse qui désigne une autre liste est une navigation en cours.
+ * Keeps the readable address of the displayed list: after an address is renamed or a list is moved,
+ * the old address no longer names the list and is replaced; an address with ids becomes the one
+ * with slugs. An address that names another list is a navigation in progress.
  */
 watch(
   () => {
@@ -266,34 +265,36 @@ watch(selectedListId, async (listId) => {
     <InlineAlert
       v-if="syncEnabled && (syncState === 'offline' || syncState === 'degraded')"
       variant="warning"
-      title="Synchronisation indisponible"
+      :title="t('lists.syncUnavailable')"
     >
       <p v-if="syncState === 'offline'">
-        Les éléments en cache restent consultables. Les modifications nécessitent une connexion.
+        {{ t('lists.cachedHint') }}
       </p>
       <p v-else>
-        {{ syncError || 'Les dernières modifications peuvent ne pas être affichées.' }}
+        {{ syncError || t('lists.staleHint') }}
       </p>
     </InlineAlert>
     <SkeletonRow v-if="loading" :count="6" />
     <InlineAlert
       v-else-if="error"
       :variant="conflict ? 'conflict' : 'error'"
-      :title="conflict ? 'Conflit de version' : 'Chargement impossible'"
+      :title="conflict ? t('lists.versionConflict') : t('common.loadFailed')"
     >
       <p>{{ error }}</p>
-      <p v-if="conflict" class="text-fg-secondary">Rechargez les données avant de continuer.</p>
+      <p v-if="conflict" class="text-fg-secondary">{{ t('lists.reloadHint') }}</p>
       <template #action>
         <Button size="sm" variant="outline" @click="load()">
-          {{ conflict ? 'Recharger les données' : 'Réessayer' }}
+          {{ conflict ? t('lists.reload') : t('common.retry') }}
         </Button>
       </template>
     </InlineAlert>
     <template v-else-if="lists.length">
-      <InlineAlert v-if="selectedListError" variant="error" title="Chargement impossible">
+      <InlineAlert v-if="selectedListError" variant="error" :title="t('common.loadFailed')">
         <p>{{ selectedListError }}</p>
         <template #action>
-          <Button size="sm" variant="outline" @click="load(true, true)">Réessayer</Button>
+          <Button size="sm" variant="outline" @click="load(true, true)">{{
+            t('common.retry')
+          }}</Button>
         </template>
       </InlineAlert>
       <SkeletonRow v-if="selectedListLoading && !items[selectedListId]" :count="6" />
@@ -316,8 +317,8 @@ watch(selectedListId, async (listId) => {
     <EmptyState
       v-else
       kind="first-use"
-      title="Aucune liste pour le moment."
-      description="Les listes créées depuis Girdra apparaîtront ici."
+      :title="t('lists.empty')"
+      :description="t('lists.emptyHint')"
     />
   </div>
 </template>

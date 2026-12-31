@@ -11,57 +11,57 @@ const bug = {
   color: 'red',
   description: '',
   order: 1,
-  statuses: ['En cours'],
+  statuses: ['In progress'],
   fields: [],
   defaultForLists: false,
   active: true,
   version: 1,
 }
 
-test.describe('types de tâches', () => {
-  test('affiche la configuration dès la réponse API même si ses tableaux sont nuls', async ({
+test.describe('item types', () => {
+  test('shows the configuration as soon as the API answers even when its arrays are null', async ({
     page,
   }) => {
     await mockApp(page, [], [], [{ ...bug, statuses: null, fields: null }])
 
-    await page.goto('/parametres/types')
+    await page.goto('/settings/types')
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Types de tâches' })).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Types de tâches' })).toContainText('Bug')
-    await expect(page.getByRole('button', { name: 'Modifier Bug' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Item types' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Item types' })).toContainText('Bug')
+    await expect(page.getByRole('button', { name: 'Edit Bug' })).toBeVisible()
   })
 
-  test('crée, modifie et retire un type en le transférant vers une cible', async ({ page }) => {
+  test('creates, edits and retires a type by moving it to a target', async ({ page }) => {
     const requests = await mockApp(page, [], [], [{ ...bug }])
-    await page.goto('/parametres/types')
-    await expect(page.getByRole('heading', { level: 1, name: 'Types de tâches' })).toBeVisible()
-    const list = page.getByRole('list', { name: 'Types de tâches' })
+    await page.goto('/settings/types')
+    await expect(page.getByRole('heading', { level: 1, name: 'Item types' })).toBeVisible()
+    const list = page.getByRole('list', { name: 'Item types' })
     await expect(list).toContainText('Bug')
 
-    await page.getByRole('button', { name: 'Nouveau type' }).first().click()
-    const dialog = page.getByRole('dialog', { name: 'Nouveau type de tâche' })
-    await dialog.getByLabel('Nom', { exact: true }).fill('Jalon')
-    await dialog.getByRole('button', { name: 'Jalon' }).first().click()
-    await dialog.getByLabel('Vert').check({ force: true })
-    await expect(dialog.getByText('Aperçu')).toBeVisible()
-    await dialog.getByRole('button', { name: 'Créer le type' }).click()
-    await expect(list).toContainText('Jalon')
+    await page.getByRole('button', { name: 'New type' }).first().click()
+    const dialog = page.getByRole('dialog', { name: 'New item type' })
+    await dialog.getByLabel('Name', { exact: true }).fill('Milestone')
+    await dialog.getByRole('button', { name: 'Milestone' }).first().click()
+    await dialog.getByLabel('Green').check({ force: true })
+    await expect(dialog.getByText('Preview')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Create the type' }).click()
+    await expect(list).toContainText('Milestone')
     expect(
       requests.some(
         (r) => r.method === 'POST' && r.path === '/api/v1/task-types' && r.body?.color === 'green',
       ),
     ).toBe(true)
 
-    await page.getByRole('button', { name: 'Modifier Jalon' }).click()
-    await page.getByRole('dialog').getByLabel('Description').fill('Étape clé du chantier')
-    await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click()
-    await expect(list).toContainText('Étape clé du chantier')
+    await page.getByRole('button', { name: 'Edit Milestone' }).click()
+    await page.getByRole('dialog').getByLabel('Description').fill('Key step of the works')
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+    await expect(list).toContainText('Key step of the works')
 
-    await page.getByRole('button', { name: 'Retirer Jalon' }).click()
-    const retire = page.getByRole('dialog', { name: 'Retirer le type « Jalon »' })
-    await selectDropdown(retire.getByLabel('Type de remplacement'), 'type-bug')
-    await retire.getByRole('button', { name: 'Transférer et retirer' }).click()
-    await expect(list).not.toContainText('Jalon')
+    await page.getByRole('button', { name: 'Remove Milestone' }).click()
+    const retire = page.getByRole('dialog', { name: 'Remove the type “Milestone”' })
+    await selectDropdown(retire.getByLabel('Replacement type'), 'type-bug')
+    await retire.getByRole('button', { name: 'Transfer and remove' }).click()
+    await expect(list).not.toContainText('Milestone')
     await expect(list).toContainText('Bug')
     expect(
       requests.some(
@@ -71,20 +71,22 @@ test.describe('types de tâches', () => {
           r.body?.targetTypeId === 'type-bug',
       ),
     ).toBe(true)
-    await page.getByRole('button', { name: /Afficher les types archivés/ }).click()
-    await page.getByRole('button', { name: 'Restaurer Jalon' }).click()
-    await expect(list).toContainText('Jalon')
+    await page.getByRole('button', { name: /Show the archived types/ }).click()
+    await page.getByRole('button', { name: 'Restore Milestone' }).click()
+    await expect(list).toContainText('Milestone')
   })
 
-  test('mappe le type de base task et utilise la cible comme type par défaut', async ({ page }) => {
+  test('maps the type of the base task and uses the target as the default type', async ({
+    page,
+  }) => {
     const requests = await mockApp(page, [], [], [{ ...bug }])
-    await page.goto('/parametres/types')
-    await page.getByRole('button', { name: 'Mapper vers un type configuré' }).click()
+    await page.goto('/settings/types')
+    await page.getByRole('button', { name: 'Map to a configured type' }).click()
 
-    const dialog = page.getByRole('dialog', { name: 'Mapper la valeur de base « task »' })
-    await selectDropdown(dialog.getByLabel('Type de remplacement'), 'type-bug')
-    await dialog.getByRole('button', { name: 'Mapper et remplacer' }).click()
-    await expect(page.getByRole('list', { name: 'Types de tâches' })).toContainText('par défaut')
+    const dialog = page.getByRole('dialog', { name: 'Map the base value “task”' })
+    await selectDropdown(dialog.getByLabel('Replacement type'), 'type-bug')
+    await dialog.getByRole('button', { name: 'Map and replace' }).click()
+    await expect(page.getByRole('list', { name: 'Item types' })).toContainText('default')
     expect(
       requests.some(
         (request) =>
@@ -95,52 +97,52 @@ test.describe('types de tâches', () => {
       ),
     ).toBe(true)
 
-    await page.goto('/listes?listId=list-1')
-    await page.getByRole('button', { name: 'Nouvel élément' }).first().click()
-    await expect(
-      page.getByRole('dialog', { name: 'Nouvel élément' }).getByLabel('Type'),
-    ).toContainText('Bug')
+    await page.goto('/lists?listId=list-1')
+    await page.getByRole('button', { name: 'New item' }).first().click()
+    await expect(page.getByRole('dialog', { name: 'New item' }).getByLabel('Type')).toContainText(
+      'Bug',
+    )
   })
 
-  test('propose les types configurés pour changer le type d’un élément', async ({ page }) => {
+  test('offers the configured types to change the type of an item', async ({ page }) => {
     const items: Item[] = [
       {
         ...baseItem,
         id: 'a',
-        title: 'Réparer le robinet',
-        status: 'À faire',
+        title: 'Fix the tap',
+        status: 'To do',
         order: 1,
         version: 1,
       },
     ]
     await mockApp(page, items, [], [{ ...bug }])
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
     await page.locator('[data-dnd-id="a"]').click({ position: { x: 4, y: 4 } })
-    const dialog = page.getByRole('dialog', { name: 'Détail de l’élément' })
+    const dialog = page.getByRole('dialog', { name: 'Item details' })
     const select = dialog.getByLabel('Type', { exact: true })
     await select.click()
     await expect(page.getByRole('option')).toHaveText(['Bug', 'task'])
     await page.keyboard.press('Escape')
     await selectDropdown(select, 'Bug')
-    await expect(dialog.getByText('Enregistré')).toBeVisible()
-    // la puce du type vient de la configuration
+    await expect(dialog.getByText('Saved')).toBeVisible()
+    // the type chip comes from the configuration
     await expect(page.locator('[data-dnd-id="a"]')).toBeVisible()
   })
 
-  test('crée un élément du type choisi avec son statut par défaut', async ({ page }) => {
+  test('creates an item of the chosen type with its default status', async ({ page }) => {
     const requests = await mockApp(page, [], [], [{ ...bug }])
-    await page.goto('/listes?listId=list-1')
-    await expect(page.getByRole('heading', { level: 1, name: 'Maison' })).toBeVisible()
-    await page.getByRole('button', { name: 'Nouvel élément' }).first().click()
-    const dialog = page.getByRole('dialog', { name: 'Nouvel élément' })
+    await page.goto('/lists?listId=list-1')
+    await expect(page.getByRole('heading', { level: 2, name: /^Home —/ })).toBeVisible()
+    await page.getByRole('button', { name: 'New item' }).first().click()
+    const dialog = page.getByRole('dialog', { name: 'New item' })
     await selectDropdown(dialog.getByLabel('Type'), 'Bug')
-    await dialog.getByLabel('Titre de l’élément').fill('Fuite sous l’évier')
-    await dialog.getByRole('button', { name: 'Créer' }).click()
+    await dialog.getByLabel('Item title').fill('Leak under the sink')
+    await dialog.getByRole('button', { name: 'Create' }).click()
     await expect
       .poll(() => requests.some((r) => r.method === 'POST' && r.body?.type === 'Bug'))
       .toBe(true)
     await expect
-      .poll(() => requests.some((r) => r.method === 'PUT' && r.body?.status === 'En cours'))
+      .poll(() => requests.some((r) => r.method === 'PUT' && r.body?.status === 'In progress'))
       .toBe(true)
   })
 })

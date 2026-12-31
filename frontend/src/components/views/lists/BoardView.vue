@@ -28,6 +28,7 @@ import { itemDueAt, itemTitle, itemType } from '@/lib/listViews'
 import { statusKind } from '@/lib/statusKind'
 import { SOFT_TONE, toneOf } from '@/lib/tones'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   columns: BoardColumn[]
@@ -35,29 +36,29 @@ const props = defineProps<{
   statuses: ListStatus[]
   /** False when a sort is active: a drop then changes the status only, not the position. */
   manualOrder: boolean
-  /** Liste en lecture seule. */
+  /** Read-only list. */
   readonly: boolean
-  /** Cartes qu'on peut déplacer d'une colonne à l'autre ; par défaut, celles qu'on peut modifier. */
+  /** Cards that can be moved from one column to another; by default, those that can be edited. */
   movable?: (item: OrganizationItem) => boolean
   selectedId: string
   linkFor: (item: OrganizationItem) => RouteLocationRaw | undefined
-  /** Actions possibles sur une carte (menu « ⋯ » et clic droit). */
+  /** Actions available on a card (“⋯” menu and right click). */
   menuFor: (item: OrganizationItem) => MenuEntry[]
-  /** Carte dont le titre passe en édition, ou dont la date s'ouvre, à la demande du menu. */
+  /** Card whose title is being edited, or whose date opens, at the request of the menu. */
   renamingId?: string
   pickingDueId?: string
-  /** Statuts explicitement visibles dans cette vue ; vide signifie tous. */
+  /** Statuses explicitly visible in this view; empty means all. */
   visibleStatuses?: string[]
-  /** Colonnes de la vue ; les champs personnalisés suivent cet ordre sur les cartes. */
+  /** Columns of the view; custom fields follow this order on the cards. */
   columnIds?: string[]
   fieldById?: Map<string, OrganizationField>
-  /** Colonnes vides affichées : réglage enregistré avec la vue. */
+  /** Empty columns shown: a setting saved with the view. */
   showEmpty?: boolean
 }>()
 const attachmentCountFor = (id: string) => props.attachmentCounts?.[id] ?? 0
 const attachmentCountLabel = (id: string) => {
   const count = attachmentCountFor(id)
-  return `${count} pièce${count > 1 ? 's' : ''} jointe${count > 1 ? 's' : ''}`
+  return t('board.attachments', { count })
 }
 const emit = defineEmits<{
   move: [item: OrganizationItem, status: string, index: number, column: OrganizationItem[]]
@@ -103,9 +104,9 @@ const sortable = useSortable({
   },
   label: (id) => {
     const item = itemById(id)
-    return item ? `Carte « ${itemTitle(item)} »` : 'Carte'
+    return item ? t('board.cardNamed', { title: itemTitle(item) }) : t('board.card')
   },
-  zoneLabel: (zone) => `colonne ${column(zone)?.label ?? ''}`,
+  zoneLabel: (zone) => t('board.columnZone', { column: column(zone)?.label ?? '' }),
   onDrop: (drop: SortableDrop) => {
     const item = itemById(drop.id)
     const target = column(drop.to)
@@ -136,10 +137,10 @@ function submitAdd(key: string) {
 }
 
 const moveTargets = computed(() => props.columns.filter((entry) => entry.defined))
-/** Masquer les colonnes vides : réglage de la vue, enregistré avec elle. */
+/** Hide empty columns: a setting of the view, saved with it. */
 const hideEmpty = computed(() => !props.showEmpty)
 const { limitOf, showMore } = useRenderLimits()
-/** Cartes montées d'une colonne : une fenêtre, plus la carte ouverte ou en cours de renommage. */
+/** Mounted cards of a column: a window, plus the card that is open or being renamed. */
 const windows = computed(() =>
   Object.fromEntries(
     props.columns.map((column) => [
@@ -185,23 +186,23 @@ useFlip(root)
         @click="emit('showEmpty', hideEmpty)"
       >
         <component :is="hideEmpty ? Eye : EyeOff" class="size-3.5" aria-hidden="true" />
-        {{ hideEmpty ? 'Afficher les colonnes vides' : 'Masquer les colonnes vides' }}
+        {{ hideEmpty ? t('board.showEmpty') : t('board.hideEmpty') }}
       </button>
     </div>
     <div
       class="flex min-w-full items-stretch gap-3 overflow-x-auto overscroll-x-contain pb-3"
       role="group"
-      aria-label="Colonnes du board"
+      :aria-label="t('board.columns')"
     >
       <section
         v-for="col in shownColumns"
         :key="col.key || 'none'"
         v-bind="sortable.zoneProps(zoneOf(col.key))"
         class="flex min-w-[min(17rem,calc(100vw-2rem))] flex-1 flex-col rounded-lg bg-subtle sm:min-w-64"
-        :aria-label="`Colonne ${col.label}`"
+        :aria-label="t('board.column', { name: col.label })"
       >
         <header class="flex items-center gap-2 px-2 py-2">
-          <!-- En-tête façon ClickUp : pastille du statut en majuscules, puis le compte. -->
+          <!-- Column header: status pill in capitals, then the count. -->
           <span
             :class="
               cn(
@@ -228,27 +229,30 @@ useFlip(root)
             v-if="!readonly && col.defined"
             type="button"
             class="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none"
-            :aria-label="`Ajouter en haut dans ${col.label}`"
-            :title="`Ajouter en haut dans ${col.label}`"
+            :aria-label="t('board.addTop', { name: col.label })"
+            :title="t('board.addTop', { name: col.label })"
             @click="openAdd(col.key)"
           >
             <Plus class="size-4" aria-hidden="true" />
           </button>
           <span
             class="ds-caption text-fg-tertiary tabular-nums"
-            :aria-label="`${col.items.length} éléments`"
+            :aria-label="t('board.count', { count: col.items.length })"
             >{{ col.items.length }}</span
           >
           <span class="flex-1" />
         </header>
         <ul class="flex min-h-12 flex-1 flex-col gap-2 px-2 pb-2">
           <li v-if="adding === col.key">
-            <form :aria-label="`Ajouter dans ${col.label}`" @submit.prevent="submitAdd(col.key)">
+            <form
+              :aria-label="t('tree.addIn', { name: col.label })"
+              @submit.prevent="submitAdd(col.key)"
+            >
               <input
                 ref="addInput"
                 v-model="draft"
-                :aria-label="`Titre du nouvel élément dans ${col.label}`"
-                placeholder="Titre, puis Entrée"
+                :aria-label="t('board.newTitle', { name: col.label })"
+                :placeholder="t('board.newPlaceholder')"
                 class="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
                 @keydown.esc.stop.prevent="adding = ''"
                 @blur="!draft.trim() && (adding = '')"
@@ -263,7 +267,7 @@ useFlip(root)
             />
             <ItemContextMenu
               :entries="menuFor(item)"
-              :label="`Actions de ${itemTitle(item)}`"
+              :label="t('item.actionsOf', { title: itemTitle(item) })"
               @select="(id) => emit('action', item, id)"
             >
               <li
@@ -296,7 +300,7 @@ useFlip(root)
                     <InlineText
                       v-else
                       :model-value="itemTitle(item)"
-                      :label="`Titre de ${itemTitle(item)}`"
+                      :label="t('item.titleOf', { title: itemTitle(item) })"
                       :readonly="!editable(item)"
                       :start="renamingId === item.id"
                       @done="emit('endEdit')"
@@ -314,7 +318,7 @@ useFlip(root)
                     {{ attachmentCountFor(item.id) }}
                   </span>
                   <ItemActionsMenu
-                    :label="`Actions de ${itemTitle(item)}`"
+                    :label="t('item.actionsOf', { title: itemTitle(item) })"
                     :entries="menuFor(item)"
                     class="-mt-1 -mr-1"
                     @select="(id) => emit('action', item, id)"
@@ -323,7 +327,7 @@ useFlip(root)
                 <ItemPullRequestBadges :item="item" compact />
                 <ChecklistProgressBadge :item="item" />
                 <p v-if="item.isParent" class="ds-caption text-fg-tertiary">
-                  Contient des sous-éléments
+                  {{ t('board.hasSubitems') }}
                 </p>
                 <TagChips
                   v-if="tagsField"
@@ -332,7 +336,7 @@ useFlip(root)
                       ? item.fields[tagsField.id]?.options
                       : []
                   "
-                  :label="`Tags de ${itemTitle(item)}`"
+                  :label="t('item.tagsOf', { title: itemTitle(item) })"
                 />
                 <dl v-if="customColumns().length" class="grid min-w-0 gap-1">
                   <div
@@ -366,7 +370,7 @@ useFlip(root)
                   <InlineDate
                     v-if="columnIds?.includes('dueAt')"
                     :model-value="itemDueAt(item)"
-                    :label="`Échéance de ${itemTitle(item)}`"
+                    :label="t('item.dueDateOf', { title: itemTitle(item) })"
                     :readonly="!editable(item)"
                     :start="pickingDueId === item.id"
                     class="max-sm:min-w-0 max-sm:flex-1"
@@ -393,14 +397,13 @@ useFlip(root)
             v-if="!col.items.length && !sortable.grabbed.value"
             class="grid min-h-16 place-items-center rounded-lg border border-dashed border-line-subtle px-2 text-center text-xs text-muted-foreground"
           >
-            Aucun élément
+            {{ t('common.noItems') }}
           </li>
         </ul>
       </section>
     </div>
     <p v-if="moveTargets.length && !readonly" class="text-xs text-muted-foreground">
-      Glissez une carte pour la déplacer. Au clavier : Espace pour la saisir, flèches pour la
-      déplacer, Espace pour la déposer.
+      {{ t('board.dragHint') }}
     </p>
   </div>
 </template>

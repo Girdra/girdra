@@ -4,8 +4,8 @@ import { Inbox, Sparkles, TriangleAlert, Unlink } from '@lucide/vue'
 import { cn } from '@/lib/utils'
 
 /**
- * `empty` : rien à afficher ; `first-use` : première utilisation ; `error` : chargement en échec ;
- * `source-missing` : la source legacy d'un item n'existe plus.
+ * `empty`: nothing to show; `first-use`: first use; `error`: loading failed; `source-missing`: the
+ * legacy source of an item no longer exists.
  */
 const props = withDefaults(
   defineProps<{

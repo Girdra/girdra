@@ -37,10 +37,10 @@ const item = (id: string, extra: Partial<OrganizationItem> = {}): OrganizationIt
 })
 
 const items = [
-  item('Canapé', { status: 'à acheter', order: 3, dueAt: '2026-03-10T00:00:00Z' }),
-  item('Lampe', { status: 'terminé', order: 1, type: 'achat', dueAt: '2026-01-05T23:30:00Z' }),
-  item('Étagère', { status: 'à acheter', order: 2 }),
-  item('Tapis', { order: 4, dueAt: '2026-02-01T08:00:00Z' }),
+  item('Sofa', { status: 'to buy', order: 3, dueAt: '2026-03-10T00:00:00Z' }),
+  item('Lamp', { status: 'completed', order: 1, type: 'purchase', dueAt: '2026-01-05T23:30:00Z' }),
+  item('Étagère', { status: 'to buy', order: 2 }),
+  item('Rug', { order: 4, dueAt: '2026-02-01T08:00:00Z' }),
 ]
 
 const view = (id: string, extra: Partial<SavedView> = {}): SavedView => ({
@@ -61,75 +61,75 @@ describe('applyViewState', () => {
   const titles = (state = defaultViewState('table'), search = '') =>
     applyViewState(items, state, search).map((entry) => entry.title)
 
-  it('trie par ordre de liste par défaut', () => {
-    expect(titles()).toEqual(['Lampe', 'Étagère', 'Canapé', 'Tapis'])
+  it('sorts by list order by default', () => {
+    expect(titles()).toEqual(['Lamp', 'Étagère', 'Sofa', 'Rug'])
   })
 
-  it('filtre par statut parmi plusieurs valeurs et par recherche', () => {
+  it('filters by status among several values and by search', () => {
     const state = defaultViewState('table')
-    state.filters = [{ field: 'status', operator: 'in', values: ['à acheter', 'terminé'] }]
-    expect(titles(state)).toEqual(['Lampe', 'Étagère', 'Canapé'])
+    state.filters = [{ field: 'status', operator: 'in', values: ['to buy', 'completed'] }]
+    expect(titles(state)).toEqual(['Lamp', 'Étagère', 'Sofa'])
     expect(titles(state, 'ÉTAG')).toEqual(['Étagère'])
   })
 
-  it('recherche un élément par PublicID sans tenir compte de la casse ni du tiret', () => {
-    const identified = item('cible', { publicId: 'HS-394', title: 'Réviser le dossier' })
+  it('searches an item by public id whatever the case and the hyphen', () => {
+    const identified = item('target', { publicId: 'HS-394', title: 'Review the file' })
     const state = defaultViewState('table')
-    expect(applyViewState([identified], state, 'hs-394').map(({ id }) => id)).toEqual(['cible'])
-    expect(applyViewState([identified], state, 'hs394').map(({ id }) => id)).toEqual(['cible'])
-    expect(applyViewState([identified], state, 'HS-394').map(({ id }) => id)).toEqual(['cible'])
+    expect(applyViewState([identified], state, 'hs-394').map(({ id }) => id)).toEqual(['target'])
+    expect(applyViewState([identified], state, 'hs394').map(({ id }) => id)).toEqual(['target'])
+    expect(applyViewState([identified], state, 'HS-394').map(({ id }) => id)).toEqual(['target'])
   })
 
-  it('combine les filtres en ET', () => {
+  it('combines the filters with AND', () => {
     const state = defaultViewState('table')
     state.filters = [
-      { field: 'status', operator: 'in', values: ['à acheter'] },
-      { field: 'title', operator: 'contains', values: ['can'] },
+      { field: 'status', operator: 'in', values: ['to buy'] },
+      { field: 'title', operator: 'contains', values: ['sof'] },
     ]
-    expect(titles(state)).toEqual(['Canapé'])
+    expect(titles(state)).toEqual(['Sofa'])
   })
 
-  it('combine les filtres en OU et ignore les filtres incomplets', () => {
+  it('combines the filters with OR and ignores the incomplete ones', () => {
     const state = defaultViewState('table')
     state.filterLogic = 'or'
     state.filters = [
-      { field: 'status', operator: 'in', values: ['terminé'] },
-      { field: 'title', operator: 'contains', values: ['can'] },
+      { field: 'status', operator: 'in', values: ['completed'] },
+      { field: 'title', operator: 'contains', values: ['sof'] },
     ]
-    expect(titles(state)).toEqual(['Lampe', 'Canapé'])
+    expect(titles(state)).toEqual(['Lamp', 'Sofa'])
 
     state.filters.push({ field: 'title', operator: 'contains', values: [''] })
-    expect(titles(state)).toEqual(['Lampe', 'Canapé'])
+    expect(titles(state)).toEqual(['Lamp', 'Sofa'])
 
     state.filters = [{ field: 'status', operator: 'in', values: [] }]
-    expect(titles(state)).toEqual(['Lampe', 'Étagère', 'Canapé', 'Tapis'])
+    expect(titles(state)).toEqual(['Lamp', 'Étagère', 'Sofa', 'Rug'])
   })
 
-  it('respecte les parenthèses des groupes imbriqués dans une expression mixte', () => {
+  it('respects the parentheses of the nested groups in a mixed expression', () => {
     const values = [
-      item('ancien actif', {
-        status: 'En cours',
+      item('old active', {
+        status: 'In progress',
         completedAt: '2026-05-05T12:00:00Z',
         dueAt: '2026-05-11T00:00:00Z',
       }),
-      item('à faire sans échéance', { status: 'À faire' }),
-      item('récent actif sans échéance', {
-        status: 'En cours',
+      item('to do without a due date', { status: 'To do' }),
+      item('recent active without a due date', {
+        status: 'In progress',
         completedAt: '2026-05-09T12:00:00Z',
       }),
-      item('à faire avec échéance', { status: 'À faire', dueAt: '2026-05-11T00:00:00Z' }),
+      item('to do with a due date', { status: 'To do', dueAt: '2026-05-11T00:00:00Z' }),
     ]
     const statusActive = {
       kind: 'filter' as const,
       field: 'status',
       operator: 'in',
-      values: ['En cours'],
+      values: ['In progress'],
     }
     const statusTodo = {
       kind: 'filter' as const,
       field: 'status',
       operator: 'in',
-      values: ['À faire'],
+      values: ['To do'],
     }
     const state = defaultViewState('table')
     state.filterExpression = {
@@ -163,10 +163,10 @@ describe('applyViewState', () => {
       applyViewState(values, state, '', {}, new Date('2026-05-10T12:00:00Z')).map(
         (entry) => entry.id,
       ),
-    ).toEqual(['ancien actif', 'à faire sans échéance'])
+    ).toEqual(['old active', 'to do without a due date'])
   })
 
-  it('ignore les groupes vides et les conditions incomplètes dans une expression', () => {
+  it('ignores the empty groups and the incomplete conditions of an expression', () => {
     const state = defaultViewState('table')
     state.filterExpression = {
       kind: 'group',
@@ -179,57 +179,57 @@ describe('applyViewState', () => {
     state.filters = [{ field: 'status', operator: 'in', values: [] }]
     state.filterLogic = 'or'
 
-    expect(titles(state)).toEqual(['Lampe', 'Étagère', 'Canapé', 'Tapis'])
+    expect(titles(state)).toEqual(['Lamp', 'Étagère', 'Sofa', 'Rug'])
   })
 
-  it('filtre une date d’achèvement ancienne ET un statut actif, puis peut basculer en OU', () => {
+  it('filters an old completion date AND an active status, then can switch to OR', () => {
     const values = [
-      item('ancien actif', { status: 'En cours', completedAt: '2026-05-05T12:00:00Z' }),
-      item('récent actif', { status: 'En cours', completedAt: '2026-05-09T12:00:00Z' }),
-      item('ancien terminé', { status: 'Terminé', completedAt: '2026-05-01T12:00:00Z' }),
-      item('récent terminé', { status: 'Terminé', completedAt: '2026-05-09T12:00:00Z' }),
+      item('old active', { status: 'In progress', completedAt: '2026-05-05T12:00:00Z' }),
+      item('recent active', { status: 'In progress', completedAt: '2026-05-09T12:00:00Z' }),
+      item('old done', { status: 'Done', completedAt: '2026-05-01T12:00:00Z' }),
+      item('recent done', { status: 'Done', completedAt: '2026-05-09T12:00:00Z' }),
     ]
     const state = defaultViewState('table')
     state.filters = [
       { field: 'completedAt', operator: 'older-than-days', values: ['3'] },
-      { field: 'status', operator: 'in', values: ['En cours'] },
+      { field: 'status', operator: 'in', values: ['In progress'] },
     ]
     const now = new Date('2026-05-10T12:00:00Z')
 
     expect(applyViewState(values, state, '', {}, now).map((entry) => entry.id)).toEqual([
-      'ancien actif',
+      'old active',
     ])
 
     state.filterLogic = 'or'
     expect(applyViewState(values, state, '', {}, now).map((entry) => entry.id)).toEqual([
-      'ancien actif',
-      'récent actif',
-      'ancien terminé',
+      'old active',
+      'recent active',
+      'old done',
     ])
   })
 
-  it('trie sur plusieurs champs et place les valeurs vides en dernier dans les deux sens', () => {
+  it('sorts on several fields and puts the empty values last in both directions', () => {
     const state = defaultViewState('table')
     state.sorts = [{ field: 'dueAt', direction: 'asc' }]
-    expect(titles(state)).toEqual(['Lampe', 'Tapis', 'Canapé', 'Étagère'])
+    expect(titles(state)).toEqual(['Lamp', 'Rug', 'Sofa', 'Étagère'])
     state.sorts = [{ field: 'dueAt', direction: 'desc' }]
-    expect(titles(state)).toEqual(['Canapé', 'Tapis', 'Lampe', 'Étagère'])
+    expect(titles(state)).toEqual(['Sofa', 'Rug', 'Lamp', 'Étagère'])
     state.sorts = [
       { field: 'status', direction: 'asc' },
       { field: 'title', direction: 'desc' },
     ]
-    expect(titles(state)).toEqual(['Étagère', 'Canapé', 'Lampe', 'Tapis'])
+    expect(titles(state)).toEqual(['Lamp', 'Sofa', 'Étagère', 'Rug'])
   })
 
-  it('trie numériquement sur l’identifiant Girdra et garde les identifiants absents ou invalides à la fin', () => {
+  it('sorts the Girdra id by number and keeps the missing or invalid ids at the end', () => {
     const itemsWithPublicIDs = [
       item('HS-10', { publicId: 'HS-10' }),
       item('HS-2', { publicId: 'HS-2' }),
-      item('sans identifiant'),
+      item('without an id'),
       item('HS-9', { publicId: 'HS-9' }),
       item('JWT-12', { publicId: 'JWT-12' }),
       item('JWT-2', { publicId: 'JWT-2' }),
-      item('identifiant invalide', { publicId: 'HS-invalide' }),
+      item('invalid id', { publicId: 'HS-invalid' }),
     ]
     const state = defaultViewState('table')
     state.sorts = [{ field: 'publicId', direction: 'asc' }]
@@ -239,8 +239,8 @@ describe('applyViewState', () => {
       'HS-10',
       'JWT-2',
       'JWT-12',
-      'sans identifiant',
-      'identifiant invalide',
+      'without an id',
+      'invalid id',
     ])
 
     state.sorts[0]!.direction = 'desc'
@@ -250,20 +250,20 @@ describe('applyViewState', () => {
       'HS-10',
       'HS-9',
       'HS-2',
-      'sans identifiant',
-      'identifiant invalide',
+      'without an id',
+      'invalid id',
     ])
   })
 
-  it('utilise le titre et le statut de la source métier quand ils existent', () => {
+  it('uses the title and the status of the business source when they exist', () => {
     const linked = item('brut', { title: 'brut', status: 'brut' })
-    linked.source = { available: true, title: 'Fauteuil', status: 'commandé' }
+    linked.source = { available: true, title: 'Armchair', status: 'ordered' }
     const state = defaultViewState('table')
-    state.filters = [{ field: 'status', operator: 'in', values: ['commandé'] }]
+    state.filters = [{ field: 'status', operator: 'in', values: ['ordered'] }]
     expect(applyViewState([linked], state).map((entry) => entry.id)).toEqual(['brut'])
   })
 
-  it('filtre hiérarchiquement, y compris tous les descendants', () => {
+  it('filters by hierarchy, including all the descendants', () => {
     const tree = [
       item('root', { isParent: true, depth: 0 }),
       item('child', { parentId: 'root', parentType: 'project', isParent: true, depth: 1 }),
@@ -280,10 +280,10 @@ describe('applyViewState', () => {
   })
 })
 
-describe('filtres d’échéance', () => {
+describe('due date filters', () => {
   const lampe = items[1]!
-  it('compare des jours UTC, sans décalage de fuseau', () => {
-    // 2026-01-05T23:30:00Z reste le 5 janvier quel que soit le fuseau du navigateur.
+  it('compares UTC days, without a time zone shift', () => {
+    // 2026-01-05T23:30:00Z stays January 5 whatever the time zone of the browser.
     expect(matchesFilter(lampe, { field: 'dueAt', operator: 'on', values: ['2026-01-05'] })).toBe(
       true,
     )
@@ -295,7 +295,7 @@ describe('filtres d’échéance', () => {
     ).toBe(false)
   })
 
-  it('distingue échéance vide et renseignée', () => {
+  it('tells an empty due date from a set one', () => {
     expect(matchesFilter(items[2]!, { field: 'dueAt', operator: 'empty', values: [] })).toBe(true)
     expect(matchesFilter(items[2]!, { field: 'dueAt', operator: 'not-empty', values: [] })).toBe(
       false,
@@ -306,12 +306,12 @@ describe('filtres d’échéance', () => {
   })
 })
 
-describe('filtres de date d’achèvement', () => {
+describe('completion date filters', () => {
   const now = new Date('2026-05-10T12:00:00Z')
   const completed = item('done', { completedAt: '2026-05-07T12:00:00Z' })
   const incomplete = item('open')
 
-  it('compare les jours absolus en UTC', () => {
+  it('compares the absolute days in UTC', () => {
     expect(
       matchesFilter(
         completed,
@@ -330,7 +330,7 @@ describe('filtres de date d’achèvement', () => {
     ).toBe(true)
   })
 
-  it('compare les durées écoulées strictement et exclut les items non achevés', () => {
+  it('compares the elapsed times strictly and leaves out the items that are not completed', () => {
     const older = { field: 'completedAt', operator: 'older-than-days', values: ['3'] }
     const newer = { field: 'completedAt', operator: 'newer-than-days', values: ['4'] }
     expect(matchesFilter(completed, older, [], now)).toBe(false)
@@ -339,7 +339,7 @@ describe('filtres de date d’achèvement', () => {
     expect(matchesFilter(incomplete, newer, [], now)).toBe(false)
   })
 
-  it('détecte les filtres complets et ne réutilise pas une date absolue comme nombre de jours', () => {
+  it('detects the complete filters and does not reuse an absolute date as a number of days', () => {
     expect(
       isCompleteFilter({ field: 'completedAt', operator: 'older-than-days', values: ['3'] }),
     ).toBe(true)
@@ -354,7 +354,7 @@ describe('filtres de date d’achèvement', () => {
     ).toEqual([])
   })
 
-  it('réévalue les filtres relatifs avec le temps fourni', () => {
+  it('evaluates the relative filters again with the given time', () => {
     const state = defaultViewState('calendar')
     state.filters = [{ field: 'completedAt', operator: 'older-than-days', values: ['3'] }]
     expect(applyViewState([completed], state, '', {}, now)).toHaveLength(0)
@@ -364,8 +364,8 @@ describe('filtres de date d’achèvement', () => {
   })
 })
 
-describe('filtres incomplets', () => {
-  it('ne filtrent rien tant qu’aucune valeur n’est choisie', () => {
+describe('incomplete filters', () => {
+  it('filter nothing until a value is chosen', () => {
     const state = defaultViewState('table')
     state.filters = [
       { field: 'status', operator: 'in', values: [] },
@@ -376,48 +376,48 @@ describe('filtres incomplets', () => {
     expect(state.filters.map(isCompleteFilter)).toEqual([false, false, false])
   })
 
-  it('ne sont jamais enregistrés dans la configuration', () => {
+  it('are never saved in the configuration', () => {
     const state = defaultViewState('table')
     state.filters = [
       { field: 'status', operator: 'in', values: [] },
-      { field: 'status', operator: 'in', values: ['terminé'] },
+      { field: 'status', operator: 'in', values: ['completed'] },
       { field: 'dueAt', operator: 'empty', values: [] },
       { field: 'dueAt', operator: 'on', values: ['demain'] },
       { field: 'completedAt', operator: 'older-than-days', values: [''] },
     ]
     expect(configurationFromState('list-1', state).filters).toEqual([
-      { field: 'status', operator: 'in', values: ['terminé'] },
+      { field: 'status', operator: 'in', values: ['completed'] },
       { field: 'dueAt', operator: 'empty', values: [] },
     ])
   })
 })
 
 describe('groupItems', () => {
-  it('ne regroupe pas sans champ', () => {
+  it('does not group without a field', () => {
     expect(groupItems(items, '')).toEqual([{ key: '', label: '', items }])
   })
 
-  it('regroupe par statut avec « Sans statut » en dernier', () => {
+  it('groups by status with “No status” last', () => {
     const groups = groupItems(applyViewState(items, defaultViewState('table')), 'status')
     expect(groups.map((group) => [group.label, group.items.length])).toEqual([
-      ['à acheter', 2],
-      ['terminé', 1],
-      ['Sans statut', 1],
+      ['completed', 1],
+      ['to buy', 2],
+      ['No status', 1],
     ])
   })
 
-  it('regroupe par type et par échéance chronologique', () => {
-    expect(groupItems(items, 'type').map((group) => group.label)).toEqual(['achat', 'task'])
+  it('groups by type and by due date in chronological order', () => {
+    expect(groupItems(items, 'type').map((group) => group.label)).toEqual(['purchase', 'task'])
     expect(groupItems(items, 'dueAt').map((group) => group.key)).toEqual([
       '2026-01-05',
       '2026-02-01',
       '2026-03-10',
       '',
     ])
-    expect(groupItems(items, 'dueAt').at(-1)?.label).toBe('Sans échéance')
+    expect(groupItems(items, 'dueAt').at(-1)?.label).toBe('No due date')
   })
 
-  it('regroupe les tags par ensemble canonique, sans tenir compte de l’ordre', () => {
+  it('groups the tags by canonical set, whatever their order', () => {
     const field = {
       id: 'standard:tags:list-1',
       listId: 'list-1',
@@ -426,8 +426,8 @@ describe('groupItems', () => {
       version: 1,
     }
     const tagged = [
-      item('first', { fields: { [field.id]: { type: 'tags', options: ['Urgent', 'Maison'] } } }),
-      item('permuted', { fields: { [field.id]: { type: 'tags', options: ['Maison', 'Urgent'] } } }),
+      item('first', { fields: { [field.id]: { type: 'tags', options: ['Urgent', 'Home'] } } }),
+      item('permuted', { fields: { [field.id]: { type: 'tags', options: ['Home', 'Urgent'] } } }),
       item('other', { fields: { [field.id]: { type: 'tags', options: ['Urgent'] } } }),
       item('empty', { fields: { [field.id]: { type: 'tags', options: [] } } }),
       item('unset'),
@@ -436,38 +436,38 @@ describe('groupItems', () => {
     const groups = groupItems(tagged, `field:${field.id}`, { fields: [field] })
 
     const groupsByLabel = new Map(groups.map((group) => [group.label, group]))
-    expect(groupsByLabel.get('Maison, Urgent')?.items.map(({ id }) => id)).toEqual([
+    expect(groupsByLabel.get('Home, Urgent')?.items.map(({ id }) => id)).toEqual([
       'first',
       'permuted',
     ])
     expect(groupsByLabel.get('Urgent')?.items.map(({ id }) => id)).toEqual(['other'])
-    expect(groupsByLabel.get('Sans tags')?.items.map(({ id }) => id)).toEqual(['empty', 'unset'])
+    expect(groupsByLabel.get('No tags')?.items.map(({ id }) => id)).toEqual(['empty', 'unset'])
   })
 
-  it('regroupe et trie les priorités dans leur ordre standard', () => {
+  it('groups and sorts the priorities in their standard order', () => {
     const field = {
       id: 'standard:priority:list-1',
       listId: 'list-1',
-      name: 'Priorité',
+      name: 'Priority',
       type: 'select',
       provenance: 'standard:priority',
-      options: ['Urgente', 'Haute', 'Normale', 'Basse'],
+      options: ['Urgent', 'High', 'Normal', 'Low'],
       version: 1,
     }
     const prioritized = [
-      item('low', { fields: { [field.id]: { type: 'select', option: 'Basse' } } }),
-      item('normal', { fields: { [field.id]: { type: 'select', option: 'Normale' } } }),
-      item('high', { fields: { [field.id]: { type: 'select', option: 'Haute' } } }),
-      item('urgent', { fields: { [field.id]: { type: 'select', option: 'Urgente' } } }),
+      item('low', { fields: { [field.id]: { type: 'select', option: 'Low' } } }),
+      item('normal', { fields: { [field.id]: { type: 'select', option: 'Normal' } } }),
+      item('high', { fields: { [field.id]: { type: 'select', option: 'High' } } }),
+      item('urgent', { fields: { [field.id]: { type: 'select', option: 'Urgent' } } }),
       item('none'),
     ]
     const groups = groupItems(prioritized, `field:${field.id}`, { fields: [field] })
     expect(groups.map((group) => group.label)).toEqual([
-      'Urgente',
-      'Haute',
-      'Normale',
-      'Basse',
-      'Sans priorité',
+      'Urgent',
+      'High',
+      'Normal',
+      'Low',
+      'No priority',
     ])
 
     const state = defaultViewState('table')
@@ -483,11 +483,11 @@ describe('groupItems', () => {
   })
 })
 
-describe('configuration d’une vue', () => {
-  it('aller-retour état ↔ configuration sans perte', () => {
+describe('configuration of a view', () => {
+  it('round trip state ↔ configuration without loss', () => {
     const state = defaultViewState('table')
     state.filters = [
-      { field: 'status', operator: 'in', values: ['terminé'] },
+      { field: 'status', operator: 'in', values: ['completed'] },
       { field: 'completedAt', operator: 'older-than-days', values: ['3'] },
     ]
     state.filterLogic = 'or'
@@ -508,13 +508,13 @@ describe('configuration d’une vue', () => {
     expect(stateFromConfiguration(config)).toEqual(state)
   })
 
-  it('enregistre et restaure l’arborescence des groupes sans l’aplatir', () => {
+  it('saves and restores the tree of groups without flattening it', () => {
     const state = defaultViewState('table')
     state.filterExpression = {
       kind: 'group',
       logic: 'or',
       children: [
-        { kind: 'filter', field: 'status', operator: 'in', values: ['En cours'] },
+        { kind: 'filter', field: 'status', operator: 'in', values: ['In progress'] },
         {
           kind: 'group',
           logic: 'and',
@@ -534,7 +534,7 @@ describe('configuration d’une vue', () => {
       logic: 'or',
       groups: [{ id: 'group-1', logic: 'and', order: 1 }],
       filters: [
-        { order: 0, field: 'status', operator: 'in', values: ['En cours'] },
+        { order: 0, field: 'status', operator: 'in', values: ['In progress'] },
         {
           parentId: 'group-1',
           order: 0,
@@ -548,12 +548,12 @@ describe('configuration d’une vue', () => {
     expect(stateFromConfiguration(config)).toEqual(state)
   })
 
-  it('omet groupBy vide et reste valide pour l’API', () => {
+  it('leaves out an empty groupBy and stays valid for the API', () => {
     const config = configurationFromState('list-1', { ...defaultViewState('table'), groupBy: '' })
     expect('groupBy' in config).toBe(false)
   })
 
-  it('masque les colonnes vides du Board par défaut et ne stocke que leur affichage', () => {
+  it('hides the empty columns of the Board by default and only stores their display', () => {
     expect(defaultViewState('board').showEmptyColumns).toBe(false)
     expect('showEmptyColumns' in configurationFromState('list-1', defaultViewState('board'))).toBe(
       false,
@@ -565,7 +565,7 @@ describe('configuration d’une vue', () => {
     )
   })
 
-  it('rattrape une configuration incomplète ou inconnue', () => {
+  it('recovers from an incomplete or unknown configuration', () => {
     const fallback = stateFromConfiguration({
       kind: 'inconnu',
       listIds: [],
@@ -582,7 +582,7 @@ describe('configuration d’une vue', () => {
     expect(stateFromConfiguration(undefined)).toBeUndefined()
   })
 
-  it('détecte un changement par la clé d’état, pas par l’identité', () => {
+  it('detects a change with the state key, not with the identity', () => {
     const state = defaultViewState('list')
     const copy = cloneState(state)
     expect(stateKey(copy)).toBe(stateKey(state))
@@ -591,15 +591,15 @@ describe('configuration d’une vue', () => {
   })
 })
 
-describe('onglets d’une liste', () => {
-  it('place les vues épinglées avant les intégrées puis les vues ordonnées de la bonne liste', () => {
+describe('tabs of a list', () => {
+  it('places the pinned views before the built-in ones, then the ordered views of the right list', () => {
     const tabs = listViewTabs('list-1', [
       view('c', { order: 1 }),
       view('b', { pinned: true, order: 5 }),
       view('a', { pinned: true, order: 2 }),
       view('autre', { location: { level: 'list', id: 'list-2' } }),
-      view('archivée', { archivedAt: '2026-01-01T00:00:00Z' }),
-      view('sans-configuration', { configuration: undefined as unknown as ViewConfiguration }),
+      view('archived', { archivedAt: '2026-01-01T00:00:00Z' }),
+      view('without-configuration', { configuration: undefined as unknown as ViewConfiguration }),
     ])
     expect(tabs.map((tab) => tab.id)).toEqual([
       'a',
@@ -612,7 +612,7 @@ describe('onglets d’une liste', () => {
     expect(tabs.filter((tab) => tab.builtin)).toHaveLength(3)
   })
 
-  it('déduit la liste d’une vue ancienne sans emplacement', () => {
+  it('finds the list of an old view without a location', () => {
     expect(viewListId(view('legacy'))).toBe('list-1')
     const multi = view('multi')
     multi.configuration = { ...multi.configuration!, listIds: ['a', 'b'] }
@@ -620,7 +620,7 @@ describe('onglets d’une liste', () => {
     expect(listViewTabs('list-1', [view('legacy')]).map((tab) => tab.id)).toContain('legacy')
   })
 
-  it('ouvre la vue par défaut, la plus ancienne en cas de doublon, sinon Liste', () => {
+  it('opens the default view, the oldest one when there are duplicates, or List', () => {
     const tabs = listViewTabs('list-1', [
       view('x', { default: true, order: 2 }),
       view('y', { default: true, order: 1 }),
@@ -629,9 +629,9 @@ describe('onglets d’une liste', () => {
     expect(defaultTabId(listViewTabs('list-1', []))).toBe(builtinViewId('list', 'list-1'))
   })
 
-  it('remplace les onglets intégrés par leurs vues standards persistées sans doublon', () => {
+  it('replaces the built-in tabs by their persisted standard views without duplicates', () => {
     const list = view(standardViewId('list', 'list-1'), {
-      name: 'Liste',
+      name: 'List',
       configuration: configurationFromState('list-1', defaultViewState('list')),
     })
     const board = view(standardViewId('board', 'list-1'), {
@@ -644,15 +644,15 @@ describe('onglets d’une liste', () => {
     expect(tabs.filter((tab) => tab.builtin).map((tab) => tab.kind)).toEqual(['table'])
   })
 
-  it('ne prend pas une vue personnalisée nommée comme une vue standard pour cette identité', () => {
-    const customList = view('custom-list-name', { name: 'Liste' })
+  it('does not take a custom view named like a standard one for that standard view', () => {
+    const customList = view('custom-list-name', { name: 'List' })
     const tabs = listViewTabs('list-1', [customList])
     expect(tabs.find((tab) => tab.id === customList.id)?.standard).toBe(false)
     expect(tabs.find((tab) => tab.id === builtinViewId('list', 'list-1'))?.builtin).toBe(true)
   })
 
-  it('ne montre que les vues partagées quand seules des vues le sont', () => {
-    const shared = view('shared', { name: 'Devis' })
+  it('only shows the shared views when only views are shared', () => {
+    const shared = view('shared', { name: 'Quotes' })
     const tabs = listViewTabs('list-1', [shared], { builtin: false })
     expect(tabs.map((tab) => tab.id)).toEqual(['shared'])
     expect(defaultTabId(tabs)).toBe('shared')
@@ -660,58 +660,58 @@ describe('onglets d’une liste', () => {
 })
 
 describe('valeurs distinctes', () => {
-  it('liste les statuts et types utilisés, triés, sans vide', () => {
-    expect(distinctValues(items, 'status')).toEqual(['à acheter', 'terminé'])
-    expect(distinctValues(items, 'type')).toEqual(['achat', 'task'])
+  it('lists the statuses and types in use, sorted, without an empty one', () => {
+    expect(distinctValues(items, 'status')).toEqual(['completed', 'to buy'])
+    expect(distinctValues(items, 'type')).toEqual(['purchase', 'task'])
   })
 })
 
-describe('groupItems selon le workflow', () => {
-  const todo = item('t', { status: 'À faire' })
-  const doing = item('d', { status: 'En cours' })
-  const done = item('f', { status: 'Terminé' })
-  const legacy = item('l', { status: 'Autre' })
+describe('groupItems follows the workflow', () => {
+  const todo = item('t', { status: 'To do' })
+  const doing = item('d', { status: 'In progress' })
+  const done = item('f', { status: 'Done' })
+  const legacy = item('l', { status: 'Other' })
   const none = item('n')
 
-  it('suit l’ordre du workflow plutôt que l’alphabet, les statuts inconnus puis « sans statut » à la fin', () => {
+  it('follows the workflow order rather than the alphabet, with unknown statuses then “no status” at the end', () => {
     const groups = groupItems([done, none, legacy, doing, todo], 'status', {
-      statusOrder: ['À faire', 'En cours', 'Terminé'],
+      statusOrder: ['To do', 'In progress', 'Done'],
     })
     expect(groups.map((group) => group.label)).toEqual([
-      'À faire',
-      'En cours',
-      'Terminé',
-      'Autre',
-      'Sans statut',
+      'To do',
+      'In progress',
+      'Done',
+      'Other',
+      'No status',
     ])
   })
 
-  it('affiche les statuts vides demandés, pour pouvoir y déposer un élément', () => {
+  it('shows the empty statuses that are asked for, so that an item can be dropped there', () => {
     const groups = groupItems([todo], 'status', {
-      statusOrder: ['À faire', 'En cours', 'Terminé'],
-      includeStatuses: ['À faire', 'En cours', 'Terminé'],
+      statusOrder: ['To do', 'In progress', 'Done'],
+      includeStatuses: ['To do', 'In progress', 'Done'],
     })
     expect(groups.map((group) => [group.label, group.items.length])).toEqual([
-      ['À faire', 1],
-      ['En cours', 0],
-      ['Terminé', 0],
+      ['To do', 1],
+      ['In progress', 0],
+      ['Done', 0],
     ])
   })
 
-  it('n’ajoute pas de statuts vides pour un autre regroupement', () => {
+  it('adds no empty status for another grouping', () => {
     expect(
-      groupItems([todo], 'type', { includeStatuses: ['En cours'] }).map((group) => group.key),
+      groupItems([todo], 'type', { includeStatuses: ['In progress'] }).map((group) => group.key),
     ).toEqual(['task'])
   })
 })
 
-describe('filtres sur les champs personnalisés', () => {
+describe('filters on the custom fields', () => {
   const withFields = [
-    item('a', { fields: { prio: { type: 'select', option: 'Haute' } } }),
+    item('a', { fields: { prio: { type: 'select', option: 'High' } } }),
     item('b', {
       fields: {
-        prio: { type: 'select', option: 'Basse' },
-        note: { type: 'text', text: 'Appeler le syndic' },
+        prio: { type: 'select', option: 'Low' },
+        note: { type: 'text', text: 'Call the building manager' },
       },
     }),
     item('c', {
@@ -728,18 +728,19 @@ describe('filtres sur les champs personnalisés', () => {
     return applyViewState(withFields, state).map((entry) => entry.id)
   }
 
-  it('filtre un choix par valeurs', () => {
-    expect(ids({ field: 'field:prio', operator: 'in', values: ['Haute'] })).toEqual(['a'])
-    expect(ids({ field: 'field:prio', operator: 'in', values: ['Haute', 'Basse'] }).sort()).toEqual(
-      ['a', 'b'],
-    )
+  it('filters a choice by values', () => {
+    expect(ids({ field: 'field:prio', operator: 'in', values: ['High'] })).toEqual(['a'])
+    expect(ids({ field: 'field:prio', operator: 'in', values: ['High', 'Low'] }).sort()).toEqual([
+      'a',
+      'b',
+    ])
   })
 
-  it('filtre un texte par fragment, sans tenir compte de la casse', () => {
-    expect(ids({ field: 'field:note', operator: 'contains', values: ['SYNDIC'] })).toEqual(['b'])
+  it('filters a text by fragment, whatever the case', () => {
+    expect(ids({ field: 'field:note', operator: 'contains', values: ['MANAGER'] })).toEqual(['b'])
   })
 
-  it('filtre un choix multiple et une case à cocher', () => {
+  it('filters a multiple choice and a checkbox', () => {
     expect(ids({ field: 'field:tags', operator: 'in', values: ['urgent'] })).toEqual(['c'])
     expect(ids({ field: 'field:done', operator: 'eq', values: ['true'] })).toEqual(['c'])
     expect(ids({ field: 'field:done', operator: 'eq', values: ['false'] }).sort()).toEqual([
@@ -749,10 +750,10 @@ describe('filtres sur les champs personnalisés', () => {
     ])
   })
 
-  it('filtre le champ Tags indépendamment du type Choix multiples', () => {
+  it('filters the Tags field independently from the Multiple choice type', () => {
     const withTags = [
       item('tagged', {
-        fields: { 'standard:tags': { type: 'tags', options: ['Urgent', 'Maison'] } },
+        fields: { 'standard:tags': { type: 'tags', options: ['Urgent', 'Home'] } },
       }),
       item('multi', { fields: { choices: { type: 'multi-select', options: ['Urgent'] } } }),
       item('empty'),
@@ -762,7 +763,7 @@ describe('filtres sur les champs personnalisés', () => {
     expect(applyViewState(withTags, state).map((entry) => entry.id)).toEqual(['tagged'])
   })
 
-  it('distingue renseigné et vide', () => {
+  it('tells set from empty', () => {
     expect(ids({ field: 'field:prio', operator: 'empty', values: [] }).sort()).toEqual(['c', 'd'])
     expect(ids({ field: 'field:prio', operator: 'not-empty', values: [] }).sort()).toEqual([
       'a',
@@ -770,7 +771,7 @@ describe('filtres sur les champs personnalisés', () => {
     ])
   })
 
-  it('compare les champs date personnalisés par jour UTC', () => {
+  it('compares the custom date fields by UTC day', () => {
     const values = [
       item('before', { fields: { date: { type: 'date', date: '2026-11-01T00:00:00Z' } } }),
       item('on', { fields: { date: { type: 'date', date: '2026-11-02T00:00:00Z' } } }),
@@ -786,14 +787,14 @@ describe('filtres sur les champs personnalisés', () => {
     expect(applyViewState(values, state).map((entry) => entry.id)).toEqual(['after'])
   })
 
-  it('ignore un filtre sans valeur : il n’est ni appliqué ni enregistré', () => {
+  it('ignores a filter without a value: it is neither applied nor saved', () => {
     const incomplete = { field: 'field:prio', operator: 'in', values: [] }
     expect(isCompleteFilter(incomplete)).toBe(false)
     expect(ids(incomplete)).toHaveLength(4)
     expect(isCompleteFilter({ field: 'field:prio', operator: 'empty', values: [] })).toBe(true)
   })
 
-  it('propose des opérateurs adaptés au type du champ', () => {
+  it('offers operators that suit the type of the field', () => {
     const operators = (type: string) =>
       filterOperatorsFor('field:x', { type }).map((entry) => entry.operator)
     expect(operators('select')).toEqual(['in', 'empty', 'not-empty'])
@@ -804,7 +805,7 @@ describe('filtres sur les champs personnalisés', () => {
     expect(filterOperatorsFor('status').map((entry) => entry.operator)).toEqual(['in'])
   })
 
-  it('lit les textes comparables d’une valeur', () => {
+  it('reads the comparable texts of a value', () => {
     expect(customValueTexts({ type: 'amount', amount: 12500 })).toEqual(['125.00'])
     expect(customValueTexts({ type: 'checkbox', checkbox: false })).toEqual([])
     expect(customValueTexts(undefined)).toEqual([])
@@ -847,7 +848,7 @@ describe('assignation', () => {
     },
   ]
 
-  it('« Assigné à moi » garde les éléments de la personne connectée et se retire', () => {
+  it('“Assigned to me” keeps the items of the signed-in person and can be removed', () => {
     const state = toggleAssignedToMe(defaultViewState('list'))
     expect(isAssignedToMe(state)).toBe(true)
     expect(applyViewState(assigned, state, '', { me: 'camille' }).map((item) => item.id)).toEqual([
@@ -861,7 +862,7 @@ describe('assignation', () => {
     expect(applyViewState(assigned, cleared, '', { me: 'camille' })).toHaveLength(3)
   })
 
-  it('ajoute le raccourci à des conditions en OU sans les remplacer', () => {
+  it('adds the shortcut to OR conditions without replacing them', () => {
     const base = {
       ...defaultViewState('list'),
       filterLogic: 'or' as const,
@@ -875,7 +876,7 @@ describe('assignation', () => {
     expect(isAssignedToMe(state)).toBe(true)
   })
 
-  it('filtre les éléments sans personne assignée', () => {
+  it('filters the items without an assigned person', () => {
     const state = {
       ...defaultViewState('list'),
       filters: [{ field: 'assignees', operator: 'empty', values: [] }],

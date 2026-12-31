@@ -46,7 +46,7 @@ async function mockInstance(page: Page, installed = false) {
 
 async function fill(page: Page, code: string) {
   await page.getByLabel('Setup code').fill(code)
-  await page.getByLabel('E-mail address').fill('owner@girdra.test')
+  await page.getByLabel('Email address').fill('owner@girdra.test')
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByLabel('Confirm the password').fill(PASSWORD)
 }
@@ -56,7 +56,7 @@ test('an empty instance opens its setup, then the owner is signed in', async ({
   baseURL,
 }) => {
   const state = await mockInstance(page)
-  await page.goto('/listes')
+  await page.goto('/lists')
   await expect(page).toHaveURL(/\/setup$/)
   await expect(page.getByLabel('Public address')).toHaveValue(baseURL ?? '')
 
@@ -67,7 +67,7 @@ test('an empty instance opens its setup, then the owner is signed in', async ({
   await page.getByLabel('Setup code').fill(CODE)
   await page.getByLabel('Add example items').click()
   await page.getByRole('button', { name: 'Create the owner account' }).click()
-  await expect(page.getByRole('heading', { name: 'À faire aujourd’hui' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'To do today' })).toBeVisible()
   expect(state.setup).toEqual({
     code: CODE,
     email: 'owner@girdra.test',
@@ -91,13 +91,13 @@ test('another public address leads to its own sign-in page', async ({ page }) =>
   await expect(page.getByTestId('setup-other-address')).toBeVisible()
   await page.getByRole('button', { name: 'Create the owner account' }).click()
   await page.getByRole('button', { name: 'Go to sign-in' }).click()
-  await expect(page).toHaveURL('https://tasks.example/connexion')
+  await expect(page).toHaveURL('https://tasks.example/login')
 })
 
 test('an installed instance has no setup screen', async ({ page }) => {
   await mockInstance(page, true)
   await page.goto('/setup')
-  await expect(page).toHaveURL(/\/connexion$/)
+  await expect(page).toHaveURL(/\/login$/)
 })
 
 test('the setup screen is accessible and fits the screen', async ({ page }) => {

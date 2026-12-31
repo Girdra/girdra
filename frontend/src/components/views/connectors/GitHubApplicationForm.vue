@@ -9,8 +9,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError } from '@/lib/api'
 import { GITHUB_CONNECTOR_PATH } from '@/lib/connectorCatalog'
 import type { Connector } from '@/types/api'
+import { t } from '@/i18n'
+import { MessageText } from '@/i18n/MessageText'
 
-/** Identifiants de l'App GitHub. Les secrets enregistrés ne sont jamais relus ni affichés. */
+/** Credentials of the GitHub App. Saved secrets are never read back or displayed. */
 const props = defineProps<{ connector: Connector | null }>()
 const emit = defineEmits<{ close: []; saved: [message: string] }>()
 
@@ -26,11 +28,11 @@ const secrets = reactive({ clientSecret: '', privateKey: '', webhookSecret: '' }
 
 async function save() {
   if (saving.value || !form.appId || !form.clientId || !form.callbackUrl) {
-    error.value = 'Saisissez l’identifiant de l’application, le client et le callback.'
+    error.value = t('githubConnector.fieldsRequired')
     return
   }
   if (!props.connector && (!secrets.clientSecret || !secrets.webhookSecret)) {
-    error.value = 'Saisissez le secret client et le secret de webhook.'
+    error.value = t('githubConnector.secretsRequired')
     return
   }
   saving.value = true
@@ -57,7 +59,7 @@ async function save() {
         ...(Object.keys(nextSecrets).length > 0 ? { secrets: nextSecrets } : {}),
         version: props.connector.version,
       })
-      emit('saved', 'Connecteur GitHub mis à jour.')
+      emit('saved', t('githubConnector.updated'))
     } else {
       await api.createConnector({
         type: 'github',
@@ -66,13 +68,13 @@ async function save() {
         config,
         secrets: nextSecrets,
       })
-      emit('saved', 'Connecteur GitHub créé. Vous pouvez maintenant le connecter.')
+      emit('saved', t('githubConnector.created'))
     }
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 409) {
-      error.value = 'Le connecteur a été modifié ailleurs. Rechargez la page.'
+      error.value = t('githubConnector.conflict')
     } else {
-      error.value = cause instanceof Error ? cause.message : 'Enregistrement impossible.'
+      error.value = cause instanceof Error ? cause.message : t('githubMapping.saveFailed')
     }
   } finally {
     saving.value = false
@@ -97,7 +99,7 @@ async function createGitHubApp() {
     document.body.appendChild(formElement)
     formElement.submit()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Création de l’App GitHub impossible.'
+    error.value = cause instanceof Error ? cause.message : t('githubConnector.createAppFailed')
     creatingApp.value = false
   }
 }
@@ -108,41 +110,43 @@ async function createGitHubApp() {
     open
     placement="right"
     persistent
-    :title="connector ? 'Modifier l’application GitHub' : 'Nouveau connecteur GitHub'"
+    :title="connector ? t('githubRepositories.editApplication') : t('githubConnector.newTitle')"
     @close="emit('close')"
   >
     <form class="grid gap-4" @submit.prevent="save">
       <template v-if="!connector">
         <Button class="justify-self-start" :disabled="creatingApp" @click="createGitHubApp">
-          {{ creatingApp ? 'Préparation…' : 'Créer une App GitHub automatiquement' }}
+          {{ creatingApp ? t('githubConnector.preparing') : t('githubConnector.createApp') }}
         </Button>
         <p class="ds-body-sm text-fg-secondary">
-          GitHub vous demandera de confirmer la création, puis l’installation et les dépôts
-          autorisés. Les secrets sont enregistrés sans saisie manuelle.
+          {{ t('githubRepositories.createAppHint') }}
         </p>
-        <h3 class="ds-body-sm-strong border-t pt-4">Ou utiliser une App existante</h3>
+        <h3 class="ds-body-sm-strong border-t pt-4">{{ t('githubRepositories.useExisting') }}</h3>
       </template>
       <p class="ds-body-sm text-fg-secondary">
-        Ces valeurs se trouvent dans
-        <a
-          class="underline underline-offset-2"
-          href="https://github.com/settings/apps"
-          target="_blank"
-          rel="noreferrer"
-          >les réglages GitHub</a
-        >.
-        <template v-if="connector">Laissez un secret vide pour garder celui enregistré.</template>
+        <MessageText message="githubRepositories.valuesHint">
+          <template #link>
+            <a
+              class="underline underline-offset-2"
+              href="https://github.com/settings/apps"
+              target="_blank"
+              rel="noreferrer"
+              >{{ t('githubRepositories.githubSettingsLink') }}</a
+            >
+          </template>
+        </MessageText>
+        <template v-if="connector">{{ t('githubRepositories.keepSecrets') }}</template>
       </p>
       <label class="grid gap-1 text-sm font-medium">
-        App ID
+        {{ t('githubConnector.appId') }}
         <Input v-model="form.appId" autocomplete="off" />
       </label>
       <label class="grid gap-1 text-sm font-medium">
-        Client ID
+        {{ t('oidcApps.clientId') }}
         <Input v-model="form.clientId" autocomplete="off" />
       </label>
       <label class="grid gap-1 text-sm font-medium">
-        Callback OAuth
+        {{ t('githubConnector.callback') }}
         <Input
           v-model="form.callbackUrl"
           autocomplete="url"
@@ -150,11 +154,11 @@ async function createGitHubApp() {
         />
       </label>
       <label class="grid gap-1 text-sm font-medium">
-        Secret client
+        {{ t('settings.oidc.secret') }}
         <Input v-model="secrets.clientSecret" type="password" autocomplete="new-password" />
       </label>
       <label class="grid gap-1 text-sm font-medium">
-        Clé privée de l’App
+        {{ t('githubConnector.privateKey') }}
         <Textarea
           v-model="secrets.privateKey"
           class="min-h-20 rounded-lg bg-background font-mono text-xs"
@@ -162,14 +166,14 @@ async function createGitHubApp() {
         />
       </label>
       <label class="grid gap-1 text-sm font-medium">
-        Secret webhook
+        {{ t('githubConnector.webhookSecret') }}
         <Input v-model="secrets.webhookSecret" type="password" autocomplete="new-password" />
       </label>
       <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
       <div class="flex justify-end gap-2">
-        <Button variant="ghost" @click="emit('close')">Annuler</Button>
+        <Button variant="ghost" @click="emit('close')">{{ t('common.cancel') }}</Button>
         <Button type="submit" :disabled="saving">
-          {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+          {{ saving ? t('common.saving') : t('common.save') }}
         </Button>
       </div>
     </form>

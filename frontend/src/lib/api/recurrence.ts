@@ -1,12 +1,14 @@
 import { json, query, request } from '@/lib/api/client'
 import { activeWorkspaceId } from '@/lib/workspaceScope'
 
-/** Jour de la semaine comme le serveur le compte : 0 = dimanche … 6 = samedi. */
+/** Day of the week as the server counts it: 0 = Sunday … 6 = Saturday. */
 export type RecurrenceWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly'
-/** `reuse_task` rouvre la même tâche à chaque échéance, `new_task` en crée une nouvelle. */
+/** `reuse_task` opens the same item again on each due date, `new_task` creates a new one. */
 export type RecurrenceMode = 'reuse_task' | 'new_task'
-/** L'item d'une récurrence : de quoi remplir la règle (liste, titre) sans copier d'autres données. */
+/**
+ * The item of a recurrence: enough to fill in the rule (list, title) without copying other data.
+ */
 export type RecurrenceTarget = {
   id: string
   listId: string
@@ -14,7 +16,7 @@ export type RecurrenceTarget = {
   dueAt?: string
   workspaceId?: string
 }
-/** Place d'un jour dans le mois : 1 à 4, ou -1 pour le dernier (clés Go historiques). */
+/** Place of a day in the month: 1 to 4, or -1 for the last one (historical Go keys). */
 export type RecurrencePosition = { Ordinal: number; Weekday: RecurrenceWeekday }
 export type RecurrenceInput = {
   frequency: RecurrenceFrequency
@@ -51,7 +53,7 @@ export type RecurrenceRule = {
   version: number
   archivedAt: string | null
 }
-/** Les écritures répondent avec les clés Go historiques (`ID`, `TargetID`…) : on normalise. */
+/** Writes answer with the historical Go keys (`ID`, `TargetID`…): they are normalized. */
 const ruleFromWire = (raw: Record<string, unknown>): RecurrenceRule => {
   const pick = <T>(camel: string, pascal: string, fallback: T): T =>
     ((raw[camel] ?? raw[pascal]) as T | undefined) ?? fallback
@@ -83,7 +85,7 @@ export const listRecurrenceRules = async (targetId: string, archived = false) =>
   )
   return Array.isArray(rules) ? rules.map(ruleFromWire) : []
 }
-/** Corps d'une règle : l'item cible, son espace, son fuseau (UTC, comme les jours de l'éditeur). */
+/** Body of a rule: the target item, its space, its time zone (UTC, like the days of the editor). */
 const recurrenceBody = (target: RecurrenceTarget, input: RecurrenceInput) => ({
   workspaceId: target.workspaceId ?? activeWorkspaceId.value,
   target: 'task',
@@ -94,7 +96,7 @@ const recurrenceBody = (target: RecurrenceTarget, input: RecurrenceInput) => ({
   ...(input.strategy === 'reuse_task' ? { itemId: target.id } : {}),
   ...input,
 })
-/** Crée la règle d'un item, ou en enregistre une nouvelle version (`rule` fournie). */
+/** Creates the rule of an item, or saves a new version of it (`rule` given). */
 export const saveRecurrenceRule = async (
   target: RecurrenceTarget,
   input: RecurrenceInput,
@@ -119,7 +121,7 @@ export const changeRecurrenceRule = async (
       json('POST', { version: rule.version }),
     ),
   )
-/** Prochaines occurrences d'un brouillon, calculées par le serveur (jamais par le client). */
+/** Next occurrences of a draft, computed by the server (never by the client). */
 export const previewRecurrence = async (
   target: RecurrenceTarget,
   input: RecurrenceInput,

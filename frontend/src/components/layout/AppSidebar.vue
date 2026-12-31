@@ -24,15 +24,14 @@ import { cn } from '@/lib/utils'
 import AppsMenu from './AppsMenu.vue'
 import WorkspaceTree from './WorkspaceTree.vue'
 import './workspace-tree.css'
+import { t } from '@/i18n'
 
 /**
- * Barre latérale à deux colonnes, sur le modèle ClickUp :
- *   - un rail d'icônes à gauche (créer, rechercher, menu Apps et apps épinglées, aide, thème,
- *     profil, déconnexion) ;
- *   - un panneau (marque, recherche, destinations principales, arborescence Espace → Dossier → Liste).
- * Repliée, il ne reste que le rail, qui porte alors aussi les destinations principales.
- * Le panneau est avant le rail dans le DOM (ordre de tabulation : marque, recherche, navigation),
- * le rail est placé à gauche par `order-first`.
+ * Two-column sidebar: an icon rail on the left (create, search, Apps menu and pinned apps, help,
+ * theme, profile, sign out) and a panel (brand, search, main destinations, Space → Folder → List
+ * tree). When folded, only the rail remains and also carries the main destinations. The panel comes
+ * before the rail in the DOM (tab order: brand, search, navigation), the rail is placed on the left
+ * with `order-first`.
  */
 withDefaults(
   defineProps<{
@@ -41,7 +40,7 @@ withDefaults(
     user: { name?: string; email?: string; picture?: string } | null
     dark?: boolean
     canCreate?: boolean
-    /** Tiroir mobile : sans rail, l'aide et le thème restent dans la barre du haut. */
+    /** Mobile drawer: without a rail, help and theme stay in the top bar. */
     rail?: boolean
   }>(),
   { dark: false, canCreate: false, rail: true },
@@ -58,12 +57,18 @@ const emit = defineEmits<{
 }>()
 
 const ALL_NAV = [
-  { to: '/', label: 'Accueil', icon: Home, member: true },
-  { to: '/notifications', label: 'Inbox', icon: Inbox, member: true },
-  { to: '/tableaux-de-bord', label: 'Tableaux de bord', icon: LayoutDashboard, member: false },
-  { to: '/archives', label: 'Archives', icon: Archive, member: false },
+  { to: '/', label: t('nav.home.title'), icon: Home, member: true },
+  { to: '/notifications', label: t('nav.inbox.title'), icon: Inbox, member: true },
+  {
+    to: '/dashboards',
+    label: t('nav.dashboards.title'),
+    icon: LayoutDashboard,
+    member: false,
+  },
+  { to: '/archive', label: t('nav.archive.title'), icon: Archive, member: false },
 ] as const
-// Un membre (hors administrateurs) ne voit que ce qui lui est partagé : ni tableaux, ni archives, ni apps.
+// A member who is not an administrator only sees what is shared with them: no dashboards, archive
+// or apps.
 const { isAdmin } = useAuth()
 const NAV = computed(() => ALL_NAV.filter((entry) => isAdmin.value || entry.member))
 
@@ -79,7 +84,7 @@ function hideBrokenAvatar(event: Event) {
 
 <template>
   <div class="flex h-full min-h-0">
-    <!-- Panneau : masqué quand la barre est repliée. -->
+    <!-- Panel: hidden when the bar is folded. -->
     <div
       v-if="!collapsed"
       class="relative flex min-h-0 min-w-0 flex-1 flex-col border-sidebar-border bg-sidebar"
@@ -94,13 +99,13 @@ function hideBrokenAvatar(event: Event) {
           <span
             class="ds-caption grid size-6 shrink-0 place-items-center rounded-md bg-brand font-semibold text-fg-on-brand"
             aria-hidden="true"
-            >H</span
+            >G</span
           >
           <span class="min-w-0">
             <strong class="ds-body-sm-strong block truncate leading-4">Girdra</strong>
-            <small class="block truncate text-[0.6875rem] leading-3 text-fg-tertiary"
-              >Tâches et workspaces</small
-            >
+            <small class="block truncate text-[0.6875rem] leading-3 text-fg-tertiary">{{
+              t('nav.tagline')
+            }}</small>
           </span>
         </RouterLink>
       </div>
@@ -113,12 +118,12 @@ function hideBrokenAvatar(event: Event) {
           @click="emit('search')"
         >
           <Search class="size-3.5 shrink-0" aria-hidden="true" />
-          <span class="min-w-0 flex-1 truncate">Rechercher ou commander</span>
+          <span class="min-w-0 flex-1 truncate">{{ t('nav.search.placeholder') }}</span>
           <Kbd aria-hidden="true">{{ shortcutText('palette') }}</Kbd>
         </button>
       </div>
 
-      <nav aria-label="Navigation principale" class="shrink-0 px-2 pb-1">
+      <nav :aria-label="t('nav.main')" class="shrink-0 px-2 pb-1">
         <ul class="grid gap-px">
           <li v-for="entry in NAV" :key="entry.to">
             <RouterLink
@@ -134,14 +139,14 @@ function hideBrokenAvatar(event: Event) {
                 v-if="entry.to === '/notifications'"
                 :count="unread"
                 tone="red"
-                :aria-label="`${unread} non lues`"
+                :aria-label="t('nav.unread', { count: unread })"
               />
             </RouterLink>
           </li>
         </ul>
       </nav>
-      <!-- Tiroir mobile : pas de rail, les apps épinglées et le catalogue restent dans le panneau. -->
-      <nav v-if="!rail && isAdmin" aria-label="Apps" class="shrink-0 px-2 pb-1">
+      <!-- Mobile drawer: no rail, the pinned apps and the catalog stay in the panel. -->
+      <nav v-if="!rail && isAdmin" :aria-label="t('nav.apps.title')" class="shrink-0 px-2 pb-1">
         <ul class="grid gap-px">
           <li v-for="app in pins.apps.value" :key="app.id">
             <RouterLink
@@ -162,7 +167,7 @@ function hideBrokenAvatar(event: Event) {
               @click="emit('navigate')"
             >
               <LayoutGrid class="size-4 shrink-0" aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate">Apps</span>
+              <span class="min-w-0 flex-1 truncate">{{ t('nav.apps.title') }}</span>
             </RouterLink>
           </li>
         </ul>
@@ -173,17 +178,19 @@ function hideBrokenAvatar(event: Event) {
         <WorkspaceTree @navigate="emit('navigate')" />
       </div>
 
-      <!-- Dans le DOM après l'arbre (ordre de tabulation : marque, recherche, navigation), affiché en haut à droite. -->
+      <!--
+        After the tree in the DOM (tab order: brand, search, navigation), shown at the top right.
+      -->
       <button
         type="button"
         class="absolute top-2.5 right-2 hidden size-7 shrink-0 place-items-center rounded-md text-ic-secondary hover:bg-hover hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none lg:grid"
-        aria-label="Replier la barre latérale"
-        title="Replier"
+        :aria-label="t('nav.sidebar.collapseLabel')"
+        :title="t('common.collapse')"
         @click="emit('toggle')"
       >
         <ChevronsLeft class="size-4" aria-hidden="true" />
       </button>
-      <!-- Tiroir mobile : pas de rail, le profil et la déconnexion restent en pied. -->
+      <!-- Mobile drawer: no rail, the profile and the sign out button stay at the bottom. -->
       <div v-if="!rail" class="flex shrink-0 items-center gap-2 border-t border-sidebar-border p-2">
         <button
           type="button"
@@ -198,7 +205,7 @@ function hideBrokenAvatar(event: Event) {
             <img
               v-if="user?.picture"
               :src="user.picture"
-              :alt="`Photo de profil de ${user.name}`"
+              :alt="t('nav.profile.photo', { name: user.name })"
               referrerpolicy="no-referrer"
               class="absolute inset-0 size-full object-cover"
               @error="hideBrokenAvatar"
@@ -208,13 +215,13 @@ function hideBrokenAvatar(event: Event) {
             <span class="ds-body-sm-strong block truncate">{{ user?.name }}</span>
             <span class="ds-caption block truncate text-fg-tertiary">{{ user?.email }}</span>
           </span>
-          <span class="sr-only">Profil et versions</span>
+          <span class="sr-only">{{ t('nav.profile.title') }}</span>
         </button>
         <button
           type="button"
           :class="railButton"
-          aria-label="Se déconnecter"
-          title="Se déconnecter"
+          :aria-label="t('nav.signOut')"
+          :title="t('nav.signOut')"
           @click="emit('signOut')"
         >
           <LogOut class="size-4" aria-hidden="true" />
@@ -222,7 +229,7 @@ function hideBrokenAvatar(event: Event) {
       </div>
     </div>
 
-    <!-- Rail d'icônes, toujours à gauche. -->
+    <!-- Icon rail, always on the left. -->
     <div
       v-if="rail || collapsed"
       class="order-first flex w-(--size-sidebar-collapsed) shrink-0 flex-col items-center gap-1 bg-(--color-bg-rail) py-2"
@@ -230,17 +237,17 @@ function hideBrokenAvatar(event: Event) {
       <RouterLink
         v-if="collapsed"
         to="/"
-        aria-label="Accueil Girdra"
+        :aria-label="t('nav.homeLink')"
         class="ds-caption mb-1 grid size-8 place-items-center rounded-lg bg-brand font-semibold text-fg-on-brand focus-visible:shadow-focus focus-visible:outline-none"
         @click="emit('navigate')"
-        ><span aria-hidden="true">H</span></RouterLink
+        ><span aria-hidden="true">G</span></RouterLink
       >
       <button
         v-if="canCreate"
         type="button"
         :class="cn(railButton, 'bg-surface shadow-xs')"
-        aria-label="Créer un élément"
-        title="Créer un élément"
+        :aria-label="t('nav.createItem')"
+        :title="t('nav.createItem')"
         @click="emit('create')"
       >
         <Plus class="size-4" aria-hidden="true" />
@@ -250,14 +257,14 @@ function hideBrokenAvatar(event: Event) {
         type="button"
         :class="railButton"
         aria-keyshortcuts="Control+K Meta+K"
-        aria-label="Rechercher ou commander"
-        :title="`Rechercher ou commander (${shortcutText('palette')})`"
+        :aria-label="t('nav.search.placeholder')"
+        :title="t('nav.search.withShortcut', { shortcut: shortcutText('palette') })"
         @click="emit('search')"
       >
         <Search class="size-4" aria-hidden="true" />
       </button>
 
-      <nav v-if="collapsed" aria-label="Navigation principale" class="mt-1">
+      <nav v-if="collapsed" :aria-label="t('nav.main')" class="mt-1">
         <ul class="grid gap-1">
           <li v-for="entry in NAV" :key="entry.to">
             <RouterLink
@@ -275,9 +282,9 @@ function hideBrokenAvatar(event: Event) {
                 class="absolute top-1 right-1 size-2 rounded-full bg-tag-red-solid"
                 aria-hidden="true"
               />
-              <span v-if="entry.to === '/notifications' && unread" class="sr-only"
-                >{{ unread }} non lues</span
-              >
+              <span v-if="entry.to === '/notifications' && unread" class="sr-only">{{
+                t('nav.unread', { count: unread })
+              }}</span>
             </RouterLink>
           </li>
         </ul>
@@ -285,7 +292,7 @@ function hideBrokenAvatar(event: Event) {
 
       <div class="my-1 h-px w-5 bg-sidebar-border" aria-hidden="true" />
       <AppsMenu v-if="isAdmin" :trigger-class="railButton" @navigate="emit('navigate')" />
-      <nav v-if="isAdmin && pins.apps.value.length" aria-label="Apps épinglées">
+      <nav v-if="isAdmin && pins.apps.value.length" :aria-label="t('nav.pinnedApps')">
         <ul class="grid gap-1">
           <li v-for="app in pins.apps.value" :key="app.id">
             <RouterLink
@@ -309,8 +316,8 @@ function hideBrokenAvatar(event: Event) {
         <button
           type="button"
           :class="cn(railButton, 'hidden lg:grid')"
-          aria-label="Raccourcis clavier"
-          title="Raccourcis clavier"
+          :aria-label="t('nav.shortcuts')"
+          :title="t('nav.shortcuts')"
           @click="emit('help')"
         >
           <HelpCircle class="size-4" aria-hidden="true" />
@@ -318,8 +325,8 @@ function hideBrokenAvatar(event: Event) {
         <button
           type="button"
           :class="cn(railButton, 'hidden lg:grid')"
-          :aria-label="dark ? 'Activer le thème clair' : 'Activer le thème sombre'"
-          :title="dark ? 'Thème clair' : 'Thème sombre'"
+          :aria-label="dark ? t('nav.theme.useLight') : t('nav.theme.useDark')"
+          :title="dark ? t('nav.theme.light') : t('nav.theme.dark')"
           @click="emit('theme')"
         >
           <Sun v-if="dark" class="size-4" aria-hidden="true" />
@@ -328,8 +335,8 @@ function hideBrokenAvatar(event: Event) {
         <button
           type="button"
           :class="railButton"
-          aria-label="Se déconnecter"
-          title="Se déconnecter"
+          :aria-label="t('nav.signOut')"
+          :title="t('nav.signOut')"
           @click="emit('signOut')"
         >
           <LogOut class="size-4" aria-hidden="true" />
@@ -348,21 +355,21 @@ function hideBrokenAvatar(event: Event) {
             <img
               v-if="user?.picture"
               :src="user.picture"
-              :alt="`Photo de profil de ${user.name}`"
+              :alt="t('nav.profile.photo', { name: user.name })"
               referrerpolicy="no-referrer"
               class="absolute inset-0 size-full object-cover"
               @error="hideBrokenAvatar"
             />
           </span>
-          <span class="sr-only">{{ user?.name }} — Profil et versions</span>
+          <span class="sr-only">{{ t('nav.profile.titleNamed', { name: user?.name }) }}</span>
         </button>
       </template>
       <button
         v-if="collapsed"
         type="button"
         :class="cn(railButton, 'hidden lg:grid')"
-        aria-label="Déplier la barre latérale"
-        title="Déplier"
+        :aria-label="t('nav.sidebar.expandLabel')"
+        :title="t('common.expand')"
         @click="emit('toggle')"
       >
         <ChevronsRight class="size-4" aria-hidden="true" />

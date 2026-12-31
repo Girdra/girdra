@@ -10,6 +10,7 @@ import { PRIORITY_PROVENANCE, priorityLevel } from '@/lib/priority'
 import type { CustomValue, OrganizationField } from '@/lib/api'
 import { fieldDisplay, fieldDraft, fieldValueFrom } from '@/lib/customFields'
 import { relationPath } from '@/lib/sourceLinks'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   field: OrganizationField
@@ -21,7 +22,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [value: CustomValue | null]; invalid: [message: string] }>()
 
-const label = computed(() => `${props.field.name} de ${props.itemLabel}`)
+const label = computed(() => t('field.ofItem', { field: props.field.name, item: props.itemLabel }))
 const relationHref = computed(() =>
   props.value?.relation ? relationPath(props.value.relation) : undefined,
 )
@@ -48,7 +49,7 @@ const selectOptions = computed(() => [
 function commit(raw: string | boolean) {
   const next = fieldValueFrom(props.field, raw)
   if (next === undefined) {
-    emit('invalid', `La valeur saisie pour « ${props.field.name} » n’est pas valide.`)
+    emit('invalid', t('field.invalid', { name: props.field.name }))
     return
   }
   emit('change', next)
@@ -91,7 +92,11 @@ function commit(raw: string | boolean) {
       v-if="value?.relation?.available === false || value?.relation?.archived === true"
       class="text-muted-foreground"
     >
-      ({{ value?.relation?.archived === true ? 'archivée' : 'indisponible' }})
+      ({{
+        value?.relation?.archived === true
+          ? t('field.relationArchived')
+          : t('field.relationUnavailable')
+      }})
     </span>
   </span>
   <div
@@ -147,7 +152,7 @@ function commit(raw: string | boolean) {
     class="ds-body-sm rounded-md border border-transparent px-2 py-1 hover:border-line-input hover:bg-hover"
     @click.stop
     @change="commit"
-    @invalid="emit('invalid', `La valeur saisie pour « ${field.name} » n’est pas valide.`)"
+    @invalid="emit('invalid', t('field.invalid', { name: field.name }))"
   />
   <div v-else class="flex min-w-0 flex-wrap items-center gap-1">
     <InlineText
@@ -156,7 +161,7 @@ function commit(raw: string | boolean) {
       :label="label"
       :readonly="readonly"
       :input-mode="field.type === 'number' || field.type === 'amount' ? 'decimal' : 'text'"
-      :placeholder="field.type === 'amount' ? 'Montant en euros' : 'Saisir une valeur…'"
+      :placeholder="field.type === 'amount' ? t('field.amountInEuros') : t('field.enterValue')"
       allow-empty
       @save="commit"
     >
@@ -170,9 +175,9 @@ function commit(raw: string | boolean) {
       target="_blank"
       rel="noopener noreferrer"
       class="ds-caption rounded-md px-1.5 py-1 text-fg-brand hover:bg-hover hover:underline"
-      aria-label="Ouvrir la pull request sur GitHub"
+      :aria-label="t('field.openPullRequest')"
       @click.stop
-      >Ouvrir ↗</a
+      >{{ t('field.openExternal') }}</a
     >
   </div>
 </template>

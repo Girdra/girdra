@@ -24,7 +24,7 @@ vi.mock('@/pwa/offlineStore', () => ({
 
 import OfflineStatus from './OfflineStatus.vue'
 
-describe('état de synchronisation hors ligne', () => {
+describe('state of the offline synchronization', () => {
   beforeEach(() => {
     mocks.sync.mockReset().mockResolvedValue(undefined)
     mocks.discard.mockReset().mockResolvedValue(undefined)
@@ -36,38 +36,38 @@ describe('état de synchronisation hors ligne', () => {
     })
   })
 
-  it('signale le conflit et propose une résolution explicite', async () => {
+  it('reports the conflict and offers an explicit resolution', async () => {
     const wrapper = mount(OfflineStatus)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('1 conflit à résoudre')
-    expect(wrapper.text()).toContain('conservés')
+    expect(wrapper.text()).toContain('1 conflict to resolve')
+    expect(wrapper.text()).toContain('kept')
     await wrapper.get('button').trigger('click')
     expect(mocks.discard).toHaveBeenCalledWith('conflict-1')
   })
 
-  it('annonce un coffre appartenant à un autre compte ou à une ancienne clé', async () => {
+  it('announces a vault that belongs to another account or to an old key', async () => {
     mocks.summary.mockRejectedValue(new mocks.LockedError('other-key'))
 
     const wrapper = mount(OfflineStatus)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Cache hors ligne verrouillé')
-    expect(wrapper.text()).not.toContain('onglet propriétaire')
+    expect(wrapper.text()).toContain('offline cache is locked')
+    expect(wrapper.text()).not.toContain('owner tab')
   })
 
-  it('attend la reconnexion sans proposer de supprimer le coffre quand la clé manque', async () => {
+  it('waits for the reconnection without offering to delete the vault when the key is missing', async () => {
     mocks.summary.mockRejectedValue(new mocks.KeyUnavailableError())
 
     const wrapper = mount(OfflineStatus)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Cache hors ligne indisponible jusqu’à la reconnexion')
-    expect(wrapper.text()).not.toContain('Cache hors ligne verrouillé')
+    expect(wrapper.text()).toContain('offline cache is unavailable until you reconnect')
+    expect(wrapper.text()).not.toContain('offline cache is locked')
     expect(wrapper.findAll('button')).toHaveLength(0)
   })
 
-  it('ne supprime la file verrouillée qu’après confirmation explicite', async () => {
+  it('deletes the locked queue only after an explicit confirmation', async () => {
     mocks.summary.mockRejectedValue(new mocks.LockedError('tab-key'))
     mocks.recover.mockImplementation(async () => {
       mocks.summary.mockResolvedValue({
@@ -81,16 +81,16 @@ describe('état de synchronisation hors ligne', () => {
 
     await wrapper.get('button').trigger('click')
     expect(mocks.recover).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('Les opérations hors ligne chiffrées sont irrécupérables')
+    expect(wrapper.text()).toContain('The encrypted offline changes cannot be recovered')
 
     const confirm = wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Abandonner la file'))
+      .find((button) => button.text().includes('Discard the changes'))
     expect(confirm).toBeDefined()
     await confirm!.trigger('click')
     await flushPromises()
 
     expect(mocks.recover).toHaveBeenCalledOnce()
-    expect(wrapper.text()).not.toContain('Cache hors ligne verrouillé')
+    expect(wrapper.text()).not.toContain('offline cache is locked')
   })
 })

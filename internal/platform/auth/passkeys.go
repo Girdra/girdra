@@ -1012,6 +1012,6 @@ func (m *Manager) notifyPasskeyChange(ctx context.Context, email, title, body st
 
 	_, _ = m.notifications.Notify(notifyCtx, notification.Notification{
 		UserID: email, Type: "security.passkey", Severity: notification.SeverityWarning,
-		Title: title, Body: body, Route: "/parametres",
+		Title: title, Body: body, Route: "/settings",
 	}, true)
 }

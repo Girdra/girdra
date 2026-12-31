@@ -4,6 +4,7 @@ import { Flag } from '@lucide/vue'
 import { cn } from '@/lib/utils'
 import type { PriorityLevel } from '@/lib/priority'
 import { TEXT_TONE, type Tone } from '@/lib/tones'
+import { t } from '@/i18n'
 
 const LEVEL_TONE: Record<PriorityLevel, Tone> = {
   urgent: 'red',
@@ -22,7 +23,7 @@ const tone = computed(() => (props.level ? LEVEL_TONE[props.level] : 'slate'))
 
 <template>
   <span
-    :title="`Priorité ${label.toLowerCase()}`"
+    :title="t('priority.label', { level: label.toLowerCase() })"
     :class="cn('ds-caption inline-flex max-w-32 min-w-0 items-center gap-1', TEXT_TONE[tone])"
   >
     <Flag
@@ -30,7 +31,7 @@ const tone = computed(() => (props.level ? LEVEL_TONE[props.level] : 'slate'))
       aria-hidden="true"
     />
     <span :class="compact ? 'sr-only' : 'min-w-0 truncate'">{{
-      compact ? `Priorité ${label.toLowerCase()}` : label
+      compact ? t('priority.label', { level: label.toLowerCase() }) : label
     }}</span>
   </span>
 </template>

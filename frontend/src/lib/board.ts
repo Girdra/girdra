@@ -1,5 +1,7 @@
 import type { ListStatus, OrganizationItem } from '@/lib/api'
 import { itemStatus } from '@/lib/listViews'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
 export type BoardColumn = {
   /** Status name the column stands for; empty for items without status. */
@@ -12,12 +14,12 @@ export type BoardColumn = {
   items: OrganizationItem[]
 }
 
-const NO_STATUS_LABEL = 'Sans statut'
+const NO_STATUS_LABEL = t('status.none')
 
 /**
- * Columns of a board: the list statuses in workflow order, then the statuses that
- * only items carry (legacy free text, sorted by name), then "Sans statut" when needed.
- * A projection list defines no statuses: its columns come from its items alone.
+ * Columns of a board: the list statuses in workflow order, then the statuses that only items carry
+ * (legacy free text, sorted by name), then “No status” when needed. A projection list defines no
+ * statuses: its columns come from its items alone.
  */
 export function boardColumns(statuses: ListStatus[], items: OrganizationItem[]): BoardColumn[] {
   const byStatus = new Map<string, OrganizationItem[]>()
@@ -37,7 +39,7 @@ export function boardColumns(statuses: ListStatus[], items: OrganizationItem[]):
   const known = new Set(statuses.map((status) => status.name))
   const extra = [...byStatus.keys()]
     .filter((key) => key !== '' && !known.has(key))
-    .sort((a, b) => a.localeCompare(b, 'fr'))
+    .sort((a, b) => compareText(a, b))
     .map<BoardColumn>((key) => ({
       key,
       label: key,
@@ -84,14 +86,14 @@ export function completionFor(
 }
 
 export const STATUS_COLORS: Array<{ name: string; label: string; css: string }> = [
-  { name: 'gray', label: 'Gris', css: '#94a3b8' },
-  { name: 'blue', label: 'Bleu', css: '#3b82f6' },
-  { name: 'green', label: 'Vert', css: '#22c55e' },
-  { name: 'yellow', label: 'Jaune', css: '#eab308' },
-  { name: 'orange', label: 'Orange', css: '#f97316' },
-  { name: 'red', label: 'Rouge', css: '#ef4444' },
-  { name: 'purple', label: 'Violet', css: '#a855f7' },
-  { name: 'pink', label: 'Rose', css: '#ec4899' },
+  { name: 'gray', label: t('itemType.color.gray'), css: '#94a3b8' },
+  { name: 'blue', label: t('itemType.color.blue'), css: '#3b82f6' },
+  { name: 'green', label: t('itemType.color.green'), css: '#22c55e' },
+  { name: 'yellow', label: t('itemType.color.yellow'), css: '#eab308' },
+  { name: 'orange', label: t('itemType.color.orange'), css: '#f97316' },
+  { name: 'red', label: t('itemType.color.red'), css: '#ef4444' },
+  { name: 'purple', label: t('itemType.color.purple'), css: '#a855f7' },
+  { name: 'pink', label: t('itemType.color.pink'), css: '#ec4899' },
 ]
 
 /** CSS color of a stored status color: a palette name, a hex value, or nothing. */

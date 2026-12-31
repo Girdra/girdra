@@ -12,10 +12,11 @@ import { itemStatus, itemTitle } from '@/lib/listViews'
 import { itemParam } from '@/lib/locations'
 import { sourcePath } from '@/lib/sourceLinks'
 import type { GirdraNotification } from '@/types/api'
+import { t } from '@/i18n'
 
 /**
- * L'élément d'une notification, ouvert à côté de l'Inbox. Il est lu au moment de l'affichage et
- * jamais copié dans la notification : si l'élément a disparu, le volet le dit.
+ * The item of a notification, opened next to the Inbox. It is read when displayed and never copied
+ * into the notification: if the item is gone, the pane says so.
  */
 const props = defineProps<{ notification: GirdraNotification }>()
 const emit = defineEmits<{ close: [] }>()
@@ -53,14 +54,14 @@ const link = computed(() => {
   if (!found) return ''
   return (
     sourcePath(found) ??
-    `/listes?listId=${found.listId}&item=${encodeURIComponent(itemParam(found))}`
+    `/lists?listId=${found.listId}&item=${encodeURIComponent(itemParam(found))}`
   )
 })
 </script>
 
 <template>
   <section
-    aria-label="Contexte de l’élément"
+    :aria-label="t('inbox.pane.title')"
     class="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-4"
   >
     <header class="flex items-start gap-2">
@@ -75,7 +76,7 @@ const link = computed(() => {
         variant="ghost"
         size="icon"
         class="size-8"
-        aria-label="Fermer le volet"
+        :aria-label="t('inbox.pane.close')"
         @click="emit('close')"
       >
         <X class="size-4" aria-hidden="true" />
@@ -89,28 +90,28 @@ const link = computed(() => {
     <EmptyState
       v-else-if="state === 'missing'"
       kind="source-missing"
-      title="Élément introuvable"
-      description="Cet élément a été archivé ou n’existe plus. La notification reste consultable."
+      :title="t('inbox.pane.notFound')"
+      :description="t('inbox.pane.notFoundHint')"
     />
-    <InlineAlert v-else-if="state === 'error'" variant="error" title="Élément indisponible">
-      Impossible de charger l’élément.
+    <InlineAlert v-else-if="state === 'error'" variant="error" :title="t('inbox.pane.unavailable')">
+      {{ t('inbox.pane.loadFailed') }}
       <template #action>
-        <Button size="sm" variant="outline" @click="load">Réessayer</Button>
+        <Button size="sm" variant="outline" @click="load">{{ t('common.retry') }}</Button>
       </template>
     </InlineAlert>
     <article
       v-else-if="state === 'ready' && item"
-      aria-label="Élément"
+      :aria-label="t('common.item')"
       class="space-y-2 rounded-xl border border-line-subtle bg-surface p-4"
     >
       <div class="flex flex-wrap items-center gap-2">
         <ItemTypeChip v-if="item.type" :name="item.type" />
         <span class="ds-caption rounded-full border border-line-input px-2 py-0.5">{{
-          itemStatus(item) || 'Sans statut'
+          itemStatus(item) || t('status.none')
         }}</span>
-        <time v-if="item.dueAt" class="ds-caption text-fg-secondary" :datetime="item.dueAt"
-          >Échéance {{ item.dueAt.slice(0, 10) }}</time
-        >
+        <time v-if="item.dueAt" class="ds-caption text-fg-secondary" :datetime="item.dueAt">{{
+          t('item.dueOn', { date: item.dueAt.slice(0, 10) })
+        }}</time>
       </div>
       <h3 class="ds-body-strong break-words">{{ itemTitle(item) }}</h3>
       <p v-if="item.description" class="ds-body-sm line-clamp-6 break-words text-fg-secondary">
@@ -123,7 +124,7 @@ const link = computed(() => {
         :to="link"
         class="ds-body-sm inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-3 font-medium text-fg-on-brand hover:opacity-90 focus-visible:shadow-focus focus-visible:outline-none"
       >
-        <ExternalLink class="size-4" aria-hidden="true" />Ouvrir l’élément
+        <ExternalLink class="size-4" aria-hidden="true" />{{ t('inbox.pane.open') }}
       </RouterLink>
     </div>
   </section>

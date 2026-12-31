@@ -6,13 +6,11 @@ import StarterKit from '@tiptap/starter-kit'
 import { Mention } from '@/lib/mentions'
 
 /**
- * Éditeur de description en markdown « en direct » : la saisie est rendue au fil de
- * l'eau (raccourcis markdown : `# `, `- `, `1. `, `[ ] `, `> `, ``` ``` ```, `**gras**`,
- * `*italique*`, `` `code` ``, `[texte](url)`), mais le stockage reste du markdown.
- *
- * Seuls les éléments que le markdown sait écrire sont activés : pas de souligné, de
- * couleur ni d'HTML libre, pour que la description relue par l'API, MCP ou un export
- * reste lisible telle quelle.
+ * “Live” markdown editor for descriptions: the text is rendered while typing (markdown shortcuts:
+ * `# `, `- `, `1. `, `[ ] `, `> `, ``` ``` ```, `**bold**`, `*italic*`, `` `code` ``,
+ * `[text](url)`), but markdown is what gets stored. Only the elements that markdown can write are
+ * enabled: no underline, color or free HTML, so that a description read through the API, MCP or an
+ * export stays readable as it is.
  */
 export function markdownExtensions(placeholder = ''): AnyExtension[] {
   return [
@@ -34,12 +32,12 @@ export function markdownExtensions(placeholder = ''): AnyExtension[] {
   ]
 }
 
-/** Markdown produit par l'éditeur, sans espace superflu en fin de texte. */
+/** Markdown produced by the editor, without extra spaces at the end of the text. */
 export function editorMarkdown(editor: Editor): string {
   return editor.isEmpty ? '' : editor.getMarkdown().trimEnd()
 }
 
-/** Éditeur sans interface, utilisé par les tests et pour normaliser un markdown. */
+/** Editor without an interface, used by the tests and to normalize markdown. */
 export function createMarkdownEditor(markdown: string, editable = true): Editor {
   return new Editor({
     extensions: markdownExtensions(),

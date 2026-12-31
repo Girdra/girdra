@@ -2,15 +2,16 @@
 import { externalUrl } from '@/lib/externalUrl'
 import { ExternalLink, GitPullRequest } from '@lucide/vue'
 import type { ItemPullRequest } from '@/lib/api'
+import { t } from '@/i18n'
 
 const props = withDefaults(defineProps<{ pull: ItemPullRequest; compact?: boolean }>(), {
   compact: false,
 })
 
 function stateLabel() {
-  if (props.pull.merged) return 'Fusionnée'
-  if (props.pull.state === 'closed') return 'Fermée'
-  return props.pull.draft ? 'Brouillon' : 'Ouverte'
+  if (props.pull.merged) return t('links.state.merged')
+  if (props.pull.state === 'closed') return t('links.state.closed')
+  return props.pull.draft ? t('pullRequests.draft') : t('links.state.open')
 }
 </script>
 
@@ -19,7 +20,14 @@ function stateLabel() {
     :href="externalUrl(pull.url)"
     target="_blank"
     rel="noopener noreferrer"
-    :aria-label="`Pull Request #${pull.number} ${pull.title} — ${stateLabel()} — Ouvrir dans ${pull.repository}`"
+    :aria-label="
+      t('pullRequests.badge', {
+        number: pull.number,
+        title: pull.title,
+        state: stateLabel(),
+        repository: pull.repository,
+      })
+    "
     :title="`${pull.title} · ${pull.repository} · ${stateLabel()}`"
     class="ds-caption inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-line-subtle bg-surface px-2 py-0.5 text-fg-secondary hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
     @click.stop

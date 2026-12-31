@@ -6,8 +6,8 @@ const items: Item[] = [
   {
     ...baseItem,
     id: 'p',
-    title: 'Rénover la cuisine',
-    status: 'À faire',
+    title: 'Renovate the kitchen',
+    status: 'To do',
     order: 1024,
     version: 1,
     isParent: true,
@@ -15,8 +15,8 @@ const items: Item[] = [
   {
     ...baseItem,
     id: 'c',
-    title: 'Choisir les meubles',
-    status: 'En cours',
+    title: 'Choose the furniture',
+    status: 'In progress',
     order: 2048,
     version: 1,
     parentId: 'p',
@@ -24,7 +24,7 @@ const items: Item[] = [
   },
 ]
 
-/** Contrôles visibles plus petits que `min` px, hors texte courant et contrôles masqués. */
+/** Visible controls smaller than `min` px, except running text and hidden controls. */
 async function smallTargets(page: Page) {
   return page.evaluate(() => {
     const out: string[] = []
@@ -35,16 +35,16 @@ async function smallTargets(page: Page) {
       if (rect.width === 0 || rect.height === 0 || getComputedStyle(el).visibility === 'hidden')
         continue
       if (el.closest('.sr-only, [aria-hidden="true"]')) continue
-      // un lien au fil d'une phrase n'a pas à être agrandi (WCAG 2.5.8)
+      // a link inside a sentence does not need to be enlarged (WCAG 2.5.8)
       if (el.tagName === 'A' && el.parentElement?.matches('p, li, span, dd')) continue
-      // une case ou un bouton radio natif ne se redimensionne qu'à 28 px : 24 px au moins
+      // a native checkbox or radio button only resizes up to 28 px: at least 24 px
       const native = el instanceof HTMLInputElement && ['checkbox', 'radio'].includes(el.type)
       const min = native ? 24 : 44
       if (rect.width < min - 0.5 || rect.height < min - 0.5) {
         const name =
           el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || ''
         out.push(
-          `${el.tagName.toLowerCase()} ${Math.round(rect.width)}×${Math.round(rect.height)} « ${name.trim().slice(0, 40)} »`,
+          `${el.tagName.toLowerCase()} ${Math.round(rect.width)}×${Math.round(rect.height)} “${name.trim().slice(0, 40)}”`,
         )
       }
     }
@@ -53,44 +53,44 @@ async function smallTargets(page: Page) {
 }
 
 const SCREENS: Array<{ name: string; path: string; open?: (page: Page) => Promise<void> }> = [
-  { name: 'liste', path: '/listes?listId=list-1' },
-  { name: 'board', path: '/listes?listId=list-1&view=builtin:board:list-1' },
-  { name: 'tableau', path: '/listes?listId=list-1&view=builtin:table:list-1' },
-  { name: 'types de tâches', path: '/parametres/types' },
-  { name: 'modèles', path: '/parametres/modeles' },
+  { name: 'list', path: '/lists?listId=list-1' },
+  { name: 'board', path: '/lists?listId=list-1&view=builtin:board:list-1' },
+  { name: 'tableau', path: '/lists?listId=list-1&view=builtin:table:list-1' },
+  { name: 'item types', path: '/settings/types' },
+  { name: 'templates', path: '/settings/templates' },
   { name: 'Inbox', path: '/notifications' },
   {
-    name: 'automatismes d’un dépôt GitHub',
-    path: '/apps/github/connecteur',
+    name: 'automations of a GitHub repository',
+    path: '/apps/github/connector',
     open: async (page) => {
-      await page.getByRole('button', { name: 'Modifier acme/mobile' }).click()
+      await page.getByRole('button', { name: 'Edit acme/mobile' }).click()
       await page.getByRole('dialog', { name: 'acme/mobile' }).waitFor()
     },
   },
   {
-    name: 'panneau d’un élément',
-    path: '/listes?listId=list-1',
+    name: 'item panel',
+    path: '/lists?listId=list-1',
     open: async (page) => {
       await page.locator('[data-dnd-id="p"]').click({ position: { x: 4, y: 4 } })
-      await page.getByRole('dialog', { name: 'Détail de l’élément' }).waitFor()
+      await page.getByRole('dialog', { name: 'Item details' }).waitFor()
     },
   },
   {
-    name: 'création d’un élément',
-    path: '/listes?listId=list-1',
+    name: 'item creation',
+    path: '/lists?listId=list-1',
     open: async (page) => {
       await page
-        .getByRole('button', { name: /Nouvel élément/ })
+        .getByRole('button', { name: /New item/ })
         .first()
         .click()
-      await page.getByRole('dialog', { name: 'Nouvel élément' }).waitFor()
+      await page.getByRole('dialog', { name: 'New item' }).waitFor()
     },
   },
 ]
 
-test.describe('cibles tactiles', { tag: '@mobile' }, () => {
+test.describe('touch targets', { tag: '@mobile' }, () => {
   for (const screen of SCREENS) {
-    test(`au moins 44 px : ${screen.name}`, async ({ page }) => {
+    test(`at least 44 px: ${screen.name}`, async ({ page }) => {
       await mockApp(
         page,
         items.map((entry) => ({ ...entry })),

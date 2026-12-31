@@ -5,27 +5,27 @@ const field = {
   id: 'field-priority',
   listId: 'list-1',
   ownerId: 'e2e@girdra.test',
-  name: 'Priorité',
+  name: 'Priority',
   type: 'select',
-  options: ['Basse', 'Haute'],
+  options: ['Low', 'High'],
   order: 1,
   version: 1,
 }
 
-test('Configurer › Champs affiche les champs de la liste', async ({ page }) => {
+test('Configure › Fields shows the fields of the list', async ({ page }) => {
   await mockApp(page)
   await page.route('**/api/v1/fields**', (route) =>
     route.fulfill({ contentType: 'application/json', body: JSON.stringify([field]) }),
   )
-  // Adresse ouverte par « Configurer › Champs » dans l'arborescence.
-  await page.goto('/listes?listId=list-1&configure=fields')
-  const dialog = page.getByRole('dialog', { name: 'Champs de la liste' })
+  // Address opened by “Configure › Fields” in the tree.
+  await page.goto('/lists?listId=list-1&configure=fields')
+  const dialog = page.getByRole('dialog', { name: 'List fields' })
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('Priorité')
-  await expect(dialog.getByRole('button', { name: 'Nouveau champ' })).toBeVisible()
+  await expect(dialog).toContainText('Priority')
+  await expect(dialog.getByRole('button', { name: 'New field' })).toBeVisible()
 })
 
-test('Configurer › Champs depuis une autre liste ouvre les champs de la liste visée', async ({
+test('Configure › Fields from another list opens the fields of the right list', async ({
   page,
 }) => {
   await mockApp(page)
@@ -35,8 +35,8 @@ test('Configurer › Champs depuis une autre liste ouvre les champs de la liste 
       route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify([
-          { ...list, id: 'list-1', name: 'Maison' },
-          { ...list, id: 'list-2', name: 'Jardin' },
+          { ...list, id: 'list-1', name: 'Home' },
+          { ...list, id: 'list-2', name: 'Garden' },
         ]),
       }),
   )
@@ -48,15 +48,15 @@ test('Configurer › Champs depuis une autre liste ouvre les champs de la liste 
       ),
     }),
   )
-  await page.goto('/listes?listId=list-2')
-  await expect(page.getByRole('heading', { name: 'Jardin' }).first()).toBeVisible()
-  // Navigation côté client, comme le menu de l'arborescence.
+  await page.goto('/lists?listId=list-2')
+  await expect(page.getByRole('heading', { name: 'Garden' }).first()).toBeVisible()
+  // Client-side navigation, like the menu of the tree.
   await page.evaluate(() => {
-    history.pushState(history.state, '', '/listes?listId=list-1&configure=fields')
+    history.pushState(history.state, '', '/lists?listId=list-1&configure=fields')
     window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
   })
-  const dialog = page.getByRole('dialog', { name: 'Champs de la liste' })
+  const dialog = page.getByRole('dialog', { name: 'List fields' })
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('Maison')
-  await expect(dialog).toContainText('Priorité')
+  await expect(dialog).toContainText('Home')
+  await expect(dialog).toContainText('Priority')
 })

@@ -15,8 +15,8 @@ vi.mock('@/composables/useWorkspace', () => ({
   useWorkspace: () => ({
     load: vi.fn().mockResolvedValue(undefined),
     spaces: ref([
-      { id: 'maison', name: 'Maison' },
-      { id: 'projets', name: 'Projets' },
+      { id: 'home', name: 'Home' },
+      { id: 'projets', name: 'Projects' },
     ]),
   }),
 }))
@@ -56,7 +56,7 @@ const pull = (id: string, repository: string, updatedAt: string) => ({
             id: 'issue-link-7',
             itemId: 'girdra-item-7',
             issueNumber: 7,
-            title: 'Bug fermé',
+            title: 'Crash fixed',
             url: 'https://github.com/Acme/girdra/issues/7',
             state: 'closed',
           },
@@ -65,7 +65,7 @@ const pull = (id: string, repository: string, updatedAt: string) => ({
 })
 
 describe('GitHubPullRequestsView', () => {
-  it('affiche les Pull Requests de tous les espaces et seulement les erreurs récentes', async () => {
+  it('shows the Pull Requests of all the spaces and only the recent errors', async () => {
     mocks.connectors.mockResolvedValue([{ id: 'c1', provider: 'github' }])
     mocks.githubSyncStatus.mockResolvedValue({ status: 'idle', errors: [] })
     mocks.githubPullRequests.mockImplementation(async (workspaceId: string) =>
@@ -77,16 +77,16 @@ describe('GitHubPullRequestsView', () => {
     const wrapper = mount(View)
     await flushPromises()
 
-    expect(mocks.githubPullRequests).toHaveBeenCalledWith('maison', expect.any(Object))
+    expect(mocks.githubPullRequests).toHaveBeenCalledWith('home', expect.any(Object))
     expect(mocks.githubPullRequests).toHaveBeenCalledWith('projets', expect.any(Object))
     const text = wrapper.text()
     expect(text.indexOf('acme/girdra #2')).toBeGreaterThan(-1)
     expect(text.indexOf('acme/girdra #2')).toBeLessThan(text.indexOf('acme/brain #1'))
-    expect(text).toContain('Issue fermée')
-    expect(text).not.toContain('Issue closed')
+    expect(text).toContain('Crash fixed')
+    expect(text).not.toContain('Issue opened')
   })
 
-  it('lance la synchronisation en arrière-plan puis affiche son résultat', async () => {
+  it('starts the synchronization in the background then shows its result', async () => {
     vi.useFakeTimers()
     mocks.githubPullRequests.mockResolvedValue([])
     mocks.reconcileGitHub.mockResolvedValue({
@@ -114,15 +114,15 @@ describe('GitHubPullRequestsView', () => {
     })
 
     await wrapper.get('button').trigger('click')
-    expect(wrapper.text()).toContain('Synchronisation lancée')
+    expect(wrapper.text()).toContain('Synchronization started')
     await vi.runAllTimersAsync()
 
     expect(mocks.reconcileGitHub).toHaveBeenCalledWith('c1', undefined)
-    expect(wrapper.text()).toContain('182 Pull Request(s) synchronisée(s)')
+    expect(wrapper.text()).toContain('182 pull requests synchronized')
     vi.useRealTimers()
   })
 
-  it('restaure les filtres mémorisés et enregistre chaque changement', async () => {
+  it('restores the remembered filters and saves each change', async () => {
     mocks.connectors.mockResolvedValue([{ id: 'c1', provider: 'github' }])
     mocks.githubSyncStatus.mockResolvedValue({ status: 'idle', errors: [] })
     mocks.githubPullRequests.mockReset().mockResolvedValue([])
@@ -177,10 +177,10 @@ describe('GitHubPullRequestsView', () => {
 
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Réinitialiser les filtres')!
+      .find((button) => button.text() === 'Reset the filters')!
       .trigger('click')
     await flushPromises()
-    expect(mocks.githubPullRequests).toHaveBeenCalledWith('maison', expect.any(Object))
+    expect(mocks.githubPullRequests).toHaveBeenCalledWith('home', expect.any(Object))
     wrapper.unmount()
   })
 })

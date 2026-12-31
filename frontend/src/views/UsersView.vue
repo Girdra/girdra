@@ -20,8 +20,10 @@ import {
 } from '@/lib/household'
 import { initials } from '@/lib/people'
 import type { HouseholdInviteInput, HouseholdInviteResult, HouseholdMember } from '@/types/api'
+import { t } from '@/i18n'
+import { formatDate } from '@/i18n/format'
 
-/** Gestion des utilisateurs, invitations, rôles, accès aux applications et révocation. */
+/** Management of members, invitations, roles, access to applications and revocation. */
 const household = useHouseholdMembers()
 const { user, isAdmin } = useAuth()
 const isOwner = computed(() => user.value?.role === 'owner')
@@ -30,7 +32,7 @@ const busy = ref(false)
 const dialogError = ref('')
 const applications = ref<HouseholdOIDCApplication[]>([])
 const applicationsError = ref('')
-/** Lien personnel à transmettre soi-même quand aucun e-mail n'est parti. */
+/** Personal link to pass on when no email was sent. */
 const handedLink = ref<HouseholdInviteResult | null>(null)
 const notice = ref<{ variant: 'success' | 'warning' | 'error'; text: string } | null>(null)
 
@@ -48,11 +50,10 @@ onMounted(() => {
 
 const members = computed(() => sortMembers(household.members.value))
 const roleOptions = INVITABLE_ROLES.map(({ value, label }) => ({ value, label }))
-const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' })
-const formatDate = (value?: string) => (value ? dateFormat.format(new Date(value)) : '')
+const dateOf = (value?: string) => (value ? formatDate(value) : '')
 
 const message = (error: unknown) =>
-  error instanceof ApiError || error instanceof Error ? error.message : 'Action impossible.'
+  error instanceof ApiError || error instanceof Error ? error.message : t('common.actionFailed')
 
 async function invite(input: HouseholdInviteInput) {
   busy.value = true
@@ -60,7 +61,7 @@ async function invite(input: HouseholdInviteInput) {
   try {
     const result = await household.invite(input)
     dialogOpen.value = false
-    showLink(result, `Invitation envoyée à ${result.member.email}.`)
+    showLink(result, t('members.invitationSent', { email: result.member.email }))
   } catch (error) {
     dialogError.value = message(error)
   } finally {
@@ -73,7 +74,7 @@ function showLink(result: HouseholdInviteResult, sentText: string) {
   notice.value = result.mailSent ? { variant: 'success', text: sentText } : null
 }
 
-/** Une invitation en attente se renouvelle ; le lien d'un membre actif ouvre son compte. */
+/** A pending invitation is renewed; the link of an active member opens their account. */
 const canRenewLink = (member: HouseholdMember) =>
   member.status === 'invited' ? isAdmin.value : isOwner.value
 
@@ -82,7 +83,10 @@ async function renewLink(member: HouseholdMember) {
   notice.value = null
   handedLink.value = null
   try {
-    showLink(await api.householdPasswordLink(member.id), `Lien envoyé à ${member.email}.`)
+    showLink(
+      await api.householdPasswordLink(member.id),
+      t('members.linkSent', { email: member.email }),
+    )
   } catch (error) {
     notice.value = { variant: 'error', text: message(error) }
   } finally {
@@ -139,10 +143,10 @@ async function changeAppRole(member: HouseholdMember, key: string, value: string
 
 const roleOriginLabel = (origin: string) =>
   origin === 'override'
-    ? 'rôle explicite'
+    ? t('members.explicitRole')
     : origin === 'mapping'
-      ? 'correspondance Girdra'
-      : 'aucune correspondance'
+      ? t('members.mappedRole')
+      : t('members.noMapping')
 
 async function revoke(member: HouseholdMember) {
   notice.value = null
@@ -150,7 +154,7 @@ async function revoke(member: HouseholdMember) {
     await household.revoke(member)
     notice.value = {
       variant: 'success',
-      text: `${member.name} n’a plus accès à Girdra ; ses sessions sont fermées.`,
+      text: t('members.accessRemoved', { name: member.name }),
     }
   } catch (error) {
     notice.value = { variant: 'error', text: message(error) }
@@ -159,14 +163,14 @@ async function revoke(member: HouseholdMember) {
 }
 
 async function revokePasskeys(member: HouseholdMember) {
-  if (!window.confirm(`Révoquer toutes les clés d’accès de ${member.name} ?`)) return
+  if (!window.confirm(t('members.revokePasskeysConfirm', { name: member.name }))) return
   notice.value = null
   busy.value = true
   try {
     const result = await api.deleteMemberPasskeys(member.email)
     notice.value = {
       variant: 'success',
-      text: `${result.removed} clé(s) d’accès révoquée(s) pour ${member.name}.`,
+      text: t('members.passkeysRevoked', { count: result.removed, name: member.name }),
     }
   } catch (error) {
     notice.value = { variant: 'error', text: message(error) }
@@ -194,18 +198,17 @@ const editable = (member: HouseholdMember) =>
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div class="min-w-0">
         <RouterLink
-          to="/parametres"
+          to="/settings"
           class="ds-caption inline-flex min-h-11 items-center text-fg-secondary hover:underline"
-          >← Paramètres</RouterLink
+          >{{ t('common.backToSettings') }}</RouterLink
         >
-        <h2 class="ds-title-md mt-1">Utilisateurs</h2>
+        <h2 class="ds-title-md mt-1">{{ t('members.title') }}</h2>
         <p class="ds-body-sm max-w-xl text-fg-secondary">
-          Gérez les identités et les accès aux applications. Les accès aux listes se règlent depuis
-          chaque liste.
+          {{ t('members.hint') }}
         </p>
       </div>
       <Button v-if="isAdmin" @click="((dialogError = ''), (dialogOpen = true))">
-        <UserPlus class="size-4" aria-hidden="true" />Inviter un utilisateur
+        <UserPlus class="size-4" aria-hidden="true" />{{ t('invite.title') }}
       </Button>
     </header>
 
@@ -225,7 +228,7 @@ const editable = (member: HouseholdMember) =>
     <ul
       v-else
       class="divide-y divide-line-subtle rounded-xl border border-line-subtle"
-      aria-label="Utilisateurs"
+      :aria-label="t('members.title')"
     >
       <li
         v-for="member in members"
@@ -250,20 +253,20 @@ const editable = (member: HouseholdMember) =>
           <p class="ds-caption truncate text-fg-secondary" :title="member.email">
             {{ member.email }} · {{ memberState(member) }}
             <template v-if="member.lastLoginAt">
-              · dernière connexion le {{ formatDate(member.lastLoginAt) }}</template
+              {{ t('members.lastSignIn', { date: dateOf(member.lastLoginAt) }) }}</template
             >
             <template v-else-if="member.status === 'invited' && !member.archivedAt">
-              · invité le {{ formatDate(member.invitedAt) }}</template
+              {{ t('members.invitedOn', { date: dateOf(member.invitedAt) }) }}</template
             >
           </p>
           <div
             v-if="applications.length"
             class="ds-caption flex flex-wrap gap-x-3 text-fg-secondary"
-            :aria-label="`Rôles applicatifs de ${member.name}`"
+            :aria-label="t('members.applicationRolesOf', { name: member.name })"
           >
             <span v-for="application in applications" :key="`resolved-${application.key}`">
-              {{ application.name }} :
-              {{ member.resolvedApplicationRoles?.[application.key]?.role || 'aucun rôle' }}
+              {{ application.name }}:
+              {{ member.resolvedApplicationRoles?.[application.key]?.role || t('members.noRole') }}
               ({{
                 roleOriginLabel(
                   member.resolvedApplicationRoles?.[application.key]?.origin ?? 'none',
@@ -278,11 +281,13 @@ const editable = (member: HouseholdMember) =>
             class="w-40"
             :model-value="member.role"
             :options="roleOptions"
-            :aria-label="`Rôle de ${member.name}`"
+            :aria-label="t('members.roleOf', { name: member.name })"
             @update:model-value="change(member, $event as InvitableRole)"
           />
           <fieldset v-if="applications.length" class="flex flex-wrap gap-x-3 gap-y-1">
-            <legend class="sr-only">Applications de {{ member.name }}</legend>
+            <legend class="sr-only">
+              {{ t('members.applicationsOf', { name: member.name }) }}
+            </legend>
             <label
               v-for="application in applications"
               :key="application.key"
@@ -292,7 +297,9 @@ const editable = (member: HouseholdMember) =>
                 type="checkbox"
                 :checked="member.apps?.includes(application.key) ?? false"
                 :disabled="busy"
-                :aria-label="`Accès à ${application.name} pour ${member.name}`"
+                :aria-label="
+                  t('members.accessTo', { application: application.name, name: member.name })
+                "
                 @change="
                   changeApp(member, application.key, ($event.target as HTMLInputElement).checked)
                 "
@@ -307,7 +314,7 @@ const editable = (member: HouseholdMember) =>
               class="grid gap-1"
             >
               <span class="ds-caption text-fg-secondary">
-                Rôle explicite {{ application.name }}
+                {{ t('members.explicitRoleFor', { application: application.name }) }}
               </span>
               <SelectField
                 v-if="member.apps?.includes(application.key)"
@@ -317,10 +324,12 @@ const editable = (member: HouseholdMember) =>
                     : 'mapping'
                 "
                 :disabled="busy || !application.applicationRoles.length"
-                :aria-label="`Rôle ${application.name} pour ${member.name}`"
+                :aria-label="
+                  t('members.roleFor', { application: application.name, name: member.name })
+                "
                 :options="[
-                  { value: 'mapping', label: 'Selon la correspondance Girdra' },
-                  { value: 'none', label: 'Aucun rôle' },
+                  { value: 'mapping', label: t('members.byMapping') },
+                  { value: 'none', label: t('oidcApps.noRole') },
                   ...application.applicationRoles.map((role) => ({ value: role, label: role })),
                 ]"
                 @update:model-value="changeAppRole(member, application.key, $event)"
@@ -332,12 +341,14 @@ const editable = (member: HouseholdMember) =>
             variant="outline"
             size="sm"
             :disabled="busy"
-            :aria-label="`Nouveau lien de mot de passe pour ${member.name}`"
+            :aria-label="t('members.newLinkFor', { name: member.name })"
             @click="renewLink(member)"
           >
-            Nouveau lien
+            {{ t('members.newLink') }}
           </Button>
-          <Button variant="outline" size="sm" @click="revoke(member)">Retirer l’accès</Button>
+          <Button variant="outline" size="sm" @click="revoke(member)">{{
+            t('members.removeAccess')
+          }}</Button>
           <Button
             v-if="isOwner && member.role !== 'owner' && member.email !== user?.email"
             variant="outline"
@@ -345,7 +356,7 @@ const editable = (member: HouseholdMember) =>
             :disabled="busy"
             @click="revokePasskeys(member)"
           >
-            Révoquer les clés
+            {{ t('members.revokePasskeys') }}
           </Button>
         </template>
         <template v-else>
@@ -358,7 +369,7 @@ const editable = (member: HouseholdMember) =>
             size="sm"
             :disabled="busy"
             @click="reinvite(member)"
-            >Inviter à nouveau</Button
+            >{{ t('members.inviteAgain') }}</Button
           >
           <Button
             v-if="isOwner && member.role !== 'owner' && member.email !== user?.email"
@@ -367,7 +378,7 @@ const editable = (member: HouseholdMember) =>
             :disabled="busy"
             @click="revokePasskeys(member)"
           >
-            Révoquer les clés
+            {{ t('members.revokePasskeys') }}
           </Button>
         </template>
       </li>

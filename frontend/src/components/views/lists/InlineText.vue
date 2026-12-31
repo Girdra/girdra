@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   modelValue: string
@@ -10,7 +11,7 @@ const props = defineProps<{
   readonly?: boolean
   /** Lets the person clear the value (optional fields); titles cannot be empty. */
   allowEmpty?: boolean
-  /** Passe en édition quand la valeur devient vraie (renommer depuis le menu d'actions). */
+  /** Starts editing when the value becomes true (renaming from the actions menu). */
   start?: boolean
 }>()
 const emit = defineEmits<{ save: [value: string]; done: [] }>()
@@ -71,7 +72,7 @@ function finish(save: boolean) {
     :id="id"
     role="button"
     tabindex="0"
-    :aria-label="`${label} : ${modelValue}. Modifier`"
+    :aria-label="t('common.editValue', { label, value: modelValue })"
     class="ds-body-sm inline-flex min-h-8 max-w-full cursor-text items-center rounded-md border border-transparent px-2 text-left hover:border-line-input hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
     @click.stop="begin"
     @keydown.enter.stop.prevent="begin"

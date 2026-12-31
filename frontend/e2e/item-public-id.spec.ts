@@ -5,13 +5,13 @@ const item = {
   ...baseItem,
   id: 'item-1',
   publicId: 'HS-12',
-  title: 'Rédiger le devis',
-  status: 'À faire',
+  title: 'Write the quote',
+  status: 'To do',
   order: 1024,
   version: 1,
 }
 
-test('le lien HS de GitHub ouvre l’élément et montre ses Pull Requests', async ({ page }) => {
+test('the HS link of GitHub opens the item and shows its Pull Requests', async ({ page }) => {
   await mockApp(page, [item])
   await page.route(
     (url) => url.pathname.startsWith('/api/v1/items/by-public-id/'),
@@ -33,7 +33,7 @@ test('le lien HS de GitHub ouvre l’élément et montre ses Pull Requests', asy
           {
             repository: 'Acme/girdra',
             number: 463,
-            title: 'fix(listes): champs',
+            title: 'fix(lists): fields',
             url: 'https://github.com/Acme/girdra/pull/463',
             state: 'open',
             draft: false,
@@ -48,21 +48,21 @@ test('le lien HS de GitHub ouvre l’élément et montre ses Pull Requests', asy
   )
 
   await page.goto('/hs/12')
-  // L'adresse désigne l'élément par son numéro public, plus par son identifiant interne.
-  await expect(page).toHaveURL(/\/listes\?listId=list-1&item=HS-12/)
-  const pulls = page.getByRole('region', { name: 'Pull Requests' })
-  await expect(pulls.getByRole('link', { name: /#463 fix\(listes\): champs/ })).toHaveAttribute(
+  // The address names the item by its public number, no longer by its internal id.
+  await expect(page).toHaveURL(/\/lists\?listId=list-1&item=HS-12/)
+  const pulls = page.getByRole('region', { name: 'Pull requests' })
+  await expect(pulls.getByRole('link', { name: /#463 fix\(lists\): fields/ })).toHaveAttribute(
     'href',
     'https://github.com/Acme/girdra/pull/463',
   )
-  await expect(pulls).toContainText('fallback si aucune règle Actions n’est configurée')
+  await expect(pulls).toContainText('used when no Actions rule is configured')
 
   await page.goto('/hs/HS-12')
-  await expect(page).toHaveURL(/\/listes\?listId=list-1&item=HS-12/)
+  await expect(page).toHaveURL(/\/lists\?listId=list-1&item=HS-12/)
 
   await page.goto('/items/hs-12')
-  await expect(page).toHaveURL(/\/listes\?listId=list-1&item=HS-12/)
+  await expect(page).toHaveURL(/\/lists\?listId=list-1&item=HS-12/)
 
   await page.goto('/items/TASK-99')
-  await expect(page.getByText('Aucun élément ne porte le numéro TASK-99.')).toBeVisible()
+  await expect(page.getByText('No item has the number TASK-99.')).toBeVisible()
 })

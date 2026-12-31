@@ -15,6 +15,7 @@ import StatusPill from '@/components/ds/StatusPill.vue'
 import Button from '@/components/ui/Button.vue'
 import { eventLabel, HEALTH_DISPLAY, type RepositoryRow } from '@/lib/githubRepositories'
 import { relativeTime } from '@/lib/inbox'
+import { t } from '@/i18n'
 
 const props = defineProps<{ row: RepositoryRow; expanded: boolean; syncing: boolean }>()
 const emit = defineEmits<{ toggle: []; edit: []; sync: [] }>()
@@ -35,13 +36,17 @@ const rulesAllPaused = computed(
 )
 const automationCount = computed(() => {
   const count = props.row.automations.length
-  const label = `${count} automatisme${count > 1 ? 's' : ''}`
-  return pausedCount.value ? `${label}, ${pausedCount.value} en pause` : label
+  return pausedCount.value
+    ? t('githubRepositories.automationCountPaused', { count, paused: pausedCount.value })
+    : t('githubRepositories.automationCount', { count })
 })
 const lastEvent = computed(() => {
   const event = mapping.value.lastEvent
-  if (!event) return 'Aucun événement reçu'
-  return `Dernier événement : ${eventLabel(event.event)}, ${relativeTime(event.receivedAt)}`
+  if (!event) return t('githubRepositories.noEvent')
+  return t('githubRepositories.lastEvent', {
+    event: eventLabel(event.event),
+    time: relativeTime(event.receivedAt),
+  })
 })
 </script>
 
@@ -53,14 +58,14 @@ const lastEvent = computed(() => {
         <p class="ds-caption mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-fg-secondary">
           <RouterLink
             v-if="mapping.listId && mapping.listName"
-            :to="`/listes?listId=${encodeURIComponent(mapping.listId)}`"
+            :to="`/lists?listId=${encodeURIComponent(mapping.listId)}`"
             class="inline-flex min-w-0 items-center gap-1 text-foreground underline-offset-2 hover:underline focus-visible:shadow-focus focus-visible:outline-none"
           >
             <List class="size-3.5 shrink-0" aria-hidden="true" />
-            <span class="sr-only">Liste reliée :</span>
+            <span class="sr-only">{{ t('githubRepositories.linkedListLabel') }}</span>
             <span class="min-w-0 break-words">{{ mapping.listName }}</span>
           </RouterLink>
-          <span v-else-if="!mapping.listId">Aucune liste reliée</span>
+          <span v-else-if="!mapping.listId">{{ t('githubRepositories.noLinkedList') }}</span>
           <span>{{ lastEvent }}</span>
         </p>
       </div>
@@ -72,7 +77,12 @@ const lastEvent = computed(() => {
           size="sm"
           :aria-expanded="expanded"
           :aria-controls="bodyId"
-          :aria-label="`${automationCount} de ${mapping.repository}`"
+          :aria-label="
+            t('githubRepositories.automationCountOf', {
+              summary: automationCount,
+              repository: mapping.repository,
+            })
+          "
           @click="emit('toggle')"
         >
           <ChevronRight
@@ -84,10 +94,14 @@ const lastEvent = computed(() => {
         <Button
           variant="outline"
           size="sm"
-          :aria-label="`${mapping.listId ? 'Modifier' : 'Relier'} ${mapping.repository}`"
+          :aria-label="
+            mapping.listId
+              ? t('common.editNamed', { name: mapping.repository })
+              : t('githubRepositories.linkNamed', { repository: mapping.repository })
+          "
           @click="emit('edit')"
         >
-          {{ mapping.listId ? 'Modifier' : 'Relier' }}
+          {{ mapping.listId ? t('common.edit') : t('githubRepositories.link') }}
         </Button>
       </div>
     </div>
@@ -103,13 +117,15 @@ const lastEvent = computed(() => {
     <p v-if="row.health === 'quiet'" class="ds-body-sm flex items-start gap-2 text-fg-warning">
       <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span class="min-w-0">
-        Rien reçu de GitHub depuis plus d’un mois. Si le dépôt est actif, vérifiez les webhooks dans
-        les réglages GitHub.
+        {{ t('githubRepositories.quietHint') }}
       </span>
     </p>
 
     <div v-if="row.automations.length" v-show="expanded" :id="bodyId" class="grid gap-2">
-      <ul class="grid gap-1.5" :aria-label="`Automatismes de ${mapping.repository}`">
+      <ul
+        class="grid gap-1.5"
+        :aria-label="t('githubRepositories.automationsOf', { repository: mapping.repository })"
+      >
         <li
           v-for="(automation, index) in row.automations"
           :key="index"
@@ -121,24 +137,25 @@ const lastEvent = computed(() => {
             aria-hidden="true"
           />
           <span class="min-w-0 break-words" :class="automation.paused && 'text-fg-secondary'">
-            <strong v-if="automation.paused" class="font-medium">En pause :</strong>
+            <strong v-if="automation.paused" class="font-medium">{{
+              t('githubRepositories.pausedPrefix')
+            }}</strong>
             {{ automation.text }}
           </span>
         </li>
       </ul>
       <p v-if="rulesAllPaused" class="ds-caption text-fg-secondary">
-        Une règle en pause remplace toujours la clôture par «&nbsp;Closes&nbsp;» : aucune carte
-        n’avance à la fusion.
+        {{ t('githubRepositories.allPausedHint') }}
       </p>
       <Button
         variant="ghost"
         size="sm"
         class="-ml-3 justify-self-start"
         :disabled="syncing"
-        :aria-label="`Synchroniser les issues de ${mapping.repository}`"
+        :aria-label="t('githubRepositories.syncIssuesOf', { repository: mapping.repository })"
         @click="emit('sync')"
       >
-        {{ syncing ? 'Synchronisation…' : 'Synchroniser les issues' }}
+        {{ syncing ? t('common.synchronizing') : t('githubRepositories.syncIssues') }}
       </Button>
     </div>
   </li>

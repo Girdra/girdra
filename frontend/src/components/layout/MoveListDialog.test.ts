@@ -7,7 +7,7 @@ import MoveListDialog from './MoveListDialog.vue'
 const list = (extra: Partial<OrganizationList> = {}): OrganizationList => ({
   id: 'l',
   ownerId: 'o',
-  name: 'Courses',
+  name: 'Groceries',
   description: '',
   domain: 'follow_up_list',
   icon: '',
@@ -18,8 +18,8 @@ const list = (extra: Partial<OrganizationList> = {}): OrganizationList => ({
   ...extra,
 })
 const destinations: MoveDestination[] = [
-  { key: 'home', label: 'Maison', spaceId: 'home', folderId: '' },
-  { key: 'achats', label: 'Maison / Achats', spaceId: 'home', folderId: 'achats' },
+  { key: 'home', label: 'Home', spaceId: 'home', folderId: '' },
+  { key: 'purchases', label: 'Home / Purchases', spaceId: 'home', folderId: 'purchases' },
   { key: 'dev', label: 'Dev', spaceId: 'dev', folderId: '' },
 ]
 let wrapper: ReturnType<typeof mount<typeof MoveListDialog>> | undefined
@@ -42,23 +42,23 @@ const choose = async (key: string) => {
 }
 
 describe('MoveListDialog', () => {
-  it('nomme la liste et propose chaque destination', () => {
+  it('names the list and offers each destination', () => {
     mountDialog()
-    expect($('[role="dialog"]').getAttribute('aria-label')).toBe('Déplacer Courses')
+    expect($('[role="dialog"]').getAttribute('aria-label')).toBe('Move Groceries')
     expect(
       [...document.body.querySelectorAll('[role="radiogroup"] label')].map((label) =>
         label.textContent?.trim(),
       ),
-    ).toEqual(['MaisonActuel', 'Maison / Achats', 'Dev'])
+    ).toEqual(['HomeCurrent', 'Home / Purchases', 'Dev'])
   })
 
-  it('présélectionne l’emplacement actuel et interdit de “déplacer” au même endroit', () => {
-    mountDialog({ list: list({ spaceId: 'home', folderId: 'achats' }) })
-    expect($<HTMLInputElement>('input[value="achats"]').checked).toBe(true)
+  it('selects the current location and forbids “moving” to the same place', () => {
+    mountDialog({ list: list({ spaceId: 'home', folderId: 'purchases' }) })
+    expect($<HTMLInputElement>('input[value="purchases"]').checked).toBe(true)
     expect($<HTMLButtonElement>('button[type="submit"]').disabled).toBe(true)
   })
 
-  it('émet la destination choisie', async () => {
+  it('emits the chosen destination', async () => {
     const dialog = mountDialog()
     await choose('dev')
     expect($<HTMLButtonElement>('button[type="submit"]').disabled).toBe(false)
@@ -67,22 +67,22 @@ describe('MoveListDialog', () => {
     expect(dialog.emitted('move')).toEqual([[destinations[2]]])
   })
 
-  it('n’émet rien tant que la destination est l’actuelle', async () => {
+  it('emits nothing while the destination is the current one', async () => {
     const dialog = mountDialog()
     $('form').dispatchEvent(new Event('submit', { cancelable: true }))
     await dialog.vm.$nextTick()
     expect(dialog.emitted('move')).toBeUndefined()
   })
 
-  it('signale l’absence de destination', () => {
+  it('tells that there is no destination', () => {
     mountDialog({ destinations: [] })
-    expect(document.body.textContent).toContain('Aucun espace disponible')
+    expect(document.body.textContent).toContain('No spaces available')
   })
 
-  it('indique le déplacement en cours', async () => {
+  it('shows that the move is in progress', async () => {
     mountDialog({ busy: true })
     await choose('dev')
     expect($<HTMLButtonElement>('button[type="submit"]').disabled).toBe(true)
-    expect(document.body.textContent).toContain('Déplacement…')
+    expect(document.body.textContent).toContain('Moving…')
   })
 })

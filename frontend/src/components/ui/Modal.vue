@@ -14,23 +14,27 @@ import { cn } from '@/lib/utils'
 import Button from './Button.vue'
 import NonModalContent from './NonModalContent.vue'
 import { useResizablePanel } from '@/composables/useResizablePanel'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   open: boolean
   title: string
   description?: string
   stacked?: boolean
-  /** Le contenu extérieur reste interactif et accessible au clavier. */
+  /** The content outside stays interactive and reachable with the keyboard. */
   nonModal?: boolean
-  /** Active la poignée et mémorise la largeur sous cette clé. */
+  /** Enables the handle and remembers the width under this key. */
   resizeKey?: string
   size?: 'default' | 'wide' | 'fullscreen'
   placement?: 'center' | 'right'
-  /** Le contenu fournit son propre en-tête : le titre reste lisible par les lecteurs d'écran seulement. */
+  /** The content brings its own header: the title is only readable by screen readers. */
   bare?: boolean
-  /** Largeur de travail avec un volet secondaire, pour un panneau latéral. */
+  /** Working width with a secondary pane, for a side panel. */
   roomy?: boolean
-  /** Un clic à l'extérieur ne ferme pas la fenêtre (changements en attente, conflit) ; Échap et « Fermer » restent possibles. */
+  /**
+   * A click outside does not close the dialog (pending changes, conflict); Escape and “Close” still
+   * work.
+   */
   persistent?: boolean
 }>()
 const emit = defineEmits<{ close: [] }>()
@@ -59,9 +63,9 @@ function focusInside(event: Event) {
   target?.focus()
 }
 
-// reka-ui masque aux lecteurs d'écran (aria-hidden) tout ce qui n'est pas la fenêtre montée en dernier.
-// Une fenêtre empilée ouverte en même temps que celle du dessous serait donc masquée : on la monte
-// un cycle plus tard pour qu'elle reste la dernière.
+// reka-ui hides from screen readers (aria-hidden) everything except the dialog mounted last. A
+// stacked dialog opened at the same time as the one below would therefore be hidden: it is mounted
+// one cycle later so that it stays the last.
 const mounted = ref(!props.stacked || !props.open)
 watch(
   () => [props.open, props.stacked] as const,
@@ -83,7 +87,7 @@ function onOpenChange(open: boolean) {
 </script>
 
 <template>
-  <!-- Racine unique : le contenu est téléporté, il ne reste ici qu'un nœud neutre. -->
+  <!-- Single root: the content is teleported, only a neutral node stays here. -->
   <div class="contents">
     <DialogRoot :modal="!props.nonModal" :open="props.open && mounted" @update:open="onOpenChange">
       <DialogPortal force-mount>
@@ -140,7 +144,7 @@ function onOpenChange(open: boolean) {
           <div
             v-if="props.resizeKey && props.placement === 'right'"
             role="separator"
-            aria-label="Largeur du panneau latéral"
+            :aria-label="t('ui.panelWidth')"
             aria-orientation="vertical"
             tabindex="0"
             :aria-valuemin="resize.min.value"
@@ -172,7 +176,7 @@ function onOpenChange(open: boolean) {
               </DialogDescription>
             </div>
             <DialogClose as-child>
-              <Button variant="ghost" size="icon" class="shrink-0" aria-label="Fermer"
+              <Button variant="ghost" size="icon" class="shrink-0" :aria-label="t('common.close')"
                 ><X class="size-5"
               /></Button>
             </DialogClose>

@@ -51,7 +51,7 @@ func TestHouseholdPasswordLinkEndpoint(t *testing.T) {
 	)
 	defer server.Close()
 
-	const prefix = "https://girdra.example.com/mot-de-passe#"
+	const prefix = "https://girdra.example.com/set-password#"
 
 	status, invited := sendJSON(t, http.MethodPost, server.URL+"/api/v1/household/members",
 		`{"email":"camille@example.com","role":"member"}`)

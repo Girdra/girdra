@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Home, ShieldCheck } from '@lucide/vue'
 import Card from '@/components/ui/Card.vue'
+import { t } from '@/i18n'
 
-/** Cadre des pages accessibles sans session : connexion et choix du mot de passe. */
+/** Frame of the pages reachable without a session: sign-in and password choice. */
 defineProps<{ title: string; description: string }>()
 </script>
 
@@ -17,13 +18,13 @@ defineProps<{ title: string; description: string }>()
       </div>
       <div>
         <p class="max-w-lg text-4xl font-semibold tracking-tight">
-          Vos tâches, workspaces et projets au même endroit.
+          {{ t('public.headline') }}
         </p>
         <p class="mt-4">
-          Organisez votre travail dans des listes configurables et partagez les accès simplement.
+          {{ t('public.pitch') }}
         </p>
       </div>
-      <p class="text-sm">Gestion privée et sécurisée</p>
+      <p class="text-sm">{{ t('public.private') }}</p>
     </section>
 
     <section class="grid place-items-center p-5">
@@ -40,7 +41,7 @@ defineProps<{ title: string; description: string }>()
         <slot />
         <p class="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <ShieldCheck class="size-4" />
-          Accès limité au propriétaire et aux membres invités
+          {{ t('public.invited') }}
         </p>
       </Card>
     </section>

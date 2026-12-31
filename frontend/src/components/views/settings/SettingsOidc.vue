@@ -14,8 +14,10 @@ import {
   useInjectedViewContext,
 } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
+import { t } from '@/i18n'
 
 const localBindings = {
+  t,
   dateTime,
   euros,
   money,
@@ -55,48 +57,52 @@ export default defineComponent({
 <template>
   <Card class="grid gap-4 p-4 sm:p-6">
     <div>
-      <h3 class="font-semibold">Fournisseur OIDC</h3>
+      <h3 class="font-semibold">{{ t('settings.oidc.title') }}</h3>
       <p class="text-sm text-muted-foreground">
-        Facultatif : permet de se connecter avec un compte externe, par exemple Google. Le
-        fournisseur doit transmettre une adresse e-mail vérifiée.
+        {{ t('settings.oidc.hint') }}
       </p>
     </div>
     <label class="flex items-center gap-3 rounded-lg border p-3 text-sm"
-      ><input v-model="form.oidcEnabled" type="checkbox" @change="suggestRedirect" />Proposer la
-      connexion avec un fournisseur OIDC</label
+      ><input v-model="form.oidcEnabled" type="checkbox" @change="suggestRedirect" />{{
+        t('settings.oidc.enable')
+      }}</label
     >
     <template v-if="form.oidcEnabled">
       <label class="grid gap-1.5 text-sm font-medium"
-        >Émetteur<Input
+        >{{ t('settings.oidc.issuer')
+        }}<Input
           v-model="form.oidcIssuer"
           type="url"
           placeholder="https://accounts.google.com"
           aria-describedby="oidc-issuer-help"
       /></label>
       <p id="oidc-issuer-help" class="text-sm text-muted-foreground">
-        Laissez vide pour utiliser Google.
+        {{ t('settings.oidc.issuerHint') }}
       </p>
       <label class="grid gap-1.5 text-sm font-medium"
-        >Identifiant client<Input v-model="form.googleClientId" required
+        >{{ t('settings.oidc.clientId') }}<Input v-model="form.googleClientId" required
       /></label>
       <label class="grid gap-1.5 text-sm font-medium"
-        >Adresse de redirection<Input v-model="form.googleRedirectUrl" required type="url"
+        >{{ t('settings.oidc.redirect')
+        }}<Input v-model="form.googleRedirectUrl" required type="url"
       /></label>
       <fieldset class="grid gap-2">
-        <legend class="text-sm font-medium">Secret client</legend>
-        <p class="text-sm text-muted-foreground">Un secret enregistré n’est jamais affiché.</p>
+        <legend class="text-sm font-medium">{{ t('settings.oidc.secret') }}</legend>
+        <p class="text-sm text-muted-foreground">{{ t('settings.oidc.secretHint') }}</p>
         <label class="flex gap-2 text-sm"
-          ><input v-model="googleSecret.mode" type="radio" value="keep" />Conserver le secret
-          configuré</label
+          ><input v-model="googleSecret.mode" type="radio" value="keep" />{{
+            t('settings.keepSecret')
+          }}</label
         ><label class="flex gap-2 text-sm"
-          ><input v-model="googleSecret.mode" type="radio" value="replace" />Remplacer le
-          secret</label
+          ><input v-model="googleSecret.mode" type="radio" value="replace" />{{
+            t('settings.replaceSecret')
+          }}</label
         ><Input
           v-if="googleSecret.mode === 'replace'"
           v-model="googleSecret.value"
           type="password"
           autocomplete="new-password"
-          aria-label="Nouveau secret client OIDC"
+          :aria-label="t('settings.oidc.newSecret')"
         />
       </fieldset>
     </template>

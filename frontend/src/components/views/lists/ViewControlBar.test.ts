@@ -11,7 +11,7 @@ afterEach(() => {
   wrapper = undefined
   document.body.innerHTML = ''
 })
-// Les panneaux sont rendus dans un portail du body.
+// The panels are rendered in a portal of the body.
 const body = () => new DOMWrapper(document.body)
 const settle = async () => {
   await flushPromises()
@@ -23,7 +23,7 @@ const mountBar = (props: Partial<Props> = {}, slots: Record<string, string> = {}
     props: {
       state: defaultViewState('table'),
       search: '',
-      statuses: ['à acheter', 'terminé'],
+      statuses: ['to buy', 'completed'],
       types: ['task'],
       dirty: false,
       canSave: true,
@@ -38,7 +38,10 @@ const mountBar = (props: Partial<Props> = {}, slots: Record<string, string> = {}
 }
 const lastState = (bar: ReturnType<typeof mountBar>) =>
   bar.emitted<[ViewState]>('update:state')!.at(-1)![0]
-/** Bouton d'un panneau : son nom visible commence par `label` (l'étiquette ne se double pas en aria-label). */
+/**
+ * Button of a panel: its visible name starts with `label` (the label is not repeated in an
+ * aria-label).
+ */
 const triggerEl = (label: string) =>
   [...document.body.querySelectorAll('button')].find((button) =>
     button.textContent?.trim().startsWith(label),
@@ -47,7 +50,7 @@ const open = async (_bar: ReturnType<typeof mountBar>, label: string) => {
   triggerEl(label)!.click()
   await settle()
 }
-/** Liste déroulante du design system, par son nom accessible (aucun `<select>` natif). */
+/** Dropdown list of the design system, by its accessible name (no native `<select>`). */
 const select = (bar: ReturnType<typeof mountBar>, label: string) =>
   bar.findAllComponents(SelectField).find((field) => field.props('ariaLabel') === label)!
 const choose = async (bar: ReturnType<typeof mountBar>, label: string, value: string) => {
@@ -60,7 +63,7 @@ const optionValues = (bar: ReturnType<typeof mountBar>, label: string) =>
   options(bar, label).map((option) => option.value)
 const optionLabels = (bar: ReturnType<typeof mountBar>, label: string) =>
   options(bar, label).map((option) => option.label)
-/** Case à cocher du design system (`role="checkbox"`) dont l'étiquette contient `text`. */
+/** Checkbox of the design system (`role="checkbox"`) whose label contains `text`. */
 const checkboxes = () => [...document.body.querySelectorAll<HTMLElement>('[role="checkbox"]')]
 const checkbox = (text: string) =>
   checkboxes().find((box) => box.closest('label')?.textContent?.includes(text))!
@@ -72,62 +75,64 @@ const click = async (element: HTMLElement) => {
 }
 
 describe('ViewControlBar', () => {
-  it('expose les contrôles Grouper, Colonnes, Filtrer, Trier, Personnaliser et la recherche', () => {
+  it('exposes the Group, Columns, Filter, Sort, Customize and search controls', () => {
     const bar = mountBar({ state: defaultViewState('list') })
-    for (const label of ['Grouper', 'Colonnes', 'Filtrer', 'Trier', 'Personnaliser'])
+    for (const label of ['Group', 'Columns', 'Filter', 'Sort', 'Customize'])
       expect(triggerEl(label)).toBeTruthy()
-    expect(bar.get('[role="toolbar"]').attributes('aria-label')).toBe('Contrôles de la vue')
-    expect(body().find('input[placeholder="Rechercher"]').exists()).toBe(true)
+    expect(bar.get('[role="toolbar"]').attributes('aria-label')).toBe('View controls')
+    expect(body().find('input[placeholder="Search"]').exists()).toBe(true)
   })
 
-  it('place le panneau GitHub dans la barre des contrôles de la vue', () => {
+  it('puts the GitHub panel in the control bar of the view', () => {
     const bar = mountBar({}, { leading: '<span data-testid="github-workflows">Actions</span>' })
     expect(bar.get('[role="toolbar"]').find('[data-testid="github-workflows"]').exists()).toBe(true)
   })
 
-  it('émet la recherche saisie', async () => {
+  it('emits the typed search', async () => {
     const bar = mountBar()
-    await body().get('input[placeholder="Rechercher"]').setValue('canapé')
-    expect(bar.emitted('update:search')).toEqual([['canapé']])
+    await body().get('input[placeholder="Search"]').setValue('sofa')
+    expect(bar.emitted('update:search')).toEqual([['sofa']])
   })
 
-  it('change le regroupement', async () => {
+  it('changes the grouping', async () => {
     const bar = mountBar({ state: defaultViewState('list') })
-    await open(bar, 'Grouper')
+    await open(bar, 'Group')
     await click(radio('type'))
     expect(lastState(bar).groupBy).toBe('type')
     await click(radio('none'))
     expect(lastState(bar).groupBy).toBe('')
   })
 
-  it('ne propose Grouper, la densité et les sous-éléments que dans la vue Liste', async () => {
+  it('only offers Group, the density and the sub-items', async () => {
     mountBar({ state: defaultViewState('board') })
-    expect(triggerEl('Grouper')).toBeUndefined()
-    await open(undefined as never, 'Personnaliser')
-    expect(body().text()).not.toContain('Densité')
-    expect(body().text()).not.toContain('Sous-éléments')
-    expect(body().text()).toContain('Masquer les éléments terminés')
+    expect(triggerEl('Group')).toBeUndefined()
+    await open(undefined as never, 'Customize')
+    expect(body().text()).not.toContain('Density')
+    expect(body().text()).not.toContain('Sub-items')
+    expect(body().text()).toContain('Hide done or closed items')
   })
 
-  it('règle les colonnes de statut du Board, jamais toutes masquées', async () => {
+  it('sets the status columns of the Board, never all hidden', async () => {
     const bar = mountBar({
       state: defaultViewState('board'),
-      listStatuses: ['À faire', 'En cours', 'Terminé'],
+      listStatuses: ['To do', 'In progress', 'Done'],
     })
-    await open(bar, 'Personnaliser')
-    await click(checkbox('Terminé'))
-    expect(lastState(bar).visibleStatuses).toEqual(['À faire', 'En cours'])
-    await bar.setProps({ state: { ...defaultViewState('board'), visibleStatuses: ['En cours'] } })
-    expect(checkbox('En cours').getAttribute('data-disabled')).not.toBeNull()
-    await click(checkbox('Afficher les colonnes vides'))
+    await open(bar, 'Customize')
+    await click(checkbox('Done'))
+    expect(lastState(bar).visibleStatuses).toEqual(['To do', 'In progress'])
+    await bar.setProps({
+      state: { ...defaultViewState('board'), visibleStatuses: ['In progress'] },
+    })
+    expect(checkbox('In progress').getAttribute('data-disabled')).not.toBeNull()
+    await click(checkbox('Show empty columns'))
     expect(lastState(bar).showEmptyColumns).toBe(true)
   })
 
-  it('retire et rajoute une colonne en gardant l’ordre, jamais la dernière', async () => {
+  it('removes and adds a column while keeping the order, never the last one', async () => {
     const bar = mountBar({
       state: { ...defaultViewState('table'), columns: ['title', 'status', 'dueAt'] },
     })
-    await open(bar, 'Colonnes')
+    await open(bar, 'Columns')
     expect(body().find('input[type="checkbox"]').exists()).toBe(false)
     await click(checkboxes()[1]!)
     expect(lastState(bar).columns).toEqual(['title', 'dueAt'])
@@ -138,12 +143,12 @@ describe('ViewControlBar', () => {
     expect(checkboxes()[0]!.hasAttribute('disabled')).toBe(true)
   })
 
-  it('ajoute puis configure un filtre de statut avec plusieurs valeurs', async () => {
+  it('adds then sets a status filter with several values', async () => {
     const bar = mountBar()
-    await open(bar, 'Filtrer')
+    await open(bar, 'Filter')
     await body()
       .findAll('button')
-      .find((button) => button.text().includes('Ajouter un filtre'))!
+      .find((button) => button.text().includes('Add a filter'))!
       .trigger('click')
     expect(lastState(bar).filters).toEqual([{ field: 'title', operator: 'contains', values: [''] }])
     await bar.setProps({
@@ -153,7 +158,7 @@ describe('ViewControlBar', () => {
       },
     })
     expect(body().find('select').exists()).toBe(false)
-    await choose(bar, 'Champ du filtre 1', 'status')
+    await choose(bar, 'Field of filter 1', 'status')
     expect(lastState(bar).filters).toEqual([{ field: 'status', operator: 'in', values: [] }])
     await bar.setProps({
       state: {
@@ -162,24 +167,24 @@ describe('ViewControlBar', () => {
       },
     })
     expect(checkboxes()).toHaveLength(2)
-    await click(checkbox('terminé'))
-    expect(lastState(bar).filters[0]!.values).toEqual(['terminé'])
+    await click(checkbox('completed'))
+    expect(lastState(bar).filters[0]!.values).toEqual(['completed'])
   })
 
-  it('propose des opérateurs de date et masque la valeur pour « est vide »', async () => {
+  it('offers date operators and hides the value for “is empty”', async () => {
     const filters = [{ field: 'dueAt', operator: 'before', values: ['2026-01-01'] }]
     const bar = mountBar({ state: { ...defaultViewState('table'), filters } })
-    await open(bar, 'Filtrer')
-    expect(body().find('input[placeholder="jj/mm/aaaa"]').exists()).toBe(true)
-    expect(optionLabels(bar, 'Opérateur du filtre 1')).toEqual([
-      'avant le',
-      'le',
-      'après le',
-      'est vide',
-      'est renseignée',
+    await open(bar, 'Filter')
+    expect(body().find('input[placeholder="mm/dd/yyyy"]').exists()).toBe(true)
+    expect(optionLabels(bar, 'Operator of filter 1')).toEqual([
+      'before',
+      'on',
+      'after',
+      'is empty',
+      'is set',
     ])
-    // Passer de « avant le » à « après le » garde la date saisie.
-    await choose(bar, 'Opérateur du filtre 1', 'after')
+    // Going from “before” to “after” keeps the date that was entered.
+    await choose(bar, 'Operator of filter 1', 'after')
     expect(lastState(bar).filters).toEqual([
       { field: 'dueAt', operator: 'after', values: ['2026-01-01'] },
     ])
@@ -189,79 +194,79 @@ describe('ViewControlBar', () => {
         filters: [{ field: 'dueAt', operator: 'empty', values: [] }],
       },
     })
-    expect(body().find('input[placeholder="jj/mm/aaaa"]').exists()).toBe(false)
+    expect(body().find('input[placeholder="mm/dd/yyyy"]').exists()).toBe(false)
   })
 
-  it('combine plusieurs filtres par ET ou par OU, sans proposer la logique pour un filtre seul', async () => {
+  it('combines several filters with AND or OR, without offering the logic for a single filter', async () => {
     const filters = [
-      { field: 'status', operator: 'in', values: ['En cours'] },
+      { field: 'status', operator: 'in', values: ['In progress'] },
       { field: 'completedAt', operator: 'older-than-days', values: ['3'] },
     ]
     const bar = mountBar({
       state: { ...defaultViewState('table'), filters },
     })
-    await open(bar, 'Filtrer')
+    await open(bar, 'Filter')
 
-    expect(optionLabels(bar, 'Combiner les filtres')).toEqual([
-      'Toutes les conditions (ET)',
-      'Au moins une condition (OU)',
+    expect(optionLabels(bar, 'Combine the filters')).toEqual([
+      'All conditions (AND)',
+      'At least one condition (OR)',
     ])
-    await choose(bar, 'Combiner les filtres', 'or')
+    await choose(bar, 'Combine the filters', 'or')
     expect(lastState(bar).filterLogic).toBe('or')
 
     await bar.setProps({ state: { ...defaultViewState('table'), filters: [filters[0]!] } })
     expect(
       bar
         .findAllComponents(SelectField)
-        .some((field) => field.props('ariaLabel') === 'Combiner les filtres'),
+        .some((field) => field.props('ariaLabel') === 'Combine the filters'),
     ).toBe(false)
   })
 
-  it('borne l’imbrication des groupes et garde les conditions éditables dans chaque parenthèse', async () => {
+  it('limits the nesting of groups and keeps the conditions editable in each parenthesis', async () => {
     const bar = mountBar()
-    await open(bar, 'Filtrer')
+    await open(bar, 'Filter')
     const addGroup = (container: DOMWrapper<Element>) =>
       container
         .findAll('button')
-        .filter((button) => button.text().includes('Ajouter un groupe'))
+        .filter((button) => button.text().includes('Add a group'))
         .at(-1)!
 
     await addGroup(body()).trigger('click')
     await settle()
     await bar.setProps({ state: lastState(bar) })
-    const firstGroup = body().find('[aria-label="Groupe de conditions niveau 1"]')
+    const firstGroup = body().find('[aria-label="Condition group, level 1"]')
     expect(firstGroup.exists()).toBe(true)
     await addGroup(firstGroup).trigger('click')
     await settle()
     await bar.setProps({ state: lastState(bar) })
-    const secondGroup = body().find('[aria-label="Groupe de conditions niveau 2"]')
+    const secondGroup = body().find('[aria-label="Condition group, level 2"]')
     await addGroup(secondGroup).trigger('click')
     await settle()
     await bar.setProps({ state: lastState(bar) })
-    const thirdGroup = body().find('[aria-label="Groupe de conditions niveau 3"]')
+    const thirdGroup = body().find('[aria-label="Condition group, level 3"]')
     expect(thirdGroup.exists()).toBe(true)
     expect(addGroup(thirdGroup).attributes('disabled')).toBeDefined()
 
     const addCondition = thirdGroup
       .findAll('button')
-      .find((button) => button.text().includes('Ajouter une condition'))!
+      .find((button) => button.text().includes('Add a condition'))!
     await addCondition.trigger('click')
     expect(lastState(bar).filterExpression.children).toHaveLength(1)
     expect(lastState(bar).filters).toEqual([{ field: 'title', operator: 'contains', values: [''] }])
   })
 
-  it('propose des seuils relatifs pour la date d’achèvement avec une valeur entière en jours', async () => {
+  it('offers relative thresholds for the completion date with a whole number of days', async () => {
     const filters = [{ field: 'completedAt', operator: 'before', values: ['2026-01-01'] }]
     const bar = mountBar({ state: { ...defaultViewState('table'), filters } })
-    await open(bar, 'Filtrer')
-    expect(body().find('input[placeholder="jj/mm/aaaa"]').exists()).toBe(true)
-    expect(optionLabels(bar, 'Opérateur du filtre 1')).toEqual([
-      'avant le',
-      'après le',
-      'il y a plus de jours que',
-      'il y a moins de jours que',
+    await open(bar, 'Filter')
+    expect(body().find('input[placeholder="mm/dd/yyyy"]').exists()).toBe(true)
+    expect(optionLabels(bar, 'Operator of filter 1')).toEqual([
+      'before',
+      'after',
+      'more days ago than',
+      'fewer days ago than',
     ])
-    await choose(bar, 'Opérateur du filtre 1', 'older-than-days')
+    await choose(bar, 'Operator of filter 1', 'older-than-days')
     expect(lastState(bar).filters[0]!.values).toEqual([])
     await bar.setProps({
       state: {
@@ -275,37 +280,37 @@ describe('ViewControlBar', () => {
     expect(days.attributes('step')).toBe('1')
   })
 
-  it('supprime un filtre, efface tout et plafonne à 8 filtres', async () => {
+  it('removes a filter, clears everything and stops at 8 filters', async () => {
     const filters = Array.from({ length: 8 }, () => ({
       field: 'title',
       operator: 'contains',
       values: ['x'],
     }))
     const bar = mountBar({ state: { ...defaultViewState('table'), filters } })
-    await open(bar, 'Filtrer')
+    await open(bar, 'Filter')
     expect(
       body()
         .findAll('button')
-        .find((button) => button.text().includes('Ajouter un filtre'))!
+        .find((button) => button.text().includes('Add a filter'))!
         .attributes('disabled'),
     ).toBeDefined()
-    await body().get('button[aria-label="Supprimer le filtre 3"]').trigger('click')
+    await body().get('button[aria-label="Delete filter 3"]').trigger('click')
     expect(lastState(bar).filters).toHaveLength(7)
     await body()
       .findAll('button')
-      .find((button) => button.text() === 'Tout effacer')!
+      .find((button) => button.text() === 'Clear all')!
       .trigger('click')
     expect(lastState(bar).filters).toEqual([])
   })
 
-  it('ajoute des tris distincts, plafonnés à 3', async () => {
+  it('adds distinct sorts, up to 3', async () => {
     const bar = mountBar()
-    await open(bar, 'Trier')
+    await open(bar, 'Sort')
     await body()
       .findAll('button')
-      .find((button) => button.text().includes('Ajouter un tri'))!
+      .find((button) => button.text().includes('Add a sort'))!
       .trigger('click')
-    // « Ordre » est le tri par défaut : le premier critère ajouté est un vrai champ.
+    // “Order” is the default sort: the first criterion added is a real field.
     expect(lastState(bar).sorts).toEqual([{ field: 'title', direction: 'asc' }])
     const sorts = [
       { field: 'status', direction: 'asc' as const },
@@ -316,144 +321,144 @@ describe('ViewControlBar', () => {
     expect(
       body()
         .findAll('button')
-        .find((button) => button.text().includes('Ajouter un tri'))!
+        .find((button) => button.text().includes('Add a sort'))!
         .attributes('disabled'),
     ).toBeDefined()
-    expect(optionValues(bar, 'Champ du tri 1')).toEqual(['status', 'type', 'publicId'])
-    await choose(bar, 'Sens du tri 2', 'desc')
+    expect(optionValues(bar, 'Field of sort 1')).toEqual(['status', 'type', 'publicId'])
+    await choose(bar, 'Direction of sort 2', 'desc')
     expect(lastState(bar).sorts[1]).toEqual({ field: 'title', direction: 'desc' })
-    // Changer le champ d'un critère garde sa ligne (et donc le focus clavier).
-    const row = select(bar, 'Champ du tri 1').element
-    await choose(bar, 'Champ du tri 1', 'type')
+    // Changing the field of a criterion keeps its row (and therefore the keyboard focus).
+    const row = select(bar, 'Field of sort 1').element
+    await choose(bar, 'Field of sort 1', 'type')
     await bar.setProps({
       state: {
         ...defaultViewState('table'),
         sorts: [{ ...sorts[0]!, field: 'type' }, ...sorts.slice(1)],
       },
     })
-    expect(select(bar, 'Champ du tri 1').element).toBe(row)
-    await body().get('button[aria-label="Supprimer le tri 1"]').trigger('click')
+    expect(select(bar, 'Field of sort 1').element).toBe(row)
+    await body().get('button[aria-label="Delete sort 1"]').trigger('click')
     expect(lastState(bar).sorts.map((sort) => sort.field)).toEqual(['title', 'dueAt'])
   })
 
-  it('propose l’identifiant Girdra comme champ de tri', async () => {
+  it('offers the Girdra id as a sort field', async () => {
     const bar = mountBar()
-    await open(bar, 'Trier')
+    await open(bar, 'Sort')
     await body()
       .findAll('button')
-      .find((button) => button.text().includes('Ajouter un tri'))!
+      .find((button) => button.text().includes('Add a sort'))!
       .trigger('click')
     await bar.setProps({ state: lastState(bar) })
-    await choose(bar, 'Champ du tri 1', 'publicId')
+    await choose(bar, 'Field of sort 1', 'publicId')
     await bar.setProps({ state: lastState(bar) })
-    await choose(bar, 'Sens du tri 1', 'desc')
+    await choose(bar, 'Direction of sort 1', 'desc')
     expect(lastState(bar).sorts).toEqual([{ field: 'publicId', direction: 'desc' }])
   })
 
-  it('change la densité', async () => {
+  it('changes the density', async () => {
     const bar = mountBar({ state: defaultViewState('list') })
-    await open(bar, 'Personnaliser')
+    await open(bar, 'Customize')
     await click(radio('compact'))
     expect(lastState(bar).density).toBe('compact')
   })
 
-  it('règle l’affichage des sous-éléments et masque les éléments fermés', async () => {
+  it('sets the display of the sub-items', async () => {
     const bar = mountBar({ state: defaultViewState('list') })
-    await open(bar, 'Personnaliser')
+    await open(bar, 'Customize')
     for (const mode of ['separate', 'grouped', 'tree', 'roots']) expect(radio(mode)).toBeTruthy()
     await click(radio('tree'))
     expect(lastState(bar).children).toBe('tree')
-    await click(checkbox('Masquer'))
+    await click(checkbox('Hide'))
     expect(lastState(bar).hideClosed).toBe(true)
   })
 
-  it('n’affiche « Vue modifiée » et « Enregistrer » que si la vue a changé', async () => {
+  it('shows “Edited view” and “Save” only when the view has changed', async () => {
     const bar = mountBar()
-    expect(bar.text()).not.toContain('Vue modifiée')
-    expect(triggerEl('Enregistrer')).toBeUndefined()
-    // Les options restent accessibles, pour activer l'enregistrement automatique d'emblée.
+    expect(bar.text()).not.toContain('View changed')
+    expect(triggerEl('Save')).toBeUndefined()
+    // The options stay reachable, so that autosave can be turned on right away.
     expect(triggerEl('Options')).toBeTruthy()
     await bar.setProps({ dirty: true })
-    expect(bar.text()).toContain('Vue modifiée')
-    await click(triggerEl('Enregistrer')!)
+    expect(bar.text()).toContain('View changed')
+    await click(triggerEl('Save')!)
     expect(bar.emitted('save')).toHaveLength(1)
   })
 
-  it('montre l’état de l’enregistrement automatique à la place du bouton', async () => {
+  it('shows the state of the automatic saving in place of the button', async () => {
     const bar = mountBar({ dirty: true, autosave: true, autosaveStatus: 'saving' })
-    expect(bar.text()).toContain('Enregistrement…')
-    expect(bar.text()).not.toContain('Vue modifiée')
-    expect(triggerEl('Enregistrer')).toBeUndefined()
+    expect(bar.text()).toContain('Saving…')
+    expect(bar.text()).not.toContain('View changed')
+    expect(triggerEl('Save')).toBeUndefined()
     await bar.setProps({ dirty: false, autosaveStatus: 'saved' })
-    expect(bar.text()).toContain('Enregistrée')
+    expect(bar.text()).toContain('Saved')
     await bar.setProps({ dirty: true, autosaveStatus: 'error' })
-    await click(triggerEl('Réessayer')!)
+    await click(triggerEl('Try again')!)
     expect(bar.emitted('save')).toHaveLength(1)
   })
 
-  it('propose « Enregistrer comme nouvelle vue » quand la vue ne peut pas être enregistrée', async () => {
+  it('offers “Save as a new view” when the view cannot be saved', async () => {
     const bar = mountBar({ dirty: true, canSave: false })
     expect(
       body()
         .findAll('button')
-        .some((button) => button.text() === 'Enregistrer la vue'),
+        .some((button) => button.text() === 'Save the view'),
     ).toBe(false)
     await body()
       .findAll('button')
-      .find((button) => button.text().includes('Enregistrer comme nouvelle vue'))!
+      .find((button) => button.text().includes('Save as a new view'))!
       .trigger('click')
     expect(bar.emitted('save-as-new')).toHaveLength(1)
   })
 
-  it('explique la protection dans le menu d’options', async () => {
+  it('explains the protection in the options menu', async () => {
     const bar = mountBar({ dirty: true, canSave: false, isProtected: true })
     await open(bar, 'Options')
-    expect(body().text()).toContain('retirez la protection')
-    expect(body().text()).not.toContain('Enregistrement automatique')
+    expect(body().text()).toContain('remove the protection')
+    expect(body().text()).not.toContain('Automatic saving')
   })
 
-  it('active l’enregistrement automatique, annule les changements et enregistre comme nouvelle', async () => {
+  it('enables the automatic saving, undoes the changes and saves as a new view', async () => {
     const bar = mountBar({ dirty: true })
     await open(bar, 'Options')
     await click(document.body.querySelector<HTMLElement>('[role="switch"]')!)
     expect(bar.emitted('autosave')).toEqual([[true]])
     await body()
       .findAll('button')
-      .find((button) => button.text().includes('Annuler les changements'))!
+      .find((button) => button.text().includes('Discard the changes'))!
       .trigger('click')
     expect(bar.emitted('revert')).toHaveLength(1)
     await open(bar, 'Options')
     const asNew = body()
       .findAll('button')
-      .filter((button) => button.text() === 'Enregistrer comme nouvelle vue')
+      .filter((button) => button.text() === 'Save as a new view')
     await asNew.at(-1)!.trigger('click')
     expect(bar.emitted('save-as-new')).toHaveLength(1)
   })
 
-  it('ferme une fenêtre avec Échap', async () => {
+  it('closes a dialog with Escape', async () => {
     const bar = mountBar({ state: defaultViewState('list') })
-    await open(bar, 'Grouper')
+    await open(bar, 'Group')
     expect(body().find('[role="dialog"]').exists()).toBe(true)
     await body().get('[role="dialog"]').trigger('keydown', { key: 'Escape' })
     expect(body().find('[role="dialog"]').exists()).toBe(false)
   })
 
-  describe('champs personnalisés, filtres et largeur étroite', () => {
+  describe('custom fields, filters and narrow width', () => {
     const priority = {
       id: 'prio',
       listId: 'l',
-      name: 'Priorité',
+      name: 'Priority',
       type: 'select',
-      options: ['Haute', 'Basse'],
+      options: ['High', 'Low'],
       version: 1,
     }
 
-    it('filtre sur un champ personnalisé de la liste, par exemple une priorité', async () => {
+    it('filters on a custom field of the list, a priority for example', async () => {
       const bar = mountBar({ fields: [priority] })
-      await open(bar, 'Filtrer')
+      await open(bar, 'Filter')
       await body()
         .findAll('button')
-        .find((button) => button.text().includes('Ajouter un filtre'))!
+        .find((button) => button.text().includes('Add a filter'))!
         .trigger('click')
       await bar.setProps({
         state: {
@@ -461,8 +466,8 @@ describe('ViewControlBar', () => {
           filters: [{ field: 'title', operator: 'contains', values: [''] }],
         },
       })
-      expect(optionLabels(bar, 'Champ du filtre 1')).toContain('Priorité')
-      await choose(bar, 'Champ du filtre 1', 'field:prio')
+      expect(optionLabels(bar, 'Field of filter 1')).toContain('Priority')
+      await choose(bar, 'Field of filter 1', 'field:prio')
       expect(lastState(bar).filters).toEqual([{ field: 'field:prio', operator: 'in', values: [] }])
       await bar.setProps({
         state: {
@@ -470,43 +475,39 @@ describe('ViewControlBar', () => {
           filters: [{ field: 'field:prio', operator: 'in', values: [] }],
         },
       })
-      expect(optionLabels(bar, 'Opérateur du filtre 1')).toEqual([
-        'est parmi',
-        'est vide',
-        'est renseigné',
-      ])
+      expect(optionLabels(bar, 'Operator of filter 1')).toEqual(['is one of', 'is empty', 'is set'])
       expect(checkboxes()).toHaveLength(2)
-      await click(checkbox('Haute'))
-      expect(lastState(bar).filters[0]!.values).toEqual(['Haute'])
+      await click(checkbox('High'))
+      expect(lastState(bar).filters[0]!.values).toEqual(['High'])
     })
 
-    it('garde les filtres dans le menu sans afficher de puces sous la barre', () => {
+    it('keeps the filters in the menu without showing chips under the bar', () => {
       const filters = [
-        { field: 'status', operator: 'in', values: ['à acheter'] },
-        { field: 'field:prio', operator: 'in', values: ['Haute', 'Basse'] },
+        { field: 'status', operator: 'in', values: ['to buy'] },
+        { field: 'field:prio', operator: 'in', values: ['High', 'Low'] },
         { field: 'title', operator: 'contains', values: [''] },
       ]
       const bar = mountBar({ fields: [priority], state: { ...defaultViewState('table'), filters } })
-      expect(bar.find('ul[aria-label="Filtres actifs"]').exists()).toBe(false)
-      expect(triggerEl('Filtrer')!.textContent).toContain('2')
+      expect(bar.find('ul[aria-label="Active filters"]').exists()).toBe(false)
+      expect(triggerEl('Filter')!.textContent).toContain('2')
     })
 
-    it('regroupe colonnes et densité dans « Plus » sur les écrans étroits', async () => {
+    it('groups columns and density under “More” on narrow screens', async () => {
       mountBar({ state: defaultViewState('list') })
-      const more = triggerEl('Plus')!
+      const more = triggerEl('More')!
       expect(more.classList).toContain('md:hidden')
-      expect(triggerEl('Colonnes')!.classList).toContain('hidden')
+      expect(triggerEl('Columns')!.classList).toContain('hidden')
       more.click()
       await settle()
-      expect(body().text()).toContain('Colonnes visibles')
-      expect(body().text()).toContain('Densité')
+      expect(body().text()).toContain('Visible columns')
+      expect(body().text()).toContain('Density')
     })
 
-    it('signale la vue modifiée sans dépendre de la couleur', () => {
+    it('marks the edited view without relying on the color', () => {
       const bar = mountBar({ dirty: true })
       const status = bar.get('[role="status"]')
-      expect(status.text()).toContain('Vue modifiée')
-      expect(status.attributes('title')).toBe('Modifications non enregistrées')
+      expect(status.text()).toContain('View changed')
+      expect(status.attributes('title')).toBe('Unsaved changes')
     })
   })
 })

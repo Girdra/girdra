@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import Button from './Button.vue'
 import Modal from './Modal.vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   open: boolean
@@ -45,13 +46,13 @@ function submit() {
           @focus="($event.target as HTMLInputElement).select()"
         />
       </label>
-      <!-- Précisions sous le champ, par exemple ce que l'enregistrement va garder. -->
+      <!-- Details below the field, for example what the save will keep. -->
       <slot />
       <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="emit('close')">Annuler</Button>
+        <Button variant="outline" @click="emit('close')">{{ t('common.cancel') }}</Button>
         <Button type="submit" :disabled="busy || !trimmed">
-          {{ busy ? 'Enregistrement…' : (confirmLabel ?? 'Enregistrer') }}
+          {{ busy ? t('common.saving') : (confirmLabel ?? t('common.save')) }}
         </Button>
       </div>
     </form>

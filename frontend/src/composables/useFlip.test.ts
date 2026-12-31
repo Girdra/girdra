@@ -36,7 +36,7 @@ describe('useFlip', () => {
       writable: true,
       value: animate,
     })
-    // Pas de mise en page dans jsdom : chaque élément est empilé, 50 px par rang.
+    // There is no layout in jsdom: each element is stacked, 50 px per rank.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -49,12 +49,12 @@ describe('useFlip', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'animate')
   })
 
-  it('ne bouge rien au premier rendu', () => {
+  it('moves nothing on the first render', () => {
     show()
     expect(animate).not.toHaveBeenCalled()
   })
 
-  it('fait glisser les éléments qui changent de place depuis leur ancienne position', async () => {
+  it('slides the elements that change place from their previous position', async () => {
     show()
     ids.value = ['b', 'a']
     await nextTick()
@@ -65,7 +65,7 @@ describe('useFlip', () => {
     expect(calls[0]![0][1]).toEqual({ transform: 'none' })
   })
 
-  it('fait entrer en fondu un élément ajouté à une vue déjà remplie', async () => {
+  it('fades in an item added to a view that already has some', async () => {
     show()
     ids.value = ['a', 'b', 'c']
     await nextTick()
@@ -74,14 +74,14 @@ describe('useFlip', () => {
     expect(frames.map((frame) => frame.opacity)).toEqual([0, 1])
   })
 
-  it('n’anime pas les éléments qui ne bougent pas', async () => {
+  it('does not animate the elements that do not move', async () => {
     show()
     ids.value = ['a', 'b']
     await nextTick()
     expect(animate).not.toHaveBeenCalled()
   })
 
-  it('reste immobile quand l’utilisateur réduit les animations', async () => {
+  it('stays still when the user reduces animations', async () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       () => ({ matches: true }) as unknown as MediaQueryList,
     )

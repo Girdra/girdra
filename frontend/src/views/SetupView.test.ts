@@ -54,7 +54,7 @@ describe('SetupView', () => {
     )
     expect(api.passwordLogin).not.toHaveBeenCalled()
     await wrapper.get('[data-testid="setup-done"] button').trigger('click')
-    expect(assign).toHaveBeenCalledWith('https://tasks.example/connexion')
+    expect(assign).toHaveBeenCalledWith('https://tasks.example/login')
   })
 
   it('warns before the address changes', async () => {
@@ -66,7 +66,7 @@ describe('SetupView', () => {
 
   it.each([
     ['#setup-code', ' ', 'setup code'],
-    ['#setup-email', 'owner', 'e-mail'],
+    ['#setup-email', 'owner', 'email'],
     ['#setup-password', 'short', 'at least 12'],
     ['#setup-confirmation', 'another password', 'different'],
     ['#setup-address', 'girdra.test', 'full address'],

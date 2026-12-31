@@ -1,17 +1,17 @@
-/** API simulée avec état pour les vues enregistrées : versions optimistes, conflit 409, écriture lente. */
+/** Simulated API with a state for saved views: optimistic versions, 409 conflict, slow write. */
 import type { Page, Route } from '@playwright/test'
 
 const now = '2026-08-22T12:00:00.000Z'
 const completedDaysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
 const statuses = [
-  { id: 's1', name: 'À faire', color: 'gray', group: 'active' },
-  { id: 's2', name: 'En cours', color: 'blue', group: 'active' },
-  { id: 's3', name: 'Terminé', color: 'green', group: 'done' },
+  { id: 's1', name: 'To do', color: 'gray', group: 'active' },
+  { id: 's2', name: 'In progress', color: 'blue', group: 'active' },
+  { id: 's3', name: 'Done', color: 'green', group: 'done' },
 ]
 const list = {
   id: 'list-1',
   ownerId: 'e',
-  name: 'Maison',
+  name: 'Home',
   description: '',
   domain: 'tasks',
   icon: 'home',
@@ -27,27 +27,27 @@ const fields = [
   {
     id: 'f-prio',
     listId: 'list-1',
-    name: 'Priorité',
+    name: 'Priority',
     type: 'select',
-    options: ['Haute', 'Moyenne', 'Basse'],
+    options: ['High', 'Average', 'Low'],
     version: 1,
     order: 1,
   },
-  { id: 'f-cost', listId: 'list-1', name: 'Coût', type: 'number', version: 1, order: 2 },
-  { id: 'f-ok', listId: 'list-1', name: 'Validé', type: 'checkbox', version: 1, order: 3 },
+  { id: 'f-cost', listId: 'list-1', name: 'Cost', type: 'number', version: 1, order: 2 },
+  { id: 'f-ok', listId: 'list-1', name: 'Approved', type: 'checkbox', version: 1, order: 3 },
 ]
 const titles = [
-  'Rédiger le devis',
-  'Peindre le salon',
-  'Changer la chaudière',
-  'Réparer la fuite',
-  'Acheter des ampoules',
-  'Tondre la pelouse',
-  'Nettoyer la gouttière',
-  'Ranger le garage',
+  'Write the quote',
+  'Paint the living room',
+  'Replace the boiler',
+  'Fix the leak',
+  'Buy light bulbs',
+  'Mow the lawn',
+  'Clean the gutter',
+  'Tidy the garage',
 ]
-const st = ['À faire', 'En cours', 'Terminé']
-const pr = ['Haute', 'Moyenne', 'Basse', undefined]
+const st = ['To do', 'In progress', 'Done']
+const pr = ['High', 'Average', 'Low', undefined]
 const items = titles.map((title, i) => ({
   id: `item-${i + 1}`,
   ...(i === 0
@@ -111,7 +111,7 @@ export async function mockViews(page: Page, opts: { putDelay?: number } = {}) {
       const samplePull = {
         repository: 'Acme/girdra',
         number: 472,
-        title: 'Combiner les filtres de vue',
+        title: 'Combine the view filters',
         url: 'https://github.com/Acme/girdra/pull/472',
         state: 'open',
         draft: false,
@@ -140,9 +140,9 @@ export async function mockViews(page: Page, opts: { putDelay?: number } = {}) {
     if (p === '/api/v1/saved-views/ensure-standard' && method === 'POST') {
       const { listId } = request.postDataJSON() as { listId: string }
       for (const [order, s] of [
-        ['list', 'Liste', 'status'],
+        ['list', 'List', 'status'],
         ['board', 'Board', 'status'],
-        ['table', 'Tableau', ''],
+        ['table', 'Table', ''],
       ].entries()) {
         const id = `house:install:${listId}:${s[0]}`
         if (views.some((v) => v.id === id)) continue
@@ -172,8 +172,8 @@ export async function mockViews(page: Page, opts: { putDelay?: number } = {}) {
         })
       }
       for (const [kind, name, icon] of [
-        ['cards', 'Cartes', 'layout-grid'],
-        ['calendar', 'Calendrier', 'calendar-days'],
+        ['cards', 'Cards', 'layout-grid'],
+        ['calendar', 'Calendar', 'calendar-days'],
       ]) {
         const id = `e2e:${listId}:${kind}`
         if (views.some((view) => view.id === id)) continue
@@ -219,7 +219,7 @@ export async function mockViews(page: Page, opts: { putDelay?: number } = {}) {
       const current = views.find((v) => v.id === decodeURIComponent(m[1]!))
       if (current && current.version !== body.version) {
         conflicts += 1
-        return reply(route, { title: 'conflit' }, 409)
+        return reply(route, { title: 'conflict' }, 409)
       }
       const updated = {
         ...body,

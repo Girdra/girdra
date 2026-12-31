@@ -2,19 +2,21 @@ import { computed, ref } from 'vue'
 import { workspaceCollection } from '@/composables/workspaceCollection'
 import { api, ApiError, type ItemTemplate, type ItemTemplateInput } from '@/lib/api'
 import { duplicateOf } from '@/lib/itemTemplates'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
 const collection = workspaceCollection<ItemTemplate>(
   () => api.listItemTemplates(),
-  'Impossible de charger les modèles.',
+  t('itemTemplate.loadFailed'),
 )
 const { all, loaded, loading, error, load } = collection
 const notice = ref('')
 
-const byName = (a: ItemTemplate, b: ItemTemplate) => a.name.localeCompare(b.name, 'fr')
+const byName = (a: ItemTemplate, b: ItemTemplate) => compareText(a.name, b.name)
 
 /**
- * Modèles d'items, partagés par tous les écrans : un seul chargement, les mutations mettent à
- * jour l'état local. Un conflit de version relit la liste au lieu d'écraser une personnalisation.
+ * Item templates, shared by all screens: a single load, mutations update the local state. A version
+ * conflict reads the list again instead of overwriting a customization.
  */
 export function useItemTemplates() {
   const active = computed(() => all.value.filter((entry) => !entry.archivedAt).sort(byName))
@@ -34,8 +36,7 @@ export function useItemTemplates() {
       return await work()
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
-        notice.value =
-          'Ce modèle a été modifié ailleurs. La liste a été rechargée : vos changements n’ont pas été appliqués.'
+        notice.value = t('itemTemplate.conflict')
         await load(true)
       } else if (cause instanceof ApiError && cause.status === 422) {
         notice.value = cause.message || failure
@@ -49,14 +50,14 @@ export function useItemTemplates() {
       const created = await api.createItemTemplate(input)
       upsert(created)
       return created
-    }, 'Impossible de créer ce modèle.')
+    }, t('itemTemplate.createFailed'))
 
   const save = (template: ItemTemplate, changes: Partial<ItemTemplateInput>) =>
     run(async () => {
       const saved = await api.saveItemTemplate(template, changes)
       upsert(saved)
       return saved
-    }, 'Impossible d’enregistrer ce modèle.')
+    }, t('itemTemplate.saveFailed'))
 
   const duplicate = (template: ItemTemplate) => create(duplicateOf(template))
 
@@ -65,14 +66,14 @@ export function useItemTemplates() {
       const saved = await api.archiveItemTemplate(template)
       upsert(saved)
       return saved
-    }, 'Impossible d’archiver ce modèle.')
+    }, t('itemTemplate.archiveFailed'))
 
   const restore = (template: ItemTemplate) =>
     run(async () => {
       const saved = await api.restoreItemTemplate(template)
       upsert(saved)
       return saved
-    }, 'Impossible de restaurer ce modèle.')
+    }, t('itemTemplate.restoreFailed'))
 
   return {
     all,
@@ -91,7 +92,7 @@ export function useItemTemplates() {
   }
 }
 
-/** Remet l'état partagé à zéro (tests uniquement). */
+/** Resets the shared state (tests only). */
 export function resetItemTemplatesForTests() {
   collection.reset()
   notice.value = ''

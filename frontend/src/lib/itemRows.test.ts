@@ -12,7 +12,7 @@ const item = (
   type: 'task',
   title: id.toUpperCase(),
   description: '',
-  status: 'À faire',
+  status: 'To do',
   order: 1,
   version: 1,
   ...(parentId ? { parentId } : {}),
@@ -30,26 +30,26 @@ const ids = (rows: ReturnType<typeof arrangeRows>) =>
   rows.map((entry) => `${entry.depth}:${entry.item.id}`)
 
 describe('arrangeRows', () => {
-  it('garde l’ordre de la vue en lignes séparées et nomme le parent', () => {
+  it('keeps the order of the view as separate rows and names the parent', () => {
     const rows = arrangeRows([all[4]!, all[1]!, all[0]!], all, 'separate')
     expect(ids(rows)).toEqual(['0:e', '1:b', '0:a'])
     expect(rows[1]!.parentTitle).toBe('A')
     expect(rows[0]!.parentTitle).toBeUndefined()
   })
 
-  it('ne garde que les racines en mode « racine seule »', () => {
+  it('only keeps the roots in “root only” mode', () => {
     const rows = arrangeRows(all, all, 'roots')
     expect(ids(rows)).toEqual(['0:a', '0:e'])
     expect(rows[0]!.childCount).toBe(2)
   })
 
-  it('place les enfants sous leur parent, sur plusieurs niveaux', () => {
+  it('places the children under their parent, on several levels', () => {
     expect(ids(arrangeRows([all[4]!, all[3]!, all[2]!, all[1]!, all[0]!], all, 'grouped'))).toEqual(
       ['0:e', '0:a', '1:d', '1:b', '2:c'],
     )
   })
 
-  it('ne propose pas de repli en mode groupé, mais en mode arbre', () => {
+  it('offers no folding in group mode, but offers it in tree mode', () => {
     expect(arrangeRows(all, all, 'grouped').every((entry) => entry.expanded === null)).toBe(true)
     const tree = arrangeRows(all, all, 'tree')
     expect(tree.map((entry) => [entry.item.id, entry.expanded])).toEqual([
@@ -61,26 +61,26 @@ describe('arrangeRows', () => {
     ])
   })
 
-  it('masque les descendants d’un parent replié', () => {
+  it('hides the descendants of a folded parent', () => {
     const rows = arrangeRows(all, all, 'tree', new Set(['a']))
     expect(ids(rows)).toEqual(['0:a', '0:e'])
     expect(rows[0]!.expanded).toBe(false)
     expect(ids(arrangeRows(all, all, 'tree', new Set(['b'])))).toEqual(['0:a', '1:b', '1:d', '0:e'])
   })
 
-  it('fait de l’enfant dont le parent est filtré une ligne racine qui nomme son parent', () => {
+  it('turns a child whose parent is filtered out into a root row that names its parent', () => {
     const rows = arrangeRows([all[1]!, all[2]!], all, 'grouped')
     expect(ids(rows)).toEqual(['0:b', '1:c'])
     expect(rows[0]!.parentTitle).toBe('A')
     expect(rows[1]!.parentTitle).toBeUndefined()
   })
 
-  it('compte les enfants de la liste complète, pas seulement ceux affichés', () => {
+  it('counts the children of the full list, not only the displayed ones', () => {
     const rows = arrangeRows([all[0]!], all, 'grouped')
     expect(rows[0]!.childCount).toBe(2)
   })
 
-  it('résiste à une boucle dans les données sans perdre d’élément', () => {
+  it('resists a loop in the data without losing an item', () => {
     const loop = [item('x', 'y'), item('y', 'x')]
     const rows = arrangeRows(loop, loop, 'tree')
     expect(rows.map((entry) => entry.item.id).sort()).toEqual(['x', 'y'])
@@ -89,13 +89,13 @@ describe('arrangeRows', () => {
 
 describe('isClosed', () => {
   const statuses = [
-    { name: 'À faire', group: 'active' },
-    { name: 'Terminé', group: 'done' },
-    { name: 'Abandonné', group: 'closed' },
+    { name: 'To do', group: 'active' },
+    { name: 'Done', group: 'done' },
+    { name: 'Abandoned', group: 'closed' },
   ]
-  it('ne masque que le groupe fermé', () => {
-    expect(isClosed(item('a', undefined, { status: 'Terminé' }), statuses)).toBe(false)
-    expect(isClosed(item('a', undefined, { status: 'Abandonné' }), statuses)).toBe(true)
+  it('only hides the closed group', () => {
+    expect(isClosed(item('a', undefined, { status: 'Done' }), statuses)).toBe(false)
+    expect(isClosed(item('a', undefined, { status: 'Abandoned' }), statuses)).toBe(true)
     expect(isClosed(item('a'), statuses)).toBe(false)
     expect(isClosed(item('a', undefined, { status: 'Inconnu' }), statuses)).toBe(false)
   })

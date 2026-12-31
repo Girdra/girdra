@@ -14,8 +14,8 @@ const respond = (status: number, body: unknown = {}) =>
     ),
   )
 
-describe('messages d’erreur lisibles', () => {
-  it('ne montre jamais un code HTTP ni un texte technique', () => {
+describe('readable error messages', () => {
+  it('never shows an HTTP code or a technical text', () => {
     for (const status of [0, 401, 403, 404, 413, 429, 500, 502, 503]) {
       const message = friendlyMessage(status, 'internal server error: nil pointer')
       expect(message).not.toMatch(/HTTP|nil pointer|internal|undefined|TypeError/i)
@@ -24,45 +24,45 @@ describe('messages d’erreur lisibles', () => {
     expect(friendlyMessage(409)).toBe(STALE_MESSAGE)
   })
 
-  it('garde le message du serveur pour une validation métier, sauf message générique', () => {
-    expect(friendlyMessage(422, 'Le nom est déjà utilisé.')).toBe('Le nom est déjà utilisé.')
-    expect(friendlyMessage(422, 'validation failed')).toContain('ne sont pas valides')
-    expect(friendlyMessage(400)).toContain('ne sont pas valides')
+  it('keeps the server message for a business validation, except a generic one', () => {
+    expect(friendlyMessage(422, 'The name is already used.')).toBe('The name is already used.')
+    expect(friendlyMessage(422, 'validation failed')).toContain('is not valid')
+    expect(friendlyMessage(400)).toContain('is not valid')
   })
 
-  it('traduit une réponse d’erreur du serveur', async () => {
+  it('translates an error answer of the server', async () => {
     respond(500, { detail: 'panic: runtime error' })
     await expect(request('/v1/items')).rejects.toMatchObject({
       status: 500,
-      message: expect.stringContaining('Réessayez'),
+      message: expect.stringContaining('Try again'),
     })
     respond(409, { detail: 'conflict' })
     await expect(request('/v1/items')).rejects.toMatchObject({
       status: 409,
       message: STALE_MESSAGE,
     })
-    respond(422, { detail: 'Intervalle invalide' })
+    respond(422, { detail: 'Invalid interval' })
     await expect(request('/v1/items')).rejects.toMatchObject({
       status: 422,
-      message: 'Intervalle invalide',
+      message: 'Invalid interval',
     })
   })
 
-  it('transforme un échec réseau en erreur lisible de statut 0', async () => {
+  it('turns a network failure into a readable error with status 0', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
     const error = await request('/v1/items').catch((cause: unknown) => cause)
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({
       status: 0,
-      message: expect.stringContaining('Connexion impossible'),
+      message: expect.stringContaining('Could not connect'),
     })
     expect((error as Error).message).not.toContain('Failed to fetch')
   })
 
   it.each(['/auth/password/login', '/auth/passkeys/login/verify'])(
-    'laisse un refus d’identifiants à la page de connexion : %s',
+    'leaves refused credentials to the sign-in page: %s',
     async (path) => {
-      respond(401, { detail: 'Adresse e-mail ou mot de passe incorrect.' })
+      respond(401, { detail: 'Wrong email address or password.' })
       const required = vi.fn()
       window.addEventListener('girdra-auth-required', required)
       await expect(request(path, { method: 'POST' })).rejects.toMatchObject({ status: 401 })
@@ -72,7 +72,7 @@ describe('messages d’erreur lisibles', () => {
     },
   )
 
-  it('télécharge un binaire avec le jeton rafraîchi après un 401', async () => {
+  it('downloads a binary with the refreshed token after a 401', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(

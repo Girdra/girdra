@@ -10,8 +10,9 @@ import { itemTitle } from '@/lib/listViews'
 import { sourcePath } from '@/lib/sourceLinks'
 import type { StatusKind } from '@/lib/statusKind'
 import type { Tone } from '@/lib/tones'
+import { t } from '@/i18n'
 
-/** Un élément du calendrier : s'ouvre au clic, ou mène à son écran métier quand il en reflète un. */
+/** A calendar item: opens with a click, or leads to its business screen when it mirrors one. */
 defineProps<{
   item: OrganizationItem
   kind: StatusKind
@@ -24,7 +25,7 @@ const { menuFor, runMenu } = useListContext()
 
 <template>
   <ItemContextMenu
-    :label="`Actions de l’élément ${itemTitle(item)}`"
+    :label="t('item.itemActions', { title: itemTitle(item) })"
     :entries="menuFor(item)"
     @select="runMenu(item, $event)"
   >
@@ -52,10 +53,10 @@ const { menuFor, runMenu } = useListContext()
       <TagChips
         v-if="tagFieldId"
         :tags="item.fields?.[tagFieldId]?.type === 'tags' ? item.fields[tagFieldId]?.options : []"
-        :label="`Tags de ${itemTitle(item)}`"
+        :label="t('item.tagsOf', { title: itemTitle(item) })"
       />
       <ItemActionsMenu
-        :label="`Actions de l’élément ${itemTitle(item)}`"
+        :label="t('item.itemActions', { title: itemTitle(item) })"
         :entries="menuFor(item)"
         @select="runMenu(item, $event)"
       />

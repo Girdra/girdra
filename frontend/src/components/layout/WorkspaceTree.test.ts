@@ -4,7 +4,7 @@ import type { OrganizationFolder, OrganizationList, OrganizationSpace } from '@/
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
-  route: { path: '/listes', query: {} as Record<string, string> },
+  route: { path: '/lists', query: {} as Record<string, string> },
   listOrganizationSpaces: vi.fn(),
   listOrganizationFolders: vi.fn(),
   listOrganizationLists: vi.fn(),
@@ -86,7 +86,7 @@ const items = () => wrapper!.findAll('[role="treeitem"]')
 const names = () => items().map((item) => item.text())
 const byName = (name: string) => items().find((item) => item.text() === name)!
 const labelled = (label: string) => wrapper!.get(`button[aria-label="${label}"]`)
-// Les menus reka-ui se rendent dans un portail du body, après un cycle de rendu.
+// reka-ui menus render in a portal of the body, after one render cycle.
 const openMenu = async (label: string) => {
   await labelled(label).trigger('click')
   await flushPromises()
@@ -97,7 +97,7 @@ const menuItem = (label: string) =>
       entry.textContent?.includes(label),
     )!,
   )
-// Les choix qui ouvrent une saisie ou une fenêtre sont émis une fois le menu refermé.
+// Choices that open an input or a dialog are emitted once the menu is closed.
 const choose = async (label: string) => {
   await menuItem(label).trigger('click')
   await flushPromises()
@@ -135,17 +135,17 @@ describe('WorkspaceTree', () => {
       if (typeof value === 'function' && 'mockReset' in value) value.mockReset()
     }
     mocks.listOrganizationSpaces.mockResolvedValue([
-      space('home', 'Maison', 1),
+      space('home', 'Home', 1),
       space('dev', 'Dev Hello asso', 2),
     ])
     mocks.listOrganizationFolders.mockResolvedValue([
-      folder('achats', 'home', 'Achats et devis', 1),
+      folder('purchases', 'home', 'Purchases and quotes', 1),
       folder('finances', 'home', 'Finances', 2),
     ])
     mocks.listOrganizationLists.mockResolvedValue([
-      list('a', 'Achats', { spaceId: 'home', folderId: 'achats', order: 1 }),
-      list('d', 'Devis', { spaceId: 'home', folderId: 'achats', order: 2 }),
-      list('c', 'Courses', { spaceId: 'home', order: 1 }),
+      list('a', 'Purchases', { spaceId: 'home', folderId: 'purchases', order: 1 }),
+      list('d', 'Quotes', { spaceId: 'home', folderId: 'purchases', order: 2 }),
+      list('c', 'Groceries', { spaceId: 'home', order: 1 }),
     ])
     mocks.reorderOrganizationHierarchy.mockImplementation(
       (_kind: string, targets: Array<{ id: string; version: number; order: number }>) =>
@@ -164,61 +164,65 @@ describe('WorkspaceTree', () => {
     document.body.innerHTML = ''
   })
 
-  it('affiche espaces ouverts et dossiers fermés avec les niveaux ARIA', async () => {
+  it('shows open spaces and closed folders with the ARIA levels', async () => {
     await mountTree()
-    expect(names()).toEqual(['Maison', 'Achats et devis', 'Finances', 'Courses', 'Dev Hello asso'])
+    expect(names()).toEqual([
+      'Home',
+      'Purchases and quotes',
+      'Finances',
+      'Groceries',
+      'Dev Hello asso',
+    ])
     expect(items().map((item) => item.attributes('aria-level'))).toEqual(['1', '2', '2', '2', '1'])
-    expect(byName('Maison').attributes('aria-expanded')).toBe('true')
-    expect(byName('Achats et devis').attributes('aria-expanded')).toBe('false')
-    expect(wrapper!.get('[role="tree"]').attributes('aria-label')).toBe(
-      'Espaces, dossiers et listes',
-    )
+    expect(byName('Home').attributes('aria-expanded')).toBe('true')
+    expect(byName('Purchases and quotes').attributes('aria-expanded')).toBe('false')
+    expect(wrapper!.get('[role="tree"]').attributes('aria-label')).toBe('Spaces, folders and lists')
   })
 
-  it('compte les listes de chaque espace et dossier', async () => {
+  it('counts the lists of each space and folder', async () => {
     await mountTree()
-    expect(wrapper!.get('[aria-label="3 liste(s)"]').text()).toBe('3')
-    expect(wrapper!.findAll('[aria-label="2 liste(s)"]')).toHaveLength(1)
-    // un dossier sans liste n'affiche pas de compteur ; le texte complet reste en infobulle
-    expect(wrapper!.find('[aria-label="0 liste(s)"]').exists()).toBe(false)
+    expect(wrapper!.get('[aria-label="3 lists"]').text()).toBe('3')
+    expect(wrapper!.findAll('[aria-label="2 lists"]')).toHaveLength(1)
+    // a folder without a list shows no counter; the full text stays in a tooltip
+    expect(wrapper!.find('[aria-label="0 lists"]').exists()).toBe(false)
   })
 
-  it('ouvre et ferme un dossier, et mémorise l’état', async () => {
+  it('opens and closes a folder, and remembers the state', async () => {
     await mountTree()
-    await byName('Achats et devis').trigger('click')
-    expect(names()).toContain('Devis')
-    expect(JSON.parse(localStorage.getItem('girdra-navigation-tree')!)).toContain('achats')
-    await byName('Achats et devis').trigger('click')
-    expect(names()).not.toContain('Devis')
+    await byName('Purchases and quotes').trigger('click')
+    expect(names()).toContain('Quotes')
+    expect(JSON.parse(localStorage.getItem('girdra-navigation-tree')!)).toContain('purchases')
+    await byName('Purchases and quotes').trigger('click')
+    expect(names()).not.toContain('Quotes')
   })
 
-  it('déplie les ancêtres de la liste ouverte et la signale comme page courante', async () => {
+  it('unfolds the ancestors of the open list and marks it as the current page', async () => {
     await mountTree({ listId: 'd' })
-    expect(byName('Devis').attributes('aria-current')).toBe('page')
-    expect(byName('Achats et devis').attributes('aria-expanded')).toBe('true')
+    expect(byName('Quotes').attributes('aria-current')).toBe('page')
+    expect(byName('Purchases and quotes').attributes('aria-expanded')).toBe('true')
     expect(
       items()
-        .find((item) => item.text() === 'Devis')!
+        .find((item) => item.text() === 'Quotes')!
         .attributes('aria-level'),
     ).toBe('3')
   })
 
-  it('ouvre une liste au clic', async () => {
+  it('opens a list on click', async () => {
     await mountTree()
-    await byName('Courses').trigger('click')
+    await byName('Groceries').trigger('click')
     expect(mocks.push).toHaveBeenCalledWith({
-      name: 'liste',
+      name: 'list',
       params: { segments: ['home', 'c'] },
       query: {},
     })
   })
 
-  it('ouvre les menus des espaces, dossiers et listes au clic droit', async () => {
+  it('opens the menus of spaces, folders and lists on a right click', async () => {
     await mountTree()
     const targets: Array<[string, string]> = [
-      ['Maison', 'Renommer l’espace'],
-      ['Achats et devis', 'Renommer le dossier'],
-      ['Courses', 'Renommer la liste'],
+      ['Home', 'Rename this space'],
+      ['Purchases and quotes', 'Rename this folder'],
+      ['Groceries', 'Rename this list'],
     ]
     for (const [name, entry] of targets) {
       const treeItem = byName(name)
@@ -239,22 +243,22 @@ describe('WorkspaceTree', () => {
     }
   })
 
-  it('prévient seulement quand on navigue, pour ne pas refermer le tiroir mobile à chaque clic', async () => {
+  it('notifies only when navigating, so that the mobile drawer does not close on each click', async () => {
     await mountTree()
-    await byName('Achats et devis').trigger('click')
-    await openMenu('Actions de la liste Courses')
-    await menuItem('Monter').trigger('click')
+    await byName('Purchases and quotes').trigger('click')
+    await openMenu('Actions for the list Groceries')
+    await menuItem('Move up').trigger('click')
     expect(wrapper!.emitted('navigate')).toBeUndefined()
-    await byName('Courses').trigger('click')
+    await byName('Groceries').trigger('click')
     expect(wrapper!.emitted('navigate')).toHaveLength(1)
-    expect(wrapper!.find('a[href="/listes?listId=achats"]').exists()).toBe(false)
+    expect(wrapper!.find('a[href="/lists?listId=purchases"]').exists()).toBe(false)
   })
 
-  it('crée un espace depuis « Nouvel espace » avec nom, icône et couleur', async () => {
+  it('creates a space from “New space” with a name, an icon and a color', async () => {
     mocks.createOrganizationSpace.mockResolvedValue(space('hello', 'Hello asso', 3))
     await mountTree()
-    await openMenu('Nouvel espace')
-    expect($('[role="dialog"]').getAttribute('aria-label')).toBe('Nouvel espace')
+    await openMenu('New space')
+    expect($('[role="dialog"]').getAttribute('aria-label')).toBe('New space')
     expect(document.activeElement).toBe($('input[maxlength="80"]'))
     await fill('input[maxlength="80"]', '  Hello asso ')
     $<HTMLInputElement>('input[name="hierarchy-icon"][value="code"]').click()
@@ -268,21 +272,21 @@ describe('WorkspaceTree', () => {
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
   })
 
-  it('ne valide pas un nom vide', async () => {
+  it('does not submit an empty name', async () => {
     await mountTree()
-    await openMenu('Nouvel espace')
+    await openMenu('New space')
     await fill('input[maxlength="80"]', '   ')
     expect($<HTMLButtonElement>('button[type="submit"]').disabled).toBe(true)
     await submitDialog()
     expect(mocks.createOrganizationSpace).not.toHaveBeenCalled()
   })
 
-  it('crée un dossier dans un espace via le menu « + »', async () => {
+  it('creates a folder in a space from the “+” menu', async () => {
     mocks.createOrganizationFolder.mockResolvedValue(folder('hello', 'dev', 'Sprints', 1))
     await mountTree()
-    await openMenu('Ajouter dans Dev Hello asso')
-    await menuItem('Nouveau dossier').trigger('click')
-    expect(document.body.textContent).toContain('Dans Dev Hello asso')
+    await openMenu('Add to Dev Hello asso')
+    await menuItem('New folder').trigger('click')
+    expect(document.body.textContent).toContain('In Dev Hello asso')
     await fill('input[maxlength="80"]', 'Sprints')
     await submitDialog()
     expect(mocks.createOrganizationFolder).toHaveBeenCalledWith(
@@ -291,62 +295,62 @@ describe('WorkspaceTree', () => {
     expect(names()).toContain('Sprints')
   })
 
-  it('crée une liste dans un dossier puis l’ouvre', async () => {
+  it('creates a list in a folder then opens it', async () => {
     mocks.createOrganizationList.mockResolvedValue(
       list('n', 'Backlog', { spaceId: 'home', folderId: 'finances', order: 1 }),
     )
     await mountTree()
-    await openMenu('Nouvelle liste dans Finances')
-    expect(document.body.textContent).toContain('Dans Maison / Finances')
+    await openMenu('New list in Finances')
+    expect(document.body.textContent).toContain('In Home / Finances')
     await fill('input[maxlength="80"]', 'Backlog')
     await submitDialog()
     expect(mocks.createOrganizationList).toHaveBeenCalledWith(
       expect.objectContaining({ spaceId: 'home', folderId: 'finances', name: 'Backlog' }),
     )
     expect(mocks.push).toHaveBeenCalledWith({
-      name: 'liste',
+      name: 'list',
       params: { segments: ['home', 'finances', 'n'] },
       query: {},
     })
     expect(byName('Finances').attributes('aria-expanded')).toBe('true')
   })
 
-  it('crée une liste à la racine d’un espace depuis le menu « + »', async () => {
-    mocks.createOrganizationList.mockResolvedValue(list('r', 'Libre', { spaceId: 'dev', order: 1 }))
+  it('creates a list at the root of a space from the “+” menu', async () => {
+    mocks.createOrganizationList.mockResolvedValue(list('r', 'Free', { spaceId: 'dev', order: 1 }))
     await mountTree()
-    await openMenu('Ajouter dans Dev Hello asso')
-    await menuItem('Nouvelle liste').trigger('click')
-    await fill('input[maxlength="80"]', 'Libre')
+    await openMenu('Add to Dev Hello asso')
+    await menuItem('New list').trigger('click')
+    await fill('input[maxlength="80"]', 'Free')
     await submitDialog()
     const body = mocks.createOrganizationList.mock.calls[0]![0]
-    expect(body).toMatchObject({ spaceId: 'dev', name: 'Libre' })
+    expect(body).toMatchObject({ spaceId: 'dev', name: 'Free' })
     expect('folderId' in body).toBe(false)
   })
 
-  it('modifie un espace avec ses valeurs actuelles préremplies', async () => {
-    mocks.saveOrganizationSpace.mockResolvedValue(space('home', 'Ma maison', 1, { version: 2 }))
+  it('edits a space with its current values filled in', async () => {
+    mocks.saveOrganizationSpace.mockResolvedValue(space('home', 'My home', 1, { version: 2 }))
     await mountTree()
-    await openMenu('Actions de l’espace Maison')
-    await choose('Renommer l’espace')
-    expect($<HTMLInputElement>('input[maxlength="80"]').value).toBe('Maison')
+    await openMenu('Actions for the space Home')
+    await choose('Rename this space')
+    expect($<HTMLInputElement>('input[maxlength="80"]').value).toBe('Home')
     expect($<HTMLTextAreaElement>('textarea').value).toBe('desc')
-    await fill('input[maxlength="80"]', 'Ma maison')
+    await fill('input[maxlength="80"]', 'My home')
     await submitDialog()
     expect(mocks.saveOrganizationSpace).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'home' }),
-      expect.objectContaining({ name: 'Ma maison', description: 'desc' }),
+      expect.objectContaining({ name: 'My home', description: 'desc' }),
     )
-    expect(names()).toContain('Ma maison')
+    expect(names()).toContain('My home')
   })
 
-  it('modifie un dossier et une liste', async () => {
+  it('edits a folder and a list', async () => {
     mocks.saveOrganizationFolder.mockResolvedValue(folder('finances', 'home', 'Argent', 2))
     mocks.saveOrganizationList.mockResolvedValue(
-      list('c', 'Courses du mois', { spaceId: 'home', version: 2 }),
+      list('c', 'Groceries of the month', { spaceId: 'home', version: 2 }),
     )
     await mountTree()
-    await openMenu('Actions du dossier Finances')
-    await choose('Renommer le dossier')
+    await openMenu('Actions for the folder Finances')
+    await choose('Rename this folder')
     expect(document.body.querySelector('textarea')).toBeNull()
     await fill('input[maxlength="80"]', 'Argent')
     await submitDialog()
@@ -355,36 +359,36 @@ describe('WorkspaceTree', () => {
       expect.objectContaining({ name: 'Argent' }),
     )
 
-    await openMenu('Actions de la liste Courses')
-    await choose('Renommer la liste')
-    await fill('input[maxlength="80"]', 'Courses du mois')
+    await openMenu('Actions for the list Groceries')
+    await choose('Rename this list')
+    await fill('input[maxlength="80"]', 'Groceries of the month')
     await submitDialog()
     expect(mocks.saveOrganizationList).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'c' }),
-      expect.objectContaining({ name: 'Courses du mois' }),
+      expect.objectContaining({ name: 'Groceries of the month' }),
     )
   })
 
-  it('désactive « Monter » en tête et « Descendre » en queue', async () => {
+  it('disables “Move up” at the top and “Move down” at the bottom', async () => {
     await mountTree()
-    await openMenu('Actions de l’espace Maison')
-    expect(menuItem('Monter').attributes('data-disabled')).toBeDefined()
-    expect(menuItem('Descendre').attributes('data-disabled')).toBeUndefined()
+    await openMenu('Actions for the space Home')
+    expect(menuItem('Move up').attributes('data-disabled')).toBeDefined()
+    expect(menuItem('Move down').attributes('data-disabled')).toBeUndefined()
   })
 
-  it('monte un espace', async () => {
+  it('moves a space up', async () => {
     await mountTree()
-    await openMenu('Actions de l’espace Dev Hello asso')
-    await menuItem('Monter').trigger('click')
+    await openMenu('Actions for the space Dev Hello asso')
+    await menuItem('Move up').trigger('click')
     await flushPromises()
     expect(mocks.reorderOrganizationHierarchy).toHaveBeenCalledWith('space', [
       { id: 'dev', version: 1, order: 1 },
       { id: 'home', version: 1, order: 2 },
     ])
-    expect(names().indexOf('Dev Hello asso')).toBeLessThan(names().indexOf('Maison'))
+    expect(names().indexOf('Dev Hello asso')).toBeLessThan(names().indexOf('Home'))
   })
 
-  it('déplace une liste vers un autre espace', async () => {
+  it('moves a list to another space', async () => {
     mocks.moveOrganizationList.mockImplementation(
       (entity: OrganizationList, place: { spaceId: string; order: number }) =>
         Promise.resolve({
@@ -396,10 +400,10 @@ describe('WorkspaceTree', () => {
         }),
     )
     await mountTree()
-    await openMenu('Actions de la liste Courses')
-    await menuItem('Déplacer vers').trigger('click')
-    expect(document.body.textContent).toContain('Maison / Finances')
-    expect(document.body.textContent).toContain('Actuel')
+    await openMenu('Actions for the list Groceries')
+    await menuItem('Move to').trigger('click')
+    expect(document.body.textContent).toContain('Home / Finances')
+    expect(document.body.textContent).toContain('Current')
     expect($<HTMLButtonElement>('button[type="submit"]').disabled).toBe(true)
     $<HTMLInputElement>('input[name="move-destination"][value="dev"]').click()
     await wrapper!.vm.$nextTick()
@@ -409,17 +413,17 @@ describe('WorkspaceTree', () => {
       order: 1,
     })
     expect(byName('Dev Hello asso').attributes('aria-expanded')).toBe('true')
-    expect(names()).toContain('Courses')
+    expect(names()).toContain('Groceries')
   })
 
-  it('déplace une liste par glisser-déposer vers un dossier', async () => {
+  it('moves a list to a folder by drag and drop', async () => {
     mocks.moveOrganizationList.mockImplementation(
       (entity: OrganizationList, place: { spaceId: string; folderId?: string; order: number }) =>
         Promise.resolve({ ...entity, ...place, version: entity.version + 1 }),
     )
     await mountTree()
-    await byName('Achats et devis').trigger('click')
-    await byName('Achats').trigger('dragstart')
+    await byName('Purchases and quotes').trigger('click')
+    await byName('Purchases').trigger('dragstart')
     await byName('Finances').trigger('drop')
     await flushPromises()
     expect(mocks.moveOrganizationList).toHaveBeenCalledWith(
@@ -428,8 +432,8 @@ describe('WorkspaceTree', () => {
     )
   })
 
-  describe('glisser-déposer : zones avant / après / dedans', () => {
-    // jsdom n'a pas de mise en page : chaque ligne mesure 28 px de haut.
+  describe('drag and drop: zones before / after / inside', () => {
+    // jsdom has no layout: each row is 28 px high.
     const measured = (name: string) => {
       const row = byName(name)
       row.element.getBoundingClientRect = () => ({ top: 0, height: 28 }) as DOMRect
@@ -452,31 +456,31 @@ describe('WorkspaceTree', () => {
     }
     const announcement = () => wrapper!.get('[data-testid="tree-drop-announcement"]').text()
 
-    it('place un espace avant ou après un autre selon la moitié visée, avec un trait de 2 px', async () => {
+    it('places a space before or after another one depending on the half aimed at, with a 2 px line', async () => {
       await mountTree()
       await byName('Dev Hello asso').trigger('dragstart')
-      expect((await over('Maison', 3)).row.attributes('data-drop-over')).toBe('before')
-      expect((await over('Maison', 24)).row.attributes('data-drop-over')).toBe('after')
-      await over('Maison', 3)
-      await dropOn('Maison', 3)
+      expect((await over('Home', 3)).row.attributes('data-drop-over')).toBe('before')
+      expect((await over('Home', 24)).row.attributes('data-drop-over')).toBe('after')
+      await over('Home', 3)
+      await dropOn('Home', 3)
       expect(mocks.reorderOrganizationHierarchy).toHaveBeenCalledWith('space', [
         { id: 'dev', version: 1, order: 1 },
         { id: 'home', version: 1, order: 2 },
       ])
-      expect(announcement()).toBe('Espace « Dev Hello asso » placé avant « Maison ».')
+      expect(announcement()).toBe('“Dev Hello asso” placed before “Home”.')
       expect(wrapper!.find('[data-drop-over]').exists()).toBe(false)
     })
 
-    it('ne bouge rien quand l’espace est déjà à la place visée', async () => {
+    it('moves nothing when the space is already at the place aimed at', async () => {
       await mountTree()
       await byName('Dev Hello asso').trigger('dragstart')
-      await dropOn('Maison', 24) // après Maison : c'est déjà le cas
+      await dropOn('Home', 24) // after Home: it is already there
       expect(mocks.reorderOrganizationHierarchy).not.toHaveBeenCalled()
     })
 
-    it('place « après » : Maison passe après Dev Hello asso', async () => {
+    it('places “after”: Home goes after Dev Hello asso', async () => {
       await mountTree()
-      await byName('Maison').trigger('dragstart')
+      await byName('Home').trigger('dragstart')
       await dropOn('Dev Hello asso', 24)
       expect(mocks.reorderOrganizationHierarchy).toHaveBeenCalledWith('space', [
         { id: 'dev', version: 1, order: 1 },
@@ -484,13 +488,13 @@ describe('WorkspaceTree', () => {
       ])
     })
 
-    it('range une liste dans un dossier sur toute la hauteur de la ligne et l’annonce', async () => {
+    it('puts a list in a folder on the whole height of the row and announces it', async () => {
       mocks.moveOrganizationList.mockImplementation(
         (entity: OrganizationList, place: { spaceId: string; folderId?: string; order: number }) =>
           Promise.resolve({ ...entity, ...place, version: entity.version + 1 }),
       )
       await mountTree()
-      await byName('Courses').trigger('dragstart')
+      await byName('Groceries').trigger('dragstart')
       for (const y of [1, 14, 27]) {
         const { row, accepted } = await over('Finances', y)
         expect(accepted).toBe(true)
@@ -501,61 +505,61 @@ describe('WorkspaceTree', () => {
         expect.objectContaining({ id: 'c' }),
         { spaceId: 'home', folderId: 'finances', order: 1 },
       )
-      expect(announcement()).toBe('Liste « Courses » déplacée dans le dossier « Finances ».')
+      expect(announcement()).toBe('List “Groceries” moved to the folder “Finances”.')
     })
 
-    it('refuse un dépôt hors hiérarchie : pas de surbrillance ni de dépôt possible', async () => {
+    it('refuses a drop outside the hierarchy: no highlight and no possible drop', async () => {
       await mountTree()
       await byName('Finances').trigger('dragstart')
-      const refused = await over('Courses', 10)
+      const refused = await over('Groceries', 10)
       expect(refused.accepted).toBe(false)
       expect(refused.row.attributes('data-drop-over')).toBeUndefined()
-      await dropOn('Courses', 10)
+      await dropOn('Groceries', 10)
       expect(mocks.reorderOrganizationHierarchy).not.toHaveBeenCalled()
       expect(mocks.moveOrganizationList).not.toHaveBeenCalled()
     })
 
-    it('place une liste avant ou après sa voisine du dossier', async () => {
+    it('places a list before or after its neighbour in the folder', async () => {
       await mountTree()
-      await byName('Achats et devis').trigger('click')
-      await byName('Achats').trigger('dragstart')
-      await dropOn('Devis', 3) // avant Devis : Achats y est déjà
+      await byName('Purchases and quotes').trigger('click')
+      await byName('Purchases').trigger('dragstart')
+      await dropOn('Quotes', 3) // before Quotes: Purchases is already there
       expect(mocks.reorderOrganizationHierarchy).not.toHaveBeenCalled()
-      await byName('Achats').trigger('dragstart')
-      await dropOn('Devis', 24)
+      await byName('Purchases').trigger('dragstart')
+      await dropOn('Quotes', 24)
       expect(mocks.reorderOrganizationHierarchy).toHaveBeenCalledWith('list', [
         { id: 'd', version: 1, order: 1 },
         { id: 'a', version: 1, order: 2 },
       ])
-      expect(announcement()).toBe('Liste « Achats » placée après « Devis ».')
+      expect(announcement()).toBe('“Purchases” placed after “Quotes”.')
     })
   })
 
-  it('archive un espace non vide sans archiver ses descendants', async () => {
+  it('archives a space that is not empty without archiving its descendants', async () => {
     mocks.archiveOrganizationSpace.mockResolvedValue({
       id: 'home',
-      name: 'Maison',
+      name: 'Home',
       archivedAt: '2026-01-01T00:00:00Z',
       version: 2,
     })
     await mountTree()
-    await openMenu('Actions de l’espace Maison')
-    await menuItem('Archiver l’espace').trigger('click')
+    await openMenu('Actions for the space Home')
+    await menuItem('Archive this space').trigger('click')
     const text = document.body.textContent ?? ''
-    expect(text).toContain('Les éléments descendants restent actifs')
+    expect(text).toContain('The items inside stay active')
     await [...document.body.querySelectorAll('button')]
-      .find((button) => button.textContent === 'Archiver')!
+      .find((button) => button.textContent === 'Archive')!
       .click()
     await flushPromises()
     expect(mocks.archiveOrganizationSpace).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'home' }),
     )
-    expect(names()).not.toContain('Maison')
-    expect(names()).not.toContain('Achats et devis')
-    expect(names()).not.toContain('Courses')
+    expect(names()).not.toContain('Home')
+    expect(names()).not.toContain('Purchases and quotes')
+    expect(names()).not.toContain('Groceries')
   })
 
-  it('archive un espace vide après confirmation', async () => {
+  it('archives an empty space after a confirmation', async () => {
     mocks.archiveOrganizationSpace.mockResolvedValue({
       id: 'dev',
       name: 'Dev Hello asso',
@@ -563,11 +567,11 @@ describe('WorkspaceTree', () => {
       version: 2,
     })
     await mountTree()
-    await openMenu('Actions de l’espace Dev Hello asso')
-    await menuItem('Archiver l’espace').trigger('click')
-    expect(document.body.textContent).toContain('Les éléments descendants restent actifs')
+    await openMenu('Actions for the space Dev Hello asso')
+    await menuItem('Archive this space').trigger('click')
+    expect(document.body.textContent).toContain('The items inside stay active')
     const confirm = [...document.body.querySelectorAll('button')].find(
-      (button) => button.textContent === 'Archiver',
+      (button) => button.textContent === 'Archive',
     )!
     confirm.click()
     await flushPromises()
@@ -577,83 +581,85 @@ describe('WorkspaceTree', () => {
     expect(names()).not.toContain('Dev Hello asso')
   })
 
-  it('archiver la liste ouverte ramène à la page des listes', async () => {
+  it('archiving the open list goes back to the page of the lists', async () => {
     mocks.archiveOrganizationList.mockResolvedValue({})
     await mountTree({ listId: 'c' })
-    await openMenu('Actions de la liste Courses')
-    await menuItem('Archiver la liste').trigger('click')
+    await openMenu('Actions for the list Groceries')
+    await menuItem('Archive this list').trigger('click')
     ;[...document.body.querySelectorAll('button')]
-      .find((button) => button.textContent === 'Archiver')!
+      .find((button) => button.textContent === 'Archive')!
       .click()
     await flushPromises()
-    expect(mocks.push).toHaveBeenCalledWith({ path: '/listes' })
+    expect(mocks.push).toHaveBeenCalledWith({ path: '/lists' })
   })
 
-  it('recharge l’arbre quand une écriture entre en conflit de version', async () => {
+  it('reloads the tree when a write meets a version conflict', async () => {
     const { ApiError } = await import('@/lib/api')
     mocks.saveOrganizationSpace.mockRejectedValue(new ApiError('conflit', 409))
     await mountTree()
     mocks.listOrganizationSpaces.mockResolvedValue([
-      space('home', 'Renommée ailleurs', 1, { version: 4 }),
+      space('home', 'Renamed elsewhere', 1, { version: 4 }),
     ])
-    await openMenu('Actions de l’espace Maison')
-    await choose('Renommer l’espace')
+    await openMenu('Actions for the space Home')
+    await choose('Rename this space')
     await fill('input[maxlength="80"]', 'Local')
     await submitDialog()
-    expect(wrapper!.text()).toContain('modifiés ailleurs')
-    expect(names()).toContain('Renommée ailleurs')
+    expect(wrapper!.text()).toContain('changed elsewhere')
+    expect(names()).toContain('Renamed elsewhere')
     expect($('[role="dialog"]')).not.toBeNull()
   })
 
-  it('navigue au clavier : flèches, Début, Fin, droite et gauche', async () => {
+  it('moves with the keyboard: arrows, Home, End, right and left', async () => {
     await mountTree()
     const press = async (key: string, target = document.activeElement as HTMLElement) => {
       target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
       await wrapper!.vm.$nextTick()
     }
-    ;(byName('Maison').element as HTMLElement).focus()
+    ;(byName('Home').element as HTMLElement).focus()
     await press('ArrowDown')
-    expect(document.activeElement?.textContent).toContain('Achats et devis')
+    expect(document.activeElement?.textContent).toContain('Purchases and quotes')
     await press('End')
     expect(document.activeElement?.textContent).toContain('Dev Hello asso')
     await press('Home')
-    expect(document.activeElement?.textContent).toContain('Maison')
+    expect(document.activeElement?.textContent).toContain('Home')
     await press('ArrowDown')
     await press('ArrowRight')
-    expect(byName('Achats et devis').attributes('aria-expanded')).toBe('true')
+    expect(byName('Purchases and quotes').attributes('aria-expanded')).toBe('true')
     await press('ArrowRight')
-    expect(document.activeElement?.textContent).toContain('Achats')
+    expect(document.activeElement?.textContent).toContain('Purchases')
     await press('ArrowLeft')
-    expect(document.activeElement?.textContent).toContain('Achats et devis')
+    expect(document.activeElement?.textContent).toContain('Purchases and quotes')
     await press('ArrowLeft')
-    expect(byName('Achats et devis').attributes('aria-expanded')).toBe('false')
+    expect(byName('Purchases and quotes').attributes('aria-expanded')).toBe('false')
     await press('ArrowLeft')
-    expect(document.activeElement?.textContent).toContain('Maison')
+    expect(document.activeElement?.textContent).toContain('Home')
   })
 
-  it('gère les favoris d’une liste', async () => {
+  it('handles the favorites of a list', async () => {
     await mountTree()
-    await openMenu('Ajouter Courses aux favoris')
-    expect(wrapper!.find('button[aria-label="Retirer Courses des favoris"]').exists()).toBe(true)
-    expect(wrapper!.text()).toContain('Favoris')
+    await openMenu('Add Groceries to favorites')
+    expect(wrapper!.find('button[aria-label="Remove Groceries from favorites"]').exists()).toBe(
+      true,
+    )
+    expect(wrapper!.text()).toContain('Favorites')
   })
 
-  it('range les listes sans espace dans « Autres listes » sans actions de gestion', async () => {
-    mocks.listOrganizationLists.mockResolvedValue([list('x', 'Orpheline')])
+  it('puts the lists without a space in “Other lists” without management actions', async () => {
+    mocks.listOrganizationLists.mockResolvedValue([list('x', 'Orphan')])
     await mountTree()
-    expect(names()).toContain('Autres listes')
-    expect(wrapper!.find('button[aria-label="Actions de l’espace Autres listes"]').exists()).toBe(
+    expect(names()).toContain('Other lists')
+    expect(wrapper!.find('button[aria-label="Actions for the space Other lists"]').exists()).toBe(
       false,
     )
   })
 
-  it('conserve les destinations dans l’arborescence sans répéter le bloc métier', async () => {
+  it('keeps the destinations in the tree without repeating the business block', async () => {
     await mountTree()
-    expect(wrapper!.find('[data-node="achats"]').exists()).toBe(true)
-    expect(wrapper!.text()).not.toContain('Écrans métier')
+    expect(wrapper!.find('[data-node="purchases"]').exists()).toBe(true)
+    expect(wrapper!.text()).not.toContain('Business screens')
   })
 
-  it('affiche un squelette annoncé tant que l’arborescence n’est pas chargée', async () => {
+  it('shows an announced skeleton until the tree is loaded', async () => {
     mocks.route.query = {}
     const workspace = useWorkspace()
     workspace.loaded.value = false
@@ -661,9 +667,7 @@ describe('WorkspaceTree', () => {
       attachTo: document.body,
       global: { stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
     })
-    expect(wrapper.get('[role="status"]').attributes('aria-label')).toBe(
-      'Chargement de l’arborescence',
-    )
+    expect(wrapper.get('[role="status"]').attributes('aria-label')).toBe('Loading the navigation')
     expect(wrapper.find('[role="tree"]').exists()).toBe(false)
     await workspace.load()
     await flushPromises()

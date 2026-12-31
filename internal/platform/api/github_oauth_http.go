@@ -95,7 +95,7 @@ func (h *Handler) authorizeGitHub(
 
 	returnTo := in.ReturnTo
 	if returnTo == "" {
-		returnTo = "/parametres"
+		returnTo = "/settings"
 	}
 
 	if !validLocalReturnTo(returnTo) {
@@ -340,7 +340,7 @@ func redirectGitHub(c *gin.Context, returnTo, key, value string) {
 func redirectGitHubWith(c *gin.Context, returnTo, key, value string, extra url.Values) {
 	target, err := url.Parse(returnTo)
 	if err != nil || !validLocalReturnTo(returnTo) {
-		target = &url.URL{Path: "/parametres"}
+		target = &url.URL{Path: "/settings"}
 	}
 
 	query := target.Query()

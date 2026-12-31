@@ -71,16 +71,13 @@ const list = (
 })
 
 function seed() {
-  mocks.listOrganizationSpaces.mockResolvedValue([
-    space('home', 'Maison', 1),
-    space('dev', 'Dev', 2),
-  ])
-  mocks.listOrganizationFolders.mockResolvedValue([folder('achats', 'home', 'Achats', 1)])
+  mocks.listOrganizationSpaces.mockResolvedValue([space('home', 'Home', 1), space('dev', 'Dev', 2)])
+  mocks.listOrganizationFolders.mockResolvedValue([folder('purchases', 'home', 'Purchases', 1)])
   mocks.listOrganizationLists.mockResolvedValue([
-    list('a', 'Achats', { spaceId: 'home', folderId: 'achats', order: 1 }),
-    list('b', 'Devis', { spaceId: 'home', folderId: 'achats', order: 2 }),
-    list('c', 'Courses', { spaceId: 'home', order: 1 }),
-    list('old', 'Archivée', { spaceId: 'home', archivedAt: '2026-01-01T00:00:00Z' }),
+    list('a', 'Purchases', { spaceId: 'home', folderId: 'purchases', order: 1 }),
+    list('b', 'Quotes', { spaceId: 'home', folderId: 'purchases', order: 2 }),
+    list('c', 'Groceries', { spaceId: 'home', order: 1 }),
+    list('old', 'Archived', { spaceId: 'home', archivedAt: '2026-01-01T00:00:00Z' }),
   ])
   mocks.reorderOrganizationHierarchy.mockImplementation(
     (_kind: string, targets: Array<{ id: string; version: number; order: number }>) =>
@@ -100,46 +97,49 @@ describe('useWorkspace', () => {
     await workspace.load()
   })
 
-  it('charge espaces, dossiers et listes actives en un arbre', () => {
+  it('loads active spaces, folders and lists into a tree', () => {
     const { tree, lists, loaded } = useWorkspace()
     expect(loaded.value).toBe(true)
     expect(mocks.listOrganizationSpaces).toHaveBeenCalledWith('all')
     expect(mocks.listOrganizationFolders).toHaveBeenCalledWith('all')
     expect(lists.value.map((entry) => entry.id)).toEqual(['a', 'b', 'c'])
-    expect(tree.value.map((node) => node.name)).toEqual(['Maison', 'Dev'])
-    expect(tree.value[0]!.folders[0]!.lists.map((entry) => entry.name)).toEqual(['Achats', 'Devis'])
+    expect(tree.value.map((node) => node.name)).toEqual(['Home', 'Dev'])
+    expect(tree.value[0]!.folders[0]!.lists.map((entry) => entry.name)).toEqual([
+      'Purchases',
+      'Quotes',
+    ])
   })
 
-  it('signale un échec de chargement sans perdre l’arbre déjà affiché', async () => {
+  it('reports a failed loading without losing the tree already shown', async () => {
     const workspace = useWorkspace()
-    mocks.listOrganizationFolders.mockRejectedValue(new Error('réseau'))
+    mocks.listOrganizationFolders.mockRejectedValue(new Error('network'))
     await workspace.load()
-    expect(workspace.notice.value).toBe('Impossible de charger l’arborescence.')
+    expect(workspace.notice.value).toBe('Could not load the navigation.')
     expect(workspace.tree.value).toHaveLength(2)
   })
 
-  it('garde les listes quand la hiérarchie est indisponible, pour la palette de commandes', async () => {
+  it('keeps the lists when the hierarchy is unavailable, for the command palette', async () => {
     const workspace = useWorkspace()
     workspace.spaces.value = []
     workspace.folders.value = []
     workspace.lists.value = []
     mocks.listOrganizationSpaces.mockRejectedValue(new Error('404'))
-    mocks.listOrganizationFolders.mockResolvedValue({ detail: 'pas un tableau' })
+    mocks.listOrganizationFolders.mockResolvedValue({ detail: 'not an array' })
     await workspace.load()
     expect(workspace.lists.value.map((entry) => entry.id)).toEqual(['a', 'b', 'c'])
-    expect(workspace.notice.value).toBe('Impossible de charger l’arborescence.')
-    expect(workspace.tree.value.map((node) => node.name)).toEqual(['Autres listes'])
+    expect(workspace.notice.value).toBe('Could not load the navigation.')
+    expect(workspace.tree.value.map((node) => node.name)).toEqual(['Other lists'])
   })
 
-  it('garde les anciennes listes quand leur chargement échoue', async () => {
+  it('keeps the old lists when their loading fails', async () => {
     const workspace = useWorkspace()
-    mocks.listOrganizationLists.mockRejectedValue(new Error('réseau'))
+    mocks.listOrganizationLists.mockRejectedValue(new Error('network'))
     await workspace.load()
     expect(workspace.lists.value).toHaveLength(3)
-    expect(workspace.notice.value).toBe('Impossible de charger l’arborescence.')
+    expect(workspace.notice.value).toBe('Could not load the navigation.')
   })
 
-  it('absorbe une API incomplète sans erreur non gérée', async () => {
+  it('absorbs an incomplete API without an unhandled error', async () => {
     const workspace = useWorkspace()
     mocks.listOrganizationSpaces.mockImplementation(() => {
       throw new TypeError('api.listOrganizationSpaces is not a function')
@@ -148,42 +148,38 @@ describe('useWorkspace', () => {
     await workspace.load()
     await new Promise((resolve) => setTimeout(resolve, 0))
     // Vitest fails the whole run on an unhandled rejection, which is what this guards against.
-    expect(workspace.notice.value).toBe('Impossible de charger l’arborescence.')
+    expect(workspace.notice.value).toBe('Could not load the navigation.')
     expect(workspace.lists.value).toHaveLength(3)
   })
 
-  it('partage une seule requête entre chargements simultanés', async () => {
+  it('shares a single request between simultaneous loadings', async () => {
     const workspace = useWorkspace()
     mocks.listOrganizationSpaces.mockClear()
     await Promise.all([workspace.load(), workspace.load(), workspace.load()])
     expect(mocks.listOrganizationSpaces).toHaveBeenCalledTimes(1)
   })
 
-  it('crée un espace à la fin et prévient les autres vues', async () => {
+  it('creates a space at the end and tells the other views', async () => {
     const workspace = useWorkspace()
     const changed = vi.fn()
     window.addEventListener(WORKSPACE_CHANGED, changed)
-    mocks.createOrganizationSpace.mockResolvedValue(space('hello', 'Dev Hello asso', 3))
+    mocks.createOrganizationSpace.mockResolvedValue(space('hello', 'Dev Acme', 3))
     const created = await workspace.createSpace({
-      name: 'Dev Hello asso',
+      name: 'Dev Acme',
       description: '',
       icon: 'code',
       color: 'blue',
     })
     window.removeEventListener(WORKSPACE_CHANGED, changed)
     expect(mocks.createOrganizationSpace).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Dev Hello asso', icon: 'code', order: 3 }),
+      expect.objectContaining({ name: 'Dev Acme', icon: 'code', order: 3 }),
     )
     expect(created?.id).toBe('hello')
-    expect(workspace.tree.value.map((node) => node.name)).toEqual([
-      'Maison',
-      'Dev',
-      'Dev Hello asso',
-    ])
+    expect(workspace.tree.value.map((node) => node.name)).toEqual(['Home', 'Dev', 'Dev Acme'])
     expect(changed).toHaveBeenCalledTimes(1)
   })
 
-  it('crée un dossier dans son espace puis une liste dans ce dossier, à la fin', async () => {
+  it('creates a folder in its space then a list in this folder, at the end', async () => {
     const workspace = useWorkspace()
     mocks.createOrganizationFolder.mockResolvedValue(folder('finances', 'home', 'Finances', 2))
     await workspace.createFolder('home', { name: 'Finances', icon: '', color: '' })
@@ -192,14 +188,14 @@ describe('useWorkspace', () => {
     )
 
     mocks.createOrganizationList.mockResolvedValue(
-      list('n', 'Nouvelle', { spaceId: 'home', folderId: 'achats', order: 3 }),
+      list('n', 'New one', { spaceId: 'home', folderId: 'purchases', order: 3 }),
     )
     await workspace.createList(
-      { spaceId: 'home', folderId: 'achats' },
-      { name: 'Nouvelle', description: '', icon: '', color: '' },
+      { spaceId: 'home', folderId: 'purchases' },
+      { name: 'New one', description: '', icon: '', color: '' },
     )
     expect(mocks.createOrganizationList).toHaveBeenCalledWith(
-      expect.objectContaining({ spaceId: 'home', folderId: 'achats', order: 3 }),
+      expect.objectContaining({ spaceId: 'home', folderId: 'purchases', order: 3 }),
     )
     expect(workspace.tree.value[0]!.folders[0]!.lists.map((entry) => entry.id)).toEqual([
       'a',
@@ -208,58 +204,58 @@ describe('useWorkspace', () => {
     ])
   })
 
-  it('crée une liste à la racine d’un espace sans envoyer de dossier', async () => {
+  it('creates a list at the root of a space without sending a folder', async () => {
     const workspace = useWorkspace()
-    mocks.createOrganizationList.mockResolvedValue(
-      list('r', 'Racine', { spaceId: 'dev', order: 1 }),
-    )
+    mocks.createOrganizationList.mockResolvedValue(list('r', 'Root', { spaceId: 'dev', order: 1 }))
     await workspace.createList(
       { spaceId: 'dev' },
-      { name: 'Racine', description: '', icon: '', color: '' },
+      { name: 'Root', description: '', icon: '', color: '' },
     )
     const body = mocks.createOrganizationList.mock.calls[0]![0]
     expect('folderId' in body).toBe(false)
     expect(body.order).toBe(1)
   })
 
-  it('modifie un espace, un dossier et une liste avec leur version', async () => {
+  it('edits a space, a folder and a list with their version', async () => {
     const workspace = useWorkspace()
-    mocks.saveOrganizationSpace.mockResolvedValue({ ...space('home', 'Ma maison', 1), version: 2 })
+    mocks.saveOrganizationSpace.mockResolvedValue({ ...space('home', 'My home', 1), version: 2 })
     await workspace.saveSpace(workspace.spaces.value[0]!, {
-      name: 'Ma maison',
+      name: 'My home',
       description: '',
       icon: '',
       color: '',
     })
-    expect(workspace.spaces.value.find((entry) => entry.id === 'home')?.name).toBe('Ma maison')
+    expect(workspace.spaces.value.find((entry) => entry.id === 'home')?.name).toBe('My home')
 
     mocks.saveOrganizationFolder.mockResolvedValue({
-      ...folder('achats', 'home', 'Courses', 1),
+      ...folder('purchases', 'home', 'Groceries', 1),
       version: 2,
     })
     await workspace.saveFolder(workspace.folders.value[0]!, {
-      name: 'Courses',
+      name: 'Groceries',
       icon: '',
       color: '',
     })
-    expect(workspace.folders.value[0]!.name).toBe('Courses')
+    expect(workspace.folders.value[0]!.name).toBe('Groceries')
 
     mocks.saveOrganizationList.mockResolvedValue(
-      list('c', 'Courses du mois', { spaceId: 'home', version: 2 }),
+      list('c', 'Groceries of the month', { spaceId: 'home', version: 2 }),
     )
     await workspace.saveList(
       workspace.lists.value.find((entry) => entry.id === 'c')!,
       {
-        name: 'Courses du mois',
+        name: 'Groceries of the month',
         description: '',
         icon: '',
         color: '',
       },
     )
-    expect(workspace.lists.value.find((entry) => entry.id === 'c')?.name).toBe('Courses du mois')
+    expect(workspace.lists.value.find((entry) => entry.id === 'c')?.name).toBe(
+      'Groceries of the month',
+    )
   })
 
-  it('monte un espace en renumérotant ses voisins', async () => {
+  it('moves a space up by renumbering its neighbours', async () => {
     const workspace = useWorkspace()
     await workspace.shift('space', { id: 'dev' }, -1)
     expect(mocks.reorderOrganizationHierarchy).toHaveBeenCalledTimes(1)
@@ -268,10 +264,10 @@ describe('useWorkspace', () => {
       { id: 'home', version: 1, order: 2 },
     ])
     expect(workspace.spaces.value.map((entry) => entry.version)).toEqual([2, 2])
-    expect(workspace.tree.value.map((node) => node.name)).toEqual(['Dev', 'Maison'])
+    expect(workspace.tree.value.map((node) => node.name)).toEqual(['Dev', 'Home'])
   })
 
-  it('descend une liste par déplacement dans son dossier, sans changer d’emplacement', async () => {
+  it('moves a list down in its folder, without changing its location', async () => {
     const workspace = useWorkspace()
     await workspace.shift('list', { id: 'a' }, 1)
     expect(mocks.reorderOrganizationHierarchy).toHaveBeenCalledTimes(1)
@@ -282,14 +278,14 @@ describe('useWorkspace', () => {
     expect(workspace.tree.value[0]!.folders[0]!.lists.map((entry) => entry.id)).toEqual(['b', 'a'])
   })
 
-  it('indique si un nœud peut monter ou descendre', () => {
+  it('tells whether a node can move up or down', () => {
     const workspace = useWorkspace()
     expect(workspace.canShift('space', { id: 'home' }, -1)).toBe(false)
     expect(workspace.canShift('space', { id: 'home' }, 1)).toBe(true)
     expect(workspace.canShift('list', { id: 'c' }, 1)).toBe(false)
   })
 
-  it('déplace une liste en fin de sa destination', async () => {
+  it('moves a list to the end of its destination', async () => {
     const workspace = useWorkspace()
     mocks.moveOrganizationList.mockImplementation(
       (entity: OrganizationList, place: { spaceId: string; order: number }) =>
@@ -318,16 +314,16 @@ describe('useWorkspace', () => {
     expect(workspace.tree.value[1]!.lists.map((entry) => entry.id)).toEqual(['a'])
   })
 
-  it('déplace un dossier par une seule mutation serveur puis recharge ses listes', async () => {
+  it('moves a folder with a single server mutation then reloads its lists', async () => {
     const workspace = useWorkspace()
-    const movedFolder = folder('achats', 'dev', 'Achats', 1)
+    const movedFolder = folder('purchases', 'dev', 'Purchases', 1)
     movedFolder.version = 2
     mocks.moveOrganizationFolder.mockResolvedValue(movedFolder)
     mocks.listOrganizationFolders.mockResolvedValue([movedFolder])
     mocks.listOrganizationLists.mockResolvedValue([
-      list('a', 'Achats', { spaceId: 'dev', folderId: 'achats', order: 1 }),
-      list('b', 'Devis', { spaceId: 'dev', folderId: 'achats', order: 2 }),
-      list('c', 'Courses', { spaceId: 'home', order: 1 }),
+      list('a', 'Purchases', { spaceId: 'dev', folderId: 'purchases', order: 1 }),
+      list('b', 'Quotes', { spaceId: 'dev', folderId: 'purchases', order: 2 }),
+      list('c', 'Groceries', { spaceId: 'home', order: 1 }),
     ])
     await workspace.moveFolder(workspace.folders.value[0]!, 'dev')
 
@@ -336,7 +332,7 @@ describe('useWorkspace', () => {
     expect(workspace.tree.value[1]!.folders[0]!.lists.map((entry) => entry.id)).toEqual(['a', 'b'])
   })
 
-  it('archive et retire le nœud de l’arbre', async () => {
+  it('archives and removes the node from the tree', async () => {
     const workspace = useWorkspace()
     mocks.archiveOrganizationList.mockResolvedValue({})
     expect(await workspace.archive('list', { id: 'c' })).toBe(true)
@@ -348,22 +344,22 @@ describe('useWorkspace', () => {
       version: 2,
     })
     await workspace.archive('space', { id: 'dev' })
-    expect(workspace.tree.value.map((node) => node.name)).toEqual(['Maison'])
+    expect(workspace.tree.value.map((node) => node.name)).toEqual(['Home'])
 
     mocks.archiveOrganizationFolder.mockResolvedValue({
-      ...folder('achats', 'home', 'Achats', 1),
+      ...folder('purchases', 'home', 'Purchases', 1),
       archivedAt: '2026-01-01T00:00:00Z',
       version: 2,
     })
-    await workspace.archive('folder', { id: 'achats' })
+    await workspace.archive('folder', { id: 'purchases' })
     expect(workspace.folders.value[0]?.archivedAt).toBeTruthy()
     expect(workspace.tree.value[0]?.folders).toEqual([])
   })
 
-  it('recharge l’arbre sur conflit de version au lieu d’écraser', async () => {
+  it('reloads the tree on a version conflict instead of overwriting', async () => {
     const workspace = useWorkspace()
     mocks.saveOrganizationSpace.mockRejectedValue(new ApiError('conflit', 409))
-    mocks.listOrganizationSpaces.mockResolvedValue([space('home', 'Renommée ailleurs', 5)])
+    mocks.listOrganizationSpaces.mockResolvedValue([space('home', 'Renamed elsewhere', 5)])
     const result = await workspace.saveSpace(workspace.spaces.value[0]!, {
       name: 'Local',
       description: '',
@@ -371,22 +367,22 @@ describe('useWorkspace', () => {
       color: '',
     })
     expect(result).toBeUndefined()
-    expect(workspace.notice.value).toContain('modifiés ailleurs')
-    expect(workspace.tree.value[0]!.name).toBe('Renommée ailleurs')
+    expect(workspace.notice.value).toContain('changed elsewhere')
+    expect(workspace.tree.value[0]!.name).toBe('Renamed elsewhere')
   })
 
-  it('affiche un message précis par opération en cas d’échec', async () => {
+  it('shows a precise message for each operation that fails', async () => {
     const workspace = useWorkspace()
     mocks.createOrganizationSpace.mockRejectedValue(new ApiError('boom', 500))
     await workspace.createSpace({ name: 'X', description: '', icon: '', color: '' })
-    expect(workspace.notice.value).toBe('Impossible de créer cet espace.')
+    expect(workspace.notice.value).toBe('Could not create this space.')
     mocks.archiveOrganizationList.mockRejectedValue(new ApiError('boom', 500))
     await workspace.archive('list', { id: 'c' })
-    expect(workspace.notice.value).toBe('Impossible d’archiver cet élément.')
+    expect(workspace.notice.value).toBe('Could not archive this item.')
     expect(workspace.busy.value).toBe(false)
   })
 
-  it('se recharge quand les commandes d’une liste changent', async () => {
+  it('reloads when the commands of a list change', async () => {
     mocks.listOrganizationSpaces.mockClear()
     window.dispatchEvent(new Event('girdra:productivity-commands-changed'))
     await vi.waitFor(() => expect(mocks.listOrganizationSpaces).toHaveBeenCalled())

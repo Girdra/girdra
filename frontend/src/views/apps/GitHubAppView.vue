@@ -4,11 +4,12 @@ import { RouterLink, RouterView } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import { useAppPins } from '@/composables/useAppPins'
 import { findApp } from '@/lib/apps'
+import { t } from '@/i18n'
 
 /**
- * App GitHub : le connecteur (autorisation, dépôts, listes de projection, reconnexion) et ses
- * fonctionnalités (pull requests, synchronisation des issues) réunis à une adresse. Chaque
- * section est une sous-adresse ; les données restent celles du connecteur et des projections.
+ * GitHub app: the connector (authorization, repositories, projection lists, reconnection) and its
+ * features (pull requests, issue sync) gathered at one address. Each section is a sub-address; the
+ * data remains that of the connector and the projections.
  */
 const app = findApp('github')!
 const pins = useAppPins()
@@ -25,8 +26,8 @@ const pins = useAppPins()
           <component :is="app.icon" class="size-5" />
         </span>
         <div class="min-w-0">
-          <nav aria-label="Fil d’Ariane" class="text-sm text-muted-foreground">
-            <RouterLink to="/apps" class="hover:underline">Apps</RouterLink>
+          <nav :aria-label="t('topbar.breadcrumb')" class="text-sm text-muted-foreground">
+            <RouterLink to="/apps" class="hover:underline">{{ t('nav.apps.title') }}</RouterLink>
           </nav>
           <h2 class="text-2xl font-semibold">{{ app.name }}</h2>
           <p class="text-sm text-muted-foreground">{{ app.description }}</p>
@@ -41,11 +42,11 @@ const pins = useAppPins()
       >
         <PinOff v-if="pins.isPinned(app.id)" class="size-4" aria-hidden="true" />
         <Pin v-else class="size-4" aria-hidden="true" />
-        {{ pins.isPinned(app.id) ? 'Désépingler' : 'Épingler dans la barre' }}
+        {{ pins.isPinned(app.id) ? t('common.unpin') : t('calendarApp.pin') }}
       </Button>
     </header>
 
-    <nav aria-label="Sections de l’app GitHub" class="flex gap-4 border-b border-line-subtle">
+    <nav :aria-label="t('apps.github.sections')" class="flex gap-4 border-b border-line-subtle">
       <RouterLink
         v-for="section in app.sections"
         :key="section.id"

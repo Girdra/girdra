@@ -1,2 +1,2 @@
-/** Zone de dépôt d'un groupe de la vue Liste (voir `useSortable`). */
+/** Drop zone of a group of the List view (see `useSortable`). */
 export const groupZone = (key: string) => `grp:${key}`

@@ -28,11 +28,11 @@ const item = (id: string, status: string, extra: Partial<OrganizationItem> = {})
     ...extra,
   }) as OrganizationItem
 
-describe('contrôles de vue', () => {
-  it('masque les éléments terminés ou fermés selon les groupes de statuts', () => {
-    const items = [item('a', 'À faire'), item('b', 'Terminé'), item('c', 'Annulé'), item('d', '')]
+describe('view controls', () => {
+  it('hides the done or closed items according to the status groups', () => {
+    const items = [item('a', 'To do'), item('b', 'Done'), item('c', 'Canceled'), item('d', '')]
     const state = { ...defaultViewState('list'), hideClosed: true }
-    const closedStatuses = ['Terminé', 'Annulé']
+    const closedStatuses = ['Done', 'Canceled']
     expect(applyViewState(items, state, '', { closedStatuses }).map(({ id }) => id)).toEqual([
       'a',
       'd',
@@ -41,7 +41,7 @@ describe('contrôles de vue', () => {
     expect(applyViewState(items, defaultViewState('list'), '', { closedStatuses })).toHaveLength(4)
   })
 
-  it('trie au clic d’en-tête sans perdre le tri multiple', () => {
+  it('sorts on a header click without losing the multiple sort', () => {
     const sorts = [
       { field: 'status', direction: 'asc' as const },
       { field: 'title', direction: 'desc' as const },
@@ -59,21 +59,21 @@ describe('contrôles de vue', () => {
     expect(toggleHeaderSort(full, 'dueAt')).toHaveLength(3)
   })
 
-  it('ne propose jamais « Ordre » comme nouveau critère de tri', () => {
+  it('never offers “Order” as a new sort criterion', () => {
     expect(nextSortField([], ['order', 'title', 'status'])).toBe('title')
     expect(
       nextSortField([{ field: 'title', direction: 'asc' }], ['order', 'title']),
     ).toBeUndefined()
   })
 
-  it('garde la valeur d’un filtre quand l’opérateur en attend une du même genre', () => {
+  it('keeps the value of a filter when the operator expects one of the same kind', () => {
     const filter = { field: 'dueAt', operator: 'before', values: ['2026-05-01'] }
     expect(withOperator(filter, 'after').values).toEqual(['2026-05-01'])
     expect(withOperator(filter, 'empty').values).toEqual([])
     expect(withOperator({ ...filter, operator: 'empty', values: [] }, 'on').values).toEqual([])
   })
 
-  it('ignore les filtres incomplets pour « vue modifiée » et le compteur', () => {
+  it('ignores the incomplete filters for “edited view” and the counter', () => {
     const base = defaultViewState('list')
     const editing = {
       ...base,
@@ -85,11 +85,11 @@ describe('contrôles de vue', () => {
     expect(savedStateKey(complete)).not.toBe(savedStateKey(base))
   })
 
-  it('ne marque pas le mode OU comme modifié sans au moins deux filtres complétés', () => {
+  it('does not mark the OR mode as edited without at least two complete filters', () => {
     const base = defaultViewState('list')
     const oneCondition = {
       ...base,
-      filters: [{ field: 'status', operator: 'in', values: ['En cours'] }],
+      filters: [{ field: 'status', operator: 'in', values: ['In progress'] }],
     }
     const oneFilter = {
       ...oneCondition,
@@ -107,13 +107,13 @@ describe('contrôles de vue', () => {
     expect(savedStateKey(twoFilters)).not.toBe(savedStateKey({ ...twoFilters, filterLogic: 'and' }))
   })
 
-  it('retire la bonne condition au milieu d’un groupe imbriqué', () => {
+  it('removes the right condition in the middle of a nested group', () => {
     const state = defaultViewState('list')
     state.filterExpression = {
       kind: 'group',
       logic: 'or',
       children: [
-        { kind: 'filter', field: 'status', operator: 'in', values: ['En cours'] },
+        { kind: 'filter', field: 'status', operator: 'in', values: ['In progress'] },
         {
           kind: 'group',
           logic: 'and',
@@ -125,7 +125,7 @@ describe('contrôles de vue', () => {
       ],
     }
     state.filters = [
-      { field: 'status', operator: 'in', values: ['En cours'] },
+      { field: 'status', operator: 'in', values: ['In progress'] },
       { field: 'completedAt', operator: 'older-than-days', values: ['3'] },
       { field: 'dueAt', operator: 'empty', values: [] },
     ]
@@ -133,7 +133,7 @@ describe('contrôles de vue', () => {
 
     const updated = removeFilterAt(state, 1)
     expect(updated.filters).toEqual([
-      { field: 'status', operator: 'in', values: ['En cours'] },
+      { field: 'status', operator: 'in', values: ['In progress'] },
       { field: 'dueAt', operator: 'empty', values: [] },
     ])
     expect(updated.filterExpression.children[1]).toMatchObject({
@@ -143,16 +143,16 @@ describe('contrôles de vue', () => {
     })
   })
 
-  it('propose les statuts de la liste dans l’ordre du workflow, puis les autres', () => {
-    expect(statusFilterChoices(['À faire', 'En cours', 'Terminé'], ['Ancien', 'Terminé'])).toEqual([
-      'À faire',
-      'En cours',
-      'Terminé',
-      'Ancien',
+  it('offers the statuses of the list in the workflow order, then the others', () => {
+    expect(statusFilterChoices(['To do', 'In progress', 'Done'], ['Old', 'Done'])).toEqual([
+      'To do',
+      'In progress',
+      'Done',
+      'Old',
     ])
   })
 
-  it('garde au moins une colonne de statut visible sur le Board', () => {
+  it('keeps at least one status column visible on the Board', () => {
     const all = ['A', 'B', 'C']
     expect(toggleVisibleStatus(all, [], 'B', false)).toEqual(['A', 'C'])
     expect(toggleVisibleStatus(all, ['A', 'C'], 'B', true)).toEqual([])
@@ -160,7 +160,7 @@ describe('contrôles de vue', () => {
     expect(toggleVisibleStatus(all, ['C'], 'A', true)).toEqual(['A', 'C'])
   })
 
-  it('ne propose que les réglages utiles au type de vue', () => {
+  it('only offers the settings that are useful to the type of view', () => {
     expect(viewControls('list')).toMatchObject({ group: true, density: true, children: true })
     expect(viewControls('board')).toMatchObject({
       group: false,
@@ -170,10 +170,10 @@ describe('contrôles de vue', () => {
     expect(viewControls('table').group).toBe(false)
   })
 
-  it('le menu d’une vue active ou coupe l’enregistrement automatique', () => {
+  it('the menu of a view turns the automatic saving on or off', () => {
     const tab = {
       id: 'v',
-      name: 'Vue',
+      name: 'View',
       kind: 'list' as const,
       icon: '',
       pinned: true,
@@ -187,15 +187,15 @@ describe('contrôles de vue', () => {
         { canLeft: true, canRight: true },
         autosave,
       ).find((candidate) => candidate.id === 'autosave')
-    expect(entry(false)).toMatchObject({ label: 'Activer l’enregistrement automatique' })
-    expect(entry(true)).toMatchObject({ label: 'Désactiver l’enregistrement automatique' })
+    expect(entry(false)).toMatchObject({ label: 'Turn on autosave' })
+    expect(entry(true)).toMatchObject({ label: 'Turn off autosave' })
     expect(entry(false, true)).toMatchObject({ disabled: true })
   })
 
-  it('propose l’export CSV dans le menu des vues standard et personnalisées', () => {
+  it('offers the CSV export in the menu of the standard and custom views', () => {
     const tab = {
       id: 'v',
-      name: 'Vue',
+      name: 'View',
       kind: 'list' as const,
       icon: '',
       pinned: false,
@@ -205,11 +205,11 @@ describe('contrôles de vue', () => {
     }
     expect(viewMenu(tab, { canLeft: false, canRight: false })[0]).toMatchObject({
       id: 'export',
-      label: 'Exporter la vue en CSV',
+      label: 'Export the view as CSV',
     })
     expect(viewMenu({ ...tab, builtin: true }, { canLeft: false, canRight: false })).toEqual([
       expect.objectContaining({ id: 'export' }),
-      expect.objectContaining({ id: 'save-template', label: 'Enregistrer comme modèle' }),
+      expect.objectContaining({ id: 'save-template', label: 'Save as a template' }),
     ])
     expect(
       viewMenu(tab, { canLeft: false, canRight: false }).some(
@@ -218,10 +218,10 @@ describe('contrôles de vue', () => {
     ).toBe(true)
   })
 
-  it('partage une vue enregistrée, pas une vue intégrée', () => {
+  it('shares a saved view, not a built-in one', () => {
     const tab = {
       id: 'v',
-      name: 'Vue',
+      name: 'View',
       kind: 'list' as const,
       icon: '',
       pinned: false,
@@ -233,7 +233,7 @@ describe('contrôles de vue', () => {
       viewMenu({ ...tab, builtin }, { canLeft: false, canRight: false }).find(
         (entry) => entry.id === 'share',
       )
-    expect(share(false)).toMatchObject({ label: 'Partager avec un utilisateur…' })
+    expect(share(false)).toMatchObject({ label: 'Share with a member…' })
     expect(share(false)).not.toHaveProperty('disabled')
     expect(share(true)).toBeUndefined()
   })

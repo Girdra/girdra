@@ -24,7 +24,7 @@ const ItemRecurrence = (await import('./ItemRecurrence.vue')).default
 const item = {
   id: 'i1',
   listId: 'l1',
-  title: 'Relever',
+  title: 'Read',
   dueAt: '2026-03-04T00:00:00Z',
 } as OrganizationItem
 const rule = (extra: Partial<RecurrenceRule> = {}): RecurrenceRule => ({
@@ -43,7 +43,7 @@ const rule = (extra: Partial<RecurrenceRule> = {}): RecurrenceRule => ({
   strategy: 'reuse_task',
   triggerStatus: '',
   listId: 'l1',
-  title: 'Relever',
+  title: 'Read',
   paused: false,
   version: 1,
   archivedAt: null,
@@ -59,8 +59,8 @@ const mountSection = async () => {
     props: {
       item,
       statuses: [
-        { id: 'todo', name: 'À faire', group: 'active' },
-        { id: 'test', name: 'À tester', group: 'active' },
+        { id: 'todo', name: 'To do', group: 'active' },
+        { id: 'test', name: 'To test', group: 'active' },
       ],
     },
     attachTo: document.body,
@@ -83,28 +83,28 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('récurrence d’un élément', () => {
-  it('invite à répéter un élément sans règle', async () => {
+describe('recurrence of an item', () => {
+  it('invites to repeat an item without a rule', async () => {
     const wrapper = await mountSection()
-    expect(wrapper.text()).toContain('ne se répète pas')
+    expect(wrapper.text()).toContain('does not repeat')
     wrapper.unmount()
   })
 
-  it('exige un choix explicite entre réutiliser et créer, et affiche les échéances du serveur', async () => {
+  it('requires an explicit choice between reusing and creating, and shows the due dates of the server', async () => {
     const wrapper = await mountSection()
-    click(wrapper.element, 'Répéter')
+    click(wrapper.element, 'Repeat')
     await settle()
     const submit = [...dialog().querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Activer la récurrence'),
+      b.textContent?.includes('Turn on the recurrence'),
     ) as HTMLButtonElement
     expect(submit.disabled).toBe(true)
-    expect(dialog().textContent).toContain('Choisissez ce que devient la tâche')
-    expect(dialog().textContent).toContain('Réutiliser la tâche')
-    expect(dialog().textContent).toContain('Créer une nouvelle tâche')
-    // les échéances viennent du serveur, jamais calculées ici
+    expect(dialog().textContent).toContain('Choose what happens to the item')
+    expect(dialog().textContent).toContain('Reuse the item')
+    expect(dialog().textContent).toContain('Create a new item')
+    // due dates come from the server, never computed here
     expect(mocks.previewRecurrence).toHaveBeenCalled()
-    expect(dialog().querySelector('[aria-label="Prochaines échéances"]')!.textContent).toContain(
-      '9 mars 2026',
+    expect(dialog().querySelector('[aria-label="Next due dates"]')!.textContent).toContain(
+      'March 9, 2026',
     )
 
     const radio = dialog().querySelector<HTMLInputElement>(
@@ -119,7 +119,7 @@ describe('récurrence d’un élément', () => {
       .dispatchEvent(new Event('submit', { cancelable: true }))
     await settle()
     expect(mocks.saveRecurrenceRule).toHaveBeenCalledWith(
-      { id: 'i1', listId: 'l1', title: 'Relever', dueAt: '2026-03-04T00:00:00Z' },
+      { id: 'i1', listId: 'l1', title: 'Read', dueAt: '2026-03-04T00:00:00Z' },
       expect.objectContaining({
         frequency: 'weekly',
         interval: 1,
@@ -132,51 +132,51 @@ describe('récurrence d’un élément', () => {
     wrapper.unmount()
   })
 
-  it('résume la règle, affiche son état en pause et propose la reprise', async () => {
+  it('sums up the rule, shows its paused state and offers to resume it', async () => {
     mocks.listRecurrenceRules.mockResolvedValue([rule({ paused: true })])
     const wrapper = await mountSection()
-    expect(wrapper.text()).toContain('Toutes les 2 semaines, le lundi et jeudi')
-    expect(wrapper.text()).toContain('En pause')
-    expect(wrapper.text()).toContain('aucune échéance n’est produite')
+    expect(wrapper.text()).toContain('Every 2 weeks, on Monday and Thursday')
+    expect(wrapper.text()).toContain('Paused')
+    expect(wrapper.text()).toContain('no due date is created')
     mocks.changeRecurrenceRule.mockResolvedValue(rule({ version: 2 }))
-    click(wrapper.element, 'Reprendre')
+    click(wrapper.element, 'Resume')
     await flushPromises()
     expect(mocks.changeRecurrenceRule).toHaveBeenCalledWith(expect.anything(), 'resume')
     expect(wrapper.text()).toContain('Active')
     wrapper.unmount()
   })
 
-  it('dit qu’une règle sans échéance à venir est terminée', async () => {
+  it('says that a rule without an upcoming due date is over', async () => {
     mocks.listRecurrenceRules.mockResolvedValue([rule({ maxCount: 2 })])
     mocks.previewRecurrence.mockResolvedValue([])
     const wrapper = await mountSection()
-    expect(wrapper.text()).toContain('Terminée')
-    expect(wrapper.text()).toContain('Plus aucune échéance à venir')
+    expect(wrapper.text()).toContain('Ended')
+    expect(wrapper.text()).toContain('No more due dates')
     wrapper.unmount()
   })
 
-  it('signale une récurrence invalide refusée par le serveur', async () => {
+  it('reports an invalid recurrence refused by the server', async () => {
     const wrapper = await mountSection()
-    click(wrapper.element, 'Répéter')
+    click(wrapper.element, 'Repeat')
     await settle()
     const { ApiError } = await import('@/lib/api')
     mocks.previewRecurrence.mockRejectedValue(new ApiError('invalide', 422))
-    const interval = dialog().querySelector<HTMLInputElement>('input[aria-label="Intervalle"]')!
+    const interval = dialog().querySelector<HTMLInputElement>('input[aria-label="Interval"]')!
     interval.value = '3'
     interval.dispatchEvent(new Event('input', { bubbles: true }))
     await settle()
-    expect(dialog().querySelector('[role="alert"]')!.textContent).toContain('n’est pas valide')
+    expect(dialog().querySelector('[role="alert"]')!.textContent).toContain('is not valid')
     wrapper.unmount()
   })
 
-  it('arrête la récurrence', async () => {
+  it('stops the recurrence', async () => {
     mocks.listRecurrenceRules.mockResolvedValue([rule()])
     const wrapper = await mountSection()
     mocks.changeRecurrenceRule.mockResolvedValue(rule({ archivedAt: 'x', version: 2 }))
-    click(wrapper.element, 'Arrêter la récurrence')
+    click(wrapper.element, 'Stop the recurrence')
     await flushPromises()
     expect(mocks.changeRecurrenceRule).toHaveBeenCalledWith(expect.anything(), 'archive')
-    expect(wrapper.text()).toContain('ne se répète pas')
+    expect(wrapper.text()).toContain('does not repeat')
     wrapper.unmount()
   })
 })

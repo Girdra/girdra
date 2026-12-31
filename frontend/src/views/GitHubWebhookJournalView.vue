@@ -5,6 +5,8 @@ import InlineAlert from '@/components/ds/InlineAlert.vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import { api } from '@/lib/api'
 import type { Connector, GitHubSyncError, GitHubWebhookEvent } from '@/types/api'
+import { t } from '@/i18n'
+import { formatDate } from '@/i18n/format'
 
 const connectors = ref<Connector[]>([])
 const entries = ref<GitHubJournalEntry[]>([])
@@ -23,9 +25,9 @@ type GitHubJournalEntry = {
 }
 
 const statusOptions = [
-  { value: '', label: 'Tous les statuts' },
-  { value: 'processed', label: 'Accepté' },
-  { value: 'failed', label: 'Erreur' },
+  { value: '', label: t('search.allStatuses') },
+  { value: 'processed', label: t('githubLog.accepted') },
+  { value: 'failed', label: t('common.error') },
 ]
 
 const filteredEntries = computed(() => {
@@ -38,23 +40,23 @@ const hasConnectors = computed(() => connectors.value.length > 0)
 function statusLabel(value: string) {
   switch (value) {
     case 'processed':
-      return 'Accepté'
+      return t('githubLog.accepted')
     case 'failed':
-      return 'Erreur'
+      return t('common.error')
     case 'processing':
-      return 'En cours'
+      return t('runs.state.running')
     case 'pending':
-      return 'En attente'
+      return t('common.pending')
     default:
       return value
   }
 }
 
 function receivedAt(value: string) {
-  return new Intl.DateTimeFormat('fr-FR', {
+  return formatDate(value, {
     dateStyle: 'medium',
     timeStyle: 'short',
-  }).format(new Date(value))
+  })
 }
 
 function webhookEntry(event: GitHubWebhookEvent): GitHubJournalEntry {
@@ -73,7 +75,7 @@ function syncErrorEntry(event: GitHubSyncError): GitHubJournalEntry {
   return {
     id: `sync:${event.id}`,
     repository: event.repository ?? '',
-    event: 'Synchronisation GitHub',
+    event: t('githubLog.synchronization'),
     status: 'failed',
     receivedAt: event.occurredAt,
     detail: event.message,
@@ -99,8 +101,7 @@ async function load() {
       ...syncErrorPages.flat().map(syncErrorEntry),
     ]
   } catch (cause) {
-    error.value =
-      cause instanceof Error ? cause.message : 'Chargement du journal GitHub impossible.'
+    error.value = cause instanceof Error ? cause.message : t('githubLog.loadFailed')
   } finally {
     loading.value = false
   }
@@ -119,44 +120,44 @@ onMounted(() => void load())
   <div class="grid gap-4">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 class="text-lg font-semibold">Journal GitHub</h2>
+        <h2 class="text-lg font-semibold">{{ t('githubLog.title') }}</h2>
         <p class="text-sm text-muted-foreground">
-          Historique des callbacks et des erreurs de synchronisation.
+          {{ t('githubLog.hint') }}
         </p>
       </div>
       <div class="grid min-w-48 gap-1.5">
-        <span class="ds-caption text-muted-foreground">Statut</span>
+        <span class="ds-caption text-muted-foreground">{{ t('common.status') }}</span>
         <SelectField
           :model-value="status"
           :options="statusOptions"
-          aria-label="Filtrer le journal par statut"
+          :aria-label="t('githubLog.filter')"
           @update:model-value="setStatus"
         />
       </div>
     </header>
 
-    <InlineAlert v-if="error" variant="error" title="Erreur">{{ error }}</InlineAlert>
+    <InlineAlert v-if="error" variant="error" :title="t('common.error')">{{ error }}</InlineAlert>
 
     <Card v-if="loading" class="p-4 text-sm text-muted-foreground" aria-live="polite">
-      Chargement du journal…
+      {{ t('githubLog.loading') }}
     </Card>
     <Card v-else-if="!hasConnectors" class="p-4 text-sm text-muted-foreground">
-      Aucun connecteur GitHub configuré.
+      {{ t('githubLog.noConnector') }}
     </Card>
     <Card v-else-if="filteredEntries.length === 0" class="p-4 text-sm text-muted-foreground">
-      Aucune entrée pour ce statut.
+      {{ t('githubLog.empty') }}
     </Card>
     <Card v-else class="overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full min-w-[44rem] text-left text-sm">
           <thead class="border-b border-line-subtle bg-subtle text-fg-secondary">
             <tr>
-              <th scope="col" class="px-4 py-3 font-medium">Reçu le</th>
-              <th scope="col" class="px-4 py-3 font-medium">Dépôt</th>
-              <th scope="col" class="px-4 py-3 font-medium">Événement</th>
-              <th scope="col" class="px-4 py-3 font-medium">Statut</th>
-              <th scope="col" class="px-4 py-3 font-medium">Tentatives</th>
-              <th scope="col" class="px-4 py-3 font-medium">Détail</th>
+              <th scope="col" class="px-4 py-3 font-medium">{{ t('githubLog.receivedAt') }}</th>
+              <th scope="col" class="px-4 py-3 font-medium">{{ t('pullRequests.repository') }}</th>
+              <th scope="col" class="px-4 py-3 font-medium">{{ t('githubLog.event') }}</th>
+              <th scope="col" class="px-4 py-3 font-medium">{{ t('common.status') }}</th>
+              <th scope="col" class="px-4 py-3 font-medium">{{ t('githubLog.attempts') }}</th>
+              <th scope="col" class="px-4 py-3 font-medium">{{ t('githubLog.details') }}</th>
             </tr>
           </thead>
           <tbody>

@@ -6,21 +6,21 @@ import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
 import { useAppPins } from '@/composables/useAppPins'
 import { APPS } from '@/lib/apps'
+import { t } from '@/i18n'
 
-/** Catalogue des apps, à son adresse : même contenu que le menu « Apps » du rail. */
+/** Catalog of the apps, at its own address: same content as the “Apps” menu of the rail. */
 const pins = useAppPins()
 </script>
 
 <template>
   <div class="mx-auto grid w-full max-w-4xl gap-4">
     <header>
-      <h2 class="text-2xl font-semibold">Apps</h2>
+      <h2 class="text-2xl font-semibold">{{ t('nav.apps.title') }}</h2>
       <p class="text-sm text-muted-foreground">
-        Les apps intégrées réunissent un connecteur et ses fonctionnalités. Épinglez-les pour les
-        retrouver dans la barre latérale.
+        {{ t('apps.hint') }}
       </p>
     </header>
-    <InlineAlert v-if="pins.error.value" variant="error" title="Apps">{{
+    <InlineAlert v-if="pins.error.value" variant="error" :title="t('nav.apps.title')">{{
       pins.error.value
     }}</InlineAlert>
     <ul class="grid gap-3 sm:grid-cols-2">
@@ -46,8 +46,8 @@ const pins = useAppPins()
                 size="sm"
                 :aria-label="
                   pins.isPinned(app.id)
-                    ? `Désépingler ${app.name} de la barre latérale`
-                    : `Épingler ${app.name} dans la barre latérale`
+                    ? t('appsMenu.unpinNamed', { name: app.name })
+                    : t('appsMenu.pinNamed', { name: app.name })
                 "
                 :aria-pressed="pins.isPinned(app.id)"
                 :disabled="pins.saving.value"
@@ -55,7 +55,7 @@ const pins = useAppPins()
               >
                 <PinOff v-if="pins.isPinned(app.id)" class="size-4" aria-hidden="true" />
                 <Pin v-else class="size-4" aria-hidden="true" />
-                {{ pins.isPinned(app.id) ? 'Désépingler' : 'Épingler' }}
+                {{ pins.isPinned(app.id) ? t('common.unpin') : t('common.pin') }}
               </Button>
             </div>
           </div>

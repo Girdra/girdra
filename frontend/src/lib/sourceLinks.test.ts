@@ -23,27 +23,27 @@ const linked = (extra: Partial<OrganizationItem> = {}): OrganizationItem => ({
 })
 
 describe('sourceLinks', () => {
-  it('ouvre une relation vers un item dans son adresse sans domaine métier', () => {
+  it('opens a relation to an item at its address without a business domain', () => {
     expect(relationPath({ domain: 'item', id: 'equipment-1' })).toEqual({
-      path: '/listes',
+      path: '/lists',
       query: { item: 'equipment-1' },
     })
   })
 
-  it('mène vers une source générique en scope', () => {
+  it('leads to a generic source in scope', () => {
     expect(sourcePath(linked())).toEqual({
-      path: '/listes',
+      path: '/lists',
       query: { listId: 'source-list', item: 'p1' },
     })
     expect(sourcePath(linked({ sourceRef: { domain: 'follow_up_list', id: 'f1' } }))).toEqual({
-      path: '/listes',
+      path: '/lists',
       query: { listId: 'f1' },
     })
   })
 
-  it('ne route pas les relations des domaines métier hors scope', () => {
+  it('does not route the relations of the business domains out of scope', () => {
     expect(relationPath({ domain: 'follow_up_list', id: 'l1' })).toEqual({
-      path: '/listes',
+      path: '/lists',
       query: { listId: 'l1' },
     })
     expect(relationPath({ domain: 'purchases', id: 'p1' })).toBeUndefined()
@@ -51,28 +51,28 @@ describe('sourceLinks', () => {
     expect(relationPath({ domain: 'unknown', id: 'x' })).toBeUndefined()
   })
 
-  it('n’offre aucun lien pour une source absente, archivée ou inconnue', () => {
+  it('offers no link for a missing, archived or unknown source', () => {
     expect(sourcePath(linked({ source: { available: false } }))).toBeUndefined()
     expect(sourcePath(linked({ source: { available: true, archived: true } }))).toBeUndefined()
     expect(sourcePath(linked({ sourceRef: { domain: 'inconnu', id: 'x' } }))).toBeUndefined()
     expect(sourcePath({ ...linked(), sourceRef: undefined as never })).toBeUndefined()
   })
 
-  it('explique pourquoi la source est indisponible', () => {
+  it('explains why the source is unavailable', () => {
     expect(sourceUnavailableLabel(linked({ source: { available: true, archived: true } }))).toBe(
-      'Source archivée',
+      'Source archived',
     )
     expect(sourceUnavailableLabel(linked({ source: { available: false } }))).toBe(
-      'Source indisponible',
+      'Source unavailable',
     )
-    expect(sourceUnavailableLabel(linked())).toBe('Source liée disponible en lecture seule.')
+    expect(sourceUnavailableLabel(linked())).toBe('The linked source is available as read only.')
   })
 
-  it('utilise des libellés génériques pour une source en scope', () => {
-    expect(sourceActionLabel(linked())).toBe('Ouvrir l’élément lié')
+  it('uses generic labels for a source in scope', () => {
+    expect(sourceActionLabel(linked())).toBe('Open the linked item')
     expect(sourceActionLabel(linked({ sourceRef: { domain: 'x', id: 'y' } }))).toBe(
-      'Ouvrir l’élément lié',
+      'Open the linked item',
     )
-    expect(emptyListMessage()).toBe('Aucun élément.')
+    expect(emptyListMessage()).toBe('No items.')
   })
 })

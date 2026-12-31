@@ -151,7 +151,7 @@ func TestHouseholdHTTPInvitesUpdatesAndRevokesMembers(t *testing.T) {
 		t, http.MethodPost, server.URL+"/api/v1/household/members",
 		`{"email":"Camille@Example.com","role":"member"}`,
 	)
-	if status != http.StatusOK || invited["link"] != "https://girdra.example.com/connexion" ||
+	if status != http.StatusOK || invited["link"] != "https://girdra.example.com/login" ||
 		invited["mailSent"] != false {
 		t.Fatalf("invite = %d %v", status, invited)
 	}

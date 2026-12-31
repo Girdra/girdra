@@ -8,7 +8,7 @@ const item = (id: string, title: string): OrganizationItem => ({
   type: 'task',
   title,
   description: '',
-  status: 'À faire',
+  status: 'To do',
   order: 1,
   version: 1,
 })
@@ -31,19 +31,19 @@ const transport = (fetchItem: SyncTransport['fetchItem']): SyncTransport => ({
 
 describe('SyncEngine', () => {
   it('normalizes items, re-fetches invalidations, and ignores duplicates and old events', async () => {
-    const refetch = vi.fn(async () => item('item-1', 'Valeur fraîche'))
+    const refetch = vi.fn(async () => item('item-1', 'Fresh value'))
     const engine = new SyncEngine({ workspaceId: 'workspace-1', transport: transport(refetch) })
-    engine.replaceSnapshot([item('item-1', 'Ancienne valeur')], 0)
+    engine.replaceSnapshot([item('item-1', 'Old value')], 0)
 
     await engine.applyEvents([event(1), event(1), event(2)])
 
     expect(refetch).toHaveBeenCalledTimes(2)
-    expect(engine.getItem('item-1')?.title).toBe('Valeur fraîche')
+    expect(engine.getItem('item-1')?.title).toBe('Fresh value')
     expect(engine.cursor).toBe(2)
   })
 
   it('stops at a sequence gap without advancing over missing events', async () => {
-    const refetch = vi.fn(async () => item('item-1', 'Rafraîchi'))
+    const refetch = vi.fn(async () => item('item-1', 'Refreshed'))
     const engine = new SyncEngine({ workspaceId: 'workspace-1', transport: transport(refetch) })
 
     expect(await engine.applyEvents([event(1), event(3), event(4)])).toBe(false)
@@ -58,7 +58,7 @@ describe('SyncEngine', () => {
       workspaceId: 'workspace-1',
       transport: transport(fetchItem),
     })
-    engine.replaceSnapshot([item('item-1', 'Archivé')], 0)
+    engine.replaceSnapshot([item('item-1', 'Archived')], 0)
 
     await engine.applyEvents([{ ...event(1), op: 'archived' }])
 
@@ -85,8 +85,8 @@ describe('SyncEngine', () => {
     const engine = new SyncEngine({
       workspaceId: 'workspace-1',
       transport: transport(async () => ({
-        ...item('item-1', 'Titre canonique'),
-        description: 'Description complète',
+        ...item('item-1', 'Canonical title'),
+        description: 'Full description',
       })),
     })
     engine.replaceSnapshot([{ ...item('item-1', 'Valeur snapshot'), syncSnapshotPartial: true }], 0)
@@ -94,7 +94,7 @@ describe('SyncEngine', () => {
 
     await engine.applyEvents([event(1)])
 
-    expect(engine.getItem('item-1')?.description).toBe('Description complète')
+    expect(engine.getItem('item-1')?.description).toBe('Full description')
     expect(engine.getItem('item-1')?.syncSnapshotPartial).toBeUndefined()
   })
 
@@ -120,7 +120,7 @@ describe('SyncEngine', () => {
       workspaceId: 'workspace-1',
       persistence: { load: vi.fn(async () => ({ items: [], cursor: 0 })), save },
     })
-    engine.replaceSnapshot([item('item-1', 'Valeur')], 0)
+    engine.replaceSnapshot([item('item-1', 'Value')], 0)
     await engine.persistCache()
     expect(save).not.toHaveBeenCalled()
   })
@@ -130,11 +130,11 @@ describe('SyncEngine', () => {
       'encrypt',
     ])
     const engine = new SyncEngine({ workspaceId: 'workspace-1', storageKey: key })
-    engine.replaceSnapshot([item('item-1', 'Donnée sensible')], 0)
+    engine.replaceSnapshot([item('item-1', 'Sensitive data')], 0)
 
     await engine.persistCache()
 
-    expect(engine.getItem('item-1')?.title).toBe('Donnée sensible')
+    expect(engine.getItem('item-1')?.title).toBe('Sensitive data')
   })
 
   it('restores and persists the durable cursor with encrypted items', async () => {
@@ -151,7 +151,7 @@ describe('SyncEngine', () => {
       workspaceId: 'workspace-1',
       persistence,
       storageKey: key,
-      transport: transport(async () => item('item-1', 'À jour')),
+      transport: transport(async () => item('item-1', 'Up to date')),
     })
 
     await engine.loadCache()
@@ -159,7 +159,7 @@ describe('SyncEngine', () => {
     await engine.persistCache()
 
     expect(engine.cursor).toBe(42)
-    expect(save).toHaveBeenCalledWith([item('item-1', 'À jour')], key, 42)
+    expect(save).toHaveBeenCalledWith([item('item-1', 'Up to date')], key, 42)
   })
 
   it('persists sensitive data through the encrypted adapter with its in-memory key', async () => {
@@ -181,24 +181,24 @@ describe('SyncEngine', () => {
       persistence: { load: vi.fn(async () => ({ items: [], cursor: 0 })), save },
       storageKey: key,
     })
-    engine.replaceSnapshot([item('item-1', 'Donnée sensible')], 0)
+    engine.replaceSnapshot([item('item-1', 'Sensitive data')], 0)
 
     await engine.persistCache()
 
     expect(save).toHaveBeenCalledWith(
-      [{ ...item('item-1', 'Donnée sensible'), syncSnapshotPartial: true }],
+      [{ ...item('item-1', 'Sensitive data'), syncSnapshotPartial: true }],
       key,
       0,
     )
     expect(persisted).toHaveLength(1)
-    expect(new TextDecoder().decode(persisted[0])).not.toContain('Donnée sensible')
+    expect(new TextDecoder().decode(persisted[0])).not.toContain('Sensitive data')
   })
 
   it('excludes attachment properties from the in-memory item cache', async () => {
     const engine = new SyncEngine({
       workspaceId: 'workspace-1',
       transport: transport(async () => ({
-        ...item('item-1', 'Avec pièce jointe'),
+        ...item('item-1', 'With attachments'),
         attachments: ['file'],
       })),
     })

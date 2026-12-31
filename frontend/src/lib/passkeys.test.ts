@@ -12,12 +12,12 @@ function bytes(value: BufferSource): number[] {
     : [...new Uint8Array(value.buffer, value.byteOffset, value.byteLength)]
 }
 
-describe('conversion WebAuthn des clés d’accès', () => {
-  it('convertit les options JSON en buffers pour navigator.credentials.create', () => {
+describe('WebAuthn conversion of the passkeys', () => {
+  it('converts the JSON options to buffers for navigator.credentials.create', () => {
     const options = browserCreationOptions({
       challengeId: 'challenge-1',
       challenge: 'AQID',
-      user: { id: 'BAUG', name: 'personne@example.test', displayName: 'Personne' },
+      user: { id: 'BAUG', name: 'personne@example.test', displayName: 'Nobody' },
       rp: { id: 'girdra.test', name: 'Girdra' },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
       excludeCredentials: [{ id: 'BwgJ', type: 'public-key', transports: ['internal'] }],
@@ -29,7 +29,7 @@ describe('conversion WebAuthn des clés d’accès', () => {
     expect(options.rp.id).toBe('girdra.test')
   })
 
-  it('convertit les options JSON pour une assertion découvrable', () => {
+  it('converts the JSON options for a discoverable assertion', () => {
     const options = browserRequestOptions({
       challengeId: 'challenge-login',
       challenge: 'AQID',
@@ -41,7 +41,7 @@ describe('conversion WebAuthn des clés d’accès', () => {
     expect(options.userVerification).toBe('required')
   })
 
-  it('sérialise attestation, identifiants et sorties d’extensions en Base64URL', () => {
+  it('serializes the attestation, the ids and the extension outputs in Base64URL', () => {
     const bytes = (...values: number[]) => Uint8Array.from(values).buffer
     const credential = {
       id: 'credential-id',
@@ -70,7 +70,7 @@ describe('conversion WebAuthn des clés d’accès', () => {
     })
   })
 
-  it('sérialise une assertion en Base64URL, y compris le handle utilisateur', () => {
+  it('serializes an assertion in Base64URL, including the user handle', () => {
     const bytes = (...values: number[]) => Uint8Array.from(values).buffer
     const credential = {
       id: 'credential-id',

@@ -5,12 +5,13 @@ import Button from '@/components/ui/Button.vue'
 import Popover from '@/components/ui/Popover.vue'
 import { Switch } from '@/components/ui/switch'
 import type { AutosaveStatus } from '@/composables/useListViews'
+import { t } from '@/i18n'
 
 /**
- * Enregistrement de la vue, au bout de la barre de contrôle. Sans enregistrement automatique :
- * « Vue modifiée » et « Enregistrer » apparaissent dès qu'un réglage change. Avec : un état discret
- * (« Enregistrement… », « Enregistré ») remplace le bouton. Le menu « Options » reste disponible pour
- * activer l'enregistrement automatique, enregistrer sous un autre nom ou annuler les changements.
+ * Saving the view, at the end of the control bar. Without autosave: “View changed” and “Save”
+ * appear as soon as a setting changes. With it: a discreet state (“Saving…”, “Saved”) replaces the
+ * button. The “Options” menu stays available to turn on autosave, save under another name or
+ * discard the changes.
  */
 const props = defineProps<{
   dirty: boolean
@@ -37,30 +38,28 @@ const status = computed(() => {
   switch (props.autosaveStatus) {
     case 'pending':
     case 'saving':
-      return { label: 'Enregistrement…', icon: LoaderCircle, spin: true }
+      return { label: t('common.saving'), icon: LoaderCircle, spin: true }
     case 'error':
-      return { label: 'Non enregistrée', icon: AlertCircle, spin: false }
+      return { label: t('viewSave.unsaved'), icon: AlertCircle, spin: false }
     case 'saved':
-      return { label: 'Enregistrée', icon: CloudCheck, spin: false }
+      return { label: t('viewSave.saved'), icon: CloudCheck, spin: false }
     default:
       return props.dirty
-        ? { label: 'Enregistrement…', icon: LoaderCircle, spin: true }
-        : { label: 'Enregistrement auto', icon: CloudCheck, spin: false }
+        ? { label: t('common.saving'), icon: LoaderCircle, spin: true }
+        : { label: t('viewSave.autosave'), icon: CloudCheck, spin: false }
   }
 })
 const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hover:text-foreground'
 </script>
 
 <template>
-  <div class="flex items-center gap-1" role="group" aria-label="Enregistrement de la vue">
+  <div class="flex items-center gap-1" role="group" :aria-label="t('viewSave.label')">
     <p
       v-if="autosave"
       class="ds-caption flex items-center gap-1 px-1 text-fg-secondary"
       role="status"
       :title="
-        autosaveStatus === 'error'
-          ? 'L’enregistrement automatique a échoué'
-          : 'Les changements de cette vue sont enregistrés automatiquement'
+        autosaveStatus === 'error' ? t('viewSave.autosaveFailed') : t('viewSave.autosaveHint')
       "
     >
       <component
@@ -74,16 +73,16 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
       <p
         class="ds-caption flex items-center gap-1.5 px-1 text-fg-secondary"
         role="status"
-        title="Modifications non enregistrées"
+        :title="t('viewSave.unsavedChanges')"
       >
         <span aria-hidden="true" class="size-1.5 rounded-full bg-fg-warning" />
-        <span class="font-medium max-sm:sr-only">Vue modifiée</span>
+        <span class="font-medium max-sm:sr-only">{{ t('viewSave.changed') }}</span>
       </p>
       <Button v-if="canSave" size="sm" class="h-7" :disabled="busy" @click="emit('save')">
-        <Check class="size-3.5" aria-hidden="true" />Enregistrer
+        <Check class="size-3.5" aria-hidden="true" />{{ t('common.save') }}
       </Button>
       <Button v-else size="sm" class="h-7" :disabled="busy" @click="emit('save-as-new')">
-        Enregistrer comme nouvelle vue
+        {{ t('view.saveAsNew') }}
       </Button>
     </template>
     <Button
@@ -94,30 +93,30 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
       :disabled="busy"
       @click="emit('save')"
     >
-      Réessayer
+      {{ t('common.retry') }}
     </Button>
     <Popover
       v-model:open="menu"
-      label="Options d’enregistrement"
+      :label="t('viewSave.optionsLabel')"
       align="end"
       panel-class="w-72"
       :trigger-class="`${ghost} max-sm:size-11 max-sm:justify-center max-sm:px-0`"
     >
       <template #trigger
-        ><span class="max-xl:sr-only">Options</span
+        ><span class="max-xl:sr-only">{{ t('viewSave.options') }}</span
         ><ChevronDown class="size-3.5" aria-hidden="true"
       /></template>
       <div class="grid gap-1">
         <p v-if="isProtected" class="ds-caption text-fg-secondary">
-          Cette vue est protégée : retirez la protection pour l’enregistrer.
+          {{ t('viewSave.protected') }}
         </p>
         <label
           v-if="canSave"
           class="flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded px-1"
         >
           <span>
-            Enregistrement automatique
-            <span class="ds-caption block text-fg-tertiary">Chaque changement de cette vue.</span>
+            {{ t('viewSave.automatic') }}
+            <span class="ds-caption block text-fg-tertiary">{{ t('viewSave.automaticHint') }}</span>
           </span>
           <Switch :model-value="autosave" @update:model-value="emit('autosave', $event)" />
         </label>
@@ -127,7 +126,7 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
           :disabled="busy"
           @click="fromMenu('save-as-new')"
         >
-          Enregistrer comme nouvelle vue
+          {{ t('view.saveAsNew') }}
         </button>
         <button
           type="button"
@@ -135,7 +134,7 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
           :disabled="!dirty"
           @click="fromMenu('revert')"
         >
-          <Undo2 class="size-3.5" aria-hidden="true" />Annuler les changements
+          <Undo2 class="size-3.5" aria-hidden="true" />{{ t('viewSave.discard') }}
         </button>
       </div>
     </Popover>

@@ -3,18 +3,19 @@ import SelectField from '@/components/ds/SelectField.vue'
 import { computed } from 'vue'
 import { useWorkspace } from '@/composables/useWorkspace'
 import { activeWorkspaceId, setActiveWorkspace } from '@/lib/workspaceScope'
+import { t } from '@/i18n'
 
-/** Choix de l'espace dont on règle les types ou les modèles ; masqué tant qu'il n'y en a qu'un. */
+/** Choice of the space whose types or templates are being set; hidden while there is only one. */
 const workspace = useWorkspace()
 const spaces = computed(() => workspace.spaces.value.filter((space) => !space.archivedAt))
 </script>
 
 <template>
   <label v-if="spaces.length > 1" class="ds-body-sm flex flex-wrap items-center gap-2">
-    <span class="text-fg-secondary">Espace</span>
+    <span class="text-fg-secondary">{{ t('common.space') }}</span>
     <SelectField
       :model-value="activeWorkspaceId"
-      aria-label="Espace de travail"
+      :aria-label="t('hierarchy.space.placeholder')"
       :options="spaces.map((space) => ({ value: space.id, label: space.name }))"
       @update:model-value="setActiveWorkspace"
     />

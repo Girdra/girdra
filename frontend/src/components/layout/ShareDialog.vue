@@ -9,7 +9,6 @@ import { useHouseholdMembers } from '@/composables/useHouseholdMembers'
 import { useShareDialog } from '@/composables/useShareDialog'
 import {
   PERMISSION_OPTIONS,
-  levelName,
   permissionLabel,
   shareScopeText,
   shareableMembers,
@@ -18,8 +17,10 @@ import {
 import { api, ApiError } from '@/lib/api'
 import { initials } from '@/lib/people'
 import type { AccessGrant, AccessPermission } from '@/types/api'
+import { t } from '@/i18n'
+import { MessageText } from '@/i18n/MessageText'
 
-/** « Partager… » : donner à un utilisateur un droit qui descend dans l'arborescence. */
+/** “Share…”: gives a member a right that goes down the tree. */
 const dialog = useShareDialog()
 const household = useHouseholdMembers()
 
@@ -35,7 +36,8 @@ const candidates = computed(() => shareableMembers(household.members.value))
 const memberOptions = computed(() =>
   candidates.value.map((member) => ({
     value: member.id,
-    label: member.role === 'reader' ? `${member.name} (lecture seule)` : member.name,
+    label:
+      member.role === 'reader' ? t('share.readOnlyMember', { name: member.name }) : member.name,
   })),
 )
 const selected = computed(() => candidates.value.find((member) => member.id === memberId.value))
@@ -48,7 +50,7 @@ const memberOf = (id: string) => household.members.value.find((member) => member
 const rows = computed(() => sortGrants(grants.value))
 
 const message = (cause: unknown) =>
-  cause instanceof ApiError || cause instanceof Error ? cause.message : 'Action impossible.'
+  cause instanceof ApiError || cause instanceof Error ? cause.message : t('common.actionFailed')
 
 async function load() {
   const current = target.value
@@ -117,49 +119,54 @@ const revoke = (grant: AccessGrant) => run(() => api.revokeAccessGrant(grant.id,
 <template>
   <Modal
     :open="Boolean(target)"
-    :title="target ? `Partager « ${target.name} »` : 'Partager'"
+    :title="target ? t('topbar.shareNamed', { name: target.name }) : t('common.share')"
     :description="target ? shareScopeText(target.level) : ''"
     @close="dialog.close()"
   >
     <div v-if="target" class="space-y-4" data-testid="share-dialog">
       <form v-if="candidates.length" class="flex flex-wrap items-end gap-2" @submit.prevent="share">
         <div class="min-w-40 flex-1 space-y-1.5">
-          <label for="share-member" class="ds-body-sm font-medium">Membre</label>
+          <label for="share-member" class="ds-body-sm font-medium">{{ t('common.member') }}</label>
           <SelectField
             id="share-member"
             :model-value="memberId"
             :options="memberOptions"
-            placeholder="Choisir un utilisateur"
-            aria-label="Utilisateur"
+            :placeholder="t('share.chooseMember')"
+            :aria-label="t('common.member')"
             @update:model-value="memberId = String($event)"
           />
         </div>
         <div class="w-40 space-y-1.5">
-          <label for="share-permission" class="ds-body-sm font-medium">Droit</label>
+          <label for="share-permission" class="ds-body-sm font-medium">{{
+            t('share.permission')
+          }}</label>
           <SelectField
             id="share-permission"
             :model-value="permission"
             :options="permissionOptions"
-            aria-label="Droit"
+            :aria-label="t('share.permission')"
             @update:model-value="permission = $event as AccessPermission"
           />
         </div>
-        <Button type="submit" :disabled="busy || !memberId">Partager</Button>
+        <Button type="submit" :disabled="busy || !memberId">{{ t('common.share') }}</Button>
       </form>
       <p v-else-if="!household.loading.value" class="ds-body-sm text-fg-secondary">
-        Aucun utilisateur à qui partager : invitez d’abord quelqu’un dans
-        <RouterLink to="/parametres/utilisateurs" class="underline" @click="dialog.close()"
-          >Paramètres › Utilisateurs</RouterLink
-        >. Les administrateurs voient déjà tout Girdra.
+        <MessageText message="share.noCandidate">
+          <template #link>
+            <RouterLink to="/settings/members" class="underline" @click="dialog.close()">{{
+              t('share.membersLink')
+            }}</RouterLink>
+          </template>
+        </MessageText>
       </p>
 
       <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
 
       <section class="space-y-2">
-        <h3 class="ds-body-sm-strong">Qui a accès</h3>
-        <p v-if="loading" class="ds-caption text-fg-secondary">Chargement…</p>
+        <h3 class="ds-body-sm-strong">{{ t('share.whoHasAccess') }}</h3>
+        <p v-if="loading" class="ds-caption text-fg-secondary">{{ t('common.loading') }}</p>
         <p v-else-if="!rows.length" class="ds-caption text-fg-secondary">
-          Seuls les administrateurs voient {{ levelName(target.level) }}.
+          {{ t('share.adminsOnly') }}
         </p>
         <ul v-else class="divide-y divide-line-subtle rounded-lg border border-line-subtle">
           <li
@@ -181,10 +188,15 @@ const revoke = (grant: AccessGrant) => run(() => api.revokeAccessGrant(grant.id,
             </Avatar>
             <div class="min-w-0 flex-1">
               <p class="ds-body-sm truncate font-medium">
-                {{ memberOf(grant.memberId)?.name ?? 'Membre retiré' }}
+                {{ memberOf(grant.memberId)?.name ?? t('share.removedMember') }}
               </p>
               <p v-if="grant.inherited" class="ds-caption truncate text-fg-secondary">
-                {{ permissionLabel(grant.permission) }} · via « {{ grant.sourceName }} »
+                {{
+                  t('share.inherited', {
+                    permission: permissionLabel(grant.permission),
+                    source: grant.sourceName,
+                  })
+                }}
               </p>
             </div>
             <template v-if="!grant.inherited">
@@ -196,12 +208,16 @@ const revoke = (grant: AccessGrant) => run(() => api.revokeAccessGrant(grant.id,
                     ? PERMISSION_OPTIONS.filter((option) => option.value === 'read')
                     : PERMISSION_OPTIONS
                 "
-                :aria-label="`Droit de ${memberOf(grant.memberId)?.name ?? 'cet utilisateur'}`"
+                :aria-label="
+                  t('share.permissionOf', {
+                    name: memberOf(grant.memberId)?.name ?? t('share.thisMember'),
+                  })
+                "
                 @update:model-value="change(grant, $event as AccessPermission)"
               />
-              <Button variant="outline" size="sm" :disabled="busy" @click="revoke(grant)"
-                >Retirer</Button
-              >
+              <Button variant="outline" size="sm" :disabled="busy" @click="revoke(grant)">{{
+                t('common.remove')
+              }}</Button>
             </template>
           </li>
         </ul>

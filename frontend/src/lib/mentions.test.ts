@@ -8,21 +8,21 @@ import {
 } from '@/lib/mentions'
 
 describe('mentions', () => {
-  it('écrit une mention par identifiant, avec un nom lisible', () => {
+  it('writes a mention by id, with a readable name', () => {
     expect(mentionMarkdown('m-1', 'Camille [R]\n')).toBe('@[Camille R](member:m-1)')
     expect(
-      commentMentions('Merci @[Camille](member:m-1) et @[Nico](member:owner), @[C](member:m-1)'),
+      commentMentions('Thanks @[Camille](member:m-1) and @[Nico](member:owner), @[C](member:m-1)'),
     ).toEqual(['m-1', 'owner'])
   })
 
-  it('reconnaît une recherche après un arobase qui ouvre un mot', () => {
-    expect(mentionQuery('Bonjour @cam')).toBe('cam')
+  it('recognizes a search after an at sign that opens a word', () => {
+    expect(mentionQuery('Hello @cam')).toBe('cam')
     expect(mentionQuery('@')).toBe('')
     expect(mentionQuery('nico@maison')).toBeNull()
     expect(mentionQuery('@camille ')).toBeNull()
   })
 
-  it('propose les membres dont un mot du nom commence par la saisie, sans accents', () => {
+  it('offers the members with a word of the name that starts with the input, without accents', () => {
     const people = [
       { id: 'a', name: 'Léa Martin' },
       { id: 'b', name: 'Camille' },
@@ -32,8 +32,8 @@ describe('mentions', () => {
     expect(filterMentionCandidates(people, '').map((p) => p.id)).toEqual(['a', 'b'])
   })
 
-  it('garde la mention telle quelle à travers l’éditeur markdown', () => {
-    const markdown = 'Pour **toi** @[Camille](member:m-1), merci'
+  it('keeps the mention as it is through the Markdown editor', () => {
+    const markdown = 'For **you** @[Camille](member:m-1), thanks'
     const editor = createMarkdownEditor(markdown)
     expect(editorMarkdown(editor)).toBe(markdown)
     let mentions = 0

@@ -68,6 +68,6 @@ export function createInjectedViewBindings<T extends Record<PropertyKey, any>>(
 
 export function useInjectedViewContext(key: InjectionKey<InjectedViewContext>) {
   const context = inject(key)
-  if (!context) throw new Error('Contexte de vue injecté introuvable.')
+  if (!context) throw new Error('The injected view context is missing.')
   return context
 }

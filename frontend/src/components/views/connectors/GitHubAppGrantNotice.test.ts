@@ -6,7 +6,7 @@ import GitHubAppGrantNotice from './GitHubAppGrantNotice.vue'
 describe('GitHubAppGrantNotice', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('liste ce qu’il faut ajouter sur l’App puis accepter sur l’installation', async () => {
+  it('lists what to add on the App then what to accept on the installation', async () => {
     vi.spyOn(api, 'githubAppGrant').mockResolvedValue({
       checkable: true,
       upToDate: false,
@@ -22,8 +22,8 @@ describe('GitHubAppGrantNotice', () => {
     const wrapper = mount(GitHubAppGrantNotice, { props: { connectorId: 'c1' } })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Événements : Issues, Push, Workflow job')
-    expect(wrapper.text()).toContain('Contents : lecture seule')
+    expect(wrapper.text()).toContain('Events: Issues, Push, Workflow job')
+    expect(wrapper.text()).toContain('Contents: read only')
     const links = wrapper.findAll('a').map((link) => link.attributes('href'))
     expect(links).toEqual([
       'https://github.com/settings/apps/girdra/permissions',
@@ -31,7 +31,7 @@ describe('GitHubAppGrantNotice', () => {
     ])
   })
 
-  it('indique une App à jour', async () => {
+  it('shows an App that is up to date', async () => {
     vi.spyOn(api, 'githubAppGrant').mockResolvedValue({
       checkable: true,
       upToDate: true,
@@ -45,6 +45,6 @@ describe('GitHubAppGrantNotice', () => {
     const wrapper = mount(GitHubAppGrantNotice, { props: { connectorId: 'c1' } })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('App GitHub à jour du manifeste Girdra v3')
+    expect(wrapper.text()).toContain('matches the Girdra manifest v3')
   })
 })

@@ -2,10 +2,11 @@
 import { Inbox, List, Plus, Search, UserRound } from '@lucide/vue'
 import { useRoute } from 'vue-router'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 /**
- * Navigation du pouce sur téléphone : Listes (le tiroir des espaces), Inbox, Recherche et Moi,
- * avec un bouton flottant de création au-dessus. Masquée dès que la barre latérale s'affiche.
+ * Thumb navigation on a phone: Lists (the drawer of spaces), Inbox, Search and Me, with a floating
+ * creation button above. Hidden as soon as the sidebar is shown.
  */
 defineProps<{ unread: number; canCreate: boolean }>()
 const emit = defineEmits<{ openMenu: []; openPalette: []; newItem: [] }>()
@@ -21,18 +22,18 @@ const item =
       type="button"
       data-wide
       class="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 grid size-14 place-items-center rounded-full bg-brand text-fg-on-brand shadow-lg hover:bg-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
-      aria-label="Nouvel élément"
+      :aria-label="t('nav.newItem.title')"
       @click="emit('newItem')"
     >
       <Plus class="size-6" aria-hidden="true" />
     </button>
     <nav
-      aria-label="Navigation mobile"
+      :aria-label="t('nav.mobile')"
       class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line-subtle bg-background pb-[env(safe-area-inset-bottom)]"
     >
       <button type="button" data-wide :class="item" @click="emit('openMenu')">
         <List class="size-5" aria-hidden="true" />
-        <span class="ds-caption">Listes</span>
+        <span class="ds-caption">{{ t('common.lists') }}</span>
       </button>
       <RouterLink
         to="/notifications"
@@ -49,26 +50,29 @@ const item =
           >
         </span>
         <span class="ds-caption"
-          >Inbox<span v-if="unread" class="sr-only"> ({{ unread }} non lues)</span></span
+          >{{ t('nav.inbox.title')
+          }}<span v-if="unread" class="sr-only">
+            {{ t('nav.unreadHint', { count: unread }) }}</span
+          ></span
         >
       </RouterLink>
       <button
         type="button"
         data-wide
         :class="item"
-        aria-label="Recherche : ouvrir la palette de commandes"
+        :aria-label="t('nav.search.openPalette')"
         @click="emit('openPalette')"
       >
         <Search class="size-5" aria-hidden="true" />
-        <span class="ds-caption">Recherche</span>
+        <span class="ds-caption">{{ t('common.search') }}</span>
       </button>
       <RouterLink
-        to="/parametres"
+        to="/settings"
         :class="cn(item)"
-        :aria-current="route.path.startsWith('/parametres') ? 'page' : undefined"
+        :aria-current="route.path.startsWith('/settings') ? 'page' : undefined"
       >
         <UserRound class="size-5" aria-hidden="true" />
-        <span class="ds-caption">Moi</span>
+        <span class="ds-caption">{{ t('nav.me') }}</span>
       </RouterLink>
     </nav>
   </div>

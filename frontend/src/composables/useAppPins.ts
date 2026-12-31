@@ -1,10 +1,11 @@
 import { computed, ref } from 'vue'
 import { api, ApiError } from '@/lib/api'
 import { pinnedApps, togglePinned } from '@/lib/apps'
+import { t } from '@/i18n'
 
 /**
- * Apps épinglées dans le rail de gauche. Source unique : la préférence serveur de l'utilisateur
- * (version optimiste). État partagé par toute l'application, chargé une fois.
+ * Apps pinned to the left rail. Single source: the server preference of the member (optimistic
+ * version). State shared by the whole application, loaded once.
  */
 const pinned = ref<string[]>([])
 const version = ref(0)
@@ -23,7 +24,7 @@ async function load(force = false) {
     })
     .catch((cause: unknown) => {
       loading = null
-      error.value = cause instanceof Error ? cause.message : 'Chargement des apps impossible.'
+      error.value = cause instanceof Error ? cause.message : t('apps.loadFailed')
     })
   return loading
 }
@@ -39,7 +40,7 @@ async function save(next: string[], retry = true): Promise<void> {
     error.value = ''
   } catch (cause) {
     if (retry && cause instanceof ApiError && cause.status === 409) {
-      // Modifiée ailleurs : relire puis rejouer le changement demandé sur la version à jour.
+      // Changed elsewhere: read again, then apply the requested change to the current version.
       const wanted = next.filter((id) => !previous.includes(id))
       const removed = previous.filter((id) => !next.includes(id))
       await load(true)
@@ -50,7 +51,7 @@ async function save(next: string[], retry = true): Promise<void> {
       return save(merged, false)
     }
     pinned.value = previous
-    error.value = cause instanceof Error ? cause.message : 'Enregistrement impossible.'
+    error.value = cause instanceof Error ? cause.message : t('githubMapping.saveFailed')
   } finally {
     saving.value = false
   }
@@ -69,7 +70,7 @@ export function useAppPins() {
   }
 }
 
-/** Réservé aux tests : remet l'état partagé à zéro. */
+/** Reserved for tests: resets the shared state. */
 export function resetAppPinsForTest() {
   pinned.value = []
   version.value = 0

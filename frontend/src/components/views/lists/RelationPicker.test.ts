@@ -5,18 +5,18 @@ import { api } from '@/lib/api'
 import RelationPicker from './RelationPicker.vue'
 
 describe('RelationPicker', () => {
-  it('recherche les éléments génériques et sélectionne leur identité', async () => {
+  it('searches the generic items and selects their identity', async () => {
     vi.spyOn(api, 'listRelationChoices').mockResolvedValue([
       {
         domain: 'item',
         id: 'task-1',
-        label: 'Nettoyer la hotte',
+        label: 'Clean the extractor hood',
         available: true,
         archived: false,
       },
     ])
     const wrapper = mount(RelationPicker, {
-      props: { value: undefined, label: 'Tâche associée' },
+      props: { value: undefined, label: 'Linked task' },
     })
     await wrapper.get('input[type="search"]').setValue('hotte')
     await flushPromises()
@@ -27,7 +27,7 @@ describe('RelationPicker', () => {
         relation: {
           domain: 'item',
           id: 'task-1',
-          label: 'Nettoyer la hotte',
+          label: 'Clean the extractor hood',
           available: true,
           archived: false,
         },
@@ -35,24 +35,24 @@ describe('RelationPicker', () => {
     ])
   })
 
-  it('ne propose pas de relations vers les domaines hors scope', () => {
-    const wrapper = mount(RelationPicker, { props: { value: undefined, label: 'Élément lié' } })
-    expect(fieldOptions(wrapper, 'Domaine de Élément lié').map((option) => option.value)).toEqual([
+  it('offers no relation to the domains out of scope', () => {
+    const wrapper = mount(RelationPicker, { props: { value: undefined, label: 'Linked item' } })
+    expect(fieldOptions(wrapper, 'Domain of Linked item').map((option) => option.value)).toEqual([
       'item',
     ])
   })
 
-  it('permet de retirer une relation existante avec une action nommée', async () => {
+  it('lets an existing relation be removed with a named action', async () => {
     const wrapper = mount(RelationPicker, {
       props: {
         value: {
           type: 'relation',
-          relation: { domain: 'maintenance', id: 'old', label: 'Ancienne' },
+          relation: { domain: 'maintenance', id: 'old', label: 'Old one' },
         },
-        label: 'Tâche associée',
+        label: 'Linked task',
       },
     })
-    await wrapper.get('button[aria-label="Effacer Tâche associée"]').trigger('click')
+    await wrapper.get('button[aria-label="Clear Linked task"]').trigger('click')
     expect(wrapper.emitted('change')?.[0]).toEqual([null])
   })
 })

@@ -46,33 +46,33 @@ describe('LoginView', () => {
     vi.stubGlobal('location', { origin: 'https://girdra.test', assign })
   })
 
-  it('propose le mot de passe d’abord et masque un fournisseur absent', async () => {
+  it('offers the password first and hides a missing provider', async () => {
     const wrapper = await mountView()
     expect(wrapper.findAll('input').map((input) => input.attributes('id'))).toEqual([
       'login-email',
       'login-password',
     ])
     expect(wrapper.text()).not.toContain('Google')
-    expect(button(wrapper, 'Mot de passe oublié')).toBeUndefined()
+    expect(button(wrapper, 'Forgot your password?')).toBeUndefined()
   })
 
-  it('reste utilisable quand la liste des moyens est indisponible', async () => {
+  it('stays usable when the list of sign-in methods is unavailable', async () => {
     const wrapper = await mountView(new ApiError('Panne', 500))
     expect(wrapper.find('#login-password').exists()).toBe(true)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
-  it('nomme le fournisseur configuré et garde le retour', async () => {
+  it('names the configured provider and keeps the return address', async () => {
     route.query = { returnTo: '/oauth/oidc/authorize?client_id=x' }
     const wrapper = await mountView(methods({ oidc: { enabled: true, name: 'id.example' } }))
-    await button(wrapper, 'Continuer avec id.example')!.trigger('click')
+    await button(wrapper, 'Continue with id.example')!.trigger('click')
     expect(assign).toHaveBeenCalledWith(
       '/api/auth/login?returnTo=%2Foauth%2Foidc%2Fauthorize%3Fclient_id%3Dx',
     )
     expect(lastSignInMethod()).toBe('oidc')
   })
 
-  it('connecte avec l’adresse et le mot de passe', async () => {
+  it('signs in with the address and the password', async () => {
     const login = vi.spyOn(api, 'passwordLogin').mockResolvedValue({ authenticated: true })
     await signIn(await mountView())
     expect(login).toHaveBeenCalledWith({
@@ -86,17 +86,17 @@ describe('LoginView', () => {
   it.each([
     ['/oauth/authorize?client_id=x', '/oauth/authorize?client_id=x'],
     ['https://evil.example/oauth/authorize', '/'],
-  ])('ne suit que les retours sûrs : %s', async (redirectTo, target) => {
+  ])('only follows the safe return addresses: %s', async (redirectTo, target) => {
     vi.spyOn(api, 'passwordLogin').mockResolvedValue({ redirectTo })
     await signIn(await mountView())
     expect(assign).toHaveBeenCalledWith(target)
   })
 
   it.each([
-    [401, 'Adresse e-mail ou mot de passe incorrect.'],
-    [429, 'Trop de tentatives de connexion.'],
+    [401, 'Wrong email address or password.'],
+    [429, 'Too many sign-in attempts.'],
     [500, 'Panne'],
-  ])('explique un échec %i', async (status, text) => {
+  ])('explains a failure %i', async (status, text) => {
     vi.spyOn(api, 'passwordLogin').mockRejectedValue(new ApiError('Panne', status))
     const wrapper = await mountView()
     await signIn(wrapper)
@@ -105,22 +105,22 @@ describe('LoginView', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
-  it('demande un lien de récupération', async () => {
+  it('asks for a recovery link', async () => {
     const recover = vi.spyOn(api, 'requestPasswordRecovery').mockResolvedValue(undefined)
     const wrapper = await mountView(methods({ passwordRecovery: true }))
-    await button(wrapper, 'Mot de passe oublié')!.trigger('click')
+    await button(wrapper, 'Forgot your password?')!.trigger('click')
     await wrapper.get('#login-email').setValue('owner@girdra.test')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(recover).toHaveBeenCalledWith('owner@girdra.test')
-    expect(wrapper.get('[role="status"]').text()).toContain('Si cette adresse a accès')
+    expect(wrapper.get('[role="status"]').text()).toContain('If this address has access')
   })
 
   it.each([
-    [{ erreur: 'oidc-indisponible' }, 'ne répond pas'],
-    [{ erreur: 'email-non-verifie' }, 'n’a pas vérifié'],
-    [{ info: 'mot-de-passe-enregistre' }, 'Votre mot de passe est enregistré'],
-  ])('affiche le message de %o', async (query, text) => {
+    [{ error: 'oidc-unavailable' }, 'does not respond'],
+    [{ error: 'email-not-verified' }, 'has not verified'],
+    [{ info: 'password-saved' }, 'Your password is saved'],
+  ])('shows the message of %o', async (query, text) => {
     route.query = query
     expect((await mountView()).text()).toContain(text)
   })

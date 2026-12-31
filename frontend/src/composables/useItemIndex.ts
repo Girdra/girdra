@@ -7,8 +7,8 @@ import { itemParam } from '@/lib/locations'
 const CACHE_MS = 60_000
 
 /**
- * Index des éléments de toutes les listes pour la palette : chargé à l'ouverture, gardé une minute.
- * Une liste qui échoue est ignorée, les autres restent cherchables.
+ * Index of the items of all lists for the palette: loaded on opening, kept for one minute. A list
+ * that fails is ignored, the others can still be searched.
  */
 export function useItemIndex(open: (to: string) => void) {
   const items = ref<PaletteItem[]>([])
@@ -24,8 +24,8 @@ export function useItemIndex(open: (to: string) => void) {
           ((await api.listOrganizationItems(list.id, false, { summary: true })) ?? [])
             .filter(Boolean)
             .map((item) => {
-              // Adresse historique : la route la réécrit en adresse lisible (`/espaces/…`).
-              const to = `/listes?listId=${list.id}&item=${encodeURIComponent(itemParam(item))}`
+              // Historical address: the route rewrites it as a readable address (`/spaces/…`).
+              const to = `/lists?listId=${list.id}&item=${encodeURIComponent(itemParam(item))}`
               return { label: itemTitle(item), description: list.name, to, action: () => open(to) }
             }),
         ),
@@ -37,7 +37,7 @@ export function useItemIndex(open: (to: string) => void) {
     }
   }
 
-  /** Oublie le cache : à appeler quand un élément est créé ou modifié. */
+  /** Forgets the cache: to call when an item is created or changed. */
   function invalidate() {
     loadedAt = 0
   }

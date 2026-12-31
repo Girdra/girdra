@@ -62,7 +62,7 @@ describe('GitHubActionsPanel', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('montre le run en cours avec sa progression et le dernier run du dépôt relié', async () => {
+  it('shows the current run with its progress and the last run of the linked repository', async () => {
     mocks.githubActionsOverview.mockResolvedValue({
       repository: 'acme/girdra',
       source: 'local',
@@ -91,14 +91,14 @@ describe('GitHubActionsPanel', () => {
     const progress = wrapper.get('[role="progressbar"]')
     expect(progress.attributes('aria-valuenow')).toBe('75')
     expect(wrapper.text()).toContain('CI #43')
-    expect(wrapper.text()).toContain('1/2 jobs · 3/4 étapes · test : go test')
-    expect(wrapper.get('section[aria-label="Dernier run"]').text()).toContain('CI #42')
-    expect(wrapper.get('section[aria-label="Dernier run"]').text()).toContain('Réussi')
+    expect(wrapper.text()).toContain('1/2 jobs · 3/4 steps · test: go test')
+    expect(wrapper.get('section[aria-label="Latest run"]').text()).toContain('CI #42')
+    expect(wrapper.get('section[aria-label="Latest run"]').text()).toContain('Succeeded')
     expect(wrapper.find('select').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('annonce le prochain run programmé quand rien ne tourne', async () => {
+  it('announces the next scheduled run when nothing is running', async () => {
     mocks.githubActionsOverview.mockResolvedValue({
       repository: 'acme/girdra',
       source: 'local',
@@ -109,15 +109,15 @@ describe('GitHubActionsPanel', () => {
     const wrapper = mount(GitHubActionsPanel, { props: { listId: 'list-1' } })
     await flushPromises()
 
-    const next = wrapper.get('section[aria-label="Prochain run"]').text()
+    const next = wrapper.get('section[aria-label="Next run"]').text()
     expect(next).toContain('Coverage')
-    expect(next).toMatch(/(31 déc.|1 janv.)/)
+    expect(next).toMatch(/(Dec 31|Jan 1)/)
     expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
-    expect(wrapper.get('section[aria-label="Dernier run"]').text()).toContain('Échec')
+    expect(wrapper.get('section[aria-label="Latest run"]').text()).toContain('Failed')
     wrapper.unmount()
   })
 
-  it('ouvre le dépôt lié sans propager le clic à la barre des contrôles', async () => {
+  it('opens the linked repository without passing the click to the control bar', async () => {
     mocks.githubActionsOverview.mockResolvedValue({
       repository: 'acme/girdra',
       source: 'local',
@@ -128,7 +128,7 @@ describe('GitHubActionsPanel', () => {
     let parentClicks = 0
     wrapper.element.addEventListener('click', () => parentClicks++)
 
-    const repositoryLink = wrapper.get('a[aria-label="Ouvrir le dépôt GitHub Acme/girdra"]')
+    const repositoryLink = wrapper.get('a[aria-label="Open the GitHub repository Acme/girdra"]')
     expect(repositoryLink.attributes('href')).toBe('https://github.com/Acme/girdra')
     expect(repositoryLink.attributes('target')).toBe('_blank')
     expect(repositoryLink.attributes('rel')).toBe('noopener noreferrer')
@@ -137,7 +137,7 @@ describe('GitHubActionsPanel', () => {
     wrapper.unmount()
   })
 
-  it('garde le run lisible dans le format compact de la barre des contrôles', async () => {
+  it('keeps the run readable in the compact format of the control bar', async () => {
     mocks.githubActionsOverview.mockResolvedValue({
       repository: 'acme/girdra',
       source: 'local',
@@ -149,35 +149,35 @@ describe('GitHubActionsPanel', () => {
         completedSteps: 3,
         totalSteps: 4,
       },
-      latest: run({ name: 'Historique qui ne doit pas prendre de place' }),
+      latest: run({ name: 'History that must not take up space' }),
     })
     const wrapper = mount(GitHubActionsPanel, { props: { listId: 'list-1', compact: true } })
     await flushPromises()
 
     expect(wrapper.get('[aria-label="GitHub Actions"]').text()).toContain('CI #42')
     expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
-    expect(wrapper.find('section[aria-label="Dernier run"]').exists()).toBe(false)
+    expect(wrapper.find('section[aria-label="Latest run"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('n’affiche que le prochain run, sans historique, quand aucun run n’est en cours en compact', async () => {
+  it('only shows the next run, without history, when no run is in progress in compact format', async () => {
     mocks.githubActionsOverview.mockResolvedValue({
       repository: 'acme/girdra',
       source: 'local',
       workflows,
       next: { at: '2099-01-01T03:00:00Z', workflowName: 'Coverage', estimated: false },
-      latest: run({ name: 'Historique qui ne doit pas prendre de place' }),
+      latest: run({ name: 'History that must not take up space' }),
     })
     const wrapper = mount(GitHubActionsPanel, { props: { listId: 'list-1', compact: true } })
     await flushPromises()
 
-    expect(wrapper.get('section[aria-label="Prochain run"]').text()).toContain('Coverage')
-    expect(wrapper.find('section[aria-label="Run en cours"]').exists()).toBe(false)
-    expect(wrapper.find('section[aria-label="Dernier run"]').exists()).toBe(false)
+    expect(wrapper.get('section[aria-label="Next run"]').text()).toContain('Coverage')
+    expect(wrapper.find('section[aria-label="Current run"]').exists()).toBe(false)
+    expect(wrapper.find('section[aria-label="Latest run"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('épingle durablement le workflow choisi sur la liste', async () => {
+  it('pins the chosen workflow to the list for good', async () => {
     mocks.githubActionsOverview.mockResolvedValue({
       repository: 'acme/girdra',
       source: 'local',
@@ -209,7 +209,7 @@ describe('GitHubActionsPanel', () => {
       'list-1',
       2,
     )
-    expect(wrapper.text()).toContain('Aucun run en cours ni programmé.')
+    expect(wrapper.text()).toContain('No current or scheduled runs.')
     wrapper.unmount()
   })
 })

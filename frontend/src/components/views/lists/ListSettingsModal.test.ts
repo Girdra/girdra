@@ -22,7 +22,7 @@ vi.mock('@/lib/api', () => ({
 const list: OrganizationList = {
   id: 'list-1',
   ownerId: 'owner',
-  name: 'Développement',
+  name: 'Development',
   description: '',
   domain: '',
   icon: '',
@@ -30,8 +30,8 @@ const list: OrganizationList = {
   visibility: 'private',
   commands: [],
   statuses: [
-    { id: 'doing', name: 'En cours', group: 'active' },
-    { id: 'testing', name: 'À tester', group: 'active' },
+    { id: 'doing', name: 'In progress', group: 'active' },
+    { id: 'testing', name: 'To test', group: 'active' },
   ],
   version: 1,
 }
@@ -46,7 +46,7 @@ describe('ListSettingsModal', () => {
     }))
   })
 
-  it('permet de choisir un statut cible legacy et le comportement par défaut', async () => {
+  it('lets a legacy target status and the default behaviour be chosen', async () => {
     const wrapper = mount(ListSettingsModal, {
       props: {
         open: true,
@@ -68,23 +68,25 @@ describe('ListSettingsModal', () => {
       },
     })
 
-    expect(fieldBy(wrapper, 'Statut après clôture d’une PR').props('options')).toContainEqual({
+    expect(
+      fieldBy(wrapper, 'Status after a pull request closes the item').props('options'),
+    ).toContainEqual({
       value: '',
-      label: 'Par défaut (statut terminé, sinon clôturé)',
+      label: 'Default (done status, otherwise closed)',
     })
-    await chooseField(wrapper, 'Statut après clôture d’une PR', 'testing')
+    await chooseField(wrapper, 'Status after a pull request closes the item', 'testing')
     expect(updateOrganizationList).toHaveBeenCalledWith(list, [], {
       pullRequestClosingStatusId: 'testing',
     })
-    await chooseField(wrapper, 'Statut après clôture d’une PR', '')
+    await chooseField(wrapper, 'Status after a pull request closes the item', '')
     expect(updateOrganizationList).toHaveBeenLastCalledWith(list, [], {
       pullRequestClosingStatusId: '',
     })
   })
 
-  it('propose les jeux de statuts enregistrés depuis les autres listes', () => {
+  it('offers the status sets saved from the other lists', () => {
     const kanban = { id: 'set-1', name: 'Kanban', statuses: [] }
-    const other: OrganizationList = { ...list, id: 'list-2', name: 'Maison', statusSets: [kanban] }
+    const other: OrganizationList = { ...list, id: 'list-2', name: 'Home', statusSets: [kanban] }
     const wrapper = mount(ListSettingsModal, {
       props: {
         open: true,
@@ -107,7 +109,7 @@ describe('ListSettingsModal', () => {
     })
 
     expect(wrapper.getComponent({ name: 'StatusesEditor' }).props('otherStatusSets')).toEqual([
-      { listId: 'list-2', listName: 'Maison', set: kanban },
+      { listId: 'list-2', listName: 'Home', set: kanban },
     ])
   })
 })

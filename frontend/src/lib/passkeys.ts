@@ -74,7 +74,7 @@ export function serializeRegistrationCredential(
 ): PublicKeyCredentialJSON {
   const response = credential.response as AuthenticatorAttestationResponse
   if (!response.clientDataJSON || !response.attestationObject) {
-    throw new Error('Réponse WebAuthn inattendue.')
+    throw new Error('Unexpected WebAuthn response.')
   }
   return {
     id: credential.id,
@@ -99,7 +99,7 @@ export function serializeAssertionCredential(
 ): PublicKeyCredentialAssertionJSON {
   const response = credential.response as AuthenticatorAssertionResponse
   if (!response.clientDataJSON || !response.authenticatorData || !response.signature) {
-    throw new Error('Réponse WebAuthn inattendue.')
+    throw new Error('Unexpected WebAuthn response.')
   }
   return {
     id: credential.id,

@@ -11,6 +11,7 @@ import {
 } from '@/lib/hierarchyStyle'
 import type { ItemOpenMode } from '@/lib/api'
 import { MAX_SLUG_LENGTH, proposeSlug, slugError, uniqueSlug } from '@/lib/slug'
+import { t } from '@/i18n'
 
 export type HierarchyDetails = {
   name: string
@@ -18,7 +19,7 @@ export type HierarchyDetails = {
   icon: string
   color: string
   itemOpenMode?: ItemOpenMode
-  /** Segment lisible de l'adresse ; vide, l'adresse utilise l'identifiant. */
+  /** Readable segment of the address; when empty, the address uses the id. */
   slug: string
 }
 
@@ -27,12 +28,12 @@ const props = defineProps<{
   mode: 'create' | 'edit'
   kind: HierarchyKind
   initial?: Partial<HierarchyDetails>
-  /** Where the new node will live, shown under the title ("Dans Maison"). */
+  /** Where the new node will live, shown under the title (“In Home”). */
   context?: string
   busy?: boolean
-  /** Slugs et identifiants déjà utilisés à ce niveau (frères du nœud). */
+  /** Slugs and ids already used at this level (siblings of the node). */
   takenSlugs?: string[]
-  /** Début de l'adresse du nœud, affiché devant le slug (« /espaces/maison/ »). */
+  /** Start of the address of the node, shown before the slug (“/spaces/home/”). */
   addressPrefix?: string
 }>()
 const emit = defineEmits<{ close: []; submit: [details: HierarchyDetails] }>()
@@ -44,15 +45,14 @@ const icon = ref('')
 const color = ref('')
 const itemOpenMode = ref<ItemOpenMode>('panel')
 const slug = ref('')
-/** En création, le slug suit le nom tant que la personne ne l'a pas modifié. */
+/** On creation, the slug follows the name as long as the person has not edited it. */
 const slugTouched = ref(false)
 const proposal = computed(() => uniqueSlug(proposeSlug(name.value), props.takenSlugs ?? []))
 const slugProblem = computed(() => {
   const value = slug.value.trim()
   if (!value) return ''
   return (
-    slugError(value) ||
-    ((props.takenSlugs ?? []).includes(value) ? 'Cette adresse est déjà utilisée à ce niveau.' : '')
+    slugError(value) || ((props.takenSlugs ?? []).includes(value) ? t('hierarchy.slugTaken') : '')
   )
 })
 watch(proposal, (value) => {
@@ -64,14 +64,14 @@ function useProposal() {
 }
 
 const titles: Record<HierarchyKind, { create: string; edit: string }> = {
-  space: { create: 'Nouvel espace', edit: 'Modifier l’espace' },
-  folder: { create: 'Nouveau dossier', edit: 'Modifier le dossier' },
-  list: { create: 'Nouvelle liste', edit: 'Modifier la liste' },
+  space: { create: t('hierarchy.space.new'), edit: t('hierarchy.space.edit') },
+  folder: { create: t('hierarchy.folder.new'), edit: t('hierarchy.folder.edit') },
+  list: { create: t('hierarchy.list.new'), edit: t('hierarchy.list.edit') },
 }
 const nameLabels: Record<HierarchyKind, string> = {
-  space: 'Nom de l’espace',
-  folder: 'Nom du dossier',
-  list: 'Nom de la liste',
+  space: t('hierarchy.space.name'),
+  folder: t('hierarchy.folder.name'),
+  list: t('hierarchy.list.name'),
 }
 const title = computed(() => titles[props.kind][props.mode])
 const hasDescription = computed(() => props.kind !== 'folder')
@@ -118,12 +118,16 @@ function submit() {
           maxlength="80"
           class="rounded-md border bg-background px-3 py-2"
           :placeholder="
-            kind === 'space' ? 'Espace de travail' : kind === 'folder' ? 'Projet' : 'Tâches'
+            kind === 'space'
+              ? t('hierarchy.space.placeholder')
+              : kind === 'folder'
+                ? t('hierarchy.folder.placeholder')
+                : t('hierarchy.list.placeholder')
           "
         />
       </label>
       <div class="grid gap-1 text-sm">
-        <label for="hierarchy-slug">Adresse</label>
+        <label for="hierarchy-slug">{{ t('hierarchy.slug') }}</label>
         <div
           class="flex items-center rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring"
         >
@@ -139,7 +143,7 @@ function submit() {
             :maxlength="MAX_SLUG_LENGTH"
             class="min-w-0 flex-1 rounded-md bg-transparent px-3 py-2 outline-none"
             :class="{ 'pl-0.5': addressPrefix }"
-            placeholder="identifiant"
+            :placeholder="t('hierarchy.slugPlaceholder')"
             autocapitalize="off"
             spellcheck="false"
             :aria-invalid="Boolean(slugProblem)"
@@ -153,20 +157,20 @@ function submit() {
           :class="slugProblem ? 'text-destructive' : 'text-muted-foreground'"
         >
           <template v-if="slugProblem">{{ slugProblem }}</template>
-          <template v-else-if="!slug.trim()">Vide : l’adresse utilise l’identifiant.</template>
-          <template v-else>Minuscules sans accent, chiffres et tirets.</template>
+          <template v-else-if="!slug.trim()">{{ t('hierarchy.slugEmpty') }}</template>
+          <template v-else>{{ t('hierarchy.slugHint') }}</template>
           <button
             v-if="proposal && proposal !== slug.trim()"
             type="button"
             class="ml-1 underline underline-offset-2 hover:text-foreground"
             @click="useProposal"
           >
-            Proposer « {{ proposal }} »
+            {{ t('hierarchy.slugSuggest', { slug: proposal }) }}
           </button>
         </p>
       </div>
       <label v-if="hasDescription" class="grid gap-1 text-sm">
-        Description (facultative)
+        {{ t('hierarchy.description') }}
         <textarea
           v-model="description"
           rows="2"
@@ -175,13 +179,13 @@ function submit() {
         />
       </label>
       <fieldset class="space-y-2">
-        <legend class="text-sm">Icône</legend>
-        <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Icône">
+        <legend class="text-sm">{{ t('common.icon') }}</legend>
+        <div class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="t('common.icon')">
           <label
             class="grid h-9 cursor-pointer place-items-center rounded-md border px-2.5 text-xs has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
           >
             <input v-model="icon" type="radio" name="hierarchy-icon" value="" class="sr-only" />
-            Par défaut
+            {{ t('common.default') }}
           </label>
           <label
             v-for="entry in HIERARCHY_ICONS"
@@ -202,13 +206,13 @@ function submit() {
         </div>
       </fieldset>
       <fieldset class="space-y-2">
-        <legend class="text-sm">Couleur</legend>
-        <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Couleur">
+        <legend class="text-sm">{{ t('common.color') }}</legend>
+        <div class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="t('common.color')">
           <label
             class="grid h-8 cursor-pointer place-items-center rounded-md border px-2.5 text-xs has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
           >
             <input v-model="color" type="radio" name="hierarchy-color" value="" class="sr-only" />
-            Aucune
+            {{ t('common.noneOption') }}
           </label>
           <label
             v-for="entry in HIERARCHY_COLORS"
@@ -233,21 +237,23 @@ function submit() {
         </div>
       </fieldset>
       <label v-if="kind === 'space'" class="grid gap-1 text-sm">
-        Mode d’ouverture des éléments
+        {{ t('hierarchy.openMode') }}
         <SelectField
           v-model="itemOpenMode"
           class="rounded-md border bg-background px-3 py-2"
           :options="[
-            { value: 'panel', label: 'Panneau latéral' },
-            { value: 'modal', label: 'Fenêtre modale' },
-            { value: 'fullscreen', label: 'Plein écran' },
+            { value: 'panel', label: t('hierarchy.openMode.panel') },
+            { value: 'modal', label: t('hierarchy.openMode.modal') },
+            { value: 'fullscreen', label: t('hierarchy.openMode.fullscreen') },
           ]"
         />
       </label>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="emit('close')">Annuler</Button>
+        <Button variant="outline" @click="emit('close')">{{ t('common.cancel') }}</Button>
         <Button type="submit" :disabled="busy || !trimmed || Boolean(slugProblem)">
-          {{ busy ? 'Enregistrement…' : mode === 'create' ? 'Créer' : 'Enregistrer' }}
+          {{
+            busy ? t('common.saving') : mode === 'create' ? t('common.create') : t('common.save')
+          }}
         </Button>
       </div>
     </form>

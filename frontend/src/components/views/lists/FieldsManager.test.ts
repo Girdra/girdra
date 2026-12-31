@@ -6,16 +6,16 @@ const fields = [
   {
     id: 'priority',
     listId: 'list',
-    name: 'Priorité',
+    name: 'Priority',
     type: 'select',
-    options: ['Basse', 'Haute'],
+    options: ['Low', 'High'],
     order: 1,
     version: 1,
   },
   {
     id: 'archived',
     listId: 'list',
-    name: 'Ancien champ',
+    name: 'Old field',
     type: 'text',
     order: 2,
     version: 2,
@@ -24,15 +24,15 @@ const fields = [
 ]
 
 describe('FieldsManager', () => {
-  it('présente les champs actifs et archivés dans les réglages en lecture seule', () => {
+  it('shows the active and archived fields in the read-only settings', () => {
     const wrapper = mount(FieldsManager, {
       props: { listId: 'list', fields, readonly: true },
       global: { stubs: { FieldDialog: true } },
     })
 
-    expect(wrapper.text()).toContain('Priorité')
-    expect(wrapper.text()).toContain('Ancien champ')
-    expect(wrapper.text()).toContain('Archivé')
+    expect(wrapper.text()).toContain('Priority')
+    expect(wrapper.text()).toContain('Old field')
+    expect(wrapper.text()).toContain('Archived')
     expect(wrapper.find('button').exists()).toBe(false)
   })
 })

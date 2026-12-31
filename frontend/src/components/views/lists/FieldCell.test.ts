@@ -14,45 +14,45 @@ const field = (type: string, extra: Partial<OrganizationField> = {}): Organizati
 })
 
 describe('FieldCell', () => {
-  it('saisit un montant en euros et le convertit en centimes', async () => {
+  it('reads an amount in euros and converts it to cents', async () => {
     const wrapper = mount(FieldCell, {
-      props: { field: field('amount'), value: undefined, itemLabel: 'Peinture' },
+      props: { field: field('amount'), value: undefined, itemLabel: 'Painting' },
     })
-    await wrapper.get('[aria-label="Budget de Peinture : . Modifier"]').trigger('click')
-    const input = wrapper.get('input[aria-label="Budget de Peinture"]')
-    await input.setValue('1 250,5')
+    await wrapper.get('[aria-label="Budget of Painting: . Edit"]').trigger('click')
+    const input = wrapper.get('input[aria-label="Budget of Painting"]')
+    await input.setValue('1,250.5')
     await input.trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('change')![0]).toEqual([{ type: 'amount', amount: 125050 }])
   })
 
-  it('refuse une saisie incompréhensible sans rien enregistrer', async () => {
+  it('refuses a value it does not understand without saving anything', async () => {
     const wrapper = mount(FieldCell, {
-      props: { field: field('number'), value: undefined, itemLabel: 'Peinture' },
+      props: { field: field('number'), value: undefined, itemLabel: 'Painting' },
     })
-    await wrapper.get('[aria-label="Budget de Peinture : . Modifier"]').trigger('click')
-    const input = wrapper.get('input[aria-label="Budget de Peinture"]')
-    await input.setValue('beaucoup')
+    await wrapper.get('[aria-label="Budget of Painting: . Edit"]').trigger('click')
+    const input = wrapper.get('input[aria-label="Budget of Painting"]')
+    await input.setValue('a lot')
     await input.trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('change')).toBeUndefined()
     expect(wrapper.emitted('invalid')![0]![0]).toContain('Budget')
   })
 
-  it('vide une valeur texte en effaçant la saisie', async () => {
+  it('clears a text value when the input is emptied', async () => {
     const wrapper = mount(FieldCell, {
       props: {
         field: field('text'),
-        value: { type: 'text', text: 'Bois' },
-        itemLabel: 'Peinture',
+        value: { type: 'text', text: 'Wood' },
+        itemLabel: 'Painting',
       },
     })
-    await wrapper.get('[aria-label^="Budget de Peinture : Bois"]').trigger('click')
-    const input = wrapper.get('input[aria-label="Budget de Peinture"]')
+    await wrapper.get('[aria-label^="Budget of Painting: Wood"]').trigger('click')
+    const input = wrapper.get('input[aria-label="Budget of Painting"]')
     await input.setValue('')
     await input.trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('change')![0]).toEqual([null])
   })
 
-  it('coche, choisit et date', async () => {
+  it('checks, chooses and dates', async () => {
     const checkbox = mount(FieldCell, {
       props: { field: field('checkbox'), value: undefined, itemLabel: 'X' },
     })
@@ -63,66 +63,66 @@ describe('FieldCell', () => {
 
     const select = mount(FieldCell, {
       props: {
-        field: field('select', { options: ['Basse', 'Haute'] }),
+        field: field('select', { options: ['Low', 'High'] }),
         value: undefined,
         itemLabel: 'X',
       },
     })
-    await chooseField(select, 'Budget de X', 'Haute')
-    expect(select.emitted('change')![0]).toEqual([{ type: 'select', option: 'Haute' }])
+    await chooseField(select, 'Budget of X', 'High')
+    expect(select.emitted('change')![0]).toEqual([{ type: 'select', option: 'High' }])
 
     const date = mount(FieldCell, {
       props: { field: field('date'), value: undefined, itemLabel: 'X' },
     })
-    await date.get('input').setValue('02/11/2026')
+    await date.get('input').setValue('11/02/2026')
     await date.get('input').trigger('keydown.enter')
     expect(date.emitted('change')![0]).toEqual([{ type: 'date', date: '2026-11-02T00:00:00Z' }])
   })
 
-  it('affiche et modifie une priorité standard avec son indicateur coloré', async () => {
+  it('shows and changes a standard priority with its colored indicator', async () => {
     const wrapper = mount(FieldCell, {
       props: {
         field: field('select', {
-          name: 'Priorité',
+          name: 'Priority',
           provenance: 'standard:priority',
-          options: ['Urgente', 'Haute', 'Normale', 'Basse'],
+          options: ['Urgent', 'High', 'Normal', 'Low'],
         }),
-        value: { type: 'select', option: 'Urgente' },
-        itemLabel: 'Réparer',
+        value: { type: 'select', option: 'Urgent' },
+        itemLabel: 'Repair',
       },
     })
 
-    expect(wrapper.text()).toContain('Urgente')
+    expect(wrapper.text()).toContain('Urgent')
     expect(wrapper.find('svg').exists()).toBe(true)
-    await chooseField(wrapper, 'Priorité de Réparer', 'Haute')
-    expect(wrapper.emitted('change')![0]).toEqual([{ type: 'select', option: 'Haute' }])
+    await chooseField(wrapper, 'Priority of Repair', 'High')
+    expect(wrapper.emitted('change')![0]).toEqual([{ type: 'select', option: 'High' }])
   })
 
-  it('sélectionne plusieurs valeurs et permet de les retirer', async () => {
+  it('selects several values and lets them be removed', async () => {
     const wrapper = mount(FieldCell, {
       props: {
-        field: field('multi-select', { options: ['Bois', 'Métal'] }),
-        value: { type: 'multi-select', options: ['Bois'] },
-        itemLabel: 'Porte',
+        field: field('multi-select', { options: ['Wood', 'Metal'] }),
+        value: { type: 'multi-select', options: ['Wood'] },
+        itemLabel: 'Door',
       },
       attachTo: document.body,
     })
-    await wrapper.get('button[aria-label="Budget de Porte"]').trigger('click')
+    await wrapper.get('button[aria-label="Budget of Door"]').trigger('click')
     await flushPromises()
     const choices = [...document.querySelectorAll<HTMLButtonElement>('[role="checkbox"]')]
-    const metal = choices.find((choice) => choice.textContent?.includes('Métal'))
-    if (!metal) throw new Error('Option absente')
+    const metal = choices.find((choice) => choice.textContent?.includes('Metal'))
+    if (!metal) throw new Error('Missing option')
     metal.click()
     expect(wrapper.emitted('change')?.at(-1)).toEqual([
-      { type: 'multi-select', options: ['Bois', 'Métal'] },
+      { type: 'multi-select', options: ['Wood', 'Metal'] },
     ])
-    await wrapper.setProps({ value: { type: 'multi-select', options: ['Bois', 'Métal'] } })
+    await wrapper.setProps({ value: { type: 'multi-select', options: ['Wood', 'Metal'] } })
     metal.click()
-    expect(wrapper.emitted('change')?.at(-1)).toEqual([{ type: 'multi-select', options: ['Bois'] }])
+    expect(wrapper.emitted('change')?.at(-1)).toEqual([{ type: 'multi-select', options: ['Wood'] }])
     wrapper.unmount()
   })
 
-  it('reste en lecture seule pour un élément lié à une ressource', () => {
+  it('stays read-only for an item linked to a resource', () => {
     const wrapper = mount(FieldCell, {
       props: { field: field('checkbox'), value: undefined, itemLabel: 'X', readonly: true },
     })

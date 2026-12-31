@@ -1,52 +1,47 @@
 import type { AccessGrant, AccessLevel, AccessPermission, HouseholdMember } from '@/types/api'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
-/** Ce qu'un administrateur partage : un espace, un dossier, une liste, une vue ou un élément. */
+/** What an administrator shares: a space, a folder, a list, a view or an item. */
 export type ShareTarget = { level: AccessLevel; id: string; name: string }
 
 export const PERMISSION_OPTIONS: { value: AccessPermission; label: string }[] = [
-  { value: 'read', label: 'Lecture' },
-  { value: 'edit', label: 'Modification' },
+  { value: 'read', label: t('access.read') },
+  { value: 'edit', label: t('access.write') },
 ]
 
-const LEVEL_NAMES: Record<AccessLevel, string> = {
-  space: 'l’espace',
-  folder: 'le dossier',
-  list: 'la liste',
-  item: 'l’élément',
-  view: 'la vue',
-}
-
 export const permissionLabel = (permission: AccessPermission) =>
-  permission === 'edit' ? 'Modification' : 'Lecture'
+  permission === 'edit' ? t('access.write') : t('access.read')
 
-/** Ce que le partage ouvre, selon le niveau : les droits descendent dans l'arborescence. */
+/** What sharing opens, depending on the level: the rights go down the tree. */
 export function shareScopeText(level: AccessLevel): string {
   switch (level) {
     case 'space':
-      return 'Le membre voit tout l’espace : ses dossiers, ses listes, leurs vues et leurs éléments.'
+      return t('access.scope.space')
     case 'folder':
-      return 'Le membre voit tout le dossier : ses listes, leurs vues et leurs éléments.'
+      return t('access.scope.folder')
     case 'list':
-      return 'Le membre voit toute la liste, toutes ses vues et tous ses éléments.'
+      return t('access.scope.list')
     case 'view':
-      return 'Le membre voit cette vue seule, avec les éléments qu’elle affiche ; les autres vues de la liste restent masquées.'
+      return t('access.scope.view')
     case 'item':
-      return 'Le membre voit l’élément et ses sous-éléments ; les lignes parentes restent visibles, sans leur contenu, pour y accéder.'
+      return t('access.scope.item')
   }
 }
 
-export const levelName = (level: AccessLevel) => LEVEL_NAMES[level]
-
-/** Membres à qui l'on peut partager : ni administrateurs (ils voient déjà tout), ni révoqués. */
+/**
+ * Members with whom something can be shared: neither administrators (they already see everything)
+ * nor revoked members.
+ */
 export function shareableMembers(members: readonly HouseholdMember[]): HouseholdMember[] {
   return members
     .filter(
       (member) => !member.archivedAt && (member.role === 'member' || member.role === 'reader'),
     )
-    .sort((left, right) => left.name.localeCompare(right.name, 'fr'))
+    .sort((left, right) => compareText(left.name, right.name))
 }
 
-/** Partages directs d'abord, puis hérités ; par membre. */
+/** Direct shares first, then inherited ones; by member. */
 export function sortGrants(grants: readonly AccessGrant[]): AccessGrant[] {
   return [...grants].sort(
     (left, right) =>
@@ -55,6 +50,6 @@ export function sortGrants(grants: readonly AccessGrant[]): AccessGrant[] {
   )
 }
 
-/** Un membre peut modifier ce que son droit ouvre ; un administrateur n'a pas de droit (tout). */
+/** A member can change what their right opens; an administrator has no right set (everything). */
 export const canEdit = (value: { access?: string } | null | undefined) =>
   !value?.access || value.access === 'edit'

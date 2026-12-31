@@ -27,12 +27,13 @@ import {
   runTone,
 } from '@/lib/githubRuns'
 import type { GitHubActionsOverview } from '@/types/api'
+import { t } from '@/i18n'
 
 /**
- * Résumé des Actions d'un dépôt relié à la liste : le run en cours et sa progression, sinon le
- * prochain run programmé. Le mode détaillé ajoute le dernier run terminé ; le mode compact l'omet
- * pour limiter la hauteur dans la barre des contrôles. Le workflow choisi reste épinglé sur la
- * liste (préférence de l'utilisateur) ; « Tous les workflows » suit le dépôt entier.
+ * Summary of the Actions of a repository linked to the list: the current run and its progress,
+ * otherwise the next scheduled run. The detailed mode adds the last finished run; the compact mode
+ * leaves it out to limit the height in the control bar. The chosen workflow stays pinned to the
+ * list (preference of the member); “All workflows” follows the whole repository.
  */
 const props = withDefaults(
   defineProps<{ connectorId: string; repository: string; listId: string; compact?: boolean }>(),
@@ -40,9 +41,9 @@ const props = withDefaults(
 )
 
 /**
- * Les runs sont lus dans Girdra (webhooks + réconciliation) et le flux temps réel signale chaque
- * changement. Pendant un run, une relecture locale régulière laisse Girdra relire les étapes, que
- * GitHub n'envoie pas une par une ; au repos, elle ne sert que de filet si le flux est coupé.
+ * Runs are read from Girdra (webhooks + reconciliation) and the live stream reports each change.
+ * During a run, a regular local read lets Girdra read the steps again, which GitHub does not send
+ * one by one; at rest, it is only a safety net if the stream is cut.
  */
 const RUNNING_REFRESH_MS = 20_000
 const IDLE_REFRESH_MS = 5 * 60_000
@@ -63,21 +64,21 @@ const repositoryUrl = computed(() => externalUrl(`https://github.com/${props.rep
 const workflowOptions = computed(() => {
   const workflows = overview.value?.workflows ?? []
   const options = [
-    { value: '', label: 'Tous les workflows' },
+    { value: '', label: t('runs.allWorkflows') },
     ...workflows.map((workflow) => ({
       value: String(workflow.id),
       label:
         workflow.state && workflow.state !== 'active'
-          ? `${workflow.name} (désactivé)`
+          ? t('runs.workflowDisabled', { name: workflow.name })
           : workflow.name,
     })),
   ]
-  // Le workflow épinglé reste visible même s'il n'apparaît plus dans la liste lue.
+  // The pinned workflow stays visible even if it no longer appears in the list that was read.
   const pin = pinned.value
   if (pin && !workflows.some((workflow) => workflow.id === pin.workflowId))
     options.push({
       value: String(pin.workflowId),
-      label: pin.workflowName || `Workflow ${pin.workflowId}`,
+      label: pin.workflowName || t('runs.workflow', { id: pin.workflowId }),
     })
   return options
 })
@@ -86,11 +87,11 @@ const current = computed(() => overview.value?.current)
 const latest = computed(() => overview.value?.latest)
 const next = computed(() => overview.value?.next)
 const ratio = computed(() => runProgressRatio(overview.value?.progress))
-/** « 1/2 jobs · 3/4 étapes · test : go test » : ce qui est fait, puis ce qui tourne. */
+/** “1/2 jobs · 3/4 steps · test: go test”: what is done, then what is running. */
 const progressDetail = computed(() => {
   const progress = overview.value?.progress
   if (!progress) return ''
-  const running = [progress.currentJob, progress.currentStep].filter(Boolean).join(' : ')
+  const running = [progress.currentJob, progress.currentStep].filter(Boolean).join(': ')
   return [runProgressLabel(progress), running].filter(Boolean).join(' · ')
 })
 const percent = computed(() => (ratio.value === null ? null : Math.round(ratio.value * 100)))
@@ -98,7 +99,7 @@ const percent = computed(() => (ratio.value === null ? null : Math.round(ratio.v
 function schedule() {
   clearTimeout(refreshTimer)
   let delay = current.value ? RUNNING_REFRESH_MS : IDLE_REFRESH_MS
-  // Le run programmé démarre à l'heure dite : on relit juste après.
+  // The scheduled run starts at its time: read again right after.
   if (!current.value && next.value) {
     const untilNext = new Date(next.value.at).getTime() - Date.now() + 30_000
     if (untilNext > 0) delay = Math.min(delay, untilNext)
@@ -122,8 +123,7 @@ async function load(showLoading = false) {
     error.value = ''
   } catch (cause) {
     if (run !== generation) return
-    error.value =
-      cause instanceof Error ? cause.message : 'Chargement des exécutions GitHub impossible.'
+    error.value = cause instanceof Error ? cause.message : t('runs.loadFailed')
   } finally {
     if (run === generation) {
       loading.value = false
@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
   clearTimeout(liveTimer)
   clearInterval(clockTimer)
 })
-// Un run envoie plusieurs événements à la suite (jobs, checks) : une seule relecture suffit.
+// A run sends several events in a row (jobs, checks): a single new read is enough.
 useLiveRefresh(
   () => {
     clearTimeout(liveTimer)
@@ -187,7 +187,7 @@ useLiveRefresh(
   <article
     class="grid min-w-0 gap-3 rounded-lg border border-line-subtle bg-surface p-3"
     :class="compact && 'gap-1 rounded-md px-2 py-1.5'"
-    :aria-label="`GitHub Actions de ${repository}`"
+    :aria-label="t('runs.ofRepository', { repository })"
   >
     <header
       class="flex min-w-0 flex-wrap items-center justify-between gap-2"
@@ -197,7 +197,7 @@ useLiveRefresh(
         :href="repositoryUrl"
         target="_blank"
         rel="noopener noreferrer"
-        :aria-label="`Ouvrir le dépôt GitHub ${repository}`"
+        :aria-label="t('runs.openRepository', { repository })"
         :title="repository"
         class="ds-caption inline-flex min-w-0 items-center gap-1 truncate text-fg-secondary hover:text-foreground hover:underline"
         @click.stop
@@ -214,16 +214,16 @@ useLiveRefresh(
         <SelectField
           :model-value="pinned ? String(pinned.workflowId) : ''"
           :options="workflowOptions"
-          :aria-label="`Workflow épinglé pour ${repository}`"
+          :aria-label="t('runs.pinnedWorkflow', { repository })"
           :class="compact ? 'h-7 w-36' : 'h-8 w-56 md:h-8'"
           @update:model-value="choose"
         />
       </div>
     </header>
 
-    <InlineAlert v-if="error" variant="error" title="Erreur">{{ error }}</InlineAlert>
+    <InlineAlert v-if="error" variant="error" :title="t('common.error')">{{ error }}</InlineAlert>
     <p v-else-if="loading && !overview" class="ds-body-sm text-muted-foreground" role="status">
-      Chargement des exécutions…
+      {{ t('runs.loading') }}
     </p>
     <template v-else-if="overview">
       <p v-if="overview.warning" class="ds-caption text-fg-warning">{{ overview.warning }}</p>
@@ -232,7 +232,7 @@ useLiveRefresh(
         v-if="current"
         class="grid gap-2"
         :class="compact && 'gap-1'"
-        aria-label="Run en cours"
+        :aria-label="t('runs.current')"
       >
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
           <LoaderCircle class="size-4 shrink-0 animate-spin text-fg-brand" aria-hidden="true" />
@@ -243,16 +243,20 @@ useLiveRefresh(
             rel="noopener noreferrer"
             class="ds-body-sm-strong min-w-0 truncate hover:underline"
           >
-            {{ current.name || 'Exécution' }} #{{ current.runNumber }}
+            {{ current.name || t('runs.run') }} #{{ current.runNumber }}
           </a>
           <span class="ds-body-sm text-muted-foreground">
-            {{ current.branch || 'branche inconnue' }} · {{ runEventLabel(current.event) }}
+            {{ current.branch || t('runs.unknownBranch') }} · {{ runEventLabel(current.event) }}
           </span>
           <span
             v-if="current.startedAt || current.createdAt"
             class="ds-caption ml-auto text-muted-foreground"
           >
-            depuis {{ durationLabel(current.startedAt || current.createdAt, now) }}
+            {{
+              t('runs.since', {
+                duration: durationLabel(current.startedAt || current.createdAt, now),
+              })
+            }}
           </span>
         </div>
         <div
@@ -262,7 +266,7 @@ useLiveRefresh(
           aria-valuemin="0"
           aria-valuemax="100"
           :aria-valuetext="`${percent} % · ${runProgressLabel(overview.progress)}`"
-          aria-label="Progression du run"
+          :aria-label="t('runs.progress')"
           class="h-1.5 overflow-hidden rounded-full bg-muted"
         >
           <div
@@ -274,8 +278,8 @@ useLiveRefresh(
           v-else-if="!compact"
           class="h-1.5 overflow-hidden rounded-full bg-muted"
           role="progressbar"
-          aria-label="Progression du run"
-          aria-valuetext="Démarrage"
+          :aria-label="t('runs.progress')"
+          :aria-valuetext="t('runs.starting')"
         >
           <div class="h-full w-1/3 animate-pulse rounded-full bg-primary/60" />
         </div>
@@ -287,34 +291,40 @@ useLiveRefresh(
       <section
         v-else-if="next"
         class="flex flex-wrap items-center gap-x-2 gap-y-1"
-        aria-label="Prochain run"
+        :aria-label="t('runs.next')"
       >
         <CalendarClock class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span class="ds-caption uppercase text-muted-foreground">Prochain run</span>
-        <span class="ds-body-sm-strong">{{ next.workflowName || 'Workflow programmé' }}</span>
+        <span class="ds-caption uppercase text-muted-foreground">{{ t('runs.next') }}</span>
+        <span class="ds-body-sm-strong">{{
+          next.workflowName || t('runs.scheduledWorkflow')
+        }}</span>
         <span class="ds-body-sm">
-          {{ next.estimated ? 'vers ' : '' }}{{ runDateLabel(next.at) }}
+          {{
+            next.estimated
+              ? t('runs.around', { date: runDateLabel(next.at) })
+              : runDateLabel(next.at)
+          }}
           <span class="text-muted-foreground">({{ relativeLabel(next.at, now) }})</span>
         </span>
         <span
           v-if="next.estimated"
           class="ds-caption text-muted-foreground"
-          title="Date déduite des derniers runs programmés : Girdra n'a pas pu lire le fichier du workflow."
+          :title="t('runs.estimatedHint')"
         >
-          estimé
+          {{ t('runs.estimated') }}
         </span>
       </section>
 
       <p v-else class="flex items-center gap-2 ds-body-sm text-muted-foreground">
         <CircleDashed class="size-4 shrink-0" aria-hidden="true" />
-        Aucun run en cours ni programmé.
+        {{ t('runs.noneActive') }}
       </p>
 
       <section
         v-if="latest && !compact"
         class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-line-subtle pt-2"
         :class="compact && 'gap-x-1 pt-1'"
-        aria-label="Dernier run"
+        :aria-label="t('runs.last')"
       >
         <component
           :is="latestIcon"
@@ -322,21 +332,21 @@ useLiveRefresh(
           :class="toneClass[runTone(latest)]"
           aria-hidden="true"
         />
-        <span class="ds-caption uppercase text-muted-foreground">Dernier run</span>
+        <span class="ds-caption uppercase text-muted-foreground">{{ t('runs.last') }}</span>
         <a
           :href="externalUrl(latest.url)"
           target="_blank"
           rel="noopener noreferrer"
           class="ds-body-sm-strong inline-flex min-w-0 items-center gap-1 truncate hover:underline"
         >
-          {{ latest.name || 'Exécution' }} #{{ latest.runNumber }}
+          {{ latest.name || t('runs.run') }} #{{ latest.runNumber }}
           <ExternalLink class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
         </a>
         <span class="ds-body-sm" :class="toneClass[runTone(latest)]">
           {{ runConclusionLabel(latest) }}
         </span>
         <span class="ds-body-sm text-muted-foreground">
-          {{ latest.branch || 'branche inconnue' }} · {{ runEventLabel(latest.event) }}
+          {{ latest.branch || t('runs.unknownBranch') }} · {{ runEventLabel(latest.event) }}
         </span>
         <span class="ds-caption ml-auto text-muted-foreground">
           {{ relativeLabel(latest.updatedAt || latest.createdAt, now) }}
@@ -350,7 +360,7 @@ useLiveRefresh(
         v-else-if="!compact"
         class="ds-caption border-t border-line-subtle pt-2 text-muted-foreground"
       >
-        Aucun run terminé pour l’instant.
+        {{ t('runs.noneCompleted') }}
       </p>
     </template>
   </article>

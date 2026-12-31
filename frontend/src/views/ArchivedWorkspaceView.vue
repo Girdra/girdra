@@ -13,6 +13,7 @@ import {
   type OrganizationList,
   type OrganizationSpace,
 } from '@/lib/api'
+import { t } from '@/i18n'
 
 type Kind = 'items' | 'lists' | 'folders' | 'spaces'
 const toast = useToast()
@@ -26,10 +27,10 @@ const error = ref('')
 const restoring = ref('')
 
 const labels: Record<Kind, string> = {
-  items: 'Éléments',
-  lists: 'Listes',
-  folders: 'Dossiers',
-  spaces: 'Espaces',
+  items: t('common.items'),
+  lists: t('common.lists'),
+  folders: t('common.folders'),
+  spaces: t('common.spaces'),
 }
 
 function changeKind(value: Kind) {
@@ -59,7 +60,7 @@ async function load() {
       spaces.value = await api.listOrganizationSpaces(true)
     }
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Le chargement a échoué.'
+    error.value = cause instanceof Error ? cause.message : t('archive.loadFailed')
   } finally {
     loading.value = false
   }
@@ -74,10 +75,10 @@ async function restore(
     else if ('commands' in entry) await api.restoreOrganizationList(entry)
     else if ('spaceId' in entry) await api.restoreOrganizationFolder(entry)
     else await api.restoreOrganizationSpace(entry)
-    toast.success('Élément restauré.')
+    toast.success(t('item.restored'))
     await load()
   } catch (cause) {
-    toast.error(cause instanceof Error ? cause.message : 'La restauration a échoué.')
+    toast.error(cause instanceof Error ? cause.message : t('archive.restoreFailed'))
   } finally {
     restoring.value = ''
   }
@@ -90,15 +91,15 @@ onMounted(load)
 <template>
   <div class="mx-auto w-full max-w-6xl space-y-5 p-3 sm:p-4">
     <header>
-      <h2 class="ds-title-md">Éléments archivés</h2>
+      <h2 class="ds-title-md">{{ t('archive.title') }}</h2>
       <p class="ds-body-sm text-fg-secondary">
-        Consultez les archives et restaurez les éléments ou listes nécessaires.
+        {{ t('archive.hint') }}
       </p>
     </header>
     <div
       class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
       role="group"
-      aria-label="Type d’éléments archivés"
+      :aria-label="t('archive.kind')"
     >
       <Button
         v-for="(label, value) in labels"
@@ -109,11 +110,9 @@ onMounted(load)
         >{{ label }}</Button
       >
     </div>
-    <p v-if="loading" role="status">
-      Chargement des {{ labels[kind].toLocaleLowerCase('fr-FR') }} archivés…
-    </p>
-    <InlineAlert v-else-if="error" variant="error" title="Chargement impossible">
-      {{ error }} <Button size="sm" variant="outline" @click="load">Réessayer</Button>
+    <p v-if="loading" role="status">{{ t('archive.loading') }}</p>
+    <InlineAlert v-else-if="error" variant="error" :title="t('common.loadFailed')">
+      {{ error }} <Button size="sm" variant="outline" @click="load">{{ t('common.retry') }}</Button>
     </InlineAlert>
     <EmptyState
       v-else-if="
@@ -125,10 +124,10 @@ onMounted(load)
               ? folders.length
               : spaces.length)
       "
-      title="Aucun élément archivé"
-      :description="`Aucun ${labels[kind].toLocaleLowerCase('fr-FR')} archivé à afficher.`"
+      :title="t('archive.empty')"
+      :description="t('archive.emptyHint')"
     />
-    <ul v-else class="space-y-2" :aria-label="`${labels[kind]} archivés`">
+    <ul v-else class="space-y-2" :aria-label="t('archive.results', { kind: labels[kind] })">
       <li
         v-for="entry in kind === 'items'
           ? items
@@ -142,17 +141,21 @@ onMounted(load)
       >
         <div class="min-w-0">
           <p class="break-words font-medium">{{ 'title' in entry ? entry.title : entry.name }}</p>
-          <p class="ds-caption text-fg-tertiary">Version {{ entry.version }}</p>
+          <p class="ds-caption text-fg-tertiary">
+            {{ t('archive.version', { version: entry.version }) }}
+          </p>
         </div>
         <Button
           variant="outline"
           class="min-h-11 shrink-0 sm:min-h-9"
           :disabled="restoring === entry.id"
-          :aria-label="`Restaurer ${'title' in entry ? entry.title : entry.name}`"
+          :aria-label="
+            t('archive.restoreNamed', { name: 'title' in entry ? entry.title : entry.name })
+          "
           @click="restore(entry)"
         >
           <ArchiveRestore class="size-4" aria-hidden="true" />
-          {{ restoring === entry.id ? 'Restauration…' : 'Restaurer' }}
+          {{ restoring === entry.id ? t('common.restoring') : t('common.restore') }}
         </Button>
       </li>
     </ul>

@@ -6,11 +6,12 @@ import InlineAlert from '@/components/ds/InlineAlert.vue'
 import Button from '@/components/ui/Button.vue'
 import { api } from '@/lib/api'
 import type { GitHubAppGrant, GitHubPermissionGap } from '@/types/api'
+import { t } from '@/i18n'
 
 /**
- * Compare l'App GitHub du connecteur au manifeste Girdra. GitHub ne permet pas de modifier par API
- * les permissions ou les événements d'une App déjà créée : on indique précisément quoi ajouter
- * sur l'App, puis quoi accepter sur l'installation, avec les liens directs.
+ * Compares the GitHub App of the connector with the Girdra manifest. GitHub does not allow the
+ * permissions or the events of an existing App to be changed through its API: this tells exactly
+ * what to add to the App, then what to accept on the installation, with direct links.
  */
 const props = defineProps<{ connectorId: string }>()
 
@@ -25,13 +26,16 @@ const EVENT_LABELS: Record<string, string> = {
 }
 const PERMISSION_LABELS: Record<string, string> = {
   metadata: 'Metadata',
-  actions: 'Actions',
+  actions: t('common.actions'),
   checks: 'Checks',
   contents: 'Contents',
   issues: 'Issues',
   pull_requests: 'Pull requests',
 }
-const LEVEL_LABELS: Record<string, string> = { read: 'lecture seule', write: 'lecture et écriture' }
+const LEVEL_LABELS: Record<string, string> = {
+  read: t('githubApp.permission.read'),
+  write: t('githubApp.permission.write'),
+}
 
 const grant = ref<GitHubAppGrant | null>(null)
 const error = ref('')
@@ -48,7 +52,10 @@ const installationToAccept = computed(
 )
 
 function permissionLabel(value: GitHubPermissionGap) {
-  return `${PERMISSION_LABELS[value.name] ?? value.name} : ${LEVEL_LABELS[value.required] ?? value.required}`
+  return t('common.labelValue', {
+    label: PERMISSION_LABELS[value.name] ?? value.name,
+    value: LEVEL_LABELS[value.required] ?? value.required,
+  })
 }
 
 function eventLabel(value: string) {
@@ -61,8 +68,7 @@ async function load() {
     grant.value = await api.githubAppGrant(props.connectorId)
     error.value = ''
   } catch (cause) {
-    error.value =
-      cause instanceof Error ? cause.message : 'Vérification de l’App GitHub impossible.'
+    error.value = cause instanceof Error ? cause.message : t('githubApp.checkFailed')
   } finally {
     loading.value = false
   }
@@ -72,24 +78,24 @@ onMounted(() => void load())
 </script>
 
 <template>
-  <InlineAlert v-if="error" variant="error" title="App GitHub">{{ error }}</InlineAlert>
+  <InlineAlert v-if="error" variant="error" :title="t('githubApp.title')">{{ error }}</InlineAlert>
   <div
     v-else-if="grant && grant.checkable && !grant.upToDate"
     class="grid gap-2 rounded-md border border-line-subtle p-3 text-sm"
     role="status"
-    aria-label="Mise à jour de l’App GitHub"
+    :aria-label="t('githubApp.updateTitle')"
   >
     <p class="font-medium">
-      L’App GitHub n’est pas à jour du manifeste Girdra v{{ grant.manifestVersion }}
+      {{ t('githubApp.outdated', { version: grant.manifestVersion }) }}
     </p>
     <div v-if="appToChange" class="grid gap-1">
-      <p>1. Sur l’App, ajoutez puis enregistrez (« Save changes ») :</p>
+      <p>{{ t('githubApp.stepSettings') }}</p>
       <ul class="ml-5 list-disc text-muted-foreground">
         <li v-for="permission in grant.appPermissions" :key="permission.name">
-          Permission {{ permissionLabel(permission) }}
+          {{ t('githubApp.permissionNamed', { name: permissionLabel(permission) }) }}
         </li>
         <li v-if="grant.appEvents.length">
-          Événements : {{ grant.appEvents.map(eventLabel).join(', ') }}
+          {{ t('githubApp.events', { events: grant.appEvents.map(eventLabel).join(', ') }) }}
         </li>
       </ul>
       <a
@@ -99,21 +105,22 @@ onMounted(() => void load())
         rel="noopener noreferrer"
         class="inline-flex items-center gap-1 underline"
       >
-        Ouvrir Permissions &amp; events <ExternalLink class="size-3" aria-hidden="true" />
+        {{ t('githubApp.openPermissions') }} <ExternalLink class="size-3" aria-hidden="true" />
       </a>
     </div>
     <div v-if="installationToAccept || appToChange" class="grid gap-1">
       <p>
-        {{ appToChange ? '2.' : '1.' }} Sur l’installation, acceptez la demande de mise à jour des
-        permissions (« Review request »)<template v-if="installationToAccept">
-          :
-          {{
-            [
-              ...grant.installationPermissions.map(permissionLabel),
-              ...grant.installationEvents.map(eventLabel),
-            ].join(', ')
-          }}</template
-        >.
+        {{
+          installationToAccept
+            ? t('githubApp.stepInstallationWith', {
+                step: appToChange ? '2.' : '1.',
+                names: [
+                  ...grant.installationPermissions.map(permissionLabel),
+                  ...grant.installationEvents.map(eventLabel),
+                ].join(', '),
+              })
+            : t('githubApp.stepInstallation', { step: '2.' })
+        }}
       </p>
       <a
         v-if="grant.installationSettingsUrl"
@@ -122,7 +129,7 @@ onMounted(() => void load())
         rel="noopener noreferrer"
         class="inline-flex items-center gap-1 underline"
       >
-        Ouvrir l’installation <ExternalLink class="size-3" aria-hidden="true" />
+        {{ t('githubApp.openInstallation') }} <ExternalLink class="size-3" aria-hidden="true" />
       </a>
     </div>
     <Button
@@ -132,11 +139,11 @@ onMounted(() => void load())
       :disabled="loading"
       @click="load"
     >
-      <RefreshCw class="size-3.5" aria-hidden="true" /> Vérifier à nouveau
+      <RefreshCw class="size-3.5" aria-hidden="true" /> {{ t('githubApp.checkAgain') }}
     </Button>
   </div>
   <p v-else-if="grant && grant.checkable" class="text-xs text-muted-foreground">
-    App GitHub à jour du manifeste Girdra v{{ grant.manifestVersion }}.
+    {{ t('githubApp.upToDate', { version: grant.manifestVersion }) }}
   </p>
   <p v-else-if="grant?.reason" class="text-xs text-muted-foreground">{{ grant.reason }}</p>
 </template>

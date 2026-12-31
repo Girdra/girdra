@@ -5,7 +5,7 @@ import { FRONT_VERSION, versionsDiffer } from '@/lib/version'
 const apiVersion = ref<string | null>(null)
 const state = ref<'idle' | 'loading' | 'ready' | 'unavailable'>('idle')
 
-/** Versions en service : celle du bundle chargé (front) et celle annoncée par l'API (back). */
+/** Versions in use: that of the loaded bundle (front) and that announced by the API (back). */
 export function useAppVersions() {
   async function load() {
     state.value = 'loading'

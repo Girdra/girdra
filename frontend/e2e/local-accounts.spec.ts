@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const PASSWORD = 'a long enough password'
 
-/** Instance simulée, sans fournisseur OIDC ni serveur d'e-mails. */
+/** Simulated instance, without an OIDC provider or an email server. */
 async function mockInstance(page: Page, options: { signedIn?: boolean; redirectTo?: string } = {}) {
   const state = {
     signedIn: options.signedIn ?? false,
@@ -84,8 +84,8 @@ async function mockInstance(page: Page, options: { signedIn?: boolean; redirectT
                     version: 1,
                   },
                   mailSent: false,
-                  mailDetail: 'Aucun serveur d’envoi d’e-mails n’est configuré.',
-                  link: 'https://girdra.test/mot-de-passe#invitation',
+                  mailDetail: 'No email server is configured.',
+                  link: 'https://girdra.test/set-password#invitation',
                   linkExpiresAt: '2026-12-08T09:00:00Z',
                 }
               : { members: [] },
@@ -98,98 +98,98 @@ async function mockInstance(page: Page, options: { signedIn?: boolean; redirectT
 }
 
 async function signIn(page: Page, password: string) {
-  await page.getByLabel('Adresse e-mail').fill('owner@girdra.test')
-  await page.getByLabel('Mot de passe').fill(password)
-  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await page.getByLabel('Email address').fill('owner@girdra.test')
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
-test('connecte avec un mot de passe, sans fournisseur externe', async ({ page }) => {
+test('signs in with a password, without an external provider', async ({ page }) => {
   await mockInstance(page)
-  await page.goto('/connexion')
+  await page.goto('/login')
 
   await signIn(page, 'wrong password')
-  await expect(page.getByRole('alert')).toContainText('Adresse e-mail ou mot de passe incorrect.')
-  await expect(page).toHaveURL(/\/connexion$/)
+  await expect(page.getByRole('alert')).toContainText('Wrong email address or password.')
+  await expect(page).toHaveURL(/\/login$/)
   await expect(page.getByRole('button', { name: /Google/ })).toHaveCount(0)
 
   await signIn(page, PASSWORD)
-  await expect(page.getByRole('heading', { name: 'À faire aujourd’hui' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'To do today' })).toBeVisible()
 })
 
-test('reprend l’autorisation d’une application après le mot de passe', async ({ page }) => {
+test('resumes the authorization of an application after the password', async ({ page }) => {
   const returnTo = '/oauth/authorize?client_id=assistant&state=abc'
-  // La session existe déjà : sans fournisseur, la page demande quand même de s'identifier.
+  // The session already exists: without a provider, the page still asks to sign in.
   const state = await mockInstance(page, { signedIn: true, redirectTo: returnTo })
   await page.route('**/oauth/authorize**', (route) =>
-    route.fulfill({ status: 200, contentType: 'text/html', body: 'Autorisation prête.' }),
+    route.fulfill({ status: 200, contentType: 'text/html', body: 'Authorization ready.' }),
   )
-  await page.goto(`/connexion?returnTo=${encodeURIComponent(returnTo)}`)
+  await page.goto(`/login?returnTo=${encodeURIComponent(returnTo)}`)
   await signIn(page, PASSWORD)
 
   await expect(page).toHaveURL(/\/oauth\/authorize\?client_id=assistant&state=abc$/)
   expect(state.calls.find(({ path }) => path.endsWith('/login'))?.body).toMatchObject({ returnTo })
 })
 
-test('choisit un mot de passe depuis un lien personnel', async ({ page }) => {
+test('chooses a password from a personal link', async ({ page }) => {
   const state = await mockInstance(page)
-  await page.goto('/mot-de-passe#secret-token')
-  await expect(page.getByLabel('Adresse e-mail')).toHaveValue('owner@girdra.test')
-  await expect(page).toHaveURL(/\/mot-de-passe$/)
+  await page.goto('/set-password#secret-token')
+  await expect(page.getByLabel('Email address')).toHaveValue('owner@girdra.test')
+  await expect(page).toHaveURL(/\/set-password$/)
 
-  await page.getByLabel('Nouveau mot de passe').fill('another long password')
-  await page.getByLabel('Confirmer le mot de passe').fill('another long password')
-  await page.getByRole('button', { name: 'Enregistrer et se connecter' }).click()
-  await expect(page.getByRole('heading', { name: 'À faire aujourd’hui' })).toBeVisible()
+  await page.getByLabel('New password').fill('another long password')
+  await page.getByLabel('Confirm the password').fill('another long password')
+  await page.getByRole('button', { name: 'Save and sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'To do today' })).toBeVisible()
   expect(state.calls.find(({ path }) => path.endsWith('/redeem'))?.body).toEqual({
     token: 'secret-token',
     password: 'another long password',
   })
 
-  await page.goto('/mot-de-passe#secret-token')
+  await page.goto('/set-password#secret-token')
   await expect(page.getByTestId('password-link-invalid')).toBeVisible()
 })
 
-test('change le mot de passe depuis « Mon compte »', async ({ page }) => {
+test('changes the password from “My account”', async ({ page }) => {
   const state = await mockInstance(page, { signedIn: true })
-  await page.goto('/parametres/compte')
-  await expect(page.getByRole('heading', { level: 1, name: 'Mon compte' })).toBeVisible()
+  await page.goto('/settings/account')
+  await expect(page.getByRole('heading', { level: 1, name: 'My account' })).toBeVisible()
 
-  await page.getByLabel('Mot de passe actuel').fill(PASSWORD)
-  await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('another long password')
-  await page.getByLabel('Confirmer le nouveau mot de passe').fill('another long password')
-  await page.getByRole('button', { name: 'Changer le mot de passe' }).click()
-  await expect(page.getByText('Vos autres sessions sont fermées.')).toBeVisible()
+  await page.getByLabel('Current password').fill(PASSWORD)
+  await page.getByLabel('New password', { exact: true }).fill('another long password')
+  await page.getByLabel('Confirm the new password').fill('another long password')
+  await page.getByRole('button', { name: 'Change the password' }).click()
+  await expect(page.getByText('Your other sessions are closed.')).toBeVisible()
   expect(state.password).toBe('another long password')
 })
 
-test('donne un lien d’invitation à copier sans serveur d’e-mails @bureau', async ({
+test('gives an invitation link to copy without an email server @desktop', async ({
   page,
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await mockInstance(page, { signedIn: true })
-  await page.goto('/parametres/utilisateurs')
-  await page.getByRole('button', { name: 'Inviter un utilisateur' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Inviter un utilisateur' })
-  await dialog.getByLabel('Adresse e-mail').fill('camille@girdra.test')
-  await dialog.getByRole('button', { name: 'Inviter' }).click()
+  await page.goto('/settings/members')
+  await page.getByRole('button', { name: 'Invite a member' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Invite a member' })
+  await dialog.getByLabel('Email address').fill('camille@girdra.test')
+  await dialog.getByRole('button', { name: 'Invite' }).click()
 
   const notice = page.getByTestId('password-link')
   await expect(notice).toContainText('camille@girdra.test')
-  await notice.getByRole('button', { name: 'Copier le lien' }).click()
-  await expect(notice.getByText('Lien copié')).toBeVisible()
+  await notice.getByRole('button', { name: 'Copy the link' }).click()
+  await expect(notice.getByText('Link copied')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    'https://girdra.test/mot-de-passe#invitation',
+    'https://girdra.test/set-password#invitation',
   )
 })
 
 for (const [path, ready] of [
-  ['/connexion', 'Se connecter'],
-  ['/mot-de-passe#secret-token', 'Enregistrer et se connecter'],
-  ['/parametres/compte', 'Changer le mot de passe'],
+  ['/login', 'Sign in'],
+  ['/set-password#secret-token', 'Save and sign in'],
+  ['/settings/account', 'Change the password'],
 ] as const) {
-  test(`accessibilité de ${path.split('#')[0]}`, async ({ page }) => {
-    await mockInstance(page, { signedIn: path.startsWith('/parametres') })
+  test(`accessibility of ${path.split('#')[0]}`, async ({ page }) => {
+    await mockInstance(page, { signedIn: path.startsWith('/settings') })
     await page.goto(path)
     await expect(page.getByRole('button', { name: ready })).toBeVisible()
     const result = await new AxeBuilder({ page })

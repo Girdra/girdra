@@ -61,15 +61,17 @@ import {
   type ItemComment,
   type ItemLinkHistory,
 } from '@/lib/api'
+import { t } from '@/i18n'
+import { formatDate } from '@/i18n/format'
 
-// L'éditeur (Tiptap) est chargé à la demande pour ne pas alourdir les vues de liste.
+// The editor (Tiptap) is loaded on demand to keep the list views light.
 const MarkdownEditor = defineAsyncComponent(() => import('@/components/ui/MarkdownEditor.vue'))
 
 type Crumb = { label: string; to?: string }
 
 /**
- * Élément ouvert : panneau latéral, modale ou plein écran, même contenu. Les changements sont
- * enregistrés tout seuls (`state` dit où l'on en est) ; un conflit de version garde le brouillon.
+ * Open item: side panel, dialog or full screen, with the same content. Changes are saved
+ * automatically (`state` tells the progress); a version conflict keeps the draft.
  */
 const props = defineProps<{
   open: boolean
@@ -77,7 +79,7 @@ const props = defineProps<{
   statuses: ListStatus[]
   fields: OrganizationField[]
   types: string[]
-  /** Liste de projection : le statut n'y est pas modifiable. */
+  /** Projection list: the status cannot be changed there. */
   readonly: boolean
   state: SaveState
   dirty?: boolean
@@ -87,9 +89,9 @@ const props = defineProps<{
   children: OrganizationItem[]
   notifications: GirdraNotification[]
   position: { index: number; total: number }
-  /** Élément archivé : consultation seule, restauration possible. */
+  /** Archived item: read only, can be restored. */
   archived?: boolean
-  /** Convertit une ligne de checklist en sous-élément et confirme sa persistance. */
+  /** Converts a checklist line to a sub-item and confirms that it was stored. */
   convertChecklistEntry?: (text: string) => Promise<boolean>
 }>()
 const draft = defineModel<OrganizationItem | null>('draft', { required: true })
@@ -149,8 +151,8 @@ const typeOptions = computed(() => {
   return names.map((name) => ({ name, label: typeStyle(configuredTypes.value, name).label }))
 })
 const linked = computed(() => Boolean(draft.value?.sourceRef))
-// Un membre ne modifie que ce qui lui est partagé en modification ; une ligne parente n'est qu'un chemin.
-// Membres qui voient l'élément, proposés après un « @ » dans un commentaire.
+// A member only changes what is shared with them for editing; a parent row is only a path. Members
+// who can see the item, suggested after an “@” in a comment.
 const mentionCandidates = useMentionCandidates(
   computed(() => (props.open ? draft.value?.id : undefined)),
 )
@@ -221,11 +223,11 @@ const statusColor = (name: string) => props.statuses.find((status) => status.nam
 const kindOf = (item: OrganizationItem) => statusKind(props.statuses, item.status)
 const saveStatus = computed(() =>
   props.dirty || props.state === 'saving'
-    ? 'Enregistrement en cours'
+    ? t('panel.saving')
     : props.state === 'queued'
-      ? 'En attente de synchronisation'
+      ? t('panel.waitingSync')
       : props.state === 'saved'
-        ? 'Enregistré'
+        ? t('common.saved')
         : '',
 )
 
@@ -246,15 +248,15 @@ function submitChild() {
   newChild.value = ''
 }
 const MODES: Array<{ mode: ItemOpenMode; label: string; icon: typeof PanelRight }> = [
-  { mode: 'panel', label: 'Panneau latéral', icon: PanelRight },
-  { mode: 'modal', label: 'Fenêtre modale', icon: Square },
-  { mode: 'fullscreen', label: 'Plein écran', icon: Maximize2 },
+  { mode: 'panel', label: t('hierarchy.openMode.panel'), icon: PanelRight },
+  { mode: 'modal', label: t('hierarchy.openMode.modal'), icon: Square },
+  { mode: 'fullscreen', label: t('hierarchy.openMode.fullscreen'), icon: Maximize2 },
 ]
-// Contrôles sans cadre au repos, comme les propriétés d'une tâche ClickUp : le cadre apparaît au survol et au focus.
+// Controls without a frame at rest: the frame appears on hover and focus.
 const control =
   'ds-body-sm h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 hover:border-line-input focus-visible:border-line-focus focus-visible:shadow-focus focus-visible:outline-none disabled:text-fg-secondary disabled:hover:border-transparent sm:h-8'
 const label = 'ds-body-sm flex min-h-8 items-center gap-2 text-fg-tertiary'
-/** Fenêtre et plein écran : deux colonnes, détail à gauche et activité à droite (modèle ClickUp). */
+/** Dialog and full screen: two columns, details on the left and activity on the right. */
 const { preferences, setActivityVisible } = useProductivityPreferences()
 const showActivity = computed(() => preferences.value.activityVisible)
 const split = computed(() => showActivity.value)
@@ -278,14 +280,14 @@ function closePanelOnWindowEscape(event: KeyboardEvent) {
   event.preventDefault()
   emit('close')
 }
-const formatDate = (iso?: string) =>
-  iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : ''
+const dateAndTime = (iso?: string) =>
+  iso ? formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' }) : ''
 const itemLinkKindLabel = (kind: ItemLinkHistory['kind']) =>
   ({
-    related: 'Lié à',
-    blocks: 'Dépendance',
-    duplicate: 'Doublon de',
-    web: 'Lien web',
+    related: t('links.kind.related'),
+    blocks: t('links.dependency'),
+    duplicate: t('links.kind.duplicate'),
+    web: t('links.webLink'),
   })[kind]
 onMounted(() => window.addEventListener('keydown', closePanelOnWindowEscape))
 onBeforeUnmount(() => window.removeEventListener('keydown', closePanelOnWindowEscape))
@@ -311,7 +313,7 @@ async function loadComments(cursor = '') {
     commentError.value = ''
   } catch {
     if (generation === commentsLoadGeneration.value) {
-      commentError.value = 'Impossible de charger les commentaires.'
+      commentError.value = t('panel.commentsLoadFailed')
     }
   } finally {
     if (generation === commentsLoadGeneration.value) {
@@ -346,7 +348,7 @@ async function submitComment() {
     commentText.value = ''
     await loadComments()
   } catch {
-    commentError.value = 'Impossible d’ajouter le commentaire.'
+    commentError.value = t('panel.commentAddFailed')
   }
 }
 
@@ -356,7 +358,7 @@ async function saveComment(comment: ItemComment) {
     editingComment.value = null
     await loadComments()
   } catch {
-    commentError.value = 'Impossible de modifier le commentaire.'
+    commentError.value = t('panel.commentUpdateFailed')
   }
 }
 
@@ -365,7 +367,7 @@ async function removeComment(comment: ItemComment) {
     await archiveItemComment(comment)
     await loadComments()
   } catch {
-    commentError.value = 'Impossible d’archiver le commentaire.'
+    commentError.value = t('panel.commentArchiveFailed')
   }
 }
 
@@ -394,7 +396,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
 <template>
   <Modal
     :open="open"
-    title="Détail de l’élément"
+    :title="t('item.details')"
     :description="draft?.title"
     :size="mode === 'fullscreen' ? 'fullscreen' : 'wide'"
     :placement="mode === 'panel' ? 'right' : 'center'"
@@ -410,7 +412,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
         class="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-line-subtle bg-background/95 px-4 py-2 backdrop-blur sm:px-5"
       >
         <nav
-          aria-label="Emplacement de l’élément"
+          :aria-label="t('panel.location')"
           class="ds-caption min-w-0 flex-1 basis-full text-fg-tertiary sm:basis-0"
         >
           <ol class="flex min-w-0 flex-wrap items-center gap-x-1">
@@ -433,8 +435,8 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               <button
                 type="button"
                 class="max-w-40 truncate hover:text-foreground hover:underline focus-visible:shadow-focus focus-visible:outline-none"
-                :title="`Ouvrir le parent : ${itemTitle(parent)}`"
-                :aria-label="`Ouvrir le parent : ${itemTitle(parent)}`"
+                :title="t('panel.openParent', { title: itemTitle(parent) })"
+                :aria-label="t('panel.openParent', { title: itemTitle(parent) })"
                 @click="emit('openItem', parent)"
               >
                 {{ itemTitle(parent) }}
@@ -456,12 +458,12 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
           <Check v-else-if="state === 'saved'" class="size-3.5" aria-hidden="true" />
           <span class="sr-only">{{ saveStatus }}</span>
         </div>
-        <div class="flex items-center gap-0.5" role="group" aria-label="Navigation entre éléments">
+        <div class="flex items-center gap-0.5" role="group" :aria-label="t('panel.itemNavigation')">
           <Button
             variant="ghost"
             size="icon"
             class="size-9 sm:size-8"
-            aria-label="Élément précédent"
+            :aria-label="t('panel.previous')"
             :disabled="position.index <= 0"
             @click="emit('navigate', -1)"
           >
@@ -471,14 +473,14 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
             variant="ghost"
             size="icon"
             class="size-9 sm:size-8"
-            aria-label="Élément suivant"
+            :aria-label="t('panel.next')"
             :disabled="position.index < 0 || position.index >= position.total - 1"
             @click="emit('navigate', 1)"
           >
             <ChevronRight class="size-4" aria-hidden="true" />
           </Button>
         </div>
-        <div class="flex items-center gap-0.5" role="group" aria-label="Mode d’ouverture">
+        <div class="flex items-center gap-0.5" role="group" :aria-label="t('panel.openMode')">
           <Button
             v-for="entry in MODES"
             :key="entry.mode"
@@ -497,7 +499,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
           variant="ghost"
           size="icon"
           :class="['size-9 sm:size-8', showActivity && 'bg-selected text-fg-brand']"
-          aria-label="Afficher ou masquer l’activité"
+          :aria-label="t('panel.toggleActivity')"
           :aria-expanded="showActivity"
           @click="setActivityVisible(!showActivity)"
         >
@@ -507,7 +509,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
           variant="ghost"
           size="icon"
           class="size-9 sm:size-8"
-          aria-label="Fermer"
+          :aria-label="t('common.close')"
           @click="emit('close')"
         >
           <X class="size-4" aria-hidden="true" />
@@ -516,21 +518,25 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
 
       <div :class="['item-panel-body flex-1', split && 'is-split']">
         <div :class="['item-panel-main min-w-0 space-y-5 p-4 sm:p-5', split && 'lg:px-8 lg:py-6']">
-          <InlineAlert v-if="state === 'error'" variant="error" title="Enregistrement impossible">
+          <InlineAlert v-if="state === 'error'" variant="error" :title="t('panel.saveFailed')">
             {{ error }}
             <template #action>
-              <Button size="sm" variant="outline" @click="emit('retry')">Réessayer</Button>
+              <Button size="sm" variant="outline" @click="emit('retry')">{{
+                t('common.retry')
+              }}</Button>
             </template>
           </InlineAlert>
-          <InlineAlert v-if="archived" variant="warning" title="Élément archivé">
-            Il est en consultation seule.
+          <InlineAlert v-if="archived" variant="warning" :title="t('panel.archived')">
+            {{ t('panel.archivedHint') }}
             <template #action>
-              <Button size="sm" variant="outline" @click="emit('restore')">Restaurer</Button>
+              <Button size="sm" variant="outline" @click="emit('restore')">{{
+                t('common.restore')
+              }}</Button>
             </template>
           </InlineAlert>
-          <InlineAlert v-if="linked" variant="info" title="Donnée métier liée">
+          <InlineAlert v-if="linked" variant="info" :title="t('panel.linkedSource')">
             <template v-if="sourcePath(draft)">
-              Titre, statut et échéance viennent de la source.
+              {{ t('panel.linkedSourceHint') }}
             </template>
             <template v-else>{{ sourceUnavailableLabel(draft) }}</template>
             <template v-if="sourcePath(draft)" #action>
@@ -541,15 +547,14 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               >
             </template>
           </InlineAlert>
-          <InlineAlert v-if="orphan" variant="warning" title="Parent indisponible">
-            Cet élément dépend d’un parent archivé ou introuvable ; il s’affiche comme un élément
-            racine.
+          <InlineAlert v-if="orphan" variant="warning" :title="t('panel.parentUnavailable')">
+            {{ t('panel.parentUnavailableHint') }}
           </InlineAlert>
 
           <div class="space-y-1">
             <ItemTypeChip :name="draft.type" />
             <div v-if="draft.publicId"><PublicIdCopy :public-id="draft.publicId" /></div>
-            <label class="sr-only" for="item-title">Titre</label>
+            <label class="sr-only" for="item-title">{{ t('common.title') }}</label>
             <input
               id="item-title"
               v-model="draft.title"
@@ -561,11 +566,13 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
           </div>
 
           <section
-            aria-label="Propriétés"
+            :aria-label="t('panel.properties')"
             class="item-panel-properties is-split grid items-start gap-x-3 gap-y-1"
           >
             <label :class="[label, 'min-h-6']" for="item-status"
-              ><CircleDot class="size-3.5 shrink-0" aria-hidden="true" />Statut</label
+              ><CircleDot class="size-3.5 shrink-0" aria-hidden="true" />{{
+                t('common.status')
+              }}</label
             >
             <div class="flex min-w-0 items-center gap-2">
               <StatusIcon
@@ -577,7 +584,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                 id="item-status"
                 v-model="draft.status"
                 :options="[
-                  { value: '', label: 'Sans statut', disabled: true },
+                  { value: '', label: t('status.none'), disabled: true },
                   ...statuses.map((status) => ({ value: status.name, label: status.name })),
                   ...(draft.status && !statuses.some((status) => status.name === draft!.status)
                     ? [{ value: draft.status, label: draft.status }]
@@ -589,7 +596,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
             </div>
 
             <label :class="[label, 'min-h-6']" for="item-type"
-              ><Shapes class="size-3.5 shrink-0" aria-hidden="true" />Type</label
+              ><Shapes class="size-3.5 shrink-0" aria-hidden="true" />{{ t('common.type') }}</label
             >
             <div class="flex min-w-0 items-center gap-2">
               <ItemTypeChip :name="draft.type" class="shrink-0" />
@@ -605,7 +612,9 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
             </div>
 
             <span :class="[label, 'min-h-6']"
-              ><UsersRound class="size-3.5 shrink-0" aria-hidden="true" />Assigné à</span
+              ><UsersRound class="size-3.5 shrink-0" aria-hidden="true" />{{
+                t('item.assignees')
+              }}</span
             >
             <div class="min-w-0">
               <AssigneePicker
@@ -617,14 +626,16 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
             </div>
 
             <label :class="[label, 'min-h-6']" for="item-due"
-              ><Calendar class="size-3.5 shrink-0" aria-hidden="true" />Échéance</label
+              ><Calendar class="size-3.5 shrink-0" aria-hidden="true" />{{
+                t('item.dueDate')
+              }}</label
             >
             <div class="min-w-0">
               <div class="grid min-w-0 grid-cols-[minmax(9rem,1fr)_8rem] items-center gap-2">
                 <DateField
                   id="item-due"
                   v-model="dueDay"
-                  label="Échéance"
+                  :label="t('item.dueDate')"
                   :class="[control, 'min-w-0 w-full']"
                   :disabled="locked"
                 />
@@ -634,27 +645,30 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                   type="time"
                   :class="[control, 'min-w-0 w-full']"
                   :disabled="locked || !dueDay"
-                  aria-label="Heure de l’échéance"
+                  :aria-label="t('panel.dueTime')"
                   :aria-invalid="invalidDueAt"
                   :aria-describedby="invalidDueAt ? 'item-due-error' : undefined"
                   @input="updateDueTimeInput"
                   @blur="commitDueTimeInput"
                 />
               </div>
-              <p class="ds-caption text-fg-tertiary">Heure locale · {{ dueTimeZone }}</p>
+              <p class="ds-caption text-fg-tertiary">
+                {{ t('panel.localTime', { timeZone: dueTimeZone }) }}
+              </p>
               <p
                 v-if="invalidDueAt"
                 id="item-due-error"
                 role="alert"
                 class="ds-caption text-danger"
               >
-                Cette heure locale est absente ou répétée lors du changement d’heure. Choisissez un
-                horaire non ambigu.
+                {{ t('panel.ambiguousTime') }}
               </p>
             </div>
 
             <span :class="[label, 'min-h-6']"
-              ><CornerDownRight class="size-3.5 shrink-0" aria-hidden="true" />Parent</span
+              ><CornerDownRight class="size-3.5 shrink-0" aria-hidden="true" />{{
+                t('item.parent')
+              }}</span
             >
             <div class="flex min-w-0 items-center gap-2">
               <button
@@ -665,7 +679,11 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               >
                 <CornerDownRight class="size-3.5 shrink-0 text-ic-secondary" aria-hidden="true" />
                 <span class="min-w-0 truncate" :title="parent ? itemTitle(parent) : undefined">{{
-                  parent ? itemTitle(parent) : orphan ? 'Parent indisponible' : 'Aucun parent'
+                  parent
+                    ? itemTitle(parent)
+                    : orphan
+                      ? t('panel.parentUnavailable')
+                      : t('item.noParent')
                 }}</span>
               </button>
             </div>
@@ -687,12 +705,12 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
           </section>
 
           <section>
-            <h3 class="ds-heading mb-2">Description</h3>
+            <h3 class="ds-heading mb-2">{{ t('common.description') }}</h3>
             <MarkdownEditor
               id="item-description"
               v-model="draft.description"
-              label="Description"
-              placeholder="Ajouter une description…"
+              :label="t('common.description')"
+              :placeholder="t('panel.addDescription')"
               :readonly="locked || draft.syncSnapshotPartial === true"
               class="ds-body w-full rounded-lg border border-line-subtle bg-surface px-3 py-2 hover:border-line-input focus-within:border-line-focus focus-within:shadow-focus"
             />
@@ -700,7 +718,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
 
           <p v-if="fieldError" role="alert" class="ds-caption text-danger">{{ fieldError }}</p>
 
-          <!-- Pièces jointes, récurrence, Pull Requests et liens ne sont pas encore partagés aux membres. -->
+          <!-- Attachments, recurrence, pull requests and links are not shared with members yet. -->
 
           <ItemChecklists
             :model-value="draft.checklists ?? []"
@@ -724,9 +742,9 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
             :readonly="locked"
           />
 
-          <section aria-label="Sous-éléments">
+          <section :aria-label="t('item.subitems')">
             <h3 class="ds-heading mb-2">
-              Sous-éléments<span v-if="children.length"> · {{ children.length }}</span>
+              {{ t('item.subitems') }}<span v-if="children.length"> · {{ children.length }}</span>
             </h3>
             <ul v-if="children.length" class="mb-2 grid gap-1">
               <li v-for="child in children" :key="child.id">
@@ -748,30 +766,30 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               </li>
             </ul>
             <form v-if="!locked" class="flex gap-2" @submit.prevent="submitChild">
-              <label class="sr-only" for="item-child">Nouveau sous-élément</label>
+              <label class="sr-only" for="item-child">{{ t('panel.newSubitem') }}</label>
               <input
                 id="item-child"
                 v-model="newChild"
-                placeholder="Ajouter un sous-élément…"
+                :placeholder="t('panel.addSubitem')"
                 maxlength="200"
                 :class="control"
               />
               <Button type="submit" variant="outline" size="sm" :disabled="!newChild.trim()">
-                <Plus class="size-3.5" aria-hidden="true" />Ajouter
+                <Plus class="size-3.5" aria-hidden="true" />{{ t('common.add') }}
               </Button>
             </form>
             <p v-else-if="!children.length" class="ds-body-sm text-fg-tertiary">
-              Aucun sous-élément.
+              {{ t('panel.noSubitems') }}
             </p>
           </section>
 
-          <section v-if="isAdmin" aria-label="Affichage des badges GitHub" class="grid gap-2">
+          <section v-if="isAdmin" :aria-label="t('panel.githubBadges')" class="grid gap-2">
             <label class="ds-body-sm flex min-h-9 items-center justify-between gap-3">
-              <span>Afficher les badges de Pull Request</span>
+              <span>{{ t('panel.showPullRequestBadges') }}</span>
               <Switch
                 :model-value="draft.showPullRequestBadge ?? true"
                 :disabled="locked"
-                aria-label="Afficher les badges de Pull Request"
+                :aria-label="t('panel.showPullRequestBadges')"
                 @update:model-value="draft.showPullRequestBadge = $event"
               />
             </label>
@@ -782,9 +800,9 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
             />
           </section>
 
-          <section v-if="notifications.length" aria-label="Notifications liées">
+          <section v-if="notifications.length" :aria-label="t('panel.linkedNotifications')">
             <h3 class="ds-heading mb-2 flex items-center gap-1.5">
-              <Bell class="size-3.5" aria-hidden="true" />Notifications liées
+              <Bell class="size-3.5" aria-hidden="true" />{{ t('panel.linkedNotifications') }}
             </h3>
             <ul class="grid gap-1">
               <li
@@ -793,7 +811,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                 class="ds-body-sm rounded-lg border border-line-subtle px-3 py-2"
               >
                 <p class="font-medium break-words">{{ notification.title }}</p>
-                <p class="ds-caption text-fg-tertiary">{{ formatDate(notification.createdAt) }}</p>
+                <p class="ds-caption text-fg-tertiary">{{ dateAndTime(notification.createdAt) }}</p>
               </li>
             </ul>
           </section>
@@ -805,18 +823,14 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
             split && 'lg:border-t-0 lg:border-l',
           ]"
         >
-          <div
-            class="mb-3 flex flex-wrap gap-1"
-            role="tablist"
-            aria-label="Vues du panneau latéral"
-          >
+          <div class="mb-3 flex flex-wrap gap-1" role="tablist" :aria-label="t('panel.sideViews')">
             <Button
               role="tab"
               :aria-selected="panelTab === 'comments'"
               size="sm"
               :variant="panelTab === 'comments' ? 'secondary' : 'ghost'"
               @click="selectPanelTab('comments')"
-              >Commentaires</Button
+              >{{ t('panel.comments') }}</Button
             >
             <Button
               role="tab"
@@ -824,7 +838,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               size="sm"
               :variant="panelTab === 'activity' ? 'secondary' : 'ghost'"
               @click="selectPanelTab('activity')"
-              >Activité</Button
+              >{{ t('panel.activity') }}</Button
             >
             <Button
               v-if="isAdmin"
@@ -835,7 +849,8 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               @click="selectPanelTab('links')"
             >
               <Link2 class="size-3.5" aria-hidden="true" />
-              Liens <span class="ds-caption" aria-label="Nombre de liens">{{ itemLinkCount }}</span>
+              {{ t('links.title') }}
+              <span class="ds-caption" :aria-label="t('panel.linkCount')">{{ itemLinkCount }}</span>
             </Button>
           </div>
           <ItemLinksPanel
@@ -850,38 +865,38 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
           />
           <template v-else>
             <h3 class="ds-heading mb-3">
-              {{ panelTab === 'comments' ? 'Commentaires' : 'Activité' }}
+              {{ panelTab === 'comments' ? t('panel.comments') : t('panel.activity') }}
             </h3>
             <div
               v-if="panelTab === 'activity'"
               class="mb-3 flex flex-wrap gap-1"
-              aria-label="Filtrer l’activité"
+              :aria-label="t('panel.filterActivity')"
             >
               <Button
                 size="sm"
                 :variant="activityFilter === 'all' ? 'secondary' : 'ghost'"
                 @click="activityFilter = 'all'"
-                >Tout</Button
+                >{{ t('panel.all') }}</Button
               >
               <Button
                 size="sm"
                 :variant="activityFilter === 'history' ? 'secondary' : 'ghost'"
                 @click="activityFilter = 'history'"
-                >Historique</Button
+                >{{ t('panel.history') }}</Button
               >
             </div>
             <section
               v-if="activityFilter !== 'history'"
-              aria-label="Commentaires"
+              :aria-label="t('panel.comments')"
               class="grid gap-3"
             >
               <label class="grid gap-1">
-                <span class="ds-caption text-fg-secondary">Rechercher dans les commentaires</span>
+                <span class="ds-caption text-fg-secondary">{{ t('panel.searchComments') }}</span>
                 <input
                   v-model="commentQuery"
                   class="ds-body-sm h-9 rounded-md border border-line-input bg-background px-2"
                   type="search"
-                  placeholder="Rechercher"
+                  :placeholder="t('common.searchAction')"
                 />
               </label>
               <p v-if="commentError" role="alert" class="ds-caption text-danger">
@@ -896,33 +911,39 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                   <template v-if="editingComment === comment.id">
                     <MarkdownEditor
                       v-model="commentDraft"
-                      label="Modifier le commentaire"
+                      :label="t('panel.editComment')"
                       :mentions="mentionCandidates"
                     />
                     <div class="mt-2 flex gap-2">
-                      <Button size="sm" @click="saveComment(comment)">Enregistrer</Button>
-                      <Button size="sm" variant="ghost" @click="editingComment = null"
-                        >Annuler</Button
-                      >
+                      <Button size="sm" @click="saveComment(comment)">{{
+                        t('common.save')
+                      }}</Button>
+                      <Button size="sm" variant="ghost" @click="editingComment = null">{{
+                        t('common.cancel')
+                      }}</Button>
                     </div>
                   </template>
                   <template v-else>
-                    <MarkdownEditor :model-value="comment.body" label="Commentaire" readonly />
+                    <MarkdownEditor
+                      :model-value="comment.body"
+                      :label="t('panel.comment')"
+                      readonly
+                    />
                     <p class="ds-caption mt-2 text-fg-tertiary">
-                      {{ comment.author }} · {{ formatDate(comment.createdAt) }}
+                      {{ comment.author }} · {{ dateAndTime(comment.createdAt) }}
                     </p>
                     <div v-if="!locked" class="mt-2 flex gap-2">
-                      <Button size="sm" variant="ghost" @click="beginEditComment(comment)"
-                        >Modifier</Button
-                      >
-                      <Button size="sm" variant="ghost" @click="removeComment(comment)"
-                        >Archiver</Button
-                      >
+                      <Button size="sm" variant="ghost" @click="beginEditComment(comment)">{{
+                        t('common.edit')
+                      }}</Button>
+                      <Button size="sm" variant="ghost" @click="removeComment(comment)">{{
+                        t('common.archive')
+                      }}</Button>
                     </div>
                   </template>
                 </li>
                 <li v-if="comments.length === 0" class="ds-caption text-fg-tertiary">
-                  Aucun commentaire.
+                  {{ t('panel.noComments') }}
                 </li>
               </ul>
               <Button
@@ -931,14 +952,14 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                 variant="ghost"
                 :disabled="loadingComments || loadingMoreComments"
                 @click="loadMoreComments"
-                >Charger plus</Button
+                >{{ t('panel.loadMore') }}</Button
               >
               <form v-if="!locked" class="grid gap-2" @submit.prevent="submitComment">
                 <MarkdownEditor
                   id="item-comment"
                   v-model="commentText"
-                  label="Ajouter un commentaire Markdown"
-                  placeholder="Écrire un commentaire… (@ pour mentionner)"
+                  :label="t('panel.addComment')"
+                  :placeholder="t('panel.commentPlaceholder')"
                   :mentions="mentionCandidates"
                 />
                 <Button
@@ -946,7 +967,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                   size="sm"
                   type="submit"
                   :disabled="!commentText.trim()"
-                  >Commenter</Button
+                  >{{ t('panel.postComment') }}</Button
                 >
               </form>
             </section>
@@ -955,22 +976,22 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               class="ds-caption mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-fg-secondary"
             >
               <template v-if="draft.createdAt">
-                <dt>Créé</dt>
-                <dd>{{ formatDate(draft.createdAt) }}</dd>
+                <dt>{{ t('panel.created') }}</dt>
+                <dd>{{ dateAndTime(draft.createdAt) }}</dd>
               </template>
               <template v-if="draft.updatedAt">
-                <dt>Modifié</dt>
-                <dd>{{ formatDate(draft.updatedAt) }}</dd>
+                <dt>{{ t('panel.updated') }}</dt>
+                <dd>{{ dateAndTime(draft.updatedAt) }}</dd>
               </template>
-              <dt>Version</dt>
+              <dt>{{ t('common.version') }}</dt>
               <dd>{{ draft.version }}</dd>
             </dl>
             <section
               v-if="itemLinkHistory.length && activityFilter !== 'comments'"
-              aria-label="Historique des liens"
+              :aria-label="t('panel.linkHistory')"
               class="mt-4"
             >
-              <h4 class="ds-caption mb-1 font-semibold">Historique des liens</h4>
+              <h4 class="ds-caption mb-1 font-semibold">{{ t('panel.linkHistory') }}</h4>
               <ul class="grid gap-1">
                 <li
                   v-for="(event, index) in itemLinkHistory"
@@ -979,13 +1000,13 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                 >
                   {{
                     event.action === 'created'
-                      ? 'Lien ajouté'
+                      ? t('panel.linkAdded')
                       : event.action === 'updated'
-                        ? 'Lien modifié'
-                        : 'Lien retiré'
+                        ? t('panel.linkUpdated')
+                        : t('panel.linkRemoved')
                   }}
                   · {{ itemLinkKindLabel(event.kind) }} · {{ event.actor }} ·
-                  {{ formatDate(event.at) }}
+                  {{ dateAndTime(event.at) }}
                 </li>
               </ul>
             </section>

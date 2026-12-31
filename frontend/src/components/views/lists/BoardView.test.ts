@@ -6,16 +6,16 @@ import { itemMenu } from '@/lib/itemMenu'
 import BoardView from './BoardView.vue'
 
 const statuses: ListStatus[] = [
-  { id: '1', name: 'À faire', color: 'gray', group: 'active' },
-  { id: '2', name: 'En cours', color: 'blue', group: 'active' },
-  { id: '3', name: 'Terminé', color: 'green', group: 'done' },
+  { id: '1', name: 'To do', color: 'gray', group: 'active' },
+  { id: '2', name: 'In progress', color: 'blue', group: 'active' },
+  { id: '3', name: 'Done', color: 'green', group: 'done' },
 ]
 const item = (id: string, status: string, extra: Partial<OrganizationItem> = {}) =>
   ({
     id,
     listId: 'l1',
     type: 'task',
-    title: `Tâche ${id}`,
+    title: `Task ${id}`,
     description: '',
     status,
     order: 1024,
@@ -38,9 +38,9 @@ function mountBoard(items: OrganizationItem[], props: Record<string, unknown> = 
           item: entry,
           readonlyList: false,
           statuses,
-          lists: [{ id: 'l1', name: 'Maison' }],
+          lists: [{ id: 'l1', name: 'Home' }],
           openMode: 'panel',
-          types: [{ id: 'task', name: 'Tâche' }],
+          types: [{ id: 'task', name: 'Task' }],
           favorite: false,
         }),
       ...props,
@@ -59,38 +59,38 @@ const settle = async () => {
 const menuEntry = (id: string) => document.body.querySelector<HTMLElement>(`[data-entry="${id}"]`)
 
 describe('BoardView', () => {
-  it('indique les pièces jointes sur les cartes du board', () => {
-    const wrapper = mountBoard([item('a', 'À faire')], { attachmentCounts: { a: 2 } })
-    expect(wrapper.find('[aria-label="2 pièces jointes"]').exists()).toBe(true)
+  it('shows the attachments', () => {
+    const wrapper = mountBoard([item('a', 'To do')], { attachmentCounts: { a: 2 } })
+    expect(wrapper.find('[aria-label="2 attachments"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('affiche l’identifiant copiable avant le titre de la carte', () => {
-    const wrapper = mountBoard([item('a', 'À faire', { publicId: 'HS-394' })])
-    const id = wrapper.get('button[aria-label="Copier l’identifiant HS-394"]')
+  it('shows the id to copy before the title of the card', () => {
+    const wrapper = mountBoard([item('a', 'To do', { publicId: 'HS-394' })])
+    const id = wrapper.get('button[aria-label="Copy the ID HS-394"]')
     expect(id.element.parentElement?.textContent?.indexOf('HS-394')).toBeLessThan(
-      id.element.parentElement?.textContent?.indexOf('Tâche a') ?? 0,
+      id.element.parentElement?.textContent?.indexOf('Task a') ?? 0,
     )
     wrapper.unmount()
   })
 
-  it('affiche une colonne par statut avec le nombre de cartes', () => {
+  it('shows a column per status with the number of cards', () => {
     const wrapper = mountBoard([
-      item('a', 'À faire'),
-      item('b', 'À faire'),
-      item('c', 'En cours'),
-      item('d', 'Terminé'),
+      item('a', 'To do'),
+      item('b', 'To do'),
+      item('c', 'In progress'),
+      item('d', 'Done'),
     ])
     expect(
-      wrapper.findAll('section[aria-label^="Colonne"]').map((s) => s.attributes('aria-label')),
-    ).toEqual(['Colonne À faire', 'Colonne En cours', 'Colonne Terminé'])
-    expect(wrapper.get('[aria-label="Colonne À faire"]').text()).toContain('2')
-    expect(wrapper.get('[aria-label="Colonne En cours"]').text()).toContain('1')
+      wrapper.findAll('section[aria-label^="Column"]').map((s) => s.attributes('aria-label')),
+    ).toEqual(['Column To do', 'Column In progress', 'Column Done'])
+    expect(wrapper.get('[aria-label="Column To do"]').text()).toContain('2')
+    expect(wrapper.get('[aria-label="Column In progress"]').text()).toContain('1')
     wrapper.unmount()
   })
 
-  it('déplace une carte vers une autre colonne au clavier', async () => {
-    const wrapper = mountBoard([item('a', 'À faire')])
+  it('moves a card to another column with the keyboard', async () => {
+    const wrapper = mountBoard([item('a', 'To do')])
     const card = wrapper.get('[data-dnd-id="a"]')
     await card.trigger('keydown', { key: ' ' })
     await card.trigger('keydown', { key: 'ArrowRight' })
@@ -98,13 +98,13 @@ describe('BoardView', () => {
     await Promise.resolve()
     const [moved] = wrapper.emitted('move')!
     expect(moved![0]).toMatchObject({ id: 'a' })
-    expect(moved!.slice(1, 3)).toEqual(['En cours', 0])
+    expect(moved!.slice(1, 3)).toEqual(['In progress', 0])
     wrapper.unmount()
   })
 
-  it('ne change que le statut quand un tri est actif', async () => {
+  it('only changes the status when a sort is active', async () => {
     const wrapper = mountBoard(
-      [item('a', 'À faire'), item('b', 'En cours'), item('c', 'En cours')],
+      [item('a', 'To do'), item('b', 'In progress'), item('c', 'In progress')],
       {
         manualOrder: false,
       },
@@ -114,13 +114,13 @@ describe('BoardView', () => {
     await card.trigger('keydown', { key: 'ArrowRight' })
     await card.trigger('keydown', { key: ' ' })
     await Promise.resolve()
-    expect(wrapper.emitted('move')![0]!.slice(1, 3)).toEqual(['En cours', 2])
+    expect(wrapper.emitted('move')![0]!.slice(1, 3)).toEqual(['In progress', 2])
     wrapper.unmount()
   })
 
-  it('ouvre un vrai menu d’actions sur la carte, pas seulement les colonnes', async () => {
-    const wrapper = mountBoard([item('a', 'À faire')])
-    await wrapper.get('button[aria-label="Actions de Tâche a"]').trigger('click')
+  it('opens a real actions menu on the card, not only the columns', async () => {
+    const wrapper = mountBoard([item('a', 'To do')])
+    await wrapper.get('button[aria-label="Actions for Task a"]').trigger('click')
     await settle()
     expect(menuEntry('rename')).not.toBeNull()
     expect(menuEntry('duplicate')).not.toBeNull()
@@ -129,33 +129,33 @@ describe('BoardView', () => {
     wrapper.unmount()
   })
 
-  it('signale le clic sur une carte pour ouvrir la tâche dans le mode de la liste', async () => {
-    const wrapper = mountBoard([item('a', 'À faire')])
+  it('reports a click on a card to open the task in the mode of the list', async () => {
+    const wrapper = mountBoard([item('a', 'To do')])
     await wrapper.get('[data-dnd-id="a"]').trigger('click')
     expect(wrapper.emitted('select')).toEqual([['a']])
     wrapper.unmount()
   })
 
-  it('déplace une carte vers une colonne depuis le menu, sans glisser', async () => {
-    const wrapper = mountBoard([item('a', 'À faire')])
-    await wrapper.get('button[aria-label="Actions de Tâche a"]').trigger('click')
+  it('moves a card to a column from the menu, without dragging', async () => {
+    const wrapper = mountBoard([item('a', 'To do')])
+    await wrapper.get('button[aria-label="Actions for Task a"]').trigger('click')
     await settle()
     const column = menuEntry('move-column')!
     column.focus()
     column.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     await settle()
-    expect(menuEntry('move-column:À faire')!.getAttribute('aria-checked')).toBe('true')
-    menuEntry('move-column:Terminé')!.click()
+    expect(menuEntry('move-column:To do')!.getAttribute('aria-checked')).toBe('true')
+    menuEntry('move-column:Done')!.click()
     await settle()
     expect(wrapper.emitted('action')![0]).toEqual([
       expect.objectContaining({ id: 'a' }),
-      'move-column:Terminé',
+      'move-column:Done',
     ])
     wrapper.unmount()
   })
 
-  it('ouvre le même menu au clic droit sur la carte', async () => {
-    const wrapper = mountBoard([item('a', 'À faire')])
+  it('opens the same menu on a right click on the card', async () => {
+    const wrapper = mountBoard([item('a', 'To do')])
     wrapper
       .get('[data-dnd-id="a"]')
       .element.dispatchEvent(
@@ -172,63 +172,59 @@ describe('BoardView', () => {
     wrapper.unmount()
   })
 
-  it('masque les colonnes vides par défaut, sans masquer celle où l’on dépose', async () => {
-    const wrapper = mountBoard([item('a', 'À faire')])
+  it('hides the empty columns by default, but not the one a card is dropped on', async () => {
+    const wrapper = mountBoard([item('a', 'To do')])
     const sections = () =>
-      wrapper.findAll('section[aria-label^="Colonne"]').map((s) => s.attributes('aria-label'))
-    expect(sections()).toEqual(['Colonne À faire'])
-    expect(wrapper.get('button[aria-pressed="true"]').text()).toContain(
-      'Afficher les colonnes vides',
-    )
+      wrapper.findAll('section[aria-label^="Column"]').map((s) => s.attributes('aria-label'))
+    expect(sections()).toEqual(['Column To do'])
+    expect(wrapper.get('button[aria-pressed="true"]').text()).toContain('Show empty columns')
     await wrapper.get('button[aria-pressed="true"]').trigger('click')
-    // Le choix remonte à la vue, qui le renvoie : il est enregistré avec elle.
+    // The choice goes up to the view, which sends it back: it is saved with the view.
     expect(wrapper.emitted('showEmpty')).toEqual([[true]])
-    expect(sections()).toEqual(['Colonne À faire'])
+    expect(sections()).toEqual(['Column To do'])
     await wrapper.setProps({ showEmpty: true })
-    expect(sections()).toEqual(['Colonne À faire', 'Colonne En cours', 'Colonne Terminé'])
-    // Une colonne vide reste affichée tant qu'on y ajoute une carte après avoir
-    // réactivé l'affichage des colonnes vides.
-    await wrapper.get('button[aria-label="Ajouter en haut dans En cours"]').trigger('click')
+    expect(sections()).toEqual(['Column To do', 'Column In progress', 'Column Done'])
+    // An empty column stays visible while a card is being added to it after empty columns were
+    // shown again.
+    await wrapper.get('button[aria-label="Add at the top of In progress"]').trigger('click')
     await wrapper.get('button[aria-pressed="false"]').trigger('click')
     expect(wrapper.emitted('showEmpty')!.at(-1)).toEqual([false])
     await wrapper.setProps({ showEmpty: false })
-    expect(sections()).toEqual(['Colonne À faire', 'Colonne En cours'])
+    expect(sections()).toEqual(['Column To do', 'Column In progress'])
     wrapper.unmount()
   })
 
-  it('rouvre avec toutes les colonnes quand la vue enregistrée les affiche', () => {
-    const wrapper = mountBoard([item('a', 'À faire')], { showEmpty: true })
+  it('opens again with all the columns when the saved view shows them', () => {
+    const wrapper = mountBoard([item('a', 'To do')], { showEmpty: true })
     expect(
-      wrapper.findAll('section[aria-label^="Colonne"]').map((s) => s.attributes('aria-label')),
-    ).toEqual(['Colonne À faire', 'Colonne En cours', 'Colonne Terminé'])
-    expect(wrapper.get('button[aria-pressed="false"]').text()).toContain(
-      'Masquer les colonnes vides',
-    )
+      wrapper.findAll('section[aria-label^="Column"]').map((s) => s.attributes('aria-label')),
+    ).toEqual(['Column To do', 'Column In progress', 'Column Done'])
+    expect(wrapper.get('button[aria-pressed="false"]').text()).toContain('Hide empty columns')
     wrapper.unmount()
   })
 
-  it('limite les colonnes à celles choisies dans la vue', () => {
-    const wrapper = mountBoard([item('a', 'À faire'), item('b', 'En cours')], {
-      visibleStatuses: ['En cours'],
+  it('limits the columns to the ones chosen in the view', () => {
+    const wrapper = mountBoard([item('a', 'To do'), item('b', 'In progress')], {
+      visibleStatuses: ['In progress'],
     })
     expect(
-      wrapper.findAll('section[aria-label^="Colonne"]').map((s) => s.attributes('aria-label')),
-    ).toEqual(['Colonne En cours'])
+      wrapper.findAll('section[aria-label^="Column"]').map((s) => s.attributes('aria-label')),
+    ).toEqual(['Column In progress'])
     wrapper.unmount()
   })
 
-  it('n’affiche sur les cartes que les champs configurés dans la vue', () => {
+  it('only shows the fields configured in the view on the cards', () => {
     const fields = new Map([
-      ['tags', { id: 'tags', listId: 'l1', name: 'Étiquettes', type: 'tags', version: 1 }],
-      ['priority', { id: 'priority', listId: 'l1', name: 'Priorité', type: 'text', version: 1 }],
+      ['tags', { id: 'tags', listId: 'l1', name: 'Labels', type: 'tags', version: 1 }],
+      ['priority', { id: 'priority', listId: 'l1', name: 'Priority', type: 'text', version: 1 }],
     ])
-    const entry = item('a', 'À faire', {
-      title: 'Carte',
-      type: 'Type spécial',
+    const entry = item('a', 'To do', {
+      title: 'Card',
+      type: 'Special type',
       dueAt: '2026-12-01T00:00:00Z',
       fields: {
         tags: { type: 'tags', options: ['urgent'] },
-        priority: { type: 'text', text: 'Haute' },
+        priority: { type: 'text', text: 'High' },
       },
     })
     const wrapper = mountBoard([entry], {
@@ -236,23 +232,23 @@ describe('BoardView', () => {
       fieldById: fields,
     })
 
-    expect(wrapper.text()).toContain('Priorité')
-    expect(wrapper.text()).toContain('Haute')
+    expect(wrapper.text()).toContain('Priority')
+    expect(wrapper.text()).toContain('High')
     expect(wrapper.text()).not.toContain('urgent')
-    expect(wrapper.text()).not.toContain('Type spécial')
-    expect(wrapper.find('input[aria-label="Échéance de Carte"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Special type')
+    expect(wrapper.find('input[aria-label="Due date of Card"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('affiche les propriétés standard et les tags lorsqu’ils sont configurés', () => {
+  it('shows the standard properties and the tags when they are configured', () => {
     const fields = new Map([
-      ['tags', { id: 'tags', listId: 'l1', name: 'Étiquettes', type: 'tags', version: 1 }],
+      ['tags', { id: 'tags', listId: 'l1', name: 'Labels', type: 'tags', version: 1 }],
     ])
     const wrapper = mountBoard(
       [
-        item('a', 'À faire', {
-          title: 'Carte',
-          type: 'Type spécial',
+        item('a', 'To do', {
+          title: 'Card',
+          type: 'Special type',
           dueAt: '2026-12-01T00:00:00Z',
           fields: { tags: { type: 'tags', options: ['urgent'] } },
         }),
@@ -263,62 +259,62 @@ describe('BoardView', () => {
       },
     )
 
-    expect(wrapper.text()).toContain('Type spécial')
+    expect(wrapper.text()).toContain('Special type')
     expect(wrapper.text()).toContain('urgent')
-    expect(wrapper.find('input[aria-label="Échéance de Carte"]').exists()).toBe(true)
+    expect(wrapper.find('input[aria-label="Due date of Card"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('garde les colonnes vides visibles et leurs cibles accessibles au clavier', async () => {
-    const wrapper = mountBoard([item('a', 'À faire')], {
+  it('keeps the empty columns visible and their targets reachable with the keyboard', async () => {
+    const wrapper = mountBoard([item('a', 'To do')], {
       readonly: true,
       showEmpty: true,
       movable: () => true,
     })
     const sections = () =>
-      wrapper.findAll('section[aria-label^="Colonne"]').map((s) => s.attributes('aria-label'))
-    expect(sections()).toEqual(['Colonne À faire', 'Colonne En cours', 'Colonne Terminé'])
+      wrapper.findAll('section[aria-label^="Column"]').map((s) => s.attributes('aria-label'))
+    expect(sections()).toEqual(['Column To do', 'Column In progress', 'Column Done'])
     const card = wrapper.get('[data-dnd-id="a"]')
     await card.trigger('keydown', { key: ' ' })
     await card.trigger('keydown', { key: 'ArrowRight' })
     await card.trigger('keydown', { key: ' ' })
     await Promise.resolve()
-    expect(wrapper.emitted('move')![0]!.slice(1, 3)).toEqual(['En cours', 0])
+    expect(wrapper.emitted('move')![0]!.slice(1, 3)).toEqual(['In progress', 0])
     expect(wrapper.get('button[aria-pressed]').attributes('aria-pressed')).toBe('false')
     wrapper.unmount()
   })
 
-  it('n’offre pas de masquage quand aucune colonne n’est vide', () => {
-    const wrapper = mountBoard([item('a', 'À faire'), item('b', 'En cours'), item('c', 'Terminé')])
+  it('offers no hiding when no column is empty', () => {
+    const wrapper = mountBoard([item('a', 'To do'), item('b', 'In progress'), item('c', 'Done')])
     expect(wrapper.find('button[aria-pressed]').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('montre le statut de chaque colonne par une icône et son compteur', () => {
-    const wrapper = mountBoard([item('a', 'Terminé')])
-    const done = wrapper.get('section[aria-label="Colonne Terminé"]')
+  it('shows the status of each column with an icon and its counter', () => {
+    const wrapper = mountBoard([item('a', 'Done')])
+    const done = wrapper.get('section[aria-label="Column Done"]')
     expect(done.find('svg[data-kind="done"]').exists()).toBe(true)
-    expect(done.get('[aria-label="1 éléments"]').text()).toBe('1')
+    expect(done.get('[aria-label="1 item"]').text()).toBe('1')
     wrapper.unmount()
   })
 
-  it('ajoute une carte depuis le bouton du statut', async () => {
+  it('adds a card from the button of the status', async () => {
     const wrapper = mountBoard([])
     await wrapper
       .findAll('button')
-      .find((button) => button.attributes('aria-label') === 'Ajouter en haut dans En cours')!
+      .find((button) => button.attributes('aria-label') === 'Add at the top of In progress')!
       .trigger('click')
-    const input = wrapper.get('input[aria-label="Titre du nouvel élément dans En cours"]')
-    await input.setValue('  Peindre  ')
-    await wrapper.get('form[aria-label="Ajouter dans En cours"]').trigger('submit')
-    expect(wrapper.emitted('add')![0]).toEqual(['En cours', 'Peindre'])
+    const input = wrapper.get('input[aria-label="Title of the new item in In progress"]')
+    await input.setValue('  Paint  ')
+    await wrapper.get('form[aria-label="Add to In progress"]').trigger('submit')
+    expect(wrapper.emitted('add')![0]).toEqual(['In progress', 'Paint'])
     wrapper.unmount()
   })
 
-  it('propose le bouton d’ajout à côté du statut et place le formulaire au début de la colonne', async () => {
-    const wrapper = mountBoard([item('a', 'À faire')])
-    const header = wrapper.get('[aria-label="Colonne À faire"] header')
-    const addButton = header.get('button[aria-label="Ajouter en haut dans À faire"]')
+  it('places the add button next to the status and the form at the start of the column', async () => {
+    const wrapper = mountBoard([item('a', 'To do')])
+    const header = wrapper.get('[aria-label="Column To do"] header')
+    const addButton = header.get('button[aria-label="Add at the top of To do"]')
     const statusHeading = header.get('h3')
     expect(
       statusHeading.element.compareDocumentPosition(addButton.element) &
@@ -326,55 +322,55 @@ describe('BoardView', () => {
     ).toBeTruthy()
 
     await addButton.trigger('click')
-    const column = wrapper.get('[aria-label="Colonne À faire"] ul')
-    expect(column.find('form[aria-label="Ajouter dans À faire"]').exists()).toBe(true)
+    const column = wrapper.get('[aria-label="Column To do"] ul')
+    expect(column.find('form[aria-label="Add to To do"]').exists()).toBe(true)
     expect(column.element.firstElementChild?.querySelector('form')).not.toBeNull()
     wrapper.unmount()
   })
 
-  it('renomme une carte en place et annule avec Échap', async () => {
-    const wrapper = mountBoard([item('a', 'À faire')])
-    const open = () => wrapper.get('[aria-label="Titre de Tâche a : Tâche a. Modifier"]')
+  it('renames a card in place and cancels with Escape', async () => {
+    const wrapper = mountBoard([item('a', 'To do')])
+    const open = () => wrapper.get('[aria-label="Title of Task a: Task a. Edit"]')
     await open().trigger('click')
-    let input = wrapper.get('input[aria-label="Titre de Tâche a"]')
-    await input.setValue('Autre titre')
+    let input = wrapper.get('input[aria-label="Title of Task a"]')
+    await input.setValue('Other title')
     await input.trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('rename')![0]).toEqual([
       expect.objectContaining({ id: 'a' }),
-      'Autre titre',
+      'Other title',
     ])
     await open().trigger('click')
-    input = wrapper.get('input[aria-label="Titre de Tâche a"]')
-    await input.setValue('Ignoré')
+    input = wrapper.get('input[aria-label="Title of Task a"]')
+    await input.setValue('Skipped')
     await input.trigger('keydown', { key: 'Escape' })
     expect(wrapper.emitted('rename')).toHaveLength(1)
     wrapper.unmount()
   })
 
-  it('verrouille les cartes liées à une autre tâche et les listes en lecture seule', () => {
-    const linked = item('l', 'À faire', { sourceRef: { domain: 'item', id: 'p' } })
-    const wrapper = mountBoard([linked, item('a', 'À faire')])
+  it('locks the cards linked to another task and the read-only lists', () => {
+    const linked = item('l', 'To do', { sourceRef: { domain: 'item', id: 'p' } })
+    const wrapper = mountBoard([linked, item('a', 'To do')])
     expect(wrapper.get('[data-dnd-id="l"]').attributes('tabindex')).toBeUndefined()
     expect(wrapper.get('[data-dnd-id="a"]').attributes('tabindex')).toBe('0')
     wrapper.unmount()
 
-    const projection = mountBoard([item('a', 'À faire')], { readonly: true })
+    const projection = mountBoard([item('a', 'To do')], { readonly: true })
     expect(projection.find('select').exists()).toBe(false)
-    expect(projection.text()).not.toContain('Ajouter')
+    expect(projection.text()).not.toContain('Add')
     projection.unmount()
   })
 
-  it('ne monte qu’une fenêtre de cartes par colonne, la carte ouverte restant montée', async () => {
+  it('mounts only a window of cards per column, and keeps the open card mounted', async () => {
     const items = Array.from({ length: 260 }, (_, index) =>
-      item(`b${index}`, 'À faire', { order: index }),
+      item(`b${index}`, 'To do', { order: index }),
     )
     const wrapper = mountBoard(items, { selectedId: 'b250' })
     await settle()
-    const column = () => wrapper.get('[aria-label="Colonne À faire"]')
+    const column = () => wrapper.get('[aria-label="Column To do"]')
 
     expect(column().findAll('[data-dnd-id]')).toHaveLength(101)
     expect(column().find('[data-dnd-id="b250"]').exists()).toBe(true)
-    expect(column().text()).toContain('Afficher 159 de plus')
+    expect(column().text()).toContain('Show 159 more')
 
     await column().get('button[class*="text-left"]').trigger('click')
 

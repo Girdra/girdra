@@ -37,7 +37,7 @@ function contrast(a: string, b: string): number {
 
 const hues = ['brand', 'blue', 'cyan', 'green', 'amber', 'orange', 'red', 'pink', 'slate']
 
-/** [premier plan, arrière-plan, ratio minimal WCAG 2.2 AA] */
+/** [foreground, background, minimum WCAG 2.2 AA ratio] */
 const pairs: Array<[string, string, number]> = [
   // texte (1.4.3) : 4,5:1
   ['text-primary', 'bg-surface', 4.5],
@@ -65,7 +65,7 @@ const pairs: Array<[string, string, number]> = [
   ['text-info', 'bg-surface', 4.5],
   ['text-info', 'bg-info-subtle', 4.5],
   ...hues.map((hue): [string, string, number] => [`label-${hue}-fg`, `label-${hue}-bg`, 4.5]),
-  // bordures de champ et focus (1.4.11) : 3:1
+  // field and focus borders (1.4.11): 3:1
   ['border-input', 'bg-surface', 3],
   ['border-input', 'bg-app', 3],
   ['border-input', 'bg-subtle', 3],
@@ -73,22 +73,22 @@ const pairs: Array<[string, string, number]> = [
   ['border-focus', 'bg-app', 3],
 ]
 
-describe('jetons de design', () => {
-  it('définit les mêmes jetons en clair et en sombre', () => {
+describe('design tokens', () => {
+  it('defines the same tokens in light and dark', () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort())
     expect(Object.keys(light).length).toBeGreaterThan(60)
   })
 
-  it.each(['light', 'dark'] as const)('respecte les contrastes WCAG AA en mode %s', (mode) => {
+  it.each(['light', 'dark'] as const)('meets the WCAG AA contrasts in %s mode', (mode) => {
     const set = mode === 'light' ? light : dark
     const ratio = (fg: string, bg: string) => contrast(set[fg] as string, set[bg] as string)
     const failures = pairs
       .filter(([fg, bg, min]) => ratio(fg, bg) < min)
-      .map(([fg, bg, min]) => `${fg} sur ${bg}: ${ratio(fg, bg).toFixed(2)} < ${min}`)
+      .map(([fg, bg, min]) => `${fg} on ${bg}: ${ratio(fg, bg).toFixed(2)} < ${min}`)
     expect(failures).toEqual([])
   })
 
-  it('n’écrit des couleurs brutes que dans les blocs de jetons', () => {
+  it('only writes raw colors in the token blocks', () => {
     const outside = css
       .replace(block(':root'), '')
       .replace(block('.dark'), '')
@@ -97,10 +97,10 @@ describe('jetons de design', () => {
     expect(outside).not.toMatch(/\b(?:oklch|hsl|hsla|rgba?)\((?!var\(--shadow-rgb\))/)
   })
 
-  it('fait pointer chaque alias et utilitaire vers un jeton existant', () => {
+  it('points each alias and utility to an existing token', () => {
     const names = new Set(Object.keys(light))
     const referenced = [...css.matchAll(/var\(--color-([a-z0-9-]+)\)/g)].map((m) => m[1] as string)
-    // les noms d'utilitaires (--color-app, --color-tag-blue…) sont eux-mêmes déclarés dans @theme
+    // the utility names (--color-app, --color-tag-blue…) are themselves declared in @theme
     const declared = new Set(
       [...css.matchAll(/^\s*--color-([a-z0-9-]+):/gm)].map((m) => m[1] as string),
     )
@@ -108,7 +108,7 @@ describe('jetons de design', () => {
     expect(unknown).toEqual([])
   })
 
-  it('expose les alias shadcn-vue attendus par les composants', () => {
+  it('exposes the shadcn-vue aliases expected by the components', () => {
     for (const alias of [
       'background',
       'foreground',

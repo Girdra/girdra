@@ -10,6 +10,7 @@ import {
   type SpaceDetails,
 } from '@/lib/api'
 import { buildWorkspaceTree, nextOrder, reorder, type MoveDestination } from '@/lib/workspace'
+import { t } from '@/i18n'
 
 export const WORKSPACE_CHANGED = 'girdra:workspace-changed'
 const COMMANDS_CHANGED = 'girdra:productivity-commands-changed'
@@ -56,7 +57,7 @@ function load(): Promise<void> {
       lists.value = loadedLists.value.filter((list) => !list.archivedAt)
     else failed = true
     loaded.value = true
-    if (failed) notice.value = 'Impossible de charger l’arborescence.'
+    if (failed) notice.value = t('hierarchy.loadFailed')
   })().finally(() => {
     inflight = null
   })
@@ -78,7 +79,7 @@ async function run<T>(action: () => Promise<T>, failure: string): Promise<T | un
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 409) {
       await load()
-      notice.value = 'Ces éléments ont été modifiés ailleurs. L’arborescence a été rechargée.'
+      notice.value = t('hierarchy.conflict')
     } else notice.value = failure
     return undefined
   } finally {
@@ -91,7 +92,7 @@ const tree = computed(() => buildWorkspaceTree(spaces.value, folders.value, list
 if (typeof window !== 'undefined') {
   window.addEventListener(COMMANDS_CHANGED, () => {
     load().catch(() => {
-      notice.value = 'Impossible de charger l’arborescence.'
+      notice.value = t('hierarchy.loadFailed')
     })
   })
 }
@@ -126,7 +127,7 @@ export function useWorkspace() {
       })
       spaces.value = upsert(spaces.value, created)
       return created
-    }, 'Impossible de créer cet espace.')
+    }, t('hierarchy.space.createFailed'))
 
   const createFolder = (spaceId: string, details: FolderDetails) =>
     run(async () => {
@@ -139,7 +140,7 @@ export function useWorkspace() {
       })
       folders.value = upsert(folders.value, created)
       return created
-    }, 'Impossible de créer ce dossier.')
+    }, t('hierarchy.folder.createFailed'))
 
   const createList = (place: { spaceId: string; folderId?: string }, details: ListDetails) =>
     run(async () => {
@@ -156,28 +157,28 @@ export function useWorkspace() {
       })
       lists.value = upsert(lists.value, created)
       return created
-    }, 'Impossible de créer cette liste.')
+    }, t('hierarchy.list.createFailed'))
 
   const saveSpace = (space: OrganizationSpace, details: SpaceDetails) =>
     run(async () => {
       const saved = await api.saveOrganizationSpace(space, details)
       spaces.value = upsert(spaces.value, saved)
       return saved
-    }, 'Impossible de modifier cet espace.')
+    }, t('hierarchy.space.updateFailed'))
 
   const saveFolder = (folder: OrganizationFolder, details: FolderDetails) =>
     run(async () => {
       const saved = await api.saveOrganizationFolder(folder, details)
       folders.value = upsert(folders.value, saved)
       return saved
-    }, 'Impossible de modifier ce dossier.')
+    }, t('hierarchy.folder.updateFailed'))
 
   const saveList = (list: OrganizationList, details: ListDetails) =>
     run(async () => {
       const saved = await api.saveOrganizationList(list, details)
       lists.value = upsert(lists.value, saved)
       return saved
-    }, 'Impossible de modifier cette liste.')
+    }, t('hierarchy.list.updateFailed'))
 
   /** Moves a node up or down among its siblings; ranks are renumbered 1..n. */
   const shift = (kind: 'space' | 'folder' | 'list', entity: { id: string }, direction: -1 | 1) =>
@@ -228,7 +229,7 @@ export function useWorkspace() {
         await load()
         throw cause
       }
-    }, 'Impossible de réordonner ces éléments.')
+    }, t('hierarchy.reorderFailed'))
 
   const moveList = (list: OrganizationList, destination: MoveDestination) =>
     run(async () => {
@@ -245,7 +246,7 @@ export function useWorkspace() {
       })
       lists.value = upsert(lists.value, moved)
       return moved
-    }, 'Impossible de déplacer cette liste.')
+    }, t('hierarchy.list.moveFailed'))
 
   const moveFolder = (folder: OrganizationFolder, spaceId: string) =>
     run(async () => {
@@ -255,7 +256,7 @@ export function useWorkspace() {
       })
       await load()
       return moved
-    }, 'Impossible de déplacer ce dossier.')
+    }, t('hierarchy.folder.moveFailed'))
 
   const archive = (kind: 'space' | 'folder' | 'list', entity: { id: string }) =>
     run(async () => {
@@ -272,7 +273,7 @@ export function useWorkspace() {
         lists.value = lists.value.filter((item) => item.id !== entity.id)
       }
       return true
-    }, 'Impossible d’archiver cet élément.')
+    }, t('itemActions.archiveFailed'))
 
   /** Whether the node has a neighbour to swap with, to enable "Monter" / "Descendre". */
   const canShift = (kind: 'space' | 'folder' | 'list', entity: { id: string }, direction: -1 | 1) =>

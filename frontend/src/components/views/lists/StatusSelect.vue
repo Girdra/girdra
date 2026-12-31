@@ -6,6 +6,7 @@ import type { ListStatus } from '@/lib/api'
 import { statusKind } from '@/lib/statusKind'
 import { SOFT_TONE, toneOf } from '@/lib/tones'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   modelValue: string
@@ -28,7 +29,7 @@ const kind = computed(() => statusKind(props.statuses, props.modelValue))
 </script>
 
 <template>
-  <!-- Pastille de statut façon ClickUp : teinte du statut, majuscules, forme du statut à gauche. -->
+  <!-- Status pill: status color, capitals, shape of the status on the left. -->
   <span
     :class="
       cn(
@@ -41,7 +42,7 @@ const kind = computed(() => statusKind(props.statuses, props.modelValue))
     <SelectField
       :model-value="modelValue"
       :options="[
-        ...(!modelValue ? [{ value: '', label: 'Sans statut', disabled: true }] : []),
+        ...(!modelValue ? [{ value: '', label: t('status.none'), disabled: true }] : []),
         ...options.map((name) => ({ value: name, label: name })),
       ]"
       :aria-label="label"

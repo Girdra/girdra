@@ -16,14 +16,16 @@ import {
 import { useLiveRefresh } from '@/composables/useLiveUpdates'
 import { describeGitHubSync, waitGitHubSync } from '@/lib/githubSync'
 import type { Connector, GitHubPullRequest } from '@/types/api'
+import { t } from '@/i18n'
+import { formatDate } from '@/i18n/format'
 
 const workspace = useWorkspace()
 const preferences = useGitHubPreferences()
 const rows = ref<GitHubPullRequest[]>([])
 const connectors = ref<Connector[]>([])
 /**
- * Filtres de la page, mémorisés dans les préférences de l'utilisateur. Espace vide = tous les
- * espaces, car chaque dépôt range ses PR dans l'espace de sa liste.
+ * Filters of the page, stored in the preferences of the member. Empty space = all spaces, because
+ * each repository places its pull requests in the space of its list.
  */
 const filters = ref<GitHubPullRequestFilters>({ ...EMPTY_PULL_REQUEST_FILTERS })
 const workspaceId = computed(() => filters.value.workspaceId)
@@ -35,34 +37,34 @@ const message = ref('')
 const knownRepositories = ref<string[]>([])
 
 const STATE_OPTIONS = [
-  { value: '', label: 'Tous' },
-  { value: 'open', label: 'Ouverte' },
-  { value: 'closed', label: 'Fermée' },
+  { value: '', label: t('common.all') },
+  { value: 'open', label: t('links.state.open') },
+  { value: 'closed', label: t('links.state.closed') },
 ]
 const REVIEW_OPTIONS = [
-  { value: '', label: 'Toutes' },
-  { value: 'approved', label: 'Approuvée' },
-  { value: 'changes_requested', label: 'Changements demandés' },
-  { value: 'pending', label: 'En attente' },
+  { value: '', label: t('common.all') },
+  { value: 'approved', label: t('pullRequests.review.approved') },
+  { value: 'changes_requested', label: t('pullRequests.review.changes') },
+  { value: 'pending', label: t('common.pending') },
 ]
 const CHECKS_OPTIONS = [
-  { value: '', label: 'Tous' },
-  { value: 'success', label: 'Réussis' },
-  { value: 'failure', label: 'Échec' },
-  { value: 'pending', label: 'En attente' },
+  { value: '', label: t('common.all') },
+  { value: 'success', label: t('pullRequests.checks.success') },
+  { value: 'failure', label: t('runs.state.failure') },
+  { value: 'pending', label: t('common.pending') },
 ]
 
-/** Le dépôt mémorisé reste proposé même avant que ses Pull Requests soient relues. */
+/** The stored repository stays on offer even before its pull requests are read again. */
 const repositories = computed(() =>
   [...new Set([...knownRepositories.value, repository.value].filter(Boolean))].sort(),
 )
 const activeSpaces = computed(() => workspace.spaces.value.filter((space) => !space.archivedAt))
 const workspaceOptions = computed(() => [
-  { value: '', label: 'Tous les espaces' },
+  { value: '', label: t('pullRequests.allSpaces') },
   ...activeSpaces.value.map((space) => ({ value: space.id, label: space.name })),
 ])
 const repositoryOptions = computed(() => [
-  { value: '', label: 'Tous les dépôts' },
+  { value: '', label: t('pullRequests.allRepositories') },
   ...repositories.value.map((value) => ({ value, label: value })),
 ])
 const filtered = computed(() =>
@@ -72,7 +74,7 @@ const filtered = computed(() =>
 )
 
 let authorTimer: ReturnType<typeof setTimeout> | undefined
-/** Change un filtre : la liste se recharge et le choix est enregistré pour les prochaines visites. */
+/** Changes a filter: the list reloads and the choice is saved for the next visits. */
 function setFilter<K extends keyof GitHubPullRequestFilters>(
   key: K,
   value: GitHubPullRequestFilters[K],
@@ -80,7 +82,7 @@ function setFilter<K extends keyof GitHubPullRequestFilters>(
   if (filters.value[key] === value) return
   filters.value = { ...filters.value, [key]: value }
   if (key === 'author') {
-    // La saisie ne relit les Pull Requests qu'une fois le login tapé.
+    // Typing only reads the pull requests again once the login has been typed.
     clearTimeout(authorTimer)
     authorTimer = setTimeout(applyFilters, 400)
     return
@@ -125,8 +127,7 @@ async function load() {
       ...new Set([...knownRepositories.value, ...rows.value.map((row) => row.repository)]),
     ].sort()
   } catch (cause) {
-    error.value =
-      cause instanceof Error ? cause.message : 'Chargement des Pull Requests impossible.'
+    error.value = cause instanceof Error ? cause.message : t('pullRequests.loadFailed')
   } finally {
     loading.value = false
   }
@@ -136,7 +137,7 @@ async function reconcile() {
   if (syncing.value) return
   syncing.value = true
   error.value = ''
-  message.value = 'Synchronisation lancée : la lecture de GitHub peut prendre quelques minutes.'
+  message.value = t('pullRequests.syncStarted')
   try {
     const runs = await Promise.all(
       githubConnectors.value.map(async (connector) => {
@@ -148,44 +149,44 @@ async function reconcile() {
     await load()
   } catch (cause) {
     message.value = ''
-    error.value = cause instanceof Error ? cause.message : 'Réconciliation GitHub impossible.'
+    error.value = cause instanceof Error ? cause.message : t('pullRequests.syncFailed')
   } finally {
     syncing.value = false
   }
 }
 
 function statusLabel(row: GitHubPullRequest) {
-  if (row.merged) return 'Mergée'
-  if (row.draft) return 'Brouillon'
-  return row.state === 'closed' ? 'Fermée' : 'Ouverte'
+  if (row.merged) return t('pullRequests.state.merged')
+  if (row.draft) return t('pullRequests.draft')
+  return row.state === 'closed' ? t('links.state.closed') : t('links.state.open')
 }
 
 function issueStateLabel(state: string) {
-  if (state === 'closed') return 'fermée'
-  if (state === 'open') return 'ouverte'
+  if (state === 'closed') return t('pullRequests.state.closedLower')
+  if (state === 'open') return t('pullRequests.state.openLower')
   return state
 }
 
 function sourceDate(value?: string) {
   if (!value) return ''
-  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(new Date(value))
+  return formatDate(value, { dateStyle: 'medium' })
 }
 
 onMounted(async () => {
   await Promise.all([workspace.load(), preferences.ready()])
   const saved = { ...preferences.pullRequestFilters.value }
-  // Un espace archivé depuis ne doit pas vider la page : on revient à tous les espaces.
+  // A space archived since then must not empty the page: go back to all spaces.
   if (saved.workspaceId && !workspace.spaces.value.some((space) => space.id === saved.workspaceId))
     saved.workspaceId = ''
   filters.value = saved
   connectors.value = await api.connectors()
   await load()
-  // Une synchronisation lancée avant d'ouvrir la page continue sur le serveur : on la suit.
+  // A sync started before the page was opened continues on the server: follow it.
   for (const connector of githubConnectors.value) {
     const run = await api.githubSyncStatus(connector.id).catch(() => null)
     if (run?.status === 'running' && !syncing.value) {
       syncing.value = true
-      message.value = 'Synchronisation GitHub en cours…'
+      message.value = t('pullRequests.syncing')
       void waitGitHubSync(connector.id, run, { onProgress: () => void load() })
         .then(async (finished) => {
           message.value = describeGitHubSync(finished)
@@ -198,7 +199,7 @@ onMounted(async () => {
   }
 })
 onBeforeUnmount(() => {
-  // Un login en cours de saisie est enregistré même si l'on quitte la page avant le délai.
+  // A login being typed is saved even if the page is left before the delay.
   if (authorTimer !== undefined) applyFilters()
 })
 useLiveRefresh(() => void load(), { include: ['github'] })
@@ -210,62 +211,62 @@ useLiveRefresh(() => void load(), { include: ['github'] })
       <div>
         <h2 class="text-lg font-semibold">Pull requests</h2>
         <p class="text-sm text-muted-foreground">
-          Suivre les Pull Requests, leurs checks et leurs liens Girdra.
+          {{ t('pullRequests.hint') }}
         </p>
       </div>
       <Button type="button" :disabled="syncing || githubConnectors.length === 0" @click="reconcile">
-        {{ syncing ? 'Synchronisation…' : 'Synchroniser GitHub' }}
+        {{ syncing ? t('common.synchronizing') : t('pullRequests.syncGitHub') }}
       </Button>
     </header>
-    <InlineAlert v-if="error" variant="error" title="Erreur">{{ error }}</InlineAlert>
-    <InlineAlert v-if="message" variant="success" title="Synchronisation">{{
+    <InlineAlert v-if="error" variant="error" :title="t('common.error')">{{ error }}</InlineAlert>
+    <InlineAlert v-if="message" variant="success" :title="t('pullRequests.sync')">{{
       message
     }}</InlineAlert>
-    <Card class="grid gap-3 p-4" aria-label="Filtres des Pull Requests" role="group">
+    <Card class="grid gap-3 p-4" :aria-label="t('pullRequests.filters')" role="group">
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <div class="grid gap-1.5">
-          <span class="ds-caption text-muted-foreground">Espace</span>
+          <span class="ds-caption text-muted-foreground">{{ t('common.space') }}</span>
           <SelectField
             :model-value="filters.workspaceId"
             :options="workspaceOptions"
-            aria-label="Espace"
+            :aria-label="t('common.space')"
             @update:model-value="setFilter('workspaceId', $event)"
           />
         </div>
         <div class="grid gap-1.5">
-          <span class="ds-caption text-muted-foreground">Dépôt</span>
+          <span class="ds-caption text-muted-foreground">{{ t('pullRequests.repository') }}</span>
           <SelectField
             :model-value="filters.repository"
             :options="repositoryOptions"
-            aria-label="Dépôt"
+            :aria-label="t('pullRequests.repository')"
             @update:model-value="setFilter('repository', $event)"
           />
         </div>
         <div class="grid gap-1.5">
-          <span class="ds-caption text-muted-foreground">État</span>
+          <span class="ds-caption text-muted-foreground">{{ t('pullRequests.state') }}</span>
           <SelectField
             :model-value="filters.state"
             :options="STATE_OPTIONS"
-            aria-label="État"
+            :aria-label="t('pullRequests.state')"
             @update:model-value="setFilter('state', $event as GitHubPullRequestFilters['state'])"
           />
         </div>
         <label class="grid gap-1.5">
-          <span class="ds-caption text-muted-foreground">Auteur</span>
+          <span class="ds-caption text-muted-foreground">{{ t('pullRequests.author') }}</span>
           <Input
             :model-value="filters.author"
-            placeholder="Login GitHub"
+            :placeholder="t('pullRequests.login')"
             class="md:h-9"
             @update:model-value="setFilter('author', $event)"
             @keyup.enter="applyFilters"
           />
         </label>
         <div class="grid gap-1.5">
-          <span class="ds-caption text-muted-foreground">Revue</span>
+          <span class="ds-caption text-muted-foreground">{{ t('pullRequests.review') }}</span>
           <SelectField
             :model-value="filters.review"
             :options="REVIEW_OPTIONS"
-            aria-label="Revue"
+            :aria-label="t('pullRequests.review')"
             @update:model-value="setFilter('review', $event as GitHubPullRequestFilters['review'])"
           />
         </div>
@@ -281,12 +282,12 @@ useLiveRefresh(() => void load(), { include: ['github'] })
       </div>
       <div v-if="filtered" class="flex justify-end">
         <Button type="button" variant="ghost" size="sm" @click="resetFilters">
-          Réinitialiser les filtres
+          {{ t('pullRequests.resetFilters') }}
         </Button>
       </div>
     </Card>
-    <Card v-if="loading" class="p-5" role="status">Chargement des Pull Requests…</Card>
-    <Card v-else-if="rows.length === 0" class="p-5">Aucune Pull Request synchronisée.</Card>
+    <Card v-if="loading" class="p-5" role="status">{{ t('pullRequests.loading') }}</Card>
+    <Card v-else-if="rows.length === 0" class="p-5">{{ t('pullRequests.empty') }}</Card>
     <div v-else class="grid gap-3">
       <Card v-for="row in rows" :key="row.id" class="grid gap-2 p-4">
         <div class="flex flex-wrap items-start justify-between gap-2">
@@ -306,12 +307,15 @@ useLiveRefresh(() => void load(), { include: ['github'] })
           <span class="rounded-full border px-2 py-1 text-xs">{{ statusLabel(row) }}</span>
         </div>
         <div class="flex flex-wrap gap-2 text-xs text-muted-foreground">
-          <span>Revue : {{ row.reviewState }}</span
-          ><span>Checks : {{ row.checksState }}</span>
-          <span v-if="row.issueLinks.length > 0">{{ row.issueLinks.length }} lien(s) Girdra</span>
+          <span>{{ t('pullRequests.reviewState', { state: row.reviewState }) }}</span><span>{{
+            t('pullRequests.checksState', { state: row.checksState })
+          }}</span>
+          <span v-if="row.issueLinks.length > 0">{{
+            t('pullRequests.links', { count: row.issueLinks.length })
+          }}</span>
         </div>
         <div v-if="row.issueLinks.length > 0" class="grid gap-1 text-sm">
-          <span class="font-medium">Issues et cartes liées</span>
+          <span class="font-medium">{{ t('pullRequests.linkedItems') }}</span>
           <div v-for="link in row.issueLinks" :key="link.id" class="flex flex-wrap gap-2">
             <a
               :href="externalUrl(link.url)"
@@ -322,24 +326,28 @@ useLiveRefresh(() => void load(), { include: ['github'] })
               #{{ link.issueNumber }} — {{ link.title }}
             </a>
             <span class="text-xs text-muted-foreground">
-              Issue {{ issueStateLabel(link.state)
+              {{ t('pullRequests.issueState', { state: issueStateLabel(link.state) })
               }}<template v-if="link.sourceCreatedAt">
-                · créée le {{ sourceDate(link.sourceCreatedAt) }}</template
+                {{
+                  t('pullRequests.createdOn', { date: sourceDate(link.sourceCreatedAt) })
+                }}</template
               >
-              <template v-if="link.author"> · par {{ link.author }}</template>
+              <template v-if="link.author">
+                {{ t('pullRequests.byAuthor', { author: link.author }) }}</template
+              >
             </span>
             <RouterLink
               v-if="link.listId"
-              :to="{ path: '/listes', query: { listId: link.listId, item: link.itemId } }"
+              :to="{ path: '/lists', query: { listId: link.listId, item: link.itemId } }"
               class="text-muted-foreground hover:underline"
             >
-              Ouvrir la carte
+              {{ t('pullRequests.openItem') }}
             </RouterLink>
             <span v-if="link.labels?.length" class="text-xs text-muted-foreground">
-              Labels : {{ link.labels.join(', ') }}
+              {{ t('pullRequests.labels', { labels: link.labels.join(', ') }) }}
             </span>
             <span v-if="link.milestone" class="text-xs text-muted-foreground">
-              Jalon : {{ link.milestone }}
+              {{ t('pullRequests.milestone', { name: link.milestone }) }}
             </span>
           </div>
         </div>

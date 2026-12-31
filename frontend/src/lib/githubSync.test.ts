@@ -18,7 +18,7 @@ const run = (extra: Partial<GitHubSyncRun> = {}): GitHubSyncRun => ({
 })
 
 describe('waitGitHubSync', () => {
-  it('suit le statut du serveur jusqu’à la fin de la synchronisation', async () => {
+  it('follows the status of the server until the end of the synchronization', async () => {
     mocks.githubSyncStatus
       .mockResolvedValueOnce(run({ pullRequests: 40 }))
       .mockResolvedValueOnce(run({ status: 'succeeded', pullRequests: 182 }))
@@ -32,7 +32,7 @@ describe('waitGitHubSync', () => {
     expect(progress).toHaveBeenCalledTimes(2)
   })
 
-  it('ne relit pas le statut d’une synchronisation déjà terminée', async () => {
+  it('does not read the status of a finished synchronization again', async () => {
     mocks.githubSyncStatus.mockClear()
 
     await waitGitHubSync('c1', run({ status: 'failed' }), { interval: 0 })
@@ -42,7 +42,7 @@ describe('waitGitHubSync', () => {
 })
 
 describe('describeGitHubSync', () => {
-  it('résume les compteurs et les premières erreurs', () => {
+  it('sums up the counters and the first errors', () => {
     const text = describeGitHubSync(
       run({
         status: 'partial',
@@ -52,14 +52,14 @@ describe('describeGitHubSync', () => {
       }),
     )
 
-    expect(text).toContain('182 Pull Request(s)')
-    expect(text).toContain('3 carte(s) créée(s)')
+    expect(text).toContain('182 pull requests synchronized')
+    expect(text).toContain('3 items created')
     expect(text).toContain('acme/girdra · Issues GitHub inaccessibles')
   })
 
-  it('ne parle pas de Pull Requests pour une synchronisation des Issues', () => {
+  it('does not mention Pull Requests for a synchronization of Issues', () => {
     expect(describeGitHubSync(run({ kind: 'issues', status: 'succeeded' }))).not.toContain(
-      'Pull Request',
+      'Pull request',
     )
   })
 })

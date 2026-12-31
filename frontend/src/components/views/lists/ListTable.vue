@@ -23,18 +23,20 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Plus } from '@lucide/vue'
 import ShowMoreRows from '@/components/views/lists/ShowMoreRows.vue'
 import { renderWindow, useRenderLimits } from '@/lib/renderWindow'
 import { reportRendered } from '@/composables/useRenderedItems'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
-/** Vue Tableau : une ligne par élément, une colonne par propriété ou champ affiché. */
+/** Table view: one row per item, one column per displayed property or field. */
 const props = defineProps<{
   items: OrganizationItem[]
-  /** Colonnes encore valides (un champ archivé depuis l'enregistrement de la vue est ignoré). */
+  /** Columns that are still valid (a field archived since the view was saved is ignored). */
   columns: string[]
-  /** Colonnes demandées par la vue, archivées comprises. */
+  /** Columns requested by the view, archived ones included. */
   columnIds: string[]
   fieldById: Map<string, OrganizationField>
   columnLabel: (column: string) => string
   readonly: boolean
-  /** Tris de la vue : l'en-tête d'une colonne triée le dit (`aria-sort`). */
+  /** Sorts of the view: the header of a sorted column says it (`aria-sort`). */
   sorts: ViewSort[]
   totals?: Record<string, { sumCents: number; averageCents: number; count: number }>
   groupTotals?: Record<
@@ -51,7 +53,7 @@ const columnWidth = (column: string) => {
   return `calc((100% - ${fixedColumns}rem) * ${weight(column) / total})`
 }
 const { limitOf, showMore } = useRenderLimits()
-/** Lignes montées : une fenêtre, plus la ligne ouverte ou en cours de renommage. */
+/** Mounted rows: a window, plus the row that is open or being renamed. */
 const shownItems = computed(() =>
   renderWindow(
     props.items,
@@ -118,7 +120,7 @@ const hasPullRequestBadges = computed(() =>
             <button
               type="button"
               class="group/sort -mx-1 inline-flex max-w-full items-center gap-1 rounded px-1 py-0.5 hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
-              :aria-label="`Trier par ${columnLabel(column)}`"
+              :aria-label="t('table.sortBy', { column: columnLabel(column) })"
               @click="emit('sort', column)"
             >
               <span class="truncate">{{ columnLabel(column) }}</span>
@@ -143,27 +145,27 @@ const hasPullRequestBadges = computed(() =>
             scope="col"
             class="w-36 px-3 py-2"
           >
-            Liens et PR
+            {{ t('table.linksAndPullRequests') }}
           </th>
           <th
             v-if="!columnIds.includes('title') && items.some((item) => item.sourceRef)"
             scope="col"
             class="w-36 px-3 py-2"
           >
-            Source
+            {{ t('table.source') }}
           </th>
           <th scope="col" class="w-10 px-2 py-2">
             <button
               v-if="!readonly"
               type="button"
               class="rounded p-1 hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
-              aria-label="Ajouter un champ"
-              title="Ajouter un champ"
+              :aria-label="t('field.add')"
+              :title="t('field.add')"
               @click="emit('addField')"
             >
               <Plus class="size-4" aria-hidden="true" />
             </button>
-            <span v-else class="sr-only">Actions</span>
+            <span v-else class="sr-only">{{ t('common.actions') }}</span>
           </th>
         </tr>
       </thead>
@@ -172,7 +174,7 @@ const hasPullRequestBadges = computed(() =>
           v-for="item in shownItems"
           :key="item.id"
           :entries="menuFor(item)"
-          :label="`Actions de ${itemTitle(item)}`"
+          :label="t('item.actionsOf', { title: itemTitle(item) })"
           @select="(id) => runMenu(item, id)"
         >
           <tr
@@ -212,7 +214,7 @@ const hasPullRequestBadges = computed(() =>
                 <InlineText
                   v-else
                   :model-value="itemTitle(item)"
-                  :label="`Titre de ${itemTitle(item)}`"
+                  :label="t('item.titleOf', { title: itemTitle(item) })"
                   :readonly="!editable(item)"
                   :start="renamingId === item.id"
                   @done="endEdit"
@@ -226,7 +228,7 @@ const hasPullRequestBadges = computed(() =>
                   {{ sourceUnavailableLabel(item) }}
                 </span>
                 <span v-if="item.isParent" class="ds-caption ml-2 text-fg-tertiary">
-                  Contient des sous-éléments
+                  {{ t('board.hasSubitems') }}
                 </span>
                 <TagChips
                   v-if="tagsField && !tagsColumnVisible"
@@ -235,7 +237,7 @@ const hasPullRequestBadges = computed(() =>
                       ? item.fields[tagsField.id]?.options
                       : []
                   "
-                  :label="`Tags de ${itemTitle(item)}`"
+                  :label="t('item.tagsOf', { title: itemTitle(item) })"
                 />
                 <ItemPullRequestBadges :item="item" compact />
                 <ChecklistProgressBadge :item="item" />
@@ -245,7 +247,7 @@ const hasPullRequestBadges = computed(() =>
                   v-if="editable(item)"
                   :model-value="item.status"
                   :statuses="statuses"
-                  :label="`Statut de ${itemTitle(item)}`"
+                  :label="t('item.statusOf', { title: itemTitle(item) })"
                   @change="(status) => setStatus(item, status)"
                 />
                 <template v-else>{{ itemStatus(item) }}</template>
@@ -261,7 +263,7 @@ const hasPullRequestBadges = computed(() =>
               <InlineDate
                 v-else
                 :model-value="itemDueAt(item)"
-                :label="`Échéance de ${itemTitle(item)}`"
+                :label="t('item.dueDateOf', { title: itemTitle(item) })"
                 :readonly="!editable(item)"
                 :start="pickingDueId === item.id"
                 @done="endEdit"
@@ -285,7 +287,7 @@ const hasPullRequestBadges = computed(() =>
             </td>
             <td class="px-2 py-2">
               <ItemActionsMenu
-                :label="`Actions de ${itemTitle(item)}`"
+                :label="t('item.actionsOf', { title: itemTitle(item) })"
                 :entries="menuFor(item)"
                 @select="(id) => runMenu(item, id)"
               />
@@ -305,13 +307,13 @@ const hasPullRequestBadges = computed(() =>
       <tfoot v-if="totals && columns.some((column) => totals[column])">
         <tr class="border-t-2 border-line-subtle bg-subtle font-medium">
           <td v-for="column in columns" :key="column" class="px-3 py-2">
-            <template v-if="column === 'title'">Totaux</template>
+            <template v-if="column === 'title'">{{ t('table.totals') }}</template>
             <template v-else-if="totals[column]">
               <span class="block text-right tabular-nums">
                 {{ euros(totals[column]!.sumCents) }}
               </span>
               <span class="block text-right text-xs text-fg-tertiary">
-                Moy. {{ euros(totals[column]!.averageCents) }}
+                {{ t('table.average', { amount: euros(totals[column]!.averageCents) }) }}
               </span>
             </template>
           </td>
@@ -321,13 +323,13 @@ const hasPullRequestBadges = computed(() =>
         </tr>
         <tr
           v-for="[group, values] in Object.entries(groupTotals ?? {}).sort(([left], [right]) =>
-            left.localeCompare(right, 'fr'),
+            compareText(left, right),
           )"
           :key="group"
           class="border-t border-line-subtle text-fg-secondary"
         >
           <td v-for="(column, index) in columns" :key="column" class="px-3 py-2">
-            <template v-if="index === 0">Groupe : {{ group }}</template>
+            <template v-if="index === 0">{{ t('table.group', { name: group }) }}</template>
             <span v-else-if="values[column]" class="block text-right tabular-nums">
               {{ euros(values[column]!.sumCents) }}
             </span>

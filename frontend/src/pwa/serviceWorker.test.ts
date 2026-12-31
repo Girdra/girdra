@@ -38,8 +38,8 @@ function dispatchFetch(
   return response
 }
 
-describe('cache du service worker', () => {
-  it('ignore les API métier et les routes dynamiques qui ressemblent à des scripts', () => {
+describe('cache of the service worker', () => {
+  it('ignores the business API and the dynamic routes that look like scripts', () => {
     const { handler, caches, fetch } = loadFetchHandler()
 
     expect(dispatchFetch(handler, '/api/v1/items')).toBeUndefined()
@@ -48,7 +48,7 @@ describe('cache du service worker', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('ne met pas en cache un asset authentifié', async () => {
+  it('does not cache an authenticated asset', async () => {
     const { handler, cache } = loadFetchHandler(new Response('asset'))
     const response = dispatchFetch(
       handler,
@@ -61,7 +61,7 @@ describe('cache du service worker', () => {
     expect(cache.put).not.toHaveBeenCalled()
   })
 
-  it('ne met pas en cache un asset marqué privé ou no-store', async () => {
+  it('does not cache an asset marked private or no-store', async () => {
     const { handler, cache } = loadFetchHandler(
       new Response('private asset', { headers: { 'Cache-Control': 'private, no-store' } }),
     )
@@ -72,13 +72,13 @@ describe('cache du service worker', () => {
     expect(cache.put).not.toHaveBeenCalled()
   })
 
-  it('met en cache les seuls assets build publics et utilise le shell pour naviguer hors ligne', async () => {
+  it('only caches the public build assets and uses the shell to navigate offline', async () => {
     const { handler, cache, caches } = loadFetchHandler()
 
     await dispatchFetch(handler, '/assets/app.js')
     expect(cache.put).toHaveBeenCalledOnce()
 
-    const navigation = dispatchFetch(handler, '/listes?listId=courses', new Headers(), 'navigate')
+    const navigation = dispatchFetch(handler, '/lists?listId=groceries', new Headers(), 'navigate')
     await navigation
     expect(cache.put).toHaveBeenCalledOnce()
     expect(caches.match).toHaveBeenCalledOnce()

@@ -1,24 +1,27 @@
 import type { GitHubActionRun, GitHubRunProgress } from '@/types/api'
+import { t } from '@/i18n'
+import { formatDate, formatRelative } from '@/i18n/format'
 
-/** Libellés et mesures partagés par le résumé des Actions d'une liste. */
+/** Labels and measures shared by the Actions summary of a list. */
 
 export function runConclusionLabel(run: GitHubActionRun) {
-  if (run.status !== 'completed') return run.status === 'queued' ? 'En attente' : 'En cours'
+  if (run.status !== 'completed')
+    return run.status === 'queued' ? t('runs.state.queued') : t('runs.state.running')
   switch (run.conclusion) {
     case 'success':
-      return 'Réussi'
+      return t('runs.state.success')
     case 'failure':
-      return 'Échec'
+      return t('runs.state.failure')
     case 'cancelled':
-      return 'Annulé'
+      return t('runs.state.cancelled')
     case 'skipped':
-      return 'Ignoré'
+      return t('runs.state.skipped')
     case 'timed_out':
-      return 'Délai dépassé'
+      return t('runs.state.timedOut')
     case 'action_required':
-      return 'Action requise'
+      return t('runs.state.actionRequired')
     default:
-      return run.conclusion || 'Terminé'
+      return run.conclusion || t('common.done')
   }
 }
 
@@ -35,21 +38,21 @@ export function runEventLabel(event: string) {
     case 'pull_request':
       return 'Pull request'
     case 'push':
-      return 'Envoi de commits'
+      return t('runs.event.push')
     case 'workflow_dispatch':
-      return 'Lancement manuel'
+      return t('runs.event.manual')
     case 'schedule':
-      return 'Planification'
+      return t('runs.event.schedule')
     case 'release':
-      return 'Publication'
+      return t('runs.event.release')
     default:
       return event
   }
 }
 
 /**
- * Avancement d'un run en cours, de 0 à 1 : étapes terminées, sinon jobs terminés tant que GitHub
- * n'a pas encore détaillé les étapes. `null` quand rien n'est mesurable.
+ * Progress of a current run, from 0 to 1: finished steps, otherwise finished jobs while GitHub has
+ * not detailed the steps yet. `null` when nothing can be measured.
  */
 export function runProgressRatio(progress?: GitHubRunProgress): number | null {
   if (!progress) return null
@@ -61,27 +64,25 @@ export function runProgressRatio(progress?: GitHubRunProgress): number | null {
 export function runProgressLabel(progress?: GitHubRunProgress) {
   if (!progress) return ''
   const parts: string[] = []
-  if (progress.totalJobs > 0) parts.push(`${progress.completedJobs}/${progress.totalJobs} jobs`)
+  if (progress.totalJobs > 0)
+    parts.push(t('runs.jobs', { done: progress.completedJobs, total: progress.totalJobs }))
   if (progress.totalSteps > 0)
-    parts.push(`${progress.completedSteps}/${progress.totalSteps} étapes`)
+    parts.push(t('runs.steps', { done: progress.completedSteps, total: progress.totalSteps }))
   return parts.join(' · ')
 }
 
-const dateFormat = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-const relativeFormat = new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' })
-
 export function runDateLabel(value?: string) {
-  if (!value) return 'Date inconnue'
-  return dateFormat.format(new Date(value))
+  if (!value) return t('runs.unknownDate')
+  return formatDate(value, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
-/** « dans 3 h », « il y a 12 min » : l'unité la plus grande qui garde un nombre entier. */
+/** “in 3 hours”, “12 min ago”: the largest unit that keeps a whole number. */
 export function relativeLabel(value: string | undefined, now = Date.now()) {
   if (!value) return ''
   const seconds = Math.round((new Date(value).getTime() - now) / 1000)
@@ -91,12 +92,12 @@ export function relativeLabel(value: string | undefined, now = Date.now()) {
     ['minute', 60],
   ]
   for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size) return relativeFormat.format(Math.round(seconds / size), unit)
+    if (Math.abs(seconds) >= size) return formatRelative(Math.round(seconds / size), unit)
   }
-  return relativeFormat.format(seconds, 'second')
+  return formatRelative(seconds, 'second')
 }
 
-/** Durée d'un run : « 4 min 12 s », « 1 h 03 min ». */
+/** Duration of a run: “4 min 12 s”, “1 h 03 min”. */
 export function durationLabel(from?: string, to?: string | number) {
   if (!from || to === undefined) return ''
   const end = typeof to === 'number' ? to : new Date(to).getTime()
@@ -104,7 +105,9 @@ export function durationLabel(from?: string, to?: string | number) {
   const hours = Math.floor(total / 3600)
   const minutes = Math.floor((total % 3600) / 60)
   const seconds = total % 60
-  if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`
-  if (minutes > 0) return `${minutes} min ${String(seconds).padStart(2, '0')} s`
-  return `${seconds} s`
+  if (hours > 0)
+    return t('runs.durationHours', { hours, minutes: String(minutes).padStart(2, '0') })
+  if (minutes > 0)
+    return t('runs.durationMinutes', { minutes, seconds: String(seconds).padStart(2, '0') })
+  return t('runs.durationSeconds', { seconds })
 }

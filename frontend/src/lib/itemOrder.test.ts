@@ -4,23 +4,23 @@ import { ORDER_STEP, byRank, planOrder } from './itemOrder'
 const column = (...orders: number[]) => orders.map((order, index) => ({ id: `i${index}`, order }))
 
 describe('planOrder', () => {
-  it('place un élément dans une colonne vide au rang de départ', () => {
+  it('places an item in an empty column at the starting rank', () => {
     expect(planOrder([], 0)).toEqual({ order: ORDER_STEP, rebalance: [] })
   })
 
-  it('place un élément après le dernier avec un pas de marge', () => {
+  it('places an item after the last one with a margin', () => {
     expect(planOrder(column(1024, 2048), 2)).toEqual({ order: 3072, rebalance: [] })
   })
 
-  it('place un élément avant le premier à mi-chemin de zéro', () => {
+  it('places an item before the first one, halfway to zero', () => {
     expect(planOrder(column(1024, 2048), 0)).toEqual({ order: 512, rebalance: [] })
   })
 
-  it('place un élément entre deux voisins au milieu, sans toucher aux voisins', () => {
+  it('places an item midway between two neighbours, without touching them', () => {
     expect(planOrder(column(1024, 2048, 4096), 2)).toEqual({ order: 3072, rebalance: [] })
   })
 
-  it('renumérote la colonne quand il ne reste aucune place entre deux voisins', () => {
+  it('renumbers the column when there is no room left between two neighbours', () => {
     const plan = planOrder(column(10, 11, 12), 1)
     expect(plan.rebalance).toEqual([
       { id: 'i0', order: 1024 },
@@ -30,13 +30,13 @@ describe('planOrder', () => {
     expect(plan.order).toBe(2048)
   })
 
-  it('renumérote des rangs tous égaux, comme les données antérieures', () => {
+  it('renumbers ranks that are all equal, like the older data', () => {
     const plan = planOrder(column(0, 0, 0), 2)
     expect(plan.rebalance.map((entry) => entry.order)).toEqual([1024, 2048, 4096])
     expect(plan.order).toBe(3072)
   })
 
-  it('renumérote quand il n’y a plus de place avant le premier', () => {
+  it('renumbers when there is no room left before the first one', () => {
     const plan = planOrder(column(1, 2), 0)
     expect(plan.order).toBe(1024)
     expect(plan.rebalance).toEqual([
@@ -45,7 +45,7 @@ describe('planOrder', () => {
     ])
   })
 
-  it('garde l’ordre d’affichage après la renumérotation', () => {
+  it('keeps the display order after the renumbering', () => {
     for (const index of [0, 1, 2, 3]) {
       const siblings = column(5, 5, 5)
       const plan = planOrder(siblings, index)
@@ -60,14 +60,14 @@ describe('planOrder', () => {
     }
   })
 
-  it('borne un index hors limites', () => {
+  it('limits an index out of bounds', () => {
     expect(planOrder(column(1024), 9).order).toBe(2048)
     expect(planOrder(column(1024), -3).order).toBe(512)
   })
 })
 
 describe('byRank', () => {
-  it('trie par rang et garde l’ordre d’arrivée en cas d’égalité', () => {
+  it('sorts by rank and keeps the arrival order when equal', () => {
     const items = [{ id: 'a', order: 2 }, { id: 'b', order: 1 }, { id: 'c', order: 1 }, { id: 'd' }]
     expect(byRank(items).map((item) => item.id)).toEqual(['d', 'b', 'c', 'a'])
   })

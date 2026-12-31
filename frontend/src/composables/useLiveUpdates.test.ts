@@ -28,7 +28,7 @@ describe('useLiveUpdates', () => {
     })
   }
 
-  it('utilise le Bearer du client, partage le flux et coalesce les invalidations', async () => {
+  it('uses the Bearer of the client, shares the stream and merges the invalidations', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -82,7 +82,7 @@ describe('useLiveUpdates', () => {
     wrapper.unmount()
   })
 
-  it('déclenche une resynchronisation sur un événement nommé', async () => {
+  it('triggers a new synchronization on a named event', async () => {
     const fetchMock = vi.fn().mockResolvedValue(streamResponse())
     vi.stubGlobal('fetch', fetchMock)
     ;(globalThis as typeof globalThis & { __GIRDRA_LIVE_TEST__?: boolean }).__GIRDRA_LIVE_TEST__ =
@@ -111,7 +111,7 @@ describe('useLiveUpdates', () => {
     wrapper.unmount()
   })
 
-  it('réserve GitHub à ses écrans et ne recharge pas l’arborescence sur un item', async () => {
+  it('keeps GitHub for its screens and does not reload the tree on an item', async () => {
     const fetchMock = vi.fn().mockResolvedValue(streamResponse())
     vi.stubGlobal('fetch', fetchMock)
     ;(globalThis as typeof globalThis & { __GIRDRA_LIVE_TEST__?: boolean }).__GIRDRA_LIVE_TEST__ =

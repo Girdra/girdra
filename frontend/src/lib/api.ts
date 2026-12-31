@@ -43,13 +43,13 @@ import {
   upsertCachedItem,
 } from '@/pwa/offlineStore'
 export { ApiError, STALE_MESSAGE } from '@/lib/api/client'
-// Façade compatible pour les consommateurs de @/lib/api.
+// Compatible facade for the consumers of @/lib/api.
 export * from '@/lib/api/taskTypes'
 export * from '@/lib/api/recurrence'
 export * from '@/lib/api/itemTemplates'
 
-/** Apps épinglées dans le rail de gauche, par utilisateur (ordre du rail). */
-/** Filtres de la page Pull requests : vide = tous. */
+/** Apps pinned to the left rail, per member (order of the rail). */
+/** Filters of the Pull requests page: empty = all. */
 export type GitHubPullRequestFilters = {
   workspaceId: string
   repository: string
@@ -58,7 +58,7 @@ export type GitHubPullRequestFilters = {
   review: '' | 'approved' | 'changes_requested' | 'pending'
   checks: '' | 'success' | 'failure' | 'pending'
 }
-/** Workflow dont une liste reliée à un dépôt affiche toujours le run en cours et le dernier run. */
+/** Workflow whose current run and last run are always shown by a list linked to a repository. */
 export type PinnedWorkflow = {
   listId: string
   repository: string
@@ -77,7 +77,7 @@ export type AppPreferences = {
   github?: GitHubAppPreferences
   home?: HomeAppPreferences
 }
-/** Mise à jour partielle : une partie absente est conservée par le serveur. */
+/** Partial update: an absent part is kept by the server. */
 export type AppPreferencesUpdate = {
   version: number
   pinned?: string[]
@@ -87,24 +87,24 @@ export type AppPreferencesUpdate = {
 
 export type CalendarAllDayReminder = 'none' | 'same-day-9h' | 'day-before-9h' | 'week-before-9h'
 export type CalendarTimedReminder = 'none' | 'at-time' | '15m' | '30m' | '1h' | '1d'
-/** Abonnement iCal global : listes incluses, rappels et état de l'adresse privée. */
+/** Global iCal subscription: included lists, reminders and state of the private address. */
 export type CalendarFeed = {
   version: number
   listIds: string[]
   allDayReminder: CalendarAllDayReminder
   timedReminder: CalendarTimedReminder
-  /** Une adresse d'abonnement est publiée ; son jeton n'est jamais relu. */
+  /** A subscription address is published; its token is never read back. */
   active: boolean
   tokenHint?: string
   tokenCreatedAt?: string
-  /** Fréquence d'actualisation proposée aux agendas (durée ISO 8601). */
+  /** Refresh rate suggested to calendars (ISO 8601 duration). */
   refreshInterval: string
 }
 export type CalendarFeedUpdate = Pick<
   CalendarFeed,
   'version' | 'listIds' | 'allDayReminder' | 'timedReminder'
 >
-/** Seule réponse qui contient le jeton : Girdra n'en garde que l'empreinte. */
+/** The only response that contains the token: Girdra only keeps its hash. */
 export type CalendarToken = { feed: CalendarFeed; token: string; path: string }
 
 export type SavedView = {
@@ -117,7 +117,7 @@ export type SavedView = {
   groupBy: string
   density: 'confortable' | 'compact'
   configuration?: ViewConfiguration
-  /** `template` : modèle de vue, rangé hors de toute liste. */
+  /** `template`: view template, stored outside any list. */
   location?: { level: 'list'; id: string } | { level: 'template'; id?: string }
   pinned?: boolean
   protected?: boolean
@@ -160,13 +160,13 @@ export type ViewConfiguration = {
   sorts: Array<{ field: string; direction: 'asc' | 'desc' }>
   groupBy?: string
   density: 'comfortable' | 'compact'
-  /** Affichage des enfants ; absent = lignes séparées. */
+  /** Display of the children; absent = separate rows. */
   children?: 'separate' | 'grouped' | 'tree' | 'roots'
-  /** Masque les items dont le statut est terminé ou fermé. */
+  /** Hides the items whose status is done or closed. */
   hideClosed?: boolean
-  /** Statuts affichés par un Board ; absent ou vide signifie tous. */
+  /** Statuses shown by a Board; absent or empty means all. */
   visibleStatuses?: string[]
-  /** Board : affiche aussi les colonnes vides ; absent signifie masquées. */
+  /** Board: also shows the empty columns; absent means hidden. */
   showEmptyColumns?: boolean
 }
 export type DashboardWidget = {
@@ -296,7 +296,7 @@ export type StatusSet = {
 }
 export type OrganizationList = {
   id: string
-  /** Segment lisible de l'adresse ; absent ou vide, l'adresse utilise l'identifiant. */
+  /** Readable segment of the address; when absent or empty, the address uses the id. */
   slug?: string
   ownerId: string
   name: string
@@ -318,8 +318,8 @@ export type OrganizationList = {
   itemPrefix?: string
   version: number
   archivedAt?: string
-  /** Droit du membre connecté ; `path` quand seule une partie de la liste lui est partagée. */
-  /** `path` : une partie seulement est partagée ; `views` : seules des vues le sont. */
+  /** Right of the signed-in member; `path` when only a part of the list is shared with them. */
+  /** `path`: only a part is shared; `views`: only views are. */
   access?: AccessPermission | 'path' | 'views'
 }
 export type OrganizationSpace = {
@@ -382,9 +382,9 @@ export type RelationChoice = {
   available: boolean
   archived: boolean
 }
-/** Ligne à cocher d'une checklist ; `id` vide pour une nouvelle ligne. */
+/** Line to check of a checklist; `id` empty for a new line. */
 export type ChecklistEntry = { id: string; text: string; checked: boolean }
-/** Checklist nommée, composant de l'item. */
+/** Named checklist, part of the item. */
 export type Checklist = { id: string; name: string; entries: ChecklistEntry[] }
 export type ChecklistProgress = { done: number; total: number }
 export type OrganizationItem = {
@@ -403,13 +403,13 @@ export type OrganizationItem = {
   dueAt?: string
   completedAt?: string
   owner?: string
-  /** Membres du foyer assignés, par identifiant ; `owner` pour le propriétaire. */
+  /** Assigned members, by id; `owner` for the owner. */
   assignees?: string[]
   fields?: Record<string, CustomValue>
   showPullRequestBadge?: boolean
-  /** Checklists de l'item, dans l'ordre d'affichage. */
+  /** Checklists of the item, in display order. */
   checklists?: Checklist[]
-  /** Lignes cochées sur le total ; absent sans checklist. */
+  /** Checked lines out of the total; absent without a checklist. */
   checklistProgress?: ChecklistProgress
   sourceRef?: { domain: string; id: string }
   source?: {
@@ -432,15 +432,15 @@ export type OrganizationItem = {
   createdAt?: string
   updatedAt?: string
   archivedAt?: string
-  /** Droit du membre connecté sur l'élément ; absent pour un administrateur. */
+  /** Right of the signed-in member on the item; absent for an administrator. */
   access?: AccessPermission
-  /** Ligne parente montrée seulement comme chemin vers un élément partagé, sans son contenu. */
+  /** Parent row shown only as a path to a shared item, without its content. */
   accessPath?: boolean
-  /** Marqueur local : la modification est en attente dans la file hors ligne. */
+  /** Local marker: the change is waiting in the offline queue. */
   offlinePending?: boolean
-  /** Marqueur local : une écriture optimiste visible attend sa confirmation serveur. */
+  /** Local marker: a visible optimistic write is waiting for the confirmation of the server. */
   localWritePending?: boolean
-  /** Marqueur local : le snapshot sync omet la description déjà lue par REST. */
+  /** Local marker: the sync snapshot leaves out the description already read through REST. */
   syncSnapshotPartial?: boolean
 }
 export type AssigneeCandidate = { memberId: string; access: boolean }
@@ -488,7 +488,7 @@ export type ItemLink = {
   applicationKind?: 'pull-request' | 'issue' | 'commit'
   applicationState?: string
 }
-/** Relations actives d'un item, projetées pour les vues de liste. */
+/** Active relations of an item, projected for the list views. */
 export type ItemLinkBadge = { related: number; blockedBy: number; blocking: number }
 export type ItemLinkHistory = {
   linkId: string
@@ -721,14 +721,14 @@ export const saveOrganizationItem = async (item: OrganizationItem, changes: Item
     listId: item.listId,
     type: item.type,
     title: item.title,
-    // Absente d'un item de liste allégée : le serveur garde alors la description enregistrée.
+    // Absent from an item of a light list: the server then keeps the saved description.
     ...(item.syncSnapshotPartial ? {} : { description: item.description ?? '' }),
     status: item.status ?? '',
     order: item.order ?? 0,
     dueAt: item.dueAt ?? null,
     completedAt: item.completedAt ?? null,
     owner: item.owner ?? '',
-    // Absentes, les personnes assignées sont conservées par le serveur.
+    // When absent, the assigned people are kept by the server.
     ...(item.assignees ? { assignees: item.assignees } : {}),
     fields: item.fields ?? {},
     showPullRequestBadge: item.showPullRequestBadge ?? true,
@@ -798,14 +798,14 @@ export const listOrganizationItems = async (
   if (archived) return request<OrganizationItem[]>(`/v1/items${query({ listId, archived })}`)
   const summary = options.summary === true
   try {
-    // La lecture du cache part avec la requête : elle n'allonge pas l'attente du réseau.
+    // The cache read starts with the request: it does not add to the network wait.
     const [loaded, known] = await Promise.all([
       request<OrganizationItem[]>(
         `/v1/items${query({ listId, archived: false, ...(summary ? { summary: true } : {}) })}`,
       ),
       summary ? cachedListItems(listId).catch(() => undefined) : undefined,
     ])
-    // Les descriptions déjà lues restent disponibles, y compris hors ligne.
+    // Descriptions already read stay available, also offline.
     const items = summary ? markSummaryItems(loaded, known) : loaded
     return await cacheListItems(listId, items).catch(() => items)
   } catch (cause) {
@@ -903,7 +903,7 @@ export const createOrganizationItem = async (
 }
 export const getOrganizationItem = (id: string) =>
   request<OrganizationItem>(`/v1/items/${encodeURIComponent(id)}`)
-/** Élément désigné par son numéro public (TASK-12), quelle que soit sa liste. */
+/** Item named by its public number (TASK-12), whatever its list. */
 export const getOrganizationItemByPublicId = (publicId: string) =>
   request<OrganizationItem>(`/v1/items/by-public-id/${encodeURIComponent(publicId)}`)
 export const listItemComments = (
@@ -958,7 +958,7 @@ export const archiveItemLink = (itemId: string, link: ItemLink) =>
     json('POST', { version: link.version }),
   )
 
-/** Pull Request GitHub qui cite un élément par son numéro. */
+/** GitHub pull request that mentions an item by its number. */
 export type ItemPullRequest = {
   repository: string
   number: number
@@ -967,7 +967,10 @@ export type ItemPullRequest = {
   state: string
   draft: boolean
   merged: boolean
-  /** Vaut true pour le premier numéro introduit par `Closes`, déclencheur de fallback si aucune règle Actions ne couvre le dépôt/la liste. */
+  /**
+   * True for the first number introduced by `Closes`, the fallback trigger if no Actions rule
+   * covers the repository/list.
+   */
   closing: boolean
   reviewState: string
   checksState: string
@@ -1372,7 +1375,7 @@ export const api = {
     request<RelationChoice[]>(`/v1/relation-choices${query({ domain, q: search })}`),
   refresh: () => refreshAccessToken(),
   session: () => request<AuthSession>('/auth/session'),
-  /** Membres qu'on peut assigner à l'élément, et s'ils le voient déjà. */
+  /** Members who can be assigned to the item, and whether they can already see it. */
   assigneeCandidates: (itemId: string) =>
     request<{ candidates?: AssigneeCandidate[] }>(
       `/v1/items/${encodeURIComponent(itemId)}/assignees`,
@@ -1427,7 +1430,7 @@ export const api = {
       `/v1/access/grants/${encodeURIComponent(id)}/revoke`,
       json('POST', { version }),
     ),
-  /** Santé publique de l'API ; `version` est le SHA court du commit déployé. */
+  /** Public health of the API; `version` is the short SHA of the deployed commit. */
   health: () => request<{ status: string; service: string; version?: string }>('/health'),
   logout: async () => {
     try {
@@ -1471,9 +1474,9 @@ export const api = {
     request<CalendarToken>('/v1/apps/calendar/token', json('POST', version(currentVersion))),
   revokeCalendarToken: (currentVersion: number) =>
     request<CalendarFeed>('/v1/apps/calendar/token/revoke', json('POST', version(currentVersion))),
-  authorizeGitHubConnector: (connectorId: string, returnTo = '/apps/github/connecteur') =>
+  authorizeGitHubConnector: (connectorId: string, returnTo = '/apps/github/connector') =>
     request<{ url: string }>(`/v1/connectors/github/authorize${query({ connectorId, returnTo })}`),
-  createGitHubAppManifest: (returnTo = '/apps/github/connecteur') =>
+  createGitHubAppManifest: (returnTo = '/apps/github/connector') =>
     request<{
       action: string
       manifest: Record<string, unknown>
@@ -1502,7 +1505,7 @@ export const api = {
     connectorId: string,
     body: {
       version: number
-      /** Seul dépôt à modifier : les réglages des autres sont conservés tels quels. */
+      /** The only repository to change: the settings of the others are kept as they are. */
       repository?: string
       mappings: Record<string, string>
       statusMappings: Record<string, { open: string; closed: string }>

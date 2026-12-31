@@ -9,9 +9,9 @@ const item = (id: string, extra: Partial<OrganizationItem> = {}): OrganizationIt
   id,
   listId: 'l',
   type: 'task',
-  title: `Tâche ${id}`,
+  title: `Task ${id}`,
   description: '',
-  status: 'À faire',
+  status: 'To do',
   order: 1,
   version: 1,
   ...extra,
@@ -20,7 +20,7 @@ const item = (id: string, extra: Partial<OrganizationItem> = {}): OrganizationIt
 function mountTable(props: Record<string, unknown> = {}) {
   const context = {
     editable: () => true,
-    statuses: computed(() => [{ id: '1', name: 'À faire', group: 'active' as const }]),
+    statuses: computed(() => [{ id: '1', name: 'To do', group: 'active' as const }]),
     fields: computed(() => []),
     selectedItemId: ref(''),
     renamingId: ref(''),
@@ -42,7 +42,7 @@ function mountTable(props: Record<string, unknown> = {}) {
       columnIds: ['title', 'type', 'status'],
       fieldById: new Map(),
       columnLabel: (column: string) =>
-        ({ title: 'Titre', type: 'Type', status: 'Statut' })[column] ?? column,
+        ({ title: 'Title', type: 'Type', status: 'Status' })[column] ?? column,
       readonly: false,
       sorts: [],
       ...props,
@@ -55,15 +55,15 @@ function mountTable(props: Record<string, unknown> = {}) {
 }
 
 describe('ListTable', () => {
-  it('affiche l’identifiant copiable avant le titre', () => {
+  it('shows the id to copy before the title', () => {
     const wrapper = mountTable({ items: [item('a', { publicId: 'HS-394' })] })
-    const id = wrapper.get('button[aria-label="Copier l’identifiant HS-394"]')
+    const id = wrapper.get('button[aria-label="Copy the ID HS-394"]')
     expect(id.element.parentElement?.textContent?.indexOf('HS-394')).toBeLessThan(
-      id.element.parentElement?.textContent?.indexOf('Tâche a') ?? 0,
+      id.element.parentElement?.textContent?.indexOf('Task a') ?? 0,
     )
   })
 
-  it('annonce l’état de tri de chaque colonne', () => {
+  it('announces the sort state of each column', () => {
     const wrapper = mountTable({ sorts: [{ field: 'title', direction: 'desc' }] })
     const headers = wrapper.findAll('th[aria-sort]')
     expect(headers.map((header) => header.attributes('aria-sort'))).toEqual([
@@ -73,33 +73,33 @@ describe('ListTable', () => {
     ])
   })
 
-  it('demande un tri au clic sur un en-tête', async () => {
+  it('asks for a sort on a click on a header', async () => {
     const wrapper = mountTable()
-    await wrapper.get('button[aria-label="Trier par Statut"]').trigger('click')
+    await wrapper.get('button[aria-label="Sort by Status"]').trigger('click')
     expect(wrapper.emitted('sort')).toEqual([['status']])
   })
 
-  it('affiche les totaux serveur et la moyenne des colonnes monétaires', () => {
+  it('shows the server totals and the average of the currency columns', () => {
     const wrapper = mountTable({
       columns: ['title', 'field:price'],
       columnIds: ['title', 'field:price'],
-      fieldById: new Map([['price', { id: 'price', name: 'Prix', type: 'amount' }]]),
-      columnLabel: (column: string) => (column === 'field:price' ? 'Prix' : 'Titre'),
+      fieldById: new Map([['price', { id: 'price', name: 'Price', type: 'amount' }]]),
+      columnLabel: (column: string) => (column === 'field:price' ? 'Price' : 'Title'),
       totals: { 'field:price': { sumCents: 12_350, averageCents: 6_175, count: 2 } },
       groupTotals: {
-        'En cours': { 'field:price': { sumCents: 12_350, averageCents: 6_175, count: 2 } },
+        'In progress': { 'field:price': { sumCents: 12_350, averageCents: 6_175, count: 2 } },
       },
     })
-    expect(wrapper.find('tfoot').text()).toContain('123,50')
-    expect(wrapper.find('tfoot').text()).toContain('Moy. 61,75')
-    expect(wrapper.find('tfoot').text()).toContain('Groupe : En cours')
+    expect(wrapper.find('tfoot').text()).toContain('€123.50')
+    expect(wrapper.find('tfoot').text()).toContain('Avg. €61.75')
+    expect(wrapper.find('tfoot').text()).toContain('Group: In progress')
   })
 
-  it('répartit la largeur selon les colonnes visibles et donne plus de place au titre', () => {
+  it('shares the width between the visible columns and gives more room to the title', () => {
     const wrapper = mountTable({ columns: ['title', 'status', 'dueAt', 'type'] })
     const headers = wrapper.findAll('thead th[aria-sort]')
     const widths = headers.map((header) => header.attributes('style'))
-    // Selon l'environnement CSS, calc() est conservé tel quel ou simplifié en pourcentage.
+    // Depending on the CSS environment, calc() is kept as it is or simplified to a percentage.
     const share = (style: string | undefined) => {
       const factor = style?.match(/calc\(([\d.]+)\s*\*/)?.[1]
       if (factor) return Number(factor)
@@ -109,23 +109,23 @@ describe('ListTable', () => {
     expect(widths.slice(1).map(share)).toEqual([0.2, 0.2, 0.2].map((v) => expect.closeTo(v)))
   })
 
-  it('montre le type de chaque élément et n’offre l’ajout de champ que sur une liste modifiable', async () => {
+  it('shows the type of each item and only offers to add a field on an editable list', async () => {
     const wrapper = mountTable()
     expect(wrapper.findAll('tbody tr').length).toBe(2)
     expect(wrapper.text()).toContain('bug')
-    await wrapper.get('button[aria-label="Ajouter un champ"]').trigger('click')
+    await wrapper.get('button[aria-label="Add a field"]').trigger('click')
     expect(wrapper.emitted('addField')).toHaveLength(1)
     const readonly = mountTable({ readonly: true })
-    expect(readonly.find('button[aria-label="Ajouter un champ"]').exists()).toBe(false)
+    expect(readonly.find('button[aria-label="Add a field"]').exists()).toBe(false)
   })
 
-  it('ne monte qu’une fenêtre de lignes et affiche la suite à la demande', async () => {
+  it('mounts only a window of rows and shows the rest on demand', async () => {
     const items = Array.from({ length: 230 }, (_, index) => item(`t${index}`))
     const wrapper = mountTable({ items })
 
     expect(wrapper.findAll('tbody tr')).toHaveLength(101)
     const more = wrapper.get('tbody tr:last-child button')
-    expect(more.text()).toContain('Afficher 130 de plus')
+    expect(more.text()).toContain('Show 130 more')
 
     await more.trigger('click')
 

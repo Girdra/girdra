@@ -2,8 +2,9 @@ import { ref, type Ref } from 'vue'
 import type { useItemActions } from '@/composables/useItemActions'
 import { api, type OrganizationItem, type OrganizationList } from '@/lib/api'
 import { upsertItemById } from '@/lib/itemCollection'
+import { t } from '@/i18n'
 
-/** Ajout rapide d'un élément (formulaire de la liste ou pied d'une colonne du Board). */
+/** Quick add of an item (form of the list or bottom of a Board column). */
 export function useQuickAdd(deps: {
   list: () => OrganizationList
   items: Ref<Record<string, OrganizationItem[]>>
@@ -34,9 +35,9 @@ export function useQuickAdd(deps: {
       selectedItemId.value = item.id
       quickAddTitle.value = ''
       quickAddPrefix.value = ''
-      itemNotice.value = 'Élément ajouté.'
+      itemNotice.value = t('item.added')
     } catch {
-      itemNotice.value = 'Impossible d’ajouter cet élément. Réessayez.'
+      itemNotice.value = t('item.addFailed')
     } finally {
       addingItem.value = false
     }
@@ -64,10 +65,10 @@ export function useQuickAdd(deps: {
       const item = await api.createOrganizationItem(listId, type, title.trim())
       items.value = upsertItemById(items.value, item)
       selectedItemId.value = item.id
-      itemNotice.value = 'Élément ajouté.'
+      itemNotice.value = t('item.added')
       return item
     } catch {
-      itemNotice.value = 'Impossible d’ajouter cet élément. Réessayez.'
+      itemNotice.value = t('item.addFailed')
     } finally {
       addingItem.value = false
     }

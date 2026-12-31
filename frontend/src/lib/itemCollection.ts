@@ -27,8 +27,8 @@ export function upsertItemById(
 }
 
 /**
- * Items d'une liste allégée (sans description) : chacun est marqué partiel, sauf si une lecture
- * complète de la même version est connue, dont la description est alors reprise.
+ * Items of a light list (without a description): each is marked as partial, unless a full read of
+ * the same version is known, whose description is then used.
  */
 export function markSummaryItems(
   incoming: OrganizationItem[],

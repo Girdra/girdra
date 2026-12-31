@@ -1,12 +1,4 @@
-import { createApp } from 'vue'
-import App from './App.vue'
-import router from './router'
-import './style.css'
-import { registerServiceWorker } from './pwa/registerServiceWorker'
-import { initTheme } from './composables/useTheme'
-import { ensureRandomUuid } from './lib/randomUuid'
+import { activateLanguage, preferredLanguage } from './i18n'
 
-ensureRandomUuid()
-initTheme()
-createApp(App).use(router).mount('#app')
-void registerServiceWorker()
+// The language comes first: many modules read their labels as soon as they load.
+void activateLanguage(preferredLanguage()).then(() => import('./bootstrap'))

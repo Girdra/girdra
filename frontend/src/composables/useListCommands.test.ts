@@ -3,7 +3,7 @@ import { useListCommands } from '@/composables/useListCommands'
 
 const command = (kind: 'create-item' | 'apply-view', extra = {}) => ({
   id: 'command',
-  label: 'Commande',
+  label: 'Command',
   kind,
   ...extra,
 })

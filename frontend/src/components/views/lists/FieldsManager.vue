@@ -5,6 +5,7 @@ import FieldDialog from '@/components/views/lists/FieldDialog.vue'
 import type { FieldInput, OrganizationField } from '@/lib/api'
 import { api, ApiError } from '@/lib/api'
 import { fieldTypeLabel, liveFields } from '@/lib/customFields'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   listId: string
@@ -59,9 +60,9 @@ async function submit(input: FieldInput) {
         })
     replace(saved)
     dialogOpen.value = false
-    notice.value = editing.value ? 'Champ modifié.' : 'Champ ajouté.'
+    notice.value = editing.value ? t('field.updated') : t('field.added')
   } catch (cause) {
-    error.value = cause instanceof ApiError ? cause.message : 'Impossible d’enregistrer le champ.'
+    error.value = cause instanceof ApiError ? cause.message : t('field.saveFailed')
   } finally {
     busy.value = false
   }
@@ -75,9 +76,9 @@ async function setArchived(field: OrganizationField, restore: boolean) {
         ? await api.restoreOrganizationField(field)
         : await api.archiveOrganizationField(field),
     )
-    notice.value = restore ? 'Champ restauré.' : 'Champ archivé.'
+    notice.value = restore ? t('field.restored') : t('field.archived')
   } catch (cause) {
-    error.value = cause instanceof ApiError ? cause.message : 'Impossible de modifier le champ.'
+    error.value = cause instanceof ApiError ? cause.message : t('field.updateFailed')
   } finally {
     busy.value = false
   }
@@ -95,9 +96,9 @@ async function move(field: OrganizationField, delta: -1 | 1) {
     const swapped = await api.saveOrganizationField(other, { order: field.order ?? index + 1 })
     replace(updated)
     replace(swapped)
-    notice.value = 'Ordre des champs enregistré.'
+    notice.value = t('field.orderSaved')
   } catch (cause) {
-    error.value = cause instanceof ApiError ? cause.message : 'Impossible de déplacer le champ.'
+    error.value = cause instanceof ApiError ? cause.message : t('field.moveFailed')
   } finally {
     busy.value = false
   }
@@ -108,13 +109,12 @@ async function move(field: OrganizationField, delta: -1 | 1) {
   <section class="space-y-3" aria-labelledby="fields-manager-title">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h3 id="fields-manager-title" class="font-semibold">Champs personnalisés</h3>
+        <h3 id="fields-manager-title" class="font-semibold">{{ t('field.custom') }}</h3>
         <p class="mt-1 text-sm text-muted-foreground">
-          Définissez les données propres à cette liste. L’ordre est repris dans les vues et la fiche
-          d’un élément.
+          {{ t('field.customHint') }}
         </p>
       </div>
-      <Button v-if="!readonly" size="sm" @click="openCreate">Nouveau champ</Button>
+      <Button v-if="!readonly" size="sm" @click="openCreate">{{ t('field.new') }}</Button>
     </div>
     <p v-if="notice" role="status" class="text-sm text-muted-foreground">{{ notice }}</p>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
@@ -129,7 +129,7 @@ async function move(field: OrganizationField, delta: -1 | 1) {
           <p class="text-sm text-muted-foreground">
             {{ fieldTypeLabel(field.type) }}
             <template v-if="field.options?.length"> · {{ field.options.join(', ') }}</template>
-            <template v-if="field.archivedAt"> · Archivé</template>
+            <template v-if="field.archivedAt"> {{ t('field.archivedSuffix') }}</template>
           </p>
         </div>
         <div v-if="!readonly" class="flex flex-wrap gap-1">
@@ -140,7 +140,7 @@ async function move(field: OrganizationField, delta: -1 | 1) {
             variant="ghost"
             size="sm"
             :disabled="busy || active[0]?.id === field.id"
-            :aria-label="`Monter le champ ${field.name}`"
+            :aria-label="t('field.moveUp', { name: field.name })"
             @click="move(field, -1)"
           >
             ↑
@@ -152,7 +152,7 @@ async function move(field: OrganizationField, delta: -1 | 1) {
             variant="ghost"
             size="sm"
             :disabled="busy || active[active.length - 1]?.id === field.id"
-            :aria-label="`Descendre le champ ${field.name}`"
+            :aria-label="t('field.moveDown', { name: field.name })"
             @click="move(field, 1)"
           >
             ↓
@@ -164,7 +164,7 @@ async function move(field: OrganizationField, delta: -1 | 1) {
             :disabled="busy"
             @click="openEdit(field)"
           >
-            Modifier
+            {{ t('common.edit') }}
           </Button>
           <Button
             v-if="field.type !== 'tags' && field.provenance !== 'standard:priority'"
@@ -173,18 +173,16 @@ async function move(field: OrganizationField, delta: -1 | 1) {
             :disabled="busy"
             @click="setArchived(field, Boolean(field.archivedAt))"
           >
-            {{ field.archivedAt ? 'Restaurer' : 'Archiver' }}
+            {{ field.archivedAt ? t('common.restore') : t('common.archive') }}
           </Button>
         </div>
       </li>
     </ul>
     <p v-else class="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-      Aucun champ personnalisé.
+      {{ t('field.noCustom') }}
     </p>
     <p v-if="archived.length && readonly" class="text-sm text-muted-foreground">
-      {{ archived.length }} champ{{ archived.length > 1 ? 's' : '' }} archivé{{
-        archived.length > 1 ? 's' : ''
-      }}.
+      {{ t('field.archivedCount', { count: archived.length }) }}
     </p>
     <FieldDialog
       :open="dialogOpen"

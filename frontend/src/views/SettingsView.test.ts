@@ -60,7 +60,7 @@ const runtime = {
   refresh: {},
 }
 
-describe('paramètres runtime', () => {
+describe('runtime settings', () => {
   beforeEach(() => {
     vi.mocked(api.runtimeSettings).mockResolvedValue(runtime)
     vi.mocked(api.updateRuntimeSettings).mockClear()
@@ -76,7 +76,7 @@ describe('paramètres runtime', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     replace.mockReset()
   })
-  it('affiche les sessions, clients MCP et le journal d’audit', async () => {
+  it('shows the sessions, the MCP clients and the audit log', async () => {
     vi.mocked(api.listAccountSessions).mockResolvedValue({
       sessions: [
         {
@@ -90,21 +90,21 @@ describe('paramètres runtime', () => {
     })
     const wrapper = mount(SettingsView)
     await flushPromises()
-    expect(wrapper.text()).toContain('Sessions actives')
-    expect(wrapper.text()).toContain('Application : Chores')
-    expect(wrapper.text()).toContain('Clients MCP autorisés')
-    expect(wrapper.text()).toContain('Journal d’audit')
+    expect(wrapper.text()).toContain('Active sessions')
+    expect(wrapper.text()).toContain('Application: Chores')
+    expect(wrapper.text()).toContain('Authorized MCP clients')
+    expect(wrapper.text()).toContain('Audit log')
     expect(api.listAccountSessions).toHaveBeenCalledOnce()
     expect(api.listAuthorizedMcpClients).toHaveBeenCalledOnce()
     expect(api.listSecurityAudit).toHaveBeenCalledWith('')
   })
-  it('ne révèle aucun secret et conserve explicitement les secrets par défaut', async () => {
+  it('reveals no secret and keeps the secrets explicitly by default', async () => {
     const wrapper = mount(SettingsView)
     await flushPromises()
-    expect(wrapper.text()).not.toContain('nouveau-secret')
+    expect(wrapper.text()).not.toContain('new-secret')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(wrapper.text()).toContain('Serveur MCP')
+    expect(wrapper.text()).toContain('MCP server')
     expect(api.updateRuntimeSettings).toHaveBeenCalledWith(
       expect.objectContaining({
         googleClientSecret: { mode: 'keep' },
@@ -117,26 +117,26 @@ describe('paramètres runtime', () => {
       }),
     )
   })
-  it('explique le stockage sur disque par défaut et signale un dossier inutilisable', async () => {
+  it('explains the default disk storage and reports a folder that cannot be used', async () => {
     const wrapper = mount(SettingsView)
     await flushPromises()
-    expect(wrapper.text()).toContain('enregistrés sur le disque du serveur')
-    expect(wrapper.text()).toContain('Utiliser un stockage objet compatible S3')
-    expect(wrapper.text()).not.toContain('n’est pas accessible en écriture')
+    expect(wrapper.text()).toContain('stored on the disk of the server')
+    expect(wrapper.text()).toContain('Use S3-compatible object storage')
+    expect(wrapper.text()).not.toContain('is not writable')
 
     vi.mocked(api.runtimeSettings).mockResolvedValue({ ...runtime, localStorageWritable: false })
     const broken = mount(SettingsView)
     await flushPromises()
-    expect(broken.text()).toContain('Le dossier des fichiers n’est pas accessible en écriture')
+    expect(broken.text()).toContain('The file folder is not writable')
   })
-  it('retire le fournisseur OIDC sans exiger ses champs', async () => {
+  it('removes the OIDC provider without requiring its fields', async () => {
     const wrapper = mount(SettingsView)
     await flushPromises()
     const toggle = wrapper
       .findAll('label')
-      .find((label) => label.text().includes('Proposer la connexion avec un fournisseur OIDC'))!
+      .find((label) => label.text().includes('Offer sign-in with an OIDC provider'))!
     await toggle.get('input').setValue(false)
-    expect(wrapper.text()).not.toContain('Identifiant client')
+    expect(wrapper.text()).not.toContain('Client ID')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     const update = vi.mocked(api.updateRuntimeSettings).mock.calls[0]![0]
@@ -148,7 +148,7 @@ describe('paramètres runtime', () => {
     })
     expect(update).not.toHaveProperty('oidcEnabled')
   })
-  it('configure un autre fournisseur OIDC avec son secret', async () => {
+  it('configures another OIDC provider with its secret', async () => {
     vi.mocked(api.runtimeSettings).mockResolvedValue({
       ...runtime,
       googleClientId: '',
@@ -162,19 +162,19 @@ describe('paramètres runtime', () => {
         .findAll('label')
         .find((label) => label.text().includes(text))!
         .get('input')
-    await field('Proposer la connexion').setValue(true)
-    expect((field('Adresse de redirection').element as HTMLInputElement).value).toBe(
+    await field('Offer sign-in').setValue(true)
+    expect((field('Redirect address').element as HTMLInputElement).value).toBe(
       'https://girdra.test/api/auth/callback',
     )
-    await field('Émetteur').setValue('https://id.example')
-    await field('Identifiant client').setValue('client')
+    await field('Issuer').setValue('https://id.example')
+    await field('Client ID').setValue('client')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(wrapper.text()).toContain('Saisissez le secret client du fournisseur OIDC.')
+    expect(wrapper.text()).toContain('Enter the client secret of the OIDC provider.')
     expect(api.updateRuntimeSettings).not.toHaveBeenCalled()
 
-    await field('Remplacer le secret').setValue()
-    await wrapper.get('[aria-label="Nouveau secret client OIDC"]').setValue('secret')
+    await field('Replace the secret').setValue()
+    await wrapper.get('[aria-label="New OIDC client secret"]').setValue('secret')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(api.updateRuntimeSettings).toHaveBeenCalledWith(
@@ -185,7 +185,7 @@ describe('paramètres runtime', () => {
       }),
     )
   })
-  it('signale une origine MCP manquante au lieu de bloquer le submit nativement', async () => {
+  it('reports a missing MCP origin instead of blocking the submit natively', async () => {
     vi.mocked(api.runtimeSettings).mockResolvedValue({
       ...runtime,
       mcpAllowedOrigins: null,
@@ -194,39 +194,37 @@ describe('paramètres runtime', () => {
     await flushPromises()
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(wrapper.text()).toContain('Saisissez au moins une origine cliente MCP autorisée.')
+    expect(wrapper.text()).toContain('Enter at least one allowed MCP client origin.')
     expect(api.updateRuntimeSettings).not.toHaveBeenCalled()
     expect(window.confirm).not.toHaveBeenCalled()
   })
-  it('confirme visuellement que la clé maître est enregistrée', async () => {
+  it('confirms visibly that the master key is saved', async () => {
     const wrapper = mount(SettingsView)
     await flushPromises()
     expect(wrapper.get('[data-testid="connector-encryption-status"]').text()).toContain(
-      'Configurée',
+      'Configured',
     )
-    expect(wrapper.text()).toContain('enregistrée et validée par l’API')
+    expect(wrapper.text()).toContain('saved and validated by the API')
   })
-  it('refuse une clé maître trop courte avant le submit', async () => {
+  it('refuses a master key that is too short before the submit', async () => {
     const wrapper = mount(SettingsView)
     await flushPromises()
     await wrapper
-      .get('textarea[placeholder="Clé aléatoire d’au moins 32 caractères"]')
-      .setValue('trop-court')
+      .get('textarea[placeholder="Random key of at least 32 characters"]')
+      .setValue('too-short')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(wrapper.text()).toContain('au moins 32 caractères')
+    expect(wrapper.text()).toContain('at least 32 characters')
     expect(api.updateRuntimeSettings).not.toHaveBeenCalled()
   })
-  it('avertit avant la rotation du secret de session', async () => {
+  it('warns before the rotation of the session secret', async () => {
     const wrapper = mount(SettingsView)
     await flushPromises()
     await wrapper.findAll('input[type="radio"][value="replace"]')[1]!.setValue()
-    const input = wrapper.find('input[aria-label="Nouveau secret de session"]')
-    await input.setValue('un-secret-de-session-suffisamment-long')
+    const input = wrapper.find('input[aria-label="New session secret"]')
+    await input.setValue('a-session-secret-that-is-long-enough')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringContaining('déconnectera immédiatement'),
-    )
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('immediately signs out'))
   })
 })

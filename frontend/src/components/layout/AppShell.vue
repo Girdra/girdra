@@ -49,6 +49,7 @@ import {
   defaultTaskTypeName,
   typeChoices as mergeTypeChoices,
 } from '@/lib/taskTypes'
+import { t } from '@/i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -60,7 +61,7 @@ const paletteOpen = ref(false)
 const helpOpen = ref(false)
 const workspace = useWorkspace()
 const { currentListId } = useListLocation()
-const isListRoute = computed(() => route.name === 'liste' || route.name === 'listes')
+const isListRoute = computed(() => route.name === 'list' || route.name === 'lists')
 const listHref = (listId: string, query: Record<string, string> = {}) =>
   router.resolve(locateList(listId, query)).fullPath
 const commandLists = workspace.lists
@@ -70,7 +71,7 @@ const inbox = useInboxBadge()
 const taskTypes = useTaskTypes()
 const itemTemplates = useItemTemplates()
 const itemIndex = useItemIndex((to) => void router.push(to))
-// Le flux d'événements porte l'activité owner-scoped : il reste réservé aux administrateurs.
+// The event stream carries the owner-scoped activity: it stays reserved for administrators.
 useLiveUpdates({
   enabled: () => isAdmin.value,
 })
@@ -86,41 +87,48 @@ useLiveRefresh((event) => {
 })
 const links = [
   {
-    to: '/listes',
-    label: 'Espaces et listes',
-    description: 'Votre navigation par listes',
+    to: '/lists',
+    label: t('nav.lists.title'),
+    description: t('nav.lists.hint'),
     icon: ClipboardList,
   },
   {
-    to: '/tableaux-de-bord',
-    label: 'Tableaux de bord',
-    description: 'Composer des indicateurs par liste',
+    to: '/dashboards',
+    label: t('nav.dashboards.title'),
+    description: t('nav.dashboards.hint'),
     icon: BarChart3,
   },
-  { to: '/', label: 'Accueil', description: 'Votre point de départ', icon: Home },
-  { to: '/notifications', label: 'Inbox', description: 'Vos alertes', icon: Bell },
+  { to: '/', label: t('nav.home.title'), description: t('nav.home.hint'), icon: Home },
+  {
+    to: '/notifications',
+    label: t('nav.inbox.title'),
+    description: t('nav.inbox.hint'),
+    icon: Bell,
+  },
   {
     to: '/apps/github/pull-requests',
-    label: 'GitHub : pull requests',
-    description: 'Suivre le développement lié aux cartes',
+    label: t('nav.pullRequests.title'),
+    description: t('nav.pullRequests.hint'),
     icon: GitPullRequest,
   },
   {
-    to: '/apps/github/connecteur',
-    label: 'GitHub : connecteur',
-    description: 'Autorisation, dépôts, synchronisation',
+    to: '/apps/github/connector',
+    label: t('nav.githubConnector.title'),
+    description: t('nav.githubConnector.hint'),
     icon: GitPullRequest,
   },
-  { to: '/apps', label: 'Apps', description: 'Ouvrir ou épingler une app', icon: LayoutGrid },
+  { to: '/apps', label: t('nav.apps.title'), description: t('nav.apps.hint'), icon: LayoutGrid },
   {
-    to: '/parametres',
-    label: 'Paramètres',
-    description: 'Préférences et compte',
+    to: '/settings',
+    label: t('nav.settings.title'),
+    description: t('nav.settings.hint'),
     icon: SlidersHorizontal,
   },
 ] as const
-/** Pages ouvertes aux utilisateurs non administrateurs ; l’administration reste réservée au propriétaire. */
-const MEMBER_PAGES = new Set<string>(['/', '/listes', '/notifications'])
+/**
+ * Pages open to members who are not administrators; administration stays reserved for the owner.
+ */
+const MEMBER_PAGES = new Set<string>(['/', '/lists', '/notifications'])
 const navigationItems = computed<PaletteItem[]>(() =>
   links
     .filter(({ to }) => isAdmin.value || MEMBER_PAGES.has(to))
@@ -133,13 +141,13 @@ const navigationItems = computed<PaletteItem[]>(() =>
 )
 const actionItems = computed<PaletteItem[]>(() => [
   {
-    label: 'Nouvel élément',
-    description: 'Création express dans une liste',
+    label: t('nav.newItem.title'),
+    description: t('nav.newItem.hint'),
     action: () => askNewItem(currentList.value),
   },
-  { label: 'Changer de thème', description: 'Basculer clair / sombre', action: theme },
+  { label: t('nav.theme.title'), description: t('nav.theme.hint'), action: theme },
 ])
-// La création d'un élément passe par une modale de création express, jamais par `window.prompt`.
+// An item is created in a quick creation dialog, never with `window.prompt`.
 const newItem = ref<{ listId?: string; type?: string } | null>(null)
 const newItemBusy = ref(false)
 const newItemError = ref('')
@@ -172,8 +180,8 @@ async function submitNewItem(input: {
   newItemError.value = ''
   try {
     let created = await createOrganizationItem(input.listId, input.type, input.title)
-    // le statut par défaut du type, quand la liste le connaît
-    // le statut d'un modèle l'emporte sur celui du type ; la description ne vient que d'un modèle
+    // the default status of the type, when the list knows it; the status of a template wins over
+    // that of the type, and the description only comes from a template
     const status =
       input.status ??
       defaultStatusFor(
@@ -192,9 +200,9 @@ async function submitNewItem(input: {
     window.dispatchEvent(new Event(WORKSPACE_CHANGED))
     itemIndex.invalidate()
     await router.push(locateList(input.listId, { item: itemParam(created) }))
-    toast.success('Élément créé.')
+    toast.success(t('item.created'))
   } catch {
-    newItemError.value = 'Impossible d’ajouter cet élément. Réessayez.'
+    newItemError.value = t('item.addFailed')
   } finally {
     newItemBusy.value = false
   }
@@ -214,7 +222,7 @@ const listCommandItems = computed<PaletteItem[]>(() =>
               : command.kind === 'apply-view'
                 ? listHref(list.id, { view: command.targetId ?? '' })
                 : command.kind === 'open-dashboard'
-                  ? `/tableaux-de-bord?id=${encodeURIComponent(command.targetId ?? '')}`
+                  ? `/dashboards?id=${encodeURIComponent(command.targetId ?? '')}`
                   : undefined,
         action: () => {
           if (command.kind === 'open-list') void router.push(locateList(list.id))
@@ -222,7 +230,7 @@ const listCommandItems = computed<PaletteItem[]>(() =>
           else if (command.kind === 'apply-view')
             void router.push(locateList(list.id, { view: command.targetId }))
           else if (command.kind === 'open-dashboard')
-            void router.push({ path: '/tableaux-de-bord', query: { id: command.targetId } })
+            void router.push({ path: '/dashboards', query: { id: command.targetId } })
         },
       })),
   ),
@@ -230,7 +238,7 @@ const listCommandItems = computed<PaletteItem[]>(() =>
 const listNavigationItems = computed<PaletteItem[]>(() =>
   commandLists.value.map((list) => ({
     label: list.name,
-    description: list.description || 'Ouvrir la liste',
+    description: list.description || t('nav.openList'),
     to: listHref(list.id),
     action: () => void router.push(locateList(list.id)),
   })),
@@ -240,17 +248,15 @@ const currentListActions = computed<PaletteItem[]>(() => {
     ? commandLists.value.find((item) => item.id === currentListId.value)
     : undefined
   if (!list) return []
-  const favoritePath = `/listes?listId=${list.id}`
+  const favoritePath = `/lists?listId=${list.id}`
   return [
     {
-      label: 'Créer un élément dans la liste actuelle',
+      label: t('nav.createInList'),
       description: list.name,
       action: () => askNewItem(list),
     },
     {
-      label: isFavorite(favoritePath)
-        ? 'Retirer la liste des favoris'
-        : 'Ajouter la liste aux favoris',
+      label: isFavorite(favoritePath) ? t('nav.favorites.removeList') : t('nav.favorites.addList'),
       description: list.name,
       action: () => toggleFavorite(favoritePath),
     },
@@ -261,18 +267,21 @@ const currentList = computed(() =>
     ? commandLists.value.find((item) => item.id === currentListId.value)
     : undefined,
 )
-// Types, modèles et récurrences vivent dans l'espace de la liste ouverte (sinon le premier espace).
+// Types, templates and recurrences live in the space of the open list (otherwise the first space).
 watch(
   [() => currentList.value?.spaceId, () => workspace.spaces.value],
   ([spaceId, spaces]) =>
     setActiveWorkspace(spaceId || spaces.find((space) => !space.archivedAt)?.id),
   { immediate: true },
 )
-/** Clé des favoris de la liste ouverte (adresse historique, conservée pour les favoris existants). */
+/** Key of the favorites of the open list (historical address, kept for the existing favorites). */
 const currentPath = computed(() =>
-  currentList.value ? `/listes?listId=${currentList.value.id}` : '',
+  currentList.value ? `/lists?listId=${currentList.value.id}` : '',
 )
-/** Listes où l'on peut ajouter un élément : toutes pour un administrateur, celles partagées en modification pour un membre. */
+/**
+ * Lists where an item can be added: all of them for an administrator, those shared for editing for
+ * a member.
+ */
 const creatableLists = computed(() =>
   commandLists.value.filter(
     (list) => !list.id.startsWith('system:') && (!list.access || list.access === 'edit'),
@@ -284,8 +293,8 @@ function shareCurrentList() {
   const list = currentList.value
   if (list) shareDialog.open({ level: 'list', id: list.id, name: list.name })
 }
-// Les grants effectifs incluent ceux hérités de l’espace ou du dossier. Seul un
-// administrateur peut les lister ; un membre voit uniquement son propre avatar.
+// Effective grants include those inherited from the space or the folder. Only an administrator can
+// list them; a member only sees their own avatar.
 const household = useHouseholdMembers()
 const listGrants = ref<AccessGrant[]>([])
 const grantsListId = ref('')
@@ -305,7 +314,7 @@ watch(
         grantsListId.value = listId
       })
       .catch(() => {
-        // En cas d'échec, ne pas afficher les membres sans accès vérifié.
+        // On failure, do not show members whose access is not verified.
       })
   },
   { immediate: true },
@@ -341,7 +350,7 @@ const shareLink = computed(() =>
 async function copyShareLink() {
   try {
     await navigator.clipboard.writeText(shareLink.value)
-    toast.success('Lien copié.')
+    toast.success(t('common.linkCopied'))
   } catch {
     toast.info(shareLink.value)
   }
@@ -354,7 +363,7 @@ const paletteActions = computed(() => [
 const pageTitles = Object.fromEntries(links.map((link) => [link.to, link.label]))
 const heading = computed(() =>
   pageHeading(
-    isListRoute.value ? '/listes' : route.path,
+    isListRoute.value ? '/lists' : route.path,
     isListRoute.value ? currentListId.value : '',
     workspace.tree.value,
     pageTitles,
@@ -365,13 +374,13 @@ const breadcrumbs = computed(() => heading.value.crumbs)
 watch(
   title,
   (value) => {
-    document.title = value === 'Girdra' ? 'Girdra' : `${value} — Girdra`
+    document.title = value === 'Girdra' ? 'Girdra' : t('nav.documentTitle', { title: value })
   },
   { immediate: true },
 )
 async function signOut() {
   await logout()
-  await router.push('/connexion')
+  await router.push('/login')
 }
 function savePreferences() {
   localStorage.setItem('girdra-productivity-preferences', JSON.stringify(preferences.value))
@@ -387,7 +396,7 @@ async function openPalette() {
   void itemIndex.ensure(commandLists.value)
 }
 const refreshCommandLists = () => workspace.load()
-/** Raccourcis choisis par l'utilisateur dans les commandes de ses listes (hors saisie). */
+/** Shortcuts chosen by the member in the commands of their lists (outside typing). */
 function onListCommandKey(event: KeyboardEvent) {
   if (!preferences.value.shortcutsEnabled || event.defaultPrevented) return
   if (isTypingTarget(event.target)) return
@@ -476,9 +485,9 @@ onBeforeUnmount(() => {
         side="left"
         class="w-(--size-sidebar) max-w-[85vw] gap-0 border-sidebar-border bg-sidebar p-0 lg:hidden"
       >
-        <SheetTitle class="sr-only">Menu principal</SheetTitle>
+        <SheetTitle class="sr-only">{{ t('nav.mainMenu') }}</SheetTitle>
         <SheetDescription class="sr-only">
-          Navigation entre vos espaces, dossiers et listes.
+          {{ t('nav.mainMenuHint') }}
         </SheetDescription>
         <AppSidebar
           :collapsed="false"
@@ -531,7 +540,7 @@ onBeforeUnmount(() => {
       <div
         class="w-full space-y-4 px-4 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-28 lg:px-6"
       >
-        <!-- Le cache hors ligne chiffré appartient au propriétaire : un membre n'en a pas. -->
+        <!-- The encrypted offline cache belongs to the owner: a member does not have one. -->
         <OfflineStatus v-if="isAdmin" />
         <slot />
       </div>

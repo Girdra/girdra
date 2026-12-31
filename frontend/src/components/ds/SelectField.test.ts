@@ -4,37 +4,37 @@ import { Select } from '@/components/ui/select'
 import SelectField from './SelectField.vue'
 
 const options = [
-  { value: '', label: 'Tous' },
-  { value: 'open', label: 'Ouverte' },
+  { value: '', label: 'All' },
+  { value: 'open', label: 'Open' },
 ]
 
 describe('SelectField', () => {
-  it('affiche l’option choisie, y compris la valeur vide, sans contrôle natif', () => {
+  it('shows the chosen option, including the empty value, without a native control', () => {
     const wrapper = mount(SelectField, {
-      props: { modelValue: '', options, ariaLabel: 'État' },
+      props: { modelValue: '', options, ariaLabel: 'State' },
     })
     expect(wrapper.find('select').exists()).toBe(false)
-    expect(wrapper.get('button[aria-label="État"]').text()).toContain('Tous')
+    expect(wrapper.get('button[aria-label="State"]').text()).toContain('All')
     wrapper.unmount()
   })
 
-  it('rend la chaîne vide pour l’option « tous » et ignore une valeur inchangée', async () => {
+  it('returns the empty string for the “all” option and ignores an unchanged value', async () => {
     const wrapper = mount(SelectField, {
-      props: { modelValue: 'open', options, ariaLabel: 'État' },
+      props: { modelValue: 'open', options, ariaLabel: 'State' },
     })
-    expect(wrapper.get('button[aria-label="État"]').text()).toContain('Ouverte')
+    expect(wrapper.get('button[aria-label="State"]').text()).toContain('Open')
     const root = wrapper.getComponent(Select)
-    root.vm.$emit('update:modelValue', '__vide__')
+    root.vm.$emit('update:modelValue', '__empty__')
     root.vm.$emit('update:modelValue', 'open')
     expect(wrapper.emitted('update:modelValue')).toEqual([['']])
     wrapper.unmount()
   })
 
-  it('montre le texte d’attente quand la valeur ne correspond à aucune option', () => {
+  it('shows the placeholder when the value matches no option', () => {
     const wrapper = mount(SelectField, {
-      props: { modelValue: '', options: options.slice(1), placeholder: 'Choisir un statut' },
+      props: { modelValue: '', options: options.slice(1), placeholder: 'Choose a status' },
     })
-    expect(wrapper.text()).toContain('Choisir un statut')
+    expect(wrapper.text()).toContain('Choose a status')
     wrapper.unmount()
   })
 })

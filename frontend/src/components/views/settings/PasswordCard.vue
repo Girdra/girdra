@@ -6,10 +6,11 @@ import Card from '@/components/ui/Card.vue'
 import Input from '@/components/ui/Input.vue'
 import { ApiError, api } from '@/lib/api'
 import { MIN_PASSWORD_LENGTH, newPasswordProblem } from '@/lib/signIn'
+import { t } from '@/i18n'
 
 /**
- * Mot de passe du compte connecté. La carte vit aussi dans le formulaire des paramètres :
- * elle n'a donc ni `<form>` ni champ `required`, et la touche Entrée ne valide qu'elle.
+ * Password of the signed-in account. The card also lives in the settings form: it therefore has no
+ * `<form>` and no `required` field, and the Enter key only submits this card.
  */
 const configured = ref<boolean | null>(null)
 const loadError = ref('')
@@ -23,7 +24,7 @@ async function load() {
   try {
     configured.value = (await api.passwordStatus()).configured
   } catch {
-    loadError.value = 'Impossible de charger l’état du mot de passe.'
+    loadError.value = t('password.loadFailed')
   }
 }
 
@@ -32,7 +33,7 @@ async function submit() {
   success.value = ''
   error.value =
     configured.value && !draft.current
-      ? 'Saisissez votre mot de passe actuel.'
+      ? t('password.enterCurrent')
       : newPasswordProblem(draft.next, draft.confirmation)
   if (error.value) return
 
@@ -44,14 +45,14 @@ async function submit() {
     })
     Object.assign(draft, { current: '', next: '', confirmation: '' })
     configured.value = true
-    success.value = 'Mot de passe enregistré. Vos autres sessions sont fermées.'
+    success.value = t('password.saved')
   } catch (cause) {
     error.value =
       cause instanceof ApiError && cause.status === 403
-        ? 'Déconnectez-vous puis reconnectez-vous avant de définir un mot de passe.'
+        ? t('password.signInAgain')
         : cause instanceof Error
           ? cause.message
-          : 'Enregistrement impossible.'
+          : t('githubMapping.saveFailed')
   } finally {
     busy.value = false
   }
@@ -63,19 +64,15 @@ onMounted(() => void load())
 <template>
   <Card class="grid min-w-0 gap-4 p-4 sm:p-6" data-testid="password-card">
     <div>
-      <h2 class="font-semibold">Mot de passe</h2>
+      <h2 class="font-semibold">{{ t('password.title') }}</h2>
       <p class="text-sm text-muted-foreground">
-        {{
-          configured === false
-            ? 'Votre compte n’a pas de mot de passe. Définissez-en un pour vous connecter avec votre adresse e-mail.'
-            : 'Changer le mot de passe déconnecte vos autres appareils.'
-        }}
+        {{ configured === false ? t('password.noneHint') : t('password.changeHint') }}
       </p>
     </div>
 
     <div v-if="loadError" class="grid justify-items-start gap-2" role="alert">
       <p class="text-sm text-destructive">{{ loadError }}</p>
-      <Button type="button" variant="outline" @click="load">Réessayer</Button>
+      <Button type="button" variant="outline" @click="load">{{ t('common.retry') }}</Button>
     </div>
     <div
       v-else-if="configured !== null"
@@ -83,7 +80,7 @@ onMounted(() => void load())
       @keydown.enter.prevent="submit"
     >
       <label v-if="configured" class="grid gap-1 text-sm font-medium" for="current-password">
-        Mot de passe actuel
+        {{ t('password.current') }}
         <Input
           id="current-password"
           v-model="draft.current"
@@ -93,7 +90,7 @@ onMounted(() => void load())
         />
       </label>
       <label class="grid gap-1 text-sm font-medium" for="new-password">
-        Nouveau mot de passe
+        {{ t('password.new') }}
         <Input
           id="new-password"
           v-model="draft.next"
@@ -104,10 +101,10 @@ onMounted(() => void load())
         />
       </label>
       <p id="new-password-help" class="text-sm text-muted-foreground">
-        Au moins {{ MIN_PASSWORD_LENGTH }} caractères.
+        {{ t('password.minimum', { number: MIN_PASSWORD_LENGTH }) }}
       </p>
       <label class="grid gap-1 text-sm font-medium" for="confirm-password">
-        Confirmer le nouveau mot de passe
+        {{ t('password.confirmNew') }}
         <Input
           id="confirm-password"
           v-model="draft.confirmation"
@@ -117,13 +114,7 @@ onMounted(() => void load())
         />
       </label>
       <Button type="button" class="w-full sm:w-auto" :disabled="busy" @click="submit">
-        {{
-          busy
-            ? 'Enregistrement…'
-            : configured
-              ? 'Changer le mot de passe'
-              : 'Définir le mot de passe'
-        }}
+        {{ busy ? t('common.saving') : configured ? t('password.change') : t('password.set') }}
       </Button>
     </div>
 

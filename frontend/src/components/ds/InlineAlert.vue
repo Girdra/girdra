@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { CircleCheck, CircleX, Info, RefreshCw, TriangleAlert, X } from '@lucide/vue'
+import { t } from '@/i18n'
 
-/** `conflict` : conflit de version (409), l'élément a été modifié ailleurs. */
+/** `conflict`: version conflict (409), the item was changed elsewhere. */
 const props = defineProps<{
   variant: 'info' | 'success' | 'warning' | 'error' | 'conflict'
   title?: string
@@ -10,7 +11,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
 
-// Une icône différente par variante : la couleur ne porte pas le sens seule.
+// A different icon per variant: the color does not carry the meaning alone.
 const META = {
   info: { icon: Info, box: 'border-line-subtle bg-info-subtle', tone: 'text-fg-info' },
   success: {
@@ -50,7 +51,7 @@ const urgent = computed(() => props.variant === 'error' || props.variant === 'co
     <button
       v-if="dismissible"
       type="button"
-      aria-label="Fermer le message"
+      :aria-label="t('common.dismissMessage')"
       class="grid size-6 shrink-0 place-items-center rounded text-fg-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-ring"
       @click="emit('dismiss')"
     >

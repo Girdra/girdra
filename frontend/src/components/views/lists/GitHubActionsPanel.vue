@@ -4,6 +4,7 @@ import InlineAlert from '@/components/ds/InlineAlert.vue'
 import GitHubRunStatus from '@/components/views/lists/GitHubRunStatus.vue'
 import { api } from '@/lib/api'
 import type { Connector } from '@/types/api'
+import { t } from '@/i18n'
 
 const props = withDefaults(defineProps<{ listId: string; compact?: boolean }>(), { compact: false })
 
@@ -50,8 +51,7 @@ async function load() {
   try {
     connectors.value = typeof api.connectors === 'function' ? await api.connectors() : []
   } catch (cause) {
-    error.value =
-      cause instanceof Error ? cause.message : 'Chargement des exécutions GitHub impossible.'
+    error.value = cause instanceof Error ? cause.message : t('runs.loadFailed')
   } finally {
     loading.value = false
   }
@@ -67,8 +67,8 @@ onMounted(() => void load())
     class="flex min-w-0 items-center gap-1.5"
     :class="compact ? 'max-w-[42rem] flex-1' : 'max-w-[24rem] shrink'"
   >
-    <span class="ds-caption shrink-0 text-muted-foreground">Actions</span>
-    <InlineAlert v-if="error" variant="error" title="Erreur">{{ error }}</InlineAlert>
+    <span class="ds-caption shrink-0 text-muted-foreground">{{ t('common.actions') }}</span>
+    <InlineAlert v-if="error" variant="error" :title="t('common.error')">{{ error }}</InlineAlert>
     <div v-else :class="['flex min-w-0 flex-wrap gap-1', compact && 'flex-1']">
       <GitHubRunStatus
         v-for="target in targets"

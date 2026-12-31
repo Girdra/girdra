@@ -31,11 +31,11 @@ async function mountView() {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/apps/calendrier', component: CalendarAppView },
+      { path: '/apps/calendar', component: CalendarAppView },
       { path: '/:pathMatch(.*)*', component: { template: '<div />' } },
     ],
   })
-  await router.push('/apps/calendrier')
+  await router.push('/apps/calendar')
   const wrapper = mount(
     { template: '<RouterView />' },
     { global: { plugins: [router], stubs: { RouterLink: false } }, attachTo: document.body },
@@ -50,12 +50,10 @@ describe('CalendarAppView', () => {
     mocks.appPreferences.mockReset().mockResolvedValue({ version: 1, pinned: [] })
     mocks.listOrganizationLists
       .mockReset()
-      .mockResolvedValue([
-        { id: 'travaux', name: 'Travaux', spaceId: 'maison', order: 1, version: 1 },
-      ])
+      .mockResolvedValue([{ id: 'travaux', name: 'Works', spaceId: 'home', order: 1, version: 1 }])
     mocks.listOrganizationSpaces
       .mockReset()
-      .mockResolvedValue([{ id: 'maison', name: 'Maison', order: 1, version: 1 }])
+      .mockResolvedValue([{ id: 'home', name: 'Home', order: 1, version: 1 }])
     mocks.listOrganizationFolders.mockReset().mockResolvedValue([])
     mocks.calendarFeed.mockReset().mockResolvedValue(feed)
     mocks.updateCalendarFeed
@@ -75,15 +73,15 @@ describe('CalendarAppView', () => {
     mocks.revokeCalendarToken.mockReset()
   })
 
-  it('choisit les listes incluses et enregistre avec la version lue', async () => {
+  it('chooses the included lists and saves with the version it read', async () => {
     const wrapper = await mountView()
 
-    expect(wrapper.find('h2').text()).toBe('Calendrier')
+    expect(wrapper.find('h2').text()).toBe('Calendar')
     expect(wrapper.find('[data-testid="calendar-inactive"]').exists()).toBe(true)
-    const save = wrapper.findAll('button').find((button) => button.text() === 'Enregistrer')!
+    const save = wrapper.findAll('button').find((button) => button.text() === 'Save')!
     expect(save.attributes('disabled')).toBeDefined()
 
-    await wrapper.find('button[aria-label="Travaux"]').trigger('click')
+    await wrapper.find('button[aria-label="Works"]').trigger('click')
     await save.trigger('click')
     await flushPromises()
 
@@ -96,12 +94,12 @@ describe('CalendarAppView', () => {
     wrapper.unmount()
   })
 
-  it('affiche l’adresse privée une seule fois, à sa création', async () => {
+  it('shows the private address only once, when it is created', async () => {
     const wrapper = await mountView()
 
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Créer l’adresse'))!
+      .find((button) => button.text().includes('Create the address'))!
       .trigger('click')
     await flushPromises()
 
@@ -109,7 +107,7 @@ describe('CalendarAppView', () => {
     const url = wrapper.find('[data-testid="calendar-url"]')
     expect(url.text()).toContain(`${window.location.origin}/api/calendar/hcal_secret.ics`)
     expect(url.find('a').attributes('href')).toMatch(/^webcal:\/\//)
-    expect(wrapper.text()).toContain('Régénérer l’adresse')
+    expect(wrapper.text()).toContain('Regenerate the address')
     wrapper.unmount()
   })
 })

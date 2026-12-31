@@ -8,10 +8,11 @@ import { itemParam } from '@/lib/locations'
 import { priorityField } from '@/lib/priority'
 import { useAuth } from '@/composables/useAuth'
 import { useShareDialog } from '@/composables/useShareDialog'
+import { t } from '@/i18n'
 
 type Actions = ReturnType<typeof useItemActions>
 
-/** Actions du menu qui demandent une interface (saisie, fenêtre) : l'écran hôte les prend en charge. */
+/** Menu actions that need an interface (input, dialog): the host screen handles them. */
 export type ItemMenuUi = {
   open: (item: OrganizationItem, mode?: ItemOpenMode) => void
   rename: (item: OrganizationItem) => void
@@ -20,7 +21,7 @@ export type ItemMenuUi = {
   chooseParent: (item: OrganizationItem) => void
   saveAsTemplate: (item: OrganizationItem) => void
   notify: (message: string) => void
-  /** Après un archivage : l'écran confirme et peut proposer d'annuler. */
+  /** After archiving: the screen confirms and can offer to undo. */
   archived: (item: OrganizationItem, archived: OrganizationItem) => void
 }
 
@@ -31,31 +32,31 @@ export type ItemMenuContext = {
   list: () => OrganizationList | undefined
   lists: () => OrganizationList[]
   fields: () => OrganizationField[]
-  /** Items de la liste, pour retrouver le parent et la place parmi les frères. */
+  /** Items of the list, to find the parent and the place among the siblings. */
   items: () => OrganizationItem[]
   openMode: () => ItemOpenMode
   readonlyList: () => boolean
-  /** Types proposés dans la liste (identifiant et nom). */
+  /** Types offered in the list (id and name). */
   types: () => Array<{ id: string; name: string }>
   isFavorite: (path: string) => boolean
   toggleFavorite: (path: string) => void
 }
 
-/** Chemin stable d'un item : clé de ses favoris (inchangée pour conserver les favoris existants). */
+/** Stable path of an item: key of its favorites (unchanged, to keep the existing favorites). */
 export const itemPath = (item: Pick<OrganizationItem, 'id' | 'listId'>): RouteLocationRaw => ({
-  path: '/listes',
+  path: '/lists',
   query: { listId: item.listId, item: item.id },
 })
 
 /**
- * Relie le menu d'actions d'un item aux services : chaque choix est exécuté avec version optimiste,
- * archivage logique et rechargement en cas de conflit (voir `useItemActions`).
+ * Connects the actions menu of an item to the services: each choice runs with an optimistic
+ * version, logical archiving and a reload after a conflict (see `useItemActions`).
  */
 export function useItemMenu(context: ItemMenuContext) {
   const auth = useAuth()
   const shareDialog = useShareDialog()
   const pathOf = (item: OrganizationItem) => context.router.resolve(itemPath(item)).fullPath
-  /** Adresse lisible copiée : `/espaces/<espace>/<dossier>/<liste>?item=TASK-12`. */
+  /** Readable address that is copied: `/spaces/<space>/<folder>/<list>?item=TASK-12`. */
   const linkOf = (item: OrganizationItem) =>
     context.router.resolve(locateList(item.listId, { item: itemParam(item) })).fullPath
 
@@ -93,13 +94,13 @@ export function useItemMenu(context: ItemMenuContext) {
     const link = new URL(linkOf(item), window.location.origin).toString()
     try {
       await navigator.clipboard.writeText(link)
-      context.ui.notify('Lien copié.')
+      context.ui.notify(t('common.linkCopied'))
     } catch {
       context.ui.notify(link)
     }
   }
 
-  /** Exécute le choix `id` du menu de `item`. */
+  /** Runs the choice `id` of the menu of `item`. */
   async function run(item: OrganizationItem, id: string) {
     const { actions, ui } = context
     const [name, ...rest] = id.split(':')
@@ -116,10 +117,10 @@ export function useItemMenu(context: ItemMenuContext) {
       case 'copy-link':
         return copyLink(item)
       case 'copy-public-id':
-        if (!item.publicId) return ui.notify('Référence Girdra indisponible.')
+        if (!item.publicId) return ui.notify(t('itemActions.noReference'))
         try {
           await navigator.clipboard.writeText(item.publicId)
-          ui.notify(`Référence ${item.publicId} copiée.`)
+          ui.notify(t('publicId.copied', { id: item.publicId }))
         } catch {
           ui.notify(item.publicId)
         }
@@ -127,7 +128,7 @@ export function useItemMenu(context: ItemMenuContext) {
       case 'type':
         return void (await actions.setType(item, value))
       case 'assign':
-        // Le panneau lit les accès effectifs de cet item avant de proposer des membres.
+        // The panel reads the effective access of this item before it suggests members.
         return ui.open(item)
       case 'due': {
         if (value === 'pick') return ui.pickDueDate(item)
@@ -151,7 +152,7 @@ export function useItemMenu(context: ItemMenuContext) {
         return void (await actions.setParent(item))
       case 'parent-open': {
         const parent = context.items().find((entry) => entry.id === item.parentId)
-        return parent ? ui.open(parent) : ui.notify('Le parent de cet élément est introuvable.')
+        return parent ? ui.open(parent) : ui.notify(t('itemActions.parentMissing'))
       }
       case 'sibling-up':
         return void (await actions.moveAmongSiblings(item, -1))

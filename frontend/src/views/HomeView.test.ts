@@ -35,14 +35,14 @@ describe('HomeView', () => {
       home: { widgets: ['deadlines', 'to-process'] },
     })
     apiMocks.listOrganizationLists.mockResolvedValue([
-      { id: 'tasks', name: 'Tâches', capability: 'managed', spaceId: 'work' },
-      { id: 'projects', name: 'Projets', capability: 'managed', spaceId: 'home' },
-      { id: 'projection', name: 'Projets', capability: 'projected', spaceId: 'work' },
+      { id: 'tasks', name: 'Tasks', capability: 'managed', spaceId: 'work' },
+      { id: 'projects', name: 'Projects', capability: 'managed', spaceId: 'home' },
+      { id: 'projection', name: 'Projects', capability: 'projected', spaceId: 'work' },
     ])
     apiMocks.session.mockResolvedValue({
       authenticated: true,
       email: 'me@example.test',
-      name: 'Moi',
+      name: 'Me',
     })
     apiMocks.listOrganizationSpaces.mockResolvedValue([{ id: 'home' }, { id: 'work' }])
     apiMocks.listOrganizationItems.mockImplementation(async (listId: string) =>
@@ -51,36 +51,36 @@ describe('HomeView', () => {
             {
               id: 'overdue',
               listId,
-              title: 'Tâche en retard',
+              title: 'Late task',
               dueAt: '2020-01-01T00:00:00Z',
-              status: 'En cours',
+              status: 'In progress',
               version: 1,
             },
             {
               id: 'mine',
               listId,
-              title: 'Assigné à moi',
+              title: 'My own task',
               dueAt: '2020-01-03T00:00:00Z',
-              owner: 'moi',
-              status: 'En cours',
+              owner: 'me',
+              status: 'In progress',
               version: 1,
             },
             {
               id: 'unassigned',
               listId,
-              title: 'Non assigné',
+              title: 'Not assigned',
               dueAt: '2020-01-04T00:00:00Z',
               owner: '',
-              status: 'En cours',
+              status: 'In progress',
               version: 1,
             },
             {
               id: 'other',
               listId,
-              title: 'Assigné à une autre personne',
+              title: 'Assigned to someone else',
               dueAt: '2020-01-05T00:00:00Z',
               owner: 'other@example.test',
-              status: 'En cours',
+              status: 'In progress',
               version: 1,
             },
           ]
@@ -89,9 +89,9 @@ describe('HomeView', () => {
               {
                 id: 'projected-item',
                 listId,
-                title: 'Échéance projetée',
+                title: 'Projected due date',
                 dueAt: '2020-01-06T00:00:00Z',
-                status: 'En cours',
+                status: 'In progress',
                 sourceRef: { domain: 'item', id: 'source-task' },
                 source: {
                   available: true,
@@ -108,9 +108,9 @@ describe('HomeView', () => {
               {
                 id: 'open',
                 listId,
-                title: 'PR à examiner',
+                title: 'PR to review',
                 dueAt: '2020-01-02T00:00:00Z',
-                status: 'En cours',
+                status: 'In progress',
                 version: 1,
               },
             ],
@@ -128,15 +128,15 @@ describe('HomeView', () => {
     apiMocks.getOrganizationItem.mockResolvedValue({
       id: 'source-task',
       listId: 'projects',
-      title: 'Échéance projetée',
-      status: 'En cours',
+      title: 'Projected due date',
+      status: 'In progress',
       dueAt: '2020-01-06T00:00:00Z',
       version: 4,
     })
     apiMocks.completeOrganizationItem.mockResolvedValue({})
   })
 
-  it('agrège les échéances multi-listes et les blocs à traiter depuis les read models', async () => {
+  it('gathers the multi-list due dates and the blocks to handle from the read models', async () => {
     const wrapper = mount(HomeView, {
       global: {
         stubs: {
@@ -149,27 +149,27 @@ describe('HomeView', () => {
     })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Tâche en retard')
-    expect(wrapper.text()).toContain('PR à examiner')
-    expect(wrapper.text()).toContain('Assigné à moi')
-    expect(wrapper.text()).toContain('Non assigné')
-    expect(wrapper.text()).toContain('Échéance projetée')
-    expect(wrapper.text()).toContain('Tâches ·')
-    expect(wrapper.text()).toContain('Projets ·')
-    expect(wrapper.text()).not.toContain('Assigné à une autre personne')
-    expect(wrapper.text()).not.toContain('Paiements à vérifier')
-    expect(wrapper.text()).toContain('Notifications non lues')
-    expect(wrapper.text()).toContain('PR en attente')
+    expect(wrapper.text()).toContain('Late task')
+    expect(wrapper.text()).toContain('PR to review')
+    expect(wrapper.text()).toContain('My own task')
+    expect(wrapper.text()).toContain('Not assigned')
+    expect(wrapper.text()).toContain('Projected due date')
+    expect(wrapper.text()).toContain('Tasks ·')
+    expect(wrapper.text()).toContain('Projects ·')
+    expect(wrapper.text()).not.toContain('Assigned to someone else')
+    expect(wrapper.text()).not.toContain('Payments to check')
+    expect(wrapper.text()).toContain('Unread notifications')
+    expect(wrapper.text()).toContain('Pending pull requests')
     expect(apiMocks.listOrganizationItems).toHaveBeenCalledWith('tasks', false, { summary: true })
     expect(apiMocks.listOrganizationItems).toHaveBeenCalledWith('projection', false, {
       summary: true,
     })
-    expect(wrapper.find('a[href="/listes?listId=tasks&item=overdue"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/lists?listId=tasks&item=overdue"]').exists()).toBe(true)
     expect(apiMocks.githubPullRequests).toHaveBeenCalledTimes(2)
-    expect(wrapper.get('[aria-label="À traiter"]').text()).toContain('2')
+    expect(wrapper.get('[aria-label="To process"]').text()).toContain('2')
   })
 
-  it('termine la source canonique d’une échéance projetée', async () => {
+  it('completes the canonical source of a projected due date', async () => {
     const wrapper = mount(HomeView, {
       global: {
         stubs: {
@@ -182,7 +182,7 @@ describe('HomeView', () => {
     })
     await flushPromises()
 
-    await wrapper.get('button[aria-label="Terminer Échéance projetée"]').trigger('click')
+    await wrapper.get('button[aria-label="Complete Projected due date"]').trigger('click')
     await flushPromises()
 
     expect(apiMocks.getOrganizationItem).toHaveBeenCalledWith('source-task')
@@ -192,7 +192,7 @@ describe('HomeView', () => {
     )
   })
 
-  it('reporte la source canonique d’une échéance projetée', async () => {
+  it('postpones the canonical source of a projected due date', async () => {
     const wrapper = mount(HomeView, {
       global: {
         stubs: {
@@ -205,7 +205,9 @@ describe('HomeView', () => {
     })
     await flushPromises()
 
-    await wrapper.get('button[aria-label="Reporter Échéance projetée d’un jour"]').trigger('click')
+    await wrapper
+      .get('button[aria-label="Postpone Projected due date by one day"]')
+      .trigger('click')
     await flushPromises()
 
     expect(apiMocks.getOrganizationItem).toHaveBeenCalledWith('source-task')
@@ -215,7 +217,7 @@ describe('HomeView', () => {
     )
   })
 
-  it('enregistre sur le serveur la sélection et l’ordre des widgets', async () => {
+  it('saves the selection and the order of the widgets on the server', async () => {
     const wrapper = mount(HomeView, {
       global: {
         stubs: {
@@ -225,7 +227,7 @@ describe('HomeView', () => {
     })
     await flushPromises()
     await wrapper.get('button[aria-expanded]').trigger('click')
-    await wrapper.get('button[aria-label="Descendre Échéances"]').trigger('click')
+    await wrapper.get('button[aria-label="Move Due dates down"]').trigger('click')
     await flushPromises()
 
     expect(apiMocks.updateAppPreferences).toHaveBeenCalledWith({
@@ -234,13 +236,13 @@ describe('HomeView', () => {
     })
     expect(
       wrapper
-        .findAll('section[aria-label="Échéances"], section[aria-label="À traiter"]')
+        .findAll('section[aria-label="Due dates"], section[aria-label="To process"]')
         .map((section) => section.attributes('aria-label')),
-    ).toEqual(['À traiter', 'Échéances'])
+    ).toEqual(['To process', 'Due dates'])
   })
 
-  it('recharge la version et les widgets serveur après un conflit de préférence', async () => {
-    apiMocks.updateAppPreferences.mockRejectedValueOnce(new apiMocks.ApiError('Conflit', 409))
+  it('reloads the version and the widgets of the server after a preference conflict', async () => {
+    apiMocks.updateAppPreferences.mockRejectedValueOnce(new apiMocks.ApiError('Conflict', 409))
     apiMocks.appPreferences
       .mockResolvedValueOnce({
         version: 1,
@@ -257,10 +259,10 @@ describe('HomeView', () => {
     })
     await flushPromises()
     await wrapper.get('button[aria-expanded]').trigger('click')
-    await wrapper.get('button[aria-label="Descendre Échéances"]').trigger('click')
+    await wrapper.get('button[aria-label="Move Due dates down"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Les préférences ont changé dans une autre session')
+    expect(wrapper.text()).toContain('Your preferences changed in another session')
     expect((wrapper.get('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(false)
     await wrapper.get('input[type="checkbox"]').trigger('change')
     await flushPromises()
@@ -270,9 +272,9 @@ describe('HomeView', () => {
     })
   })
 
-  it('affiche les Pull Requests indisponibles si la lecture échoue dans un espace', async () => {
+  it('shows the Pull Requests as unavailable when the read fails in a space', async () => {
     apiMocks.githubPullRequests.mockImplementation(async (spaceId: string) => {
-      if (spaceId === 'work') throw new Error('GitHub indisponible')
+      if (spaceId === 'work') throw new Error('GitHub unavailable')
       return [{ id: 'home-pr', draft: false, reviewState: 'pending' }]
     })
     const wrapper = mount(HomeView, {
@@ -280,10 +282,8 @@ describe('HomeView', () => {
     })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Indisponible')
-    expect(wrapper.text()).toContain(
-      'Impossible de charger les Pull Requests dans tous les espaces',
-    )
-    expect(wrapper.get('[aria-label="À traiter"]').text()).not.toContain('PR en attente1')
+    expect(wrapper.text()).toContain('Unavailable')
+    expect(wrapper.text()).toContain('Could not load the pull requests of all the spaces')
+    expect(wrapper.get('[aria-label="To process"]').text()).not.toContain('Pending PR1')
   })
 })

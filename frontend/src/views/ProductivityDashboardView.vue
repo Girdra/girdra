@@ -12,11 +12,13 @@ import {
   type ProductivityDashboard,
   type ProductivityDashboardReadModel,
 } from '@/lib/api'
+import { t } from '@/i18n'
+import { formatAmount, formatDate, formatNumber, formatPercent } from '@/i18n/format'
 
 const lists = ref<OrganizationList[]>([])
 const dashboards = ref<ProductivityDashboard[]>([])
 const model = ref<ProductivityDashboardReadModel>()
-const name = ref('Mon tableau de bord')
+const name = ref(t('dashboard.defaultName'))
 const listIds = ref<string[]>([])
 const fields = ref<OrganizationField[]>([])
 const numericFieldId = ref('')
@@ -27,12 +29,12 @@ const saving = ref(false)
 const error = ref('')
 const conflict = ref(false)
 const widgetChoices = [
-  { id: 'count', label: 'Comptage' },
-  { id: 'sum', label: 'Somme' },
-  { id: 'average', label: 'Moyenne' },
-  { id: 'distribution', label: 'Répartition' },
-  { id: 'progress', label: 'Progression' },
-  { id: 'deadline', label: 'Prochaine échéance' },
+  { id: 'count', label: t('dashboard.widget.count') },
+  { id: 'sum', label: t('dashboard.widget.sum') },
+  { id: 'average', label: t('dashboard.widget.average') },
+  { id: 'distribution', label: t('dashboard.widget.distribution') },
+  { id: 'progress', label: t('dashboard.widget.progress') },
+  { id: 'deadline', label: t('dashboard.widget.deadline') },
 ]
 const numericFields = computed(() =>
   fields.value.filter(
@@ -42,9 +44,9 @@ const numericFields = computed(() =>
   ),
 )
 const distributionFields = computed(() => [
-  { id: 'status', name: 'Statut' },
-  { id: 'type', name: 'Type' },
-  { id: 'owner', name: 'Responsable' },
+  { id: 'status', name: t('common.status') },
+  { id: 'type', name: t('common.type') },
+  { id: 'owner', name: t('item.owner') },
   ...fields.value
     .filter(
       (field) =>
@@ -75,9 +77,7 @@ async function load() {
     model.value = dashboard ? await api.getProductivityDashboard(dashboard.id) : undefined
   } catch (cause) {
     conflict.value = cause instanceof ApiError && cause.status === 409
-    error.value = conflict.value
-      ? 'Le tableau de bord a été modifié. Rechargez les données.'
-      : 'Impossible de charger le tableau de bord.'
+    error.value = conflict.value ? t('dashboard.changed') : t('dashboard.loadFailed')
   } finally {
     loading.value = false
   }
@@ -135,34 +135,25 @@ async function createDashboard() {
     model.value = await api.getProductivityDashboard(created.id)
   } catch (cause) {
     conflict.value = cause instanceof ApiError && cause.status === 409
-    error.value = conflict.value
-      ? 'Le tableau de bord a changé. Rechargez avant de réessayer.'
-      : 'Le tableau de bord n’a pas pu être enregistré.'
+    error.value = conflict.value ? t('dashboard.conflict') : t('dashboard.saveFailed')
   } finally {
     saving.value = false
   }
 }
 
 function displayWidget(widget: ProductivityDashboardReadModel['widgets'][number]) {
-  if (widget.kind === 'count') return `${widget.count ?? 0} éléments`
-  if (widget.kind === 'progress') return `${widget.progress ?? 0} %`
+  if (widget.kind === 'count') return t('board.count', { count: widget.count ?? 0 })
+  if (widget.kind === 'progress') return formatPercent((widget.progress ?? 0) / 100)
   if (widget.kind === 'deadline')
-    return widget.dueAt ? new Date(widget.dueAt).toLocaleDateString('fr-FR') : 'Aucune échéance'
+    return widget.dueAt ? formatDate(widget.dueAt) : t('calendarView.undated')
   if (widget.kind === 'distribution')
     return (
       Object.entries(widget.byValue ?? {})
-        .map(([label, count]) => `${label} : ${count}`)
-        .join(' · ') || 'Aucune donnée'
+        .map(([label, count]) => t('common.labelValue', { label, value: formatNumber(count) }))
+        .join(' · ') || t('dashboard.noData')
     )
-  if (widget.amount !== undefined) {
-    const cents = BigInt(widget.amount)
-    const euros = cents / 100n
-    const remainder = (cents < 0n ? -cents : cents) % 100n
-    return `${new Intl.NumberFormat('fr-FR').format(euros)},${remainder.toString().padStart(2, '0')} €`
-  }
-  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(
-    widget.value ?? widget.count ?? 0,
-  )
+  if (widget.amount !== undefined) return formatAmount(BigInt(widget.amount))
+  return formatNumber(widget.value ?? widget.count ?? 0, { maximumFractionDigits: 2 })
 }
 
 onMounted(load)
@@ -171,15 +162,15 @@ onMounted(load)
 <template>
   <div class="mx-auto w-full max-w-6xl space-y-6">
     <header>
-      <p class="text-sm text-muted-foreground">Organisation</p>
-      <h2 class="mt-1 text-2xl font-semibold sm:text-3xl">Tableau de bord configurable</h2>
+      <p class="text-sm text-muted-foreground">{{ t('dashboard.eyebrow') }}</p>
+      <h2 class="mt-1 text-2xl font-semibold sm:text-3xl">{{ t('dashboard.title') }}</h2>
       <p class="mt-2 text-sm text-muted-foreground">
-        Composez une synthèse à partir d’une liste. Les indicateurs sont calculés par le serveur.
+        {{ t('dashboard.hint') }}
       </p>
     </header>
 
     <p v-if="loading" role="status" aria-live="polite" class="text-sm text-muted-foreground">
-      Chargement…
+      {{ t('common.loading') }}
     </p>
     <section
       v-else-if="error"
@@ -188,28 +179,28 @@ onMounted(load)
     >
       <p class="text-destructive">{{ error }}</p>
       <p class="max-w-prose text-fg-secondary">
-        Vos données n’ont pas été remplacées. Vous pouvez réessayer le chargement.
+        {{ t('dashboard.retryHint') }}
       </p>
       <button
         class="rounded-md border px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
         @click="load"
       >
-        {{ conflict ? 'Recharger les données' : 'Réessayer' }}
+        {{ conflict ? t('lists.reload') : t('common.retry') }}
       </button>
     </section>
 
     <template v-else>
       <section aria-labelledby="create-dashboard-heading">
         <Card class="space-y-4 p-4 sm:p-6">
-          <h2 id="create-dashboard-heading" class="font-semibold">Créer un tableau de bord</h2>
+          <h2 id="create-dashboard-heading" class="font-semibold">{{ t('dashboard.new') }}</h2>
           <div class="grid gap-4 sm:grid-cols-2">
             <label class="grid gap-1 text-sm">
-              Nom
+              {{ t('common.name') }}
               <input v-model="name" class="rounded-md border bg-background px-3 py-2" />
             </label>
           </div>
           <fieldset class="space-y-2">
-            <legend class="text-sm font-medium">Listes sources</legend>
+            <legend class="text-sm font-medium">{{ t('dashboard.sourceLists') }}</legend>
             <label
               v-for="list in lists"
               :key="list.id"
@@ -220,7 +211,7 @@ onMounted(load)
             </label>
           </fieldset>
           <fieldset class="space-y-2">
-            <legend class="text-sm font-medium">Widgets</legend>
+            <legend class="text-sm font-medium">{{ t('dashboard.widgets') }}</legend>
             <label
               v-for="choice in widgetChoices"
               :key="choice.id"
@@ -240,23 +231,26 @@ onMounted(load)
               v-if="selectedWidgets.includes('sum') || selectedWidgets.includes('average')"
               class="grid gap-1 text-sm"
             >
-              Champ numérique
+              {{ t('dashboard.numericField') }}
               <SelectField
                 v-model="numericFieldId"
-                aria-label="Champ numérique"
+                :aria-label="t('dashboard.numericField')"
                 :options="
                   numericFields.map((field) => ({
                     value: field.id,
-                    label: field.name + (field.type === 'amount' ? ' (centimes)' : ''),
+                    label:
+                      field.type === 'amount'
+                        ? t('dashboard.fieldInCents', { field: field.name })
+                        : field.name,
                   }))
                 "
               />
             </label>
             <label v-if="selectedWidgets.includes('distribution')" class="grid gap-1 text-sm">
-              Champ de répartition
+              {{ t('dashboard.distributionField') }}
               <SelectField
                 v-model="distributionFieldId"
-                aria-label="Champ de répartition"
+                :aria-label="t('dashboard.distributionField')"
                 :options="
                   distributionFields.map((field) => ({ value: field.id, label: field.name }))
                 "
@@ -274,17 +268,17 @@ onMounted(load)
             class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2"
             @click="createDashboard"
           >
-            {{ saving ? 'Enregistrement…' : 'Créer le tableau de bord' }}
+            {{ saving ? t('common.saving') : t('dashboard.create') }}
           </button>
           <p v-if="!lists.length" class="text-sm text-muted-foreground">
-            Créez d’abord une liste pour pouvoir composer un tableau de bord.
+            {{ t('dashboard.noLists') }}
           </p>
         </Card>
       </section>
 
       <section aria-labelledby="dashboard-heading" class="space-y-3">
         <h2 id="dashboard-heading" class="font-semibold">
-          {{ currentDashboard?.name || 'Aucun tableau de bord enregistré' }}
+          {{ currentDashboard?.name || t('dashboard.none') }}
         </h2>
         <div v-if="model?.widgets.length" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Card v-for="widget in model.widgets" :key="widget.id" class="p-5">
@@ -293,7 +287,7 @@ onMounted(load)
           </Card>
         </div>
         <Card v-else class="p-5 text-sm text-muted-foreground">
-          Aucun tableau de bord. Choisissez une liste et des widgets pour en créer un.
+          {{ t('dashboard.empty') }}
         </Card>
       </section>
     </template>

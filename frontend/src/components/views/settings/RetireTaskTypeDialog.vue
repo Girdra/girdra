@@ -4,6 +4,7 @@ import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import type { TaskType } from '@/lib/api'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   open: boolean
@@ -41,48 +42,44 @@ function submit() {
     :open="open"
     :title="
       unconfiguredSource
-        ? `Mapper la valeur de base « ${source?.name ?? ''} »`
-        : `Retirer le type « ${source?.name ?? ''} »`
+        ? t('retireType.mapTitle', { name: source?.name ?? '' })
+        : t('retireType.title', { name: source?.name ?? '' })
     "
-    :description="
-      unconfiguredSource
-        ? 'Cette valeur historique n’est pas un type configuré ; ses références seront transférées.'
-        : 'Le type sera archivé après le transfert et pourra être restauré.'
-    "
+    :description="unconfiguredSource ? t('retireType.mapHint') : t('retireType.hint')"
     @close="emit('close')"
   >
     <form class="space-y-4" @submit.prevent="submit">
       <p class="ds-body-sm text-fg-secondary">
-        Les items des listes gérées, modèles, commandes de création, filtres enregistrés et règles
-        de workflows de cet espace seront mis à jour vers le type choisi. Les statuts et les autres
-        données des items seront conservés ; les listes projetées restent en lecture seule.
+        {{ t('retireType.scope') }}
       </p>
       <p v-if="!targets.length" class="ds-body-sm text-fg-secondary" role="status">
-        Créez un autre type actif dans cet espace avant de retirer celui-ci.
+        {{ t('retireType.noneAvailable') }}
       </p>
       <label class="grid gap-1 text-sm">
-        Type de remplacement
+        {{ t('retireType.replacement') }}
         <SelectField
           v-model="targetTypeId"
           :options="options()"
-          placeholder="Choisir un type"
-          aria-label="Type de remplacement"
+          :placeholder="t('retireType.choose')"
+          :aria-label="t('retireType.replacement')"
           :disabled="busy || !targets.length"
         />
       </label>
       <p v-if="source?.defaultForLists" class="ds-caption text-fg-secondary">
-        Le type choisi deviendra le type proposé par défaut.
+        {{ t('retireType.becomesDefault') }}
       </p>
       <p v-if="error" role="alert" class="text-sm text-fg-danger">{{ error }}</p>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" type="button" @click="emit('close')">Annuler</Button>
+        <Button variant="outline" type="button" @click="emit('close')">{{
+          t('common.cancel')
+        }}</Button>
         <Button type="submit" :disabled="busy || !targetTypeId || !targets.length">
           {{
             busy
-              ? 'Transfert…'
+              ? t('retireType.transferring')
               : unconfiguredSource
-                ? 'Mapper et remplacer'
-                : 'Transférer et retirer'
+                ? t('retireType.mapSubmit')
+                : t('retireType.submit')
           }}
         </Button>
       </div>

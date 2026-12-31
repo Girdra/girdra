@@ -8,20 +8,21 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 defineOptions({ inheritAttrs: false })
 
 export type SelectFieldOption = { value: string; label: string; disabled?: boolean }
 
 /**
- * Liste déroulante du design system, à la place d'un `<select>` natif : déclencheur, panneau et
- * options suivent le thème. La valeur vide (« Tous », « Ne pas synchroniser ») est une option comme
- * les autres, alors que Reka réserve la chaîne vide à l'effacement : elle passe par une valeur interne.
+ * Dropdown list of the design system, instead of a native `<select>`: trigger, panel and options
+ * follow the theme. The empty value (“All”, “Do not sync”) is an option like the others, while Reka
+ * reserves the empty string for clearing: it goes through an internal value.
  */
 const props = defineProps<{
   modelValue: string
   options: SelectFieldOption[]
-  /** Texte affiché quand aucune option ne correspond à la valeur. */
+  /** Text shown when no option matches the value. */
   placeholder?: string
   disabled?: boolean
   id?: string
@@ -30,11 +31,11 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
-const EMPTY = '__vide__'
+const EMPTY = '__empty__'
 const toInner = (value: string) => (value === '' ? EMPTY : value)
 
 const selected = computed(() => props.options.find((option) => option.value === props.modelValue))
-/** Libellé rendu par le composant : Reka ne le connaît qu'une fois le panneau ouvert. */
+/** Label rendered by the component: Reka only knows it once the panel has been opened. */
 const inner = computed(() => (selected.value ? toInner(props.modelValue) : ''))
 
 function update(value: unknown) {
@@ -59,7 +60,9 @@ function update(value: unknown) {
     >
       <SelectValue class="truncate">
         <span v-if="selected" class="truncate">{{ selected.label }}</span>
-        <span v-else class="truncate text-muted-foreground">{{ placeholder ?? 'Choisir' }}</span>
+        <span v-else class="truncate text-muted-foreground">{{
+          placeholder ?? t('common.choose')
+        }}</span>
       </SelectValue>
     </SelectTrigger>
     <SelectContent class="max-h-72">

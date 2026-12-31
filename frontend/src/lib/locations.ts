@@ -5,13 +5,13 @@ import { findBySegment, segmentOf } from '@/lib/slug'
 import { buildWorkspaceTree } from '@/lib/workspace'
 
 /**
- * Adresses lisibles d'une liste : `/espaces/<espace>/<dossier>/<liste>` (ou
- * `/espaces/<espace>/<liste>` pour une liste rangée directement dans l'espace). Chaque segment
- * est le slug du niveau, à défaut son identifiant. L'élément ouvert garde `?item=`, avec son
- * numéro public `TASK-12` ; la vue garde `?view=`, raccourcie pour les vues standard.
+ * Readable addresses of a list: `/spaces/<space>/<folder>/<list>` (or `/spaces/<space>/<list>` for
+ * a list placed directly in the space). Each segment is the slug of the level, otherwise its id.
+ * The open item keeps `?item=`, with its public number `TASK-12`; the view keeps `?view=`,
+ * shortened for standard views.
  */
-export const LIST_ROUTE_NAME = 'liste'
-export const LEGACY_LIST_PATH = '/listes'
+export const LIST_ROUTE_NAME = 'list'
+export const LEGACY_LIST_PATH = '/lists'
 
 export type Hierarchy = {
   spaces: OrganizationSpace[]
@@ -21,7 +21,7 @@ export type Hierarchy = {
 
 const isActive = (value: { archivedAt?: string }) => !value.archivedAt
 
-/** Segments de l'adresse d'une liste, ou `null` si elle n'est rangée dans aucun espace actif. */
+/** Segments of the address of a list, or `null` if it is not in any active space. */
 export function listSegments(hierarchy: Hierarchy, listId: string): string[] | null {
   const list = hierarchy.lists.find((entry) => entry.id === listId)
   if (!list?.spaceId) return null
@@ -37,7 +37,7 @@ export function listSegments(hierarchy: Hierarchy, listId: string): string[] | n
     : [segmentOf(space), segmentOf(list)]
 }
 
-/** Liste désignée par les segments d'une adresse ; chaîne vide si aucune ne correspond. */
+/** List named by the segments of an address; empty string if none matches. */
 export function resolveListSegments(hierarchy: Hierarchy, segments: string[]): string {
   const [spaceSegment, ...rest] = segments
   if (!spaceSegment || rest.length > 2) return ''
@@ -50,7 +50,7 @@ export function resolveListSegments(hierarchy: Hierarchy, segments: string[]): s
   const lists = hierarchy.lists.filter((list) => list.spaceId === space.id && isActive(list))
 
   if (rest.length === 0) {
-    // L'adresse d'un espace ouvre sa première liste, dans l'ordre de la barre latérale.
+    // The address of a space opens its first list, in the order of the sidebar.
     const node = buildWorkspaceTree(hierarchy.spaces, hierarchy.folders, hierarchy.lists).find(
       (entry) => entry.id === space.id,
     )
@@ -73,8 +73,8 @@ export function resolveListSegments(hierarchy: Hierarchy, segments: string[]): s
 const STANDARD_KINDS: ViewKind[] = ['list', 'board', 'table']
 
 /**
- * Paramètre `view` de l'adresse : `board` plutôt que `house:install:<liste>:board` (vue standard)
- * ou `builtin:board:<liste>` (vue intégrée, quand les vues standard manquent).
+ * `view` parameter of the address: `board` rather than `house:install:<list>:board` (standard view)
+ * or `builtin:board:<list>` (built-in view, when standard views are missing).
  */
 export function viewParam(viewId: string, listId: string): string {
   const kind = STANDARD_KINDS.find(
@@ -83,25 +83,25 @@ export function viewParam(viewId: string, listId: string): string {
   return kind ?? viewId
 }
 
-/** Identifiant de vue désigné par le paramètre `view` de l'adresse. */
+/** View id named by the `view` parameter of the address. */
 export function viewIdFromParam(param: string, listId: string): string {
   return listId && (STANDARD_KINDS as string[]).includes(param)
     ? standardViewId(param as ViewKind, listId)
     : param
 }
 
-/** Paramètre `item` de l'adresse : le numéro public `TASK-12`, à défaut l'identifiant. */
+/** `item` parameter of the address: the public number `TASK-12`, otherwise the id. */
 export const itemParam = (item: { id: string; publicId?: string }) => item.publicId || item.id
 
-/** Un paramètre `item` désigne un élément par son numéro public ou son identifiant. */
+/** An `item` parameter names an item by its public number or its id. */
 export const matchesItemParam = (item: { id: string; publicId?: string }, param: string) =>
   Boolean(param) &&
   (item.id === param ||
     (Boolean(item.publicId) && item.publicId!.toUpperCase() === param.toUpperCase()))
 
 /**
- * Adresse d'une liste avec ses paramètres (`item`, `view`, …). Sans espace connu, l'adresse
- * historique `/listes?listId=` reste utilisée.
+ * Address of a list with its parameters (`item`, `view`, …). Without a known space, the historical
+ * address `/lists?listId=` is still used.
  */
 export function listLocation(
   hierarchy: Hierarchy,
@@ -119,7 +119,7 @@ export function listLocation(
     : { path: LEGACY_LIST_PATH, query: { listId, ...rest } }
 }
 
-/** Liste désignée par une route : segments lisibles, sinon `?listId=` (adresse historique). */
+/** List named by a route: readable segments, otherwise `?listId=` (historical address). */
 export function routeListId(
   hierarchy: Hierarchy,
   route: { name?: unknown; params: Record<string, unknown>; query: Record<string, unknown> },

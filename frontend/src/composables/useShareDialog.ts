@@ -3,7 +3,7 @@ import type { ShareTarget } from '@/lib/access'
 
 const target = ref<ShareTarget | null>(null)
 
-/** Fenêtre « Partager… », unique dans l'application et ouverte depuis les menus. */
+/** “Share…” dialog, unique in the application and opened from the menus. */
 export function useShareDialog() {
   return {
     target: readonly(target),

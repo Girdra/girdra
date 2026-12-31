@@ -6,10 +6,11 @@ import ItemContextMenu from '@/components/menu/ItemContextMenu.vue'
 import { eventMeta, notificationMenu, relativeTime, snoozeChoices } from '@/lib/inbox'
 import { cn } from '@/lib/utils'
 import type { GirdraNotification, InboxTab } from '@/types/api'
+import { t } from '@/i18n'
 
 /**
- * Une notification de l'Inbox : non lue en gras avec une pastille, événement, contexte, heure et
- * actions rapides. Elle référence l'item par son identifiant, sans copier ses données.
+ * An Inbox notification: unread in bold with a dot, event, context, time and quick actions. It
+ * points to the item by its id, without copying its data.
  */
 const props = defineProps<{ notification: GirdraNotification; tab: InboxTab; selected: boolean }>()
 const emit = defineEmits<{
@@ -23,7 +24,9 @@ const emit = defineEmits<{
 const meta = computed(() => eventMeta(props.notification.type))
 const unread = computed(() => !props.notification.readAt)
 const context = computed(
-  () => props.notification.context?.itemTitle || (props.notification.itemId ? 'Élément lié' : ''),
+  () =>
+    props.notification.context?.itemTitle ||
+    (props.notification.itemId ? t('inbox.linkedItem') : ''),
 )
 const entries = computed(() => notificationMenu(props.notification, props.tab))
 const cleared = computed(() => props.tab === 'cleared')
@@ -44,7 +47,7 @@ const quick =
 
 <template>
   <ItemContextMenu
-    :label="`Actions de la notification : ${notification.title}`"
+    :label="t('inbox.row.actions', { title: notification.title })"
     :entries="entries"
     @select="run"
   >
@@ -95,16 +98,20 @@ const quick =
               <span aria-hidden="true">·</span>
               <span class="min-w-0 truncate" :title="context">{{ context }}</span>
             </template>
-            <span v-if="unread" class="sr-only">Non lue</span>
+            <span v-if="unread" class="sr-only">{{ t('inbox.row.unread') }}</span>
           </span>
         </span>
       </button>
-      <!-- Sur écran tactile, les actions rapides sont dans le menu : une seule cible par ligne. -->
+      <!-- On a touch screen, the quick actions are in the menu: a single target per row. -->
       <div class="flex shrink-0 items-center gap-0.5">
         <button
           type="button"
           :class="quick"
-          :aria-label="`${notification.readAt ? 'Marquer comme non lue' : 'Marquer comme lue'} : ${notification.title}`"
+          :aria-label="
+            notification.readAt
+              ? t('inbox.row.markUnreadNamed', { title: notification.title })
+              : t('inbox.row.markReadNamed', { title: notification.title })
+          "
           @click.stop="emit('toggleRead')"
         >
           <Check class="size-4" aria-hidden="true" />
@@ -113,7 +120,7 @@ const quick =
           v-if="cleared"
           type="button"
           :class="quick"
-          :aria-label="`Restaurer : ${notification.title}`"
+          :aria-label="t('inbox.row.restore', { title: notification.title })"
           @click.stop="emit('restore')"
         >
           <RotateCcw class="size-4" aria-hidden="true" />
@@ -122,13 +129,13 @@ const quick =
           v-else
           type="button"
           :class="quick"
-          :aria-label="`Effacer : ${notification.title}`"
+          :aria-label="t('inbox.row.clear', { title: notification.title })"
           @click.stop="emit('archive')"
         >
           <Trash2 class="size-4" aria-hidden="true" />
         </button>
         <ItemActionsMenu
-          :label="`Actions de la notification : ${notification.title}`"
+          :label="t('inbox.row.actions', { title: notification.title })"
           :entries="entries"
           @select="run"
         />

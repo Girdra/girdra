@@ -25,15 +25,15 @@ const rule = (extra: Partial<RecurrenceRule> = {}): RecurrenceRule => ({
   strategy: 'reuse_task',
   triggerStatus: '',
   listId: 'l1',
-  title: 'Relever',
+  title: 'Read',
   paused: false,
   version: 3,
   archivedAt: null,
   ...extra,
 })
 
-describe('formulaire de récurrence', () => {
-  it('part du jour choisi et exige un mode explicite', () => {
+describe('recurrence form', () => {
+  it('starts from the chosen day and requires an explicit mode', () => {
     const form = emptyForm('2026-03-04')
     expect(form).toMatchObject({
       frequency: 'weekly',
@@ -42,11 +42,11 @@ describe('formulaire de récurrence', () => {
       month: 3,
       mode: '',
     })
-    expect(formProblem(form)).toContain('ce que devient la tâche')
+    expect(formProblem(form)).toContain('what happens to the item')
     expect(formProblem({ ...form, mode: 'new_task' })).toBeUndefined()
   })
 
-  it('n’envoie que les sélecteurs de la fréquence choisie', () => {
+  it('only sends the selectors of the chosen frequency', () => {
     const form = { ...emptyForm('2026-03-02'), mode: 'new_task' as const }
     expect(ruleInputFromForm({ ...form, frequency: 'daily', interval: 3 })).toEqual({
       frequency: 'daily',
@@ -77,19 +77,19 @@ describe('formulaire de récurrence', () => {
     expect(yearly).toMatchObject({ month: 7, dayOfMonth: 14 })
   })
 
-  it('gère la fin par date ou par nombre d’occurrences', () => {
+  it('handles the end by date or by number of occurrences', () => {
     const form = { ...emptyForm('2026-03-02'), mode: 'reuse_task' as const }
     expect(ruleInputFromForm({ ...form, end: 'date', endDate: '2026-06-01' }).endAt).toBe(
       '2026-06-01T00:00:00Z',
     )
     expect(ruleInputFromForm({ ...form, end: 'count', count: 4 }).maxCount).toBe(4)
     expect(formProblem({ ...form, end: 'date', endDate: '2026-03-01' })).toContain(
-      'après le départ',
+      'after the start',
     )
-    expect(formProblem({ ...form, weekdays: [] })).toContain('au moins un jour')
+    expect(formProblem({ ...form, weekdays: [] })).toContain('at least one day')
   })
 
-  it('relit une règle du serveur dans le formulaire', () => {
+  it('reads a rule of the server into the form', () => {
     const form = formFromRule(rule({ endAt: '2026-12-01T00:00:00Z' }))
     expect(form).toMatchObject({
       frequency: 'weekly',
@@ -103,11 +103,11 @@ describe('formulaire de récurrence', () => {
     expect(ruleInputFromForm(form).startAt).toBe('2026-03-02T00:00:00Z')
   })
 
-  it('décrit la règle en français', () => {
-    expect(describeRecurrence({ frequency: 'daily', interval: 1 })).toBe('Chaque jour')
-    expect(describeRecurrence({ frequency: 'daily', interval: 3 })).toBe('Tous les 3 jours')
+  it('describes the rule in words', () => {
+    expect(describeRecurrence({ frequency: 'daily', interval: 1 })).toBe('Every day')
+    expect(describeRecurrence({ frequency: 'daily', interval: 3 })).toBe('Every 3 days')
     expect(describeRecurrence({ frequency: 'weekly', interval: 2, weekdays: [4, 1] })).toBe(
-      'Toutes les 2 semaines, le lundi et jeudi',
+      'Every 2 weeks, on Monday and Thursday',
     )
     expect(
       describeRecurrence({
@@ -115,7 +115,7 @@ describe('formulaire de récurrence', () => {
         interval: 1,
         position: { Ordinal: -1, Weekday: 5 },
       }),
-    ).toBe('Chaque mois, le dernier vendredi')
+    ).toBe('Every month, on the last Friday')
     expect(
       describeRecurrence({
         frequency: 'yearly',
@@ -124,22 +124,22 @@ describe('formulaire de récurrence', () => {
         month: 5,
         maxCount: 3,
       }),
-    ).toBe('Chaque année, le 1er de mai, 3 fois')
+    ).toBe('Every year, on May 1, 3 times')
   })
 
-  it('inclut le statut déclencheur uniquement pour une nouvelle tâche', () => {
+  it('includes the trigger status only for a new task', () => {
     const form = {
       ...emptyForm('2026-03-02'),
       mode: 'new_task' as const,
-      triggerStatus: 'À tester',
+      triggerStatus: 'To test',
     }
-    expect(ruleInputFromForm(form).triggerStatus).toBe('À tester')
+    expect(ruleInputFromForm(form).triggerStatus).toBe('To test')
     expect(
       ruleInputFromForm({ ...form, mode: 'reuse_task', triggerStatus: '' }).triggerStatus,
     ).toBeUndefined()
   })
 
-  it('distingue actif, en pause, archivé et terminé', () => {
+  it('tells active, paused, archived and finished apart', () => {
     expect(recurrenceState(rule(), 3)).toBe('active')
     expect(recurrenceState(rule(), 0)).toBe('ended')
     expect(recurrenceState(rule({ paused: true }), 3)).toBe('paused')

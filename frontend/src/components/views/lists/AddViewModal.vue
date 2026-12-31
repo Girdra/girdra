@@ -6,11 +6,12 @@ import Modal from '@/components/ui/Modal.vue'
 import type { SavedView } from '@/lib/api'
 import { VIEW_KINDS, type ViewKind } from '@/lib/listViews'
 import { viewIconComponent } from '@/lib/viewIcons'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   open: boolean
   busy?: boolean
-  /** Modèles de vue enregistrés, applicables à cette liste. */
+  /** Saved view templates that can be applied to this list. */
   templates?: SavedView[]
 }>()
 const emit = defineEmits<{
@@ -18,31 +19,31 @@ const emit = defineEmits<{
   create: [name: string, kind: ViewKind, pinned: boolean]
   createFromTemplate: [templateId: string, name: string, pinned: boolean]
   removeTemplate: [templateId: string]
-  /** Ouvre l'enregistrement de la vue affichée comme modèle. */
+  /** Opens the dialog that saves the displayed view as a template. */
   saveCurrentAsTemplate: []
 }>()
 
 const TEMPLATE_PREFIX = 'template:'
 const query = ref('')
-/** Type de vue choisi, ou `template:<id>` pour partir d'un modèle. */
+/** Chosen view type, or `template:<id>` to start from a template. */
 const kind = ref<string>('list')
 const name = ref('')
 const pinned = ref(true)
 const nameTouched = ref(false)
 
 const visibleKinds = computed(() => {
-  const needle = query.value.trim().toLocaleLowerCase('fr')
+  const needle = query.value.trim().toLowerCase()
   return VIEW_KINDS.filter(
     (entry) =>
       !needle ||
-      entry.label.toLocaleLowerCase('fr').includes(needle) ||
-      entry.description.toLocaleLowerCase('fr').includes(needle),
+      entry.label.toLowerCase().includes(needle) ||
+      entry.description.toLowerCase().includes(needle),
   )
 })
 const visibleTemplates = computed(() => {
-  const needle = query.value.trim().toLocaleLowerCase('fr')
+  const needle = query.value.trim().toLowerCase()
   return (props.templates ?? []).filter(
-    (template) => !needle || template.name.toLocaleLowerCase('fr').includes(needle),
+    (template) => !needle || template.name.toLowerCase().includes(needle),
   )
 })
 const templateOf = (value: string) =>
@@ -52,7 +53,7 @@ const templateOf = (value: string) =>
 const label = (value: string) =>
   templateOf(value)?.name ?? VIEW_KINDS.find((entry) => entry.kind === value)?.label ?? ''
 const kindLabel = (template: SavedView) =>
-  VIEW_KINDS.find((entry) => entry.kind === template.configuration?.kind)?.label ?? 'Vue'
+  VIEW_KINDS.find((entry) => entry.kind === template.configuration?.kind)?.label ?? t('common.view')
 
 watch(
   () => props.open,
@@ -69,7 +70,7 @@ watch(kind, (value) => {
   if (!nameTouched.value) name.value = label(value)
 })
 
-// Un modèle supprimé ne reste pas sélectionné.
+// A deleted template does not stay selected.
 watch(
   () => props.templates,
   () => {
@@ -89,22 +90,22 @@ function submit() {
 <template>
   <Modal
     :open="open"
-    title="Ajouter une vue"
-    description="Choisissez un type de vue, ou partez d’un modèle enregistré."
+    :title="t('view.add.title')"
+    :description="t('view.add.hint')"
     @close="emit('close')"
   >
     <form class="space-y-5" @submit.prevent="submit">
       <label class="relative block">
-        <span class="sr-only">Rechercher un type de vue</span>
+        <span class="sr-only">{{ t('view.add.search') }}</span>
         <Search class="absolute left-3 top-2.5 size-4 text-muted-foreground" aria-hidden="true" />
         <input
           v-model="query"
           type="search"
-          placeholder="Rechercher un type de vue"
+          :placeholder="t('view.add.search')"
           class="w-full rounded-md border bg-background py-2 pl-9 pr-3 text-sm"
         />
       </label>
-      <div role="radiogroup" aria-label="Type de vue" class="grid gap-2 sm:grid-cols-2">
+      <div role="radiogroup" :aria-label="t('view.add.type')" class="grid gap-2 sm:grid-cols-2">
         <label
           v-for="entry in visibleKinds"
           :key="entry.kind"
@@ -125,26 +126,31 @@ function submit() {
           v-if="!visibleKinds.length && !visibleTemplates.length"
           class="text-sm text-muted-foreground sm:col-span-2"
         >
-          Aucun type de vue ne correspond à cette recherche.
+          {{ t('view.add.noType') }}
         </p>
       </div>
       <section class="grid gap-2" aria-labelledby="add-view-templates">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="add-view-templates" class="ds-overline text-fg-tertiary">Depuis un modèle</h3>
+          <h3 id="add-view-templates" class="ds-overline text-fg-tertiary">
+            {{ t('view.template.from') }}
+          </h3>
           <Button variant="ghost" size="sm" :disabled="busy" @click="emit('saveCurrentAsTemplate')">
             <FileStack class="size-4" aria-hidden="true" />
-            Enregistrer la vue actuelle comme modèle
+            {{ t('view.template.saveCurrent') }}
           </Button>
         </div>
         <p v-if="!templates?.length" class="text-sm text-muted-foreground">
-          Aucun modèle pour l’instant. Un modèle reprend le type, les filtres, le tri, les colonnes
-          et les statuts d’une vue pour les réutiliser dans une autre liste. Enregistrez la vue
-          actuelle avec le bouton ci-dessus, ou depuis le menu « ⋯ » d’une vue.
+          {{ t('view.template.empty') }}
         </p>
         <p v-else-if="!visibleTemplates.length" class="text-sm text-muted-foreground">
-          Aucun modèle ne correspond à cette recherche.
+          {{ t('view.template.noMatch') }}
         </p>
-        <div v-else role="radiogroup" aria-label="Modèles de vue" class="grid gap-2 sm:grid-cols-2">
+        <div
+          v-else
+          role="radiogroup"
+          :aria-label="t('view.template.list')"
+          class="grid gap-2 sm:grid-cols-2"
+        >
           <div
             v-for="template in visibleTemplates"
             :key="template.id"
@@ -163,13 +169,15 @@ function submit() {
                 <span class="block truncate font-medium" :title="template.name">{{
                   template.name
                 }}</span>
-                <span class="text-muted-foreground">Modèle · {{ kindLabel(template) }}</span>
+                <span class="text-muted-foreground">{{
+                  t('view.template.kind', { kind: kindLabel(template) })
+                }}</span>
               </span>
             </label>
             <button
               type="button"
               class="m-2 grid size-8 shrink-0 place-items-center rounded-md text-ic-secondary hover:bg-hover hover:text-destructive focus-visible:shadow-focus focus-visible:outline-none"
-              :aria-label="`Supprimer le modèle ${template.name}`"
+              :aria-label="t('view.template.delete', { name: template.name })"
               :disabled="busy"
               @click="emit('removeTemplate', template.id)"
             >
@@ -179,7 +187,7 @@ function submit() {
         </div>
       </section>
       <label class="grid gap-1 text-sm">
-        Nom de la vue
+        {{ t('view.name') }}
         <input
           v-model="name"
           required
@@ -190,15 +198,15 @@ function submit() {
       </label>
       <label class="flex items-center gap-2 text-sm">
         <input v-model="pinned" type="checkbox" />
-        Épingler la vue
+        {{ t('view.pin') }}
       </label>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="emit('close')">Annuler</Button>
+        <Button variant="outline" @click="emit('close')">{{ t('common.cancel') }}</Button>
         <Button
           type="submit"
           :disabled="busy || !name.trim() || (!visibleKinds.length && !visibleTemplates.length)"
         >
-          {{ busy ? 'Ajout…' : 'Ajouter la vue' }}
+          {{ busy ? t('common.adding') : t('view.add.submit') }}
         </Button>
       </div>
     </form>

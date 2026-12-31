@@ -1,4 +1,4 @@
-/** Teintes de la palette d'étiquettes (voir `--color-label-*` dans style.css). */
+/** Tones of the label palette (see `--color-label-*` in style.css). */
 export type Tone =
   'brand' | 'blue' | 'cyan' | 'green' | 'amber' | 'orange' | 'red' | 'pink' | 'slate'
 
@@ -14,8 +14,8 @@ export const TONES: Tone[] = [
   'slate',
 ]
 
-// Les classes sont écrites en entier : Tailwind ne détecte pas les noms construits.
-/** Fond doux et texte lisible (contraste AA vérifié par designTokens.test.ts). */
+// Classes are written in full: Tailwind does not detect built names.
+/** Soft background and readable text (AA contrast checked by designTokens.test.ts). */
 export const SOFT_TONE: Record<Tone, string> = {
   brand: 'bg-tag-brand text-tag-brand-fg',
   blue: 'bg-tag-blue text-tag-blue-fg',
@@ -28,7 +28,7 @@ export const SOFT_TONE: Record<Tone, string> = {
   slate: 'bg-tag-slate text-tag-slate-fg',
 }
 
-/** Aplat plein, pour les pastilles et les points (jamais le seul porteur d'information). */
+/** Solid fill, for pills and dots (never the only carrier of information). */
 export const SOLID_TONE: Record<Tone, string> = {
   brand: 'bg-tag-brand-solid',
   blue: 'bg-tag-blue-solid',
@@ -41,7 +41,7 @@ export const SOLID_TONE: Record<Tone, string> = {
   slate: 'bg-tag-slate-solid',
 }
 
-/** Texte et icône dans la teinte, sur fond neutre. */
+/** Text and icon in the tone, on a neutral background. */
 export const TEXT_TONE: Record<Tone, string> = {
   brand: 'text-tag-brand-fg',
   blue: 'text-tag-blue-fg',
@@ -54,14 +54,17 @@ export const TEXT_TONE: Record<Tone, string> = {
   slate: 'text-tag-slate-fg',
 }
 
-/** Noms de couleur déjà enregistrés par les statuts (voir `STATUS_COLORS`). */
+/** Color names already saved by the statuses (see `STATUS_COLORS`). */
 const LEGACY_NAMES: Record<string, Tone> = {
   gray: 'slate',
   yellow: 'amber',
   purple: 'brand',
 }
 
-/** Teinte d'une couleur enregistrée : nom de teinte ou ancien nom de palette ; `undefined` sinon (valeur hexadécimale ou vide). */
+/**
+ * Tone of a saved color: name of a tone or former palette name; `undefined` otherwise (hexadecimal
+ * or empty value).
+ */
 export function toneOf(value?: string): Tone | undefined {
   if (!value) return undefined
   const name = value.toLowerCase()

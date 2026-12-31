@@ -4,6 +4,7 @@ import SelectField from '@/components/ds/SelectField.vue'
 import Modal from '@/components/ui/Modal.vue'
 import type { FieldInput, OrganizationField } from '@/lib/api'
 import { FIELD_TYPES } from '@/lib/customFields'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   open: boolean
@@ -36,13 +37,13 @@ const options = computed(() => [
 ])
 const hint = computed(() =>
   type.value === 'tags'
-    ? 'Un catalogue partagé par tous les éléments de cette liste.'
+    ? t('field.tagsHint')
     : (FIELD_TYPES.find((entry) => entry.type === type.value)?.hint ?? ''),
 )
 const problem = computed(() => {
   if (!name.value.trim()) return ''
   if (['select', 'multi-select'].includes(type.value) && !options.value.length)
-    return 'Ajoutez au moins un choix.'
+    return t('field.optionRequired')
   return ''
 })
 const canSubmit = computed(() => Boolean(name.value.trim()) && !problem.value && !props.busy)
@@ -60,29 +61,25 @@ function submit() {
 <template>
   <Modal
     :open="open"
-    :title="field ? `Modifier le champ « ${field.name} »` : 'Nouveau champ'"
-    :description="
-      field
-        ? 'Le nom et les choix sont utilisés par les éléments et les vues de la liste.'
-        : 'Il sera disponible pour tous les éléments de la liste.'
-    "
+    :title="field ? t('field.editNamed', { name: field.name }) : t('field.new')"
+    :description="field ? t('field.editHint') : t('field.newHint')"
     @close="emit('close')"
   >
     <form class="grid gap-4" @submit.prevent="submit">
       <label class="grid gap-1 text-sm">
-        <span class="font-medium">Nom du champ</span>
+        <span class="font-medium">{{ t('field.name') }}</span>
         <input
           v-model="name"
           data-autofocus
           required
           maxlength="60"
-          placeholder="Ex. Budget, Priorité, Fournisseur"
+          :placeholder="t('field.namePlaceholder')"
           :disabled="type === 'tags'"
           class="rounded-md border bg-background px-3 py-2 text-sm"
         />
       </label>
       <div class="grid gap-1 text-sm">
-        <label for="field-type" class="font-medium">Type</label>
+        <label for="field-type" class="font-medium">{{ t('common.type') }}</label>
         <SelectField
           id="field-type"
           v-model="type"
@@ -96,12 +93,12 @@ function submit() {
         class="grid gap-1 text-sm"
       >
         <span class="font-medium">{{
-          type === 'tags' ? 'Tags de la liste' : 'Choix possibles'
+          type === 'tags' ? t('field.listTags') : t('field.options')
         }}</span>
         <textarea
           v-model="optionsText"
           rows="3"
-          placeholder="Un choix par ligne : Basse, Normale, Haute"
+          :placeholder="t('field.optionsPlaceholder')"
           class="rounded-md border bg-background px-3 py-2 text-sm"
         />
       </label>
@@ -110,14 +107,14 @@ function submit() {
       </p>
       <div class="flex justify-end gap-2">
         <button type="button" class="rounded-md border px-4 py-2 text-sm" @click="emit('close')">
-          Annuler
+          {{ t('common.cancel') }}
         </button>
         <button
           type="submit"
           :disabled="!canSubmit"
           class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
-          {{ busy ? 'Création…' : 'Créer le champ' }}
+          {{ busy ? t('common.creating') : t('field.create') }}
         </button>
       </div>
     </form>

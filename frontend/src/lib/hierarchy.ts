@@ -1,6 +1,7 @@
 import type { OrganizationItem } from '@/lib/api'
+import { t } from '@/i18n'
 
-/** Identifiants de tous les descendants d'un item (enfants, petits-enfants…). */
+/** Ids of all the descendants of an item (children, grandchildren…). */
 export function descendantIds(items: OrganizationItem[], id: string): Set<string> {
   const children = new Map<string, string[]>()
   for (const item of items) {
@@ -19,8 +20,8 @@ export function descendantIds(items: OrganizationItem[], id: string): Set<string
 }
 
 /**
- * Items qui peuvent devenir le parent de `item` : ceux de sa liste, hors lui-même et ses
- * descendants (le serveur refuse les cycles), dans l'ordre de la liste.
+ * Items that can become the parent of `item`: those of its list, except itself and its descendants
+ * (the server refuses cycles), in the order of the list.
  */
 export function parentCandidates(
   items: OrganizationItem[],
@@ -32,7 +33,7 @@ export function parentCandidates(
   )
 }
 
-/** Frères d'un item (même liste, même parent, même statut) dans l'ordre de la liste. */
+/** Siblings of an item (same list, same parent, same status) in the order of the list. */
 export function siblingsOf(items: OrganizationItem[], item: OrganizationItem): OrganizationItem[] {
   return items
     .filter(
@@ -44,14 +45,14 @@ export function siblingsOf(items: OrganizationItem[], item: OrganizationItem): O
     .sort((a, b) => a.order - b.order)
 }
 
-/** Peut-on monter ou descendre `item` parmi ses frères ? */
+/** Can `item` be moved up or down among its siblings? */
 export function siblingPosition(items: OrganizationItem[], item: OrganizationItem) {
   const siblings = siblingsOf(items, item)
   const index = siblings.findIndex((entry) => entry.id === item.id)
   return { canUp: index > 0, canDown: index >= 0 && index < siblings.length - 1 }
 }
 
-/** Chaîne de parents d'un item, du plus proche à la racine (s'arrête sur un cycle). */
+/** Chain of parents of an item, from the closest to the root (stops on a cycle). */
 export function ancestorsOf(items: OrganizationItem[], item: OrganizationItem): OrganizationItem[] {
   const byId = new Map(items.map((entry) => [entry.id, entry]))
   const chain: OrganizationItem[] = []
@@ -67,15 +68,15 @@ export function ancestorsOf(items: OrganizationItem[], item: OrganizationItem): 
 
 export type ParentChoice = {
   item: OrganizationItem
-  /** Niveau de l'item dans l'arbre, pour l'indentation. */
+  /** Level of the item in the tree, for the indentation. */
   level: number
-  /** Raison pour laquelle cet item ne peut pas devenir le parent, sinon `undefined`. */
+  /** Reason why this item cannot become the parent, otherwise `undefined`. */
   reason?: string
 }
 
 /**
- * Tous les items de la liste, dans l'ordre de l'arbre, avec la raison qui interdit un choix :
- * l'item lui-même, ses descendants (cycle) ou une source métier non modifiable.
+ * All the items of the list, in tree order, with the reason that forbids a choice: the item itself,
+ * its descendants (cycle) or a business source that cannot be changed.
  */
 export function parentChoices(items: OrganizationItem[], item: OrganizationItem): ParentChoice[] {
   const descendants = descendantIds(items, item.id)
@@ -95,9 +96,9 @@ export function parentChoices(items: OrganizationItem[], item: OrganizationItem)
     visited.add(entry.id)
     const reason =
       entry.id === item.id
-        ? 'C’est cet élément.'
+        ? t('parentDialog.isSelf')
         : descendants.has(entry.id)
-          ? 'Sous-élément de cet élément : créerait un cycle.'
+          ? t('parentDialog.isDescendant')
           : undefined
     out.push({ item: entry, level, ...(reason ? { reason } : {}) })
     for (const child of children.get(entry.id) ?? []) walk(child, level + 1)

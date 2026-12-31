@@ -17,11 +17,12 @@ import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useNotifications } from '@/composables/useNotifications'
 import { groupNotifications, INBOX_TABS, neighbourOf, orderNotifications } from '@/lib/inbox'
 import type { GirdraNotification, InboxPreferences, InboxTab } from '@/types/api'
+import { t } from '@/i18n'
 
 /**
- * Inbox : un espace de traitement. Les notifications référencent leurs éléments sans les copier ;
- * l'élément s'ouvre à côté de la liste, et traiter une notification garde le contexte (la suivante
- * est sélectionnée).
+ * Inbox: a place to process things. Notifications point to their items without copying them; the
+ * item opens next to the list, and processing a notification keeps the context (the next one is
+ * selected).
  */
 const notifier = useNotifications()
 const {
@@ -37,7 +38,7 @@ const badge = useInboxBadge()
 
 const tab = ref<InboxTab>('primary')
 const selectedId = ref('')
-/** Notifications traitées dans cet onglet : elles quittent la liste sans attendre un rechargement. */
+/** Notifications processed in this tab: they leave the list without waiting for a reload. */
 const gone = ref(new Set<string>())
 const wide = useMediaQuery('(min-width: 1280px)')
 
@@ -54,7 +55,7 @@ const ordered = computed(() =>
 const groups = computed(() => groupNotifications(ordered.value, preferences.value.groupBy))
 const displayOrder = computed(() => groups.value.flatMap((group) => group.items))
 const selected = computed(() => displayOrder.value.find((entry) => entry.id === selectedId.value))
-// À côté de la liste sur grand écran ; sinon, ou en plein écran, dans une fenêtre.
+// Next to the list on a large screen; otherwise, or in full screen, in a dialog.
 const paneInline = computed(() => wide.value && preferences.value.openMode === 'inline')
 
 const preferencesModel = ref<InboxPreferences>({ ...inboxPreferences.value })
@@ -82,7 +83,7 @@ function open(notification: GirdraNotification) {
   if (!notification.readAt) void notifier.markRead(notification).then(() => badge.refresh())
 }
 
-/** Traite une notification : la suivante prend sa place dans le volet, rien ne se perd. */
+/** Processes a notification: the next one takes its place in the pane, nothing is lost. */
 async function process(
   notification: GirdraNotification,
   action: () => Promise<void>,
@@ -108,7 +109,7 @@ async function readAll() {
   void badge.refresh()
 }
 
-/** Flèches haut et bas : d'une notification à l'autre sans quitter le clavier. */
+/** Up and down arrows: from one notification to another without leaving the keyboard. */
 function moveFocus(event: KeyboardEvent) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
   const target = event.target as HTMLElement
@@ -132,11 +133,11 @@ function moveTab(event: KeyboardEvent, index: number) {
 }
 
 const EMPTY: Record<InboxTab, string> = {
-  primary: 'Tout est traité. Les mentions, commentaires et assignations arrivent ici.',
-  other: 'Aucune autre activité pour le moment.',
-  later: 'Rien n’est reporté. « Plus tard » met une notification de côté jusqu’à l’heure choisie.',
-  cleared: 'Aucune notification effacée.',
-  all: 'Aucune notification.',
+  primary: t('inbox.empty.primary'),
+  other: t('inbox.empty.other'),
+  later: t('inbox.empty.later'),
+  cleared: t('inbox.empty.cleared'),
+  all: t('inbox.empty.all'),
 }
 const select = 'rounded-md border border-line-input bg-surface px-2 py-1'
 </script>
@@ -146,9 +147,9 @@ const select = 'rounded-md border border-line-input bg-surface px-2 py-1'
     <header class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
       <div>
         <p class="ds-caption text-fg-secondary" aria-live="polite">
-          {{ unreadCount }} non lue{{ unreadCount > 1 ? 's' : '' }}
+          {{ t('inbox.unreadCount', { count: unreadCount }) }}
         </p>
-        <h2 class="ds-title-md">Inbox</h2>
+        <h2 class="ds-title-md">{{ t('nav.inbox.title') }}</h2>
       </div>
       <div class="flex flex-wrap items-center gap-2 [&>button]:min-h-11 [&>button]:sm:min-h-9">
         <Button
@@ -158,9 +159,9 @@ const select = 'rounded-md border border-line-input bg-surface px-2 py-1'
           :disabled="loading"
           @click="reload"
         >
-          <RefreshCw class="size-4" aria-hidden="true" /><span class="max-sm:sr-only"
-            >Actualiser</span
-          >
+          <RefreshCw class="size-4" aria-hidden="true" /><span class="max-sm:sr-only">{{
+            t('common.refresh')
+          }}</span>
         </Button>
         <Button
           v-if="unreadCount && tab !== 'cleared'"
@@ -169,72 +170,74 @@ const select = 'rounded-md border border-line-input bg-surface px-2 py-1'
           class="max-sm:size-11 max-sm:justify-center max-sm:px-0"
           @click="readAll"
         >
-          <Check class="size-4" aria-hidden="true" /><span class="max-sm:sr-only"
-            >Tout marquer comme lu</span
-          >
+          <Check class="size-4" aria-hidden="true" /><span class="max-sm:sr-only">{{
+            t('inbox.markAllRead')
+          }}</span>
         </Button>
         <Popover
-          label="Affichage"
+          :label="t('inbox.display')"
           align="end"
           panel-class="w-72"
           trigger-class="max-sm:size-11 max-sm:justify-center max-sm:px-0"
         >
           <template #trigger
-            ><SlidersHorizontal class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only"
-              >Affichage</span
+            ><SlidersHorizontal class="size-3.5" aria-hidden="true" /><span
+              class="max-sm:sr-only"
+              >{{ t('inbox.display') }}</span
             ></template
           >
           <div class="grid gap-3 text-sm">
             <label class="flex items-center gap-2"
-              ><input v-model="preferencesModel.showAll" type="checkbox" />Afficher l’onglet
-              Tout</label
+              ><input v-model="preferencesModel.showAll" type="checkbox" />{{
+                t('inbox.showAllTab')
+              }}</label
             >
             <label class="grid gap-1"
-              >Trier
+              >{{ t('viewBar.sort') }}
               <SelectField
                 v-model="preferencesModel.sort"
                 :class="select"
                 :options="[
-                  { value: 'newest', label: 'Plus récent d’abord' },
-                  { value: 'oldest', label: 'Plus ancien d’abord' },
+                  { value: 'newest', label: t('inbox.newestFirst') },
+                  { value: 'oldest', label: t('inbox.oldestFirst') },
                 ]"
               />
             </label>
             <label class="grid gap-1"
-              >Grouper
+              >{{ t('viewBar.group') }}
               <SelectField
                 v-model="preferencesModel.groupBy"
                 :class="select"
                 :options="[
-                  { value: 'date', label: 'Par date' },
-                  { value: 'context', label: 'Par élément' },
-                  { value: 'none', label: 'Pas de groupe' },
+                  { value: 'date', label: t('inbox.byDate') },
+                  { value: 'context', label: t('inbox.byItem') },
+                  { value: 'none', label: t('inbox.noGroup') },
                 ]"
               />
             </label>
             <label class="grid gap-1"
-              >Ouverture de l’élément
+              >{{ t('inbox.openMode') }}
               <SelectField
                 v-model="preferencesModel.openMode"
                 :class="select"
                 :options="[
-                  { value: 'inline', label: 'À côté de la liste' },
-                  { value: 'fullscreen', label: 'Plein écran' },
+                  { value: 'inline', label: t('inbox.openAside') },
+                  { value: 'fullscreen', label: t('hierarchy.openMode.fullscreen') },
                 ]"
               />
             </label>
           </div>
         </Popover>
         <Popover
-          label="Cet appareil"
+          :label="t('inbox.thisDevice')"
           align="end"
           panel-class="w-auto"
           trigger-class="max-sm:size-11 max-sm:justify-center max-sm:px-0"
         >
           <template #trigger
-            ><Bell class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only"
-              >Appareil</span
-            ></template
+            ><Bell class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
+              t('inbox.device')
+            }}</span></template
           >
           <InboxDevices
             :subscriptions="subscriptions"
@@ -246,16 +249,16 @@ const select = 'rounded-md border border-line-input bg-surface px-2 py-1'
       </div>
     </header>
 
-    <InlineAlert v-if="error" variant="error" title="Action impossible">
+    <InlineAlert v-if="error" variant="error" :title="t('common.actionFailedTitle')">
       {{ error }}
       <template #action>
-        <Button size="sm" variant="outline" @click="reload">Réessayer</Button>
+        <Button size="sm" variant="outline" @click="reload">{{ t('common.retry') }}</Button>
       </template>
     </InlineAlert>
 
     <div
       role="tablist"
-      aria-label="Onglets de la boîte de réception"
+      :aria-label="t('inbox.tabs')"
       class="flex gap-0.5 overflow-x-auto border-b border-line-subtle [scrollbar-width:none] sm:flex-wrap sm:gap-1 sm:overflow-visible [&::-webkit-scrollbar]:hidden"
     >
       <button
@@ -292,14 +295,14 @@ const select = 'rounded-md border border-line-input bg-surface px-2 py-1'
         <EmptyState
           v-else-if="!displayOrder.length"
           :kind="tab === 'primary' ? 'first-use' : 'empty'"
-          :title="tab === 'primary' ? 'Rien à traiter' : 'Aucune notification'"
+          :title="tab === 'primary' ? t('inbox.nothingToDo') : t('inbox.none')"
           :description="EMPTY[tab]"
         />
         <div v-else class="space-y-4" @keydown="moveFocus">
           <section
             v-for="group in groups"
             :key="group.key"
-            :aria-label="group.label || 'Notifications'"
+            :aria-label="group.label || t('inbox.title')"
           >
             <h3 v-if="group.label" class="ds-overline mb-1 px-2 text-fg-tertiary">
               {{ group.label }}
@@ -330,15 +333,15 @@ const select = 'rounded-md border border-line-input bg-surface px-2 py-1'
         <EmptyState
           v-else
           class="m-4 border-0"
-          title="Sélectionnez une notification"
-          description="L’élément concerné s’ouvre ici, sans quitter l’Inbox."
+          :title="t('inbox.selectOne')"
+          :description="t('inbox.selectOneHint')"
         />
       </aside>
     </div>
 
     <Modal
       :open="!paneInline && Boolean(selected)"
-      title="Contexte de l’élément"
+      :title="t('inbox.pane.title')"
       bare
       :size="preferences.openMode === 'fullscreen' ? 'fullscreen' : 'default'"
       :placement="preferences.openMode === 'fullscreen' ? 'center' : 'right'"

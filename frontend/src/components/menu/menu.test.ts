@@ -4,7 +4,7 @@ import { itemMenu, type MenuEntry } from '@/lib/itemMenu'
 import ItemActionsMenu from './ItemActionsMenu.vue'
 import ItemContextMenu from './ItemContextMenu.vue'
 
-const LONG = 'Préparer le dossier de demande de subvention pour la rénovation énergétique du toit'
+const LONG = 'Prepare the grant application for the energy renovation of the roof'
 const entries: MenuEntry[] = itemMenu({
   item: {
     id: 'i1',
@@ -12,21 +12,21 @@ const entries: MenuEntry[] = itemMenu({
     type: 'task',
     title: LONG,
     description: '',
-    status: 'À faire',
+    status: 'To do',
     order: 1,
     version: 1,
   },
   readonlyList: false,
   statuses: [
-    { id: 's1', name: 'À faire', group: 'active' },
-    { id: 's2', name: 'Terminé', group: 'done' },
+    { id: 's1', name: 'To do', group: 'active' },
+    { id: 's2', name: 'Done', group: 'done' },
   ],
   lists: [
-    { id: 'l1', name: 'Maison' },
+    { id: 'l1', name: 'Home' },
     { id: 'l2', name: LONG },
   ],
   openMode: 'panel',
-  types: [{ id: 'task', name: 'Tâche' }],
+  types: [{ id: 'task', name: 'Task' }],
   favorite: false,
 })
 
@@ -51,17 +51,17 @@ const items = () =>
     (el) => el.dataset.entry,
   )
 
-describe('ItemActionsMenu (« ⋯ »)', () => {
+describe('ItemActionsMenu (“⋯”)', () => {
   const mountMenu = () => {
     wrapper = mount(ItemActionsMenu, {
-      props: { label: 'Actions de la tâche', entries },
+      props: { label: 'Actions for the task', entries },
       attachTo: document.body,
     })
     return wrapper
   }
-  const trigger = () => wrapper!.get('button[aria-label="Actions de la tâche"]')
+  const trigger = () => wrapper!.get('button[aria-label="Actions for the task"]')
 
-  it('ouvre un vrai menu d’actions, pas seulement une liste de destinations', async () => {
+  it('opens a real actions menu, not only a list of destinations', async () => {
     mountMenu()
     await trigger().trigger('click')
     await settle()
@@ -73,7 +73,7 @@ describe('ItemActionsMenu (« ⋯ »)', () => {
     expect(items().length).toBeGreaterThan(10)
   })
 
-  it('émet l’action choisie', async () => {
+  it('emits the chosen action', async () => {
     mountMenu()
     await trigger().trigger('click')
     await settle()
@@ -83,7 +83,7 @@ describe('ItemActionsMenu (« ⋯ »)', () => {
     expect(document.body.querySelector('[role="menu"]')).toBeNull()
   })
 
-  it('ouvre le choix de l’assigné même sur une liste dont l’ancien champ de visibilité est privé', async () => {
+  it('opens the choice of the assignee even on a list whose old visibility field is private', async () => {
     mountMenu()
     await trigger().trigger('click')
     await settle()
@@ -94,21 +94,21 @@ describe('ItemActionsMenu (« ⋯ »)', () => {
     expect(wrapper!.emitted('select')).toEqual([['assign']])
   })
 
-  it('ouvre un sous-menu au clavier et coche la valeur courante', async () => {
+  it('opens a submenu with the keyboard and checks the current value', async () => {
     mountMenu()
     ;(trigger().element as HTMLElement).focus()
     await press('ArrowDown', trigger().element)
     const column = menuEntry('move-column')!
     column.focus()
     await press('ArrowRight', column)
-    expect(menuEntry('move-column:À faire')?.getAttribute('aria-checked')).toBe('true')
-    expect(menuEntry('move-column:Terminé')?.getAttribute('aria-checked')).toBe('false')
-    menuEntry('move-column:Terminé')!.click()
+    expect(menuEntry('move-column:To do')?.getAttribute('aria-checked')).toBe('true')
+    expect(menuEntry('move-column:Done')?.getAttribute('aria-checked')).toBe('false')
+    menuEntry('move-column:Done')!.click()
     await settle()
-    expect(wrapper!.emitted('select')).toEqual([['move-column:Terminé']])
+    expect(wrapper!.emitted('select')).toEqual([['move-column:Done']])
   })
 
-  it('se ferme avec Échap en rendant le focus au déclencheur', async () => {
+  it('closes with Escape and gives the focus back to the trigger', async () => {
     mountMenu()
     ;(trigger().element as HTMLElement).focus()
     await press('ArrowDown', trigger().element)
@@ -118,7 +118,7 @@ describe('ItemActionsMenu (« ⋯ »)', () => {
     expect(document.activeElement).toBe(trigger().element)
   })
 
-  it('tronque les libellés longs du sous-menu et garde le texte complet en infobulle', async () => {
+  it('cuts off the long labels of the submenu and keeps the full text in a tooltip', async () => {
     mountMenu()
     ;(trigger().element as HTMLElement).focus()
     await press('ArrowDown', trigger().element)
@@ -131,7 +131,7 @@ describe('ItemActionsMenu (« ⋯ »)', () => {
     expect(label.getAttribute('title')).toBe(LONG)
   })
 
-  it('met le menu en danger visuellement pour l’archivage', async () => {
+  it('gives the menu a danger look for the archiving', async () => {
     mountMenu()
     await trigger().trigger('click')
     await settle()
@@ -139,11 +139,11 @@ describe('ItemActionsMenu (« ⋯ »)', () => {
   })
 })
 
-describe('ItemContextMenu (clic droit)', () => {
-  it('ouvre le même menu au clic droit', async () => {
+describe('ItemContextMenu (right click)', () => {
+  it('opens the same menu on a right click', async () => {
     wrapper = mount(ItemContextMenu, {
-      props: { label: 'Actions de la ligne', entries },
-      slots: { default: '<div data-testid="row">Ligne</div>' },
+      props: { label: 'Actions for the row', entries },
+      slots: { default: '<div data-testid="row">Row</div>' },
       attachTo: document.body,
     })
     const row = wrapper.get('[data-testid="row"]').element

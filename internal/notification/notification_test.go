@@ -128,7 +128,7 @@ func TestNotifyOccurrenceReplayCreatesOnlyOneNotification(t *testing.T) {
 	event := RecurrenceOccurrence{
 		RuleID: "rule-1", OccurrenceAt: now.Add(-time.Hour), DueAt: now.Add(-time.Hour),
 		UserID: "owner@example.com", WorkspaceID: "workspace-1", ItemID: "item-1",
-		Title: "Échéance", Body: "À faire", Route: "/listes",
+		Title: "Échéance", Body: "À faire", Route: "/lists",
 	}
 
 	first, err := service.NotifyOccurrence(context.Background(), event)
@@ -208,7 +208,7 @@ func TestNotifyInboxEventIsIdempotentAndKeepsItemContext(t *testing.T) {
 		SourceEventID: "comment:42:mention:owner@example.com",
 		UserID:        "OWNER@example.com", Type: "mention", WorkspaceID: "workspace-1",
 		ItemID: "item-1", Context: map[string]string{"listId": "list-1"},
-		Title: "Mention", Body: "Vous avez été mentionné", Route: "/listes?itemId=item-1",
+		Title: "Mention", Body: "Vous avez été mentionné", Route: "/lists?itemId=item-1",
 		CreatedAt: now,
 	}
 

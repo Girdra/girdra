@@ -5,6 +5,7 @@ import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka
 import RelationPicker from '@/components/views/lists/RelationPicker.vue'
 import { fieldDisplay } from '@/lib/customFields'
 import type { CustomValue } from '@/lib/api'
+import { t } from '@/i18n'
 
 defineProps<{ value?: CustomValue; label: string; id?: string }>()
 const emit = defineEmits<{ change: [value: CustomValue | null] }>()
@@ -28,7 +29,7 @@ function select(value: CustomValue | null) {
       >
         <Link2 class="size-3.5 shrink-0 text-fg-tertiary" aria-hidden="true" />
         <span class="truncate" :class="!value && 'text-fg-tertiary'">
-          {{ fieldDisplay(value) || 'Associer…' }}
+          {{ fieldDisplay(value) || t('field.linkPlaceholder') }}
         </span>
         <ChevronDown class="size-3.5 shrink-0 text-fg-tertiary" aria-hidden="true" />
       </button>

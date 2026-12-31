@@ -34,6 +34,8 @@ Girdra is a self-hosted task and workspace platform: a Go API, a Vue interface a
 - Go API with Gin, Huma and Fx. Only `internal/platform/mongo` imports the MongoDB driver.
 - Dates are UTC. Business rules rely on stable identifiers, never on a displayed label.
 - Frontend: Vue, strict TypeScript, shadcn-vue components committed in the repository.
+- Interface texts live in `frontend/src/locales`, never in the code. Words and rules: [`docs/translations.md`](docs/translations.md).
+- Web addresses are in English and do not depend on the language. An address that changes keeps a redirect.
 
 ## Data migrations
 

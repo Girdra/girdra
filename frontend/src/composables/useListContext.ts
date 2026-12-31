@@ -11,15 +11,15 @@ import type { MenuEntry } from '@/lib/itemMenu'
 import type { ReportRendered } from '@/composables/useRenderedItems'
 
 /**
- * Ce que l'écran d'une liste met à disposition de ses vues (tableau, lignes, cartes, calendrier) :
- * les vues affichent et émettent, l'écran garde les services (versions optimistes, menus).
+ * What the screen of a list makes available to its views (table, rows, cards, calendar): the views
+ * display and emit, the screen keeps the services (optimistic versions, menus).
  */
 export type ListContext = {
   editable: (item: OrganizationItem) => boolean
   statuses: ComputedRef<ListStatus[]>
   fields: ComputedRef<OrganizationField[]>
   selectedItemId: Ref<string>
-  /** Élément dont le titre passe en édition ou dont la date s'ouvre, à la demande du menu. */
+  /** Item whose title is being edited or whose date opens, at the request of the menu. */
   renamingId: Ref<string>
   pickingDueId: Ref<string>
   endEdit: () => void
@@ -31,11 +31,11 @@ export type ListContext = {
   invalidField: (message: string) => void
   menuFor: (item: OrganizationItem) => MenuEntry[]
   runMenu: (item: OrganizationItem, id: string) => void
-  /** Pull Requests liées provenant de la projection, préchargées en lot par l'écran de liste. */
+  /** Linked pull requests from the projection, preloaded in batches by the list screen. */
   pullRequestsFor?: (item: OrganizationItem) => ItemPullRequest[]
-  /** Compteurs de relations (lié, bloqué par, bloque), préchargés en lot par l'écran de liste. */
+  /** Relation counters (linked, blocked by, blocks), preloaded in batches by the list screen. */
   linkBadgeFor?: (item: OrganizationItem) => ItemLinkBadge | undefined
-  /** Une vue déclare les éléments qu'elle monte ; l'écran n'enrichit que ceux-là. */
+  /** A view declares the items it mounts; the screen only enriches those. */
   reportRendered?: ReportRendered
 }
 
@@ -45,6 +45,6 @@ export const provideListContext = (context: ListContext) => provide(LIST_CONTEXT
 
 export function useListContext(): ListContext {
   const context = inject(LIST_CONTEXT_KEY)
-  if (!context) throw new Error('useListContext doit être appelé sous un écran de liste.')
+  if (!context) throw new Error('useListContext must be called inside a list screen.')
   return context
 }

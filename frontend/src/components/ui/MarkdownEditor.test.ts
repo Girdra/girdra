@@ -23,34 +23,34 @@ async function mountEditor(props: { modelValue: string; readonly?: boolean }) {
 const field = () => document.getElementById('description')!
 
 describe('MarkdownEditor', () => {
-  it('affiche le markdown rendu dans une zone de saisie accessible', async () => {
-    await mountEditor({ modelValue: '## Étapes\n\n- [ ] Devis\n\nVoir **urgent**' })
+  it('shows the rendered Markdown in an accessible input area', async () => {
+    await mountEditor({ modelValue: '## Steps\n\n- [ ] Quote\n\nSee **urgent**' })
     expect(field().getAttribute('role')).toBe('textbox')
     expect(field().getAttribute('aria-label')).toBe('Description')
     expect(field().getAttribute('contenteditable')).toBe('true')
-    expect(field().querySelector('h2')?.textContent).toBe('Étapes')
+    expect(field().querySelector('h2')?.textContent).toBe('Steps')
     expect(field().querySelector('input[type="checkbox"]')).not.toBeNull()
     expect(field().querySelector('strong')?.textContent).toBe('urgent')
   })
 
-  it('émet du markdown quand une case est cochée', async () => {
-    const editor = await mountEditor({ modelValue: '- [ ] Devis' })
+  it('emits Markdown when a box is checked', async () => {
+    const editor = await mountEditor({ modelValue: '- [ ] Quote' })
     const box = field().querySelector<HTMLInputElement>('input[type="checkbox"]')!
     box.checked = true
     box.dispatchEvent(new Event('change'))
     await nextTick()
-    expect(editor.emitted('update:modelValue')?.at(-1)).toEqual(['- [x] Devis'])
+    expect(editor.emitted('update:modelValue')?.at(-1)).toEqual(['- [x] Quote'])
   })
 
-  it('suit une nouvelle valeur venue du parent sans réémettre', async () => {
-    const editor = await mountEditor({ modelValue: 'Avant' })
-    await editor.setProps({ modelValue: '# Après' })
-    expect(field().querySelector('h1')?.textContent).toBe('Après')
+  it('follows a new value from the parent without emitting again', async () => {
+    const editor = await mountEditor({ modelValue: 'Before' })
+    await editor.setProps({ modelValue: '# After' })
+    expect(field().querySelector('h1')?.textContent).toBe('After')
     expect(editor.emitted('update:modelValue')).toBeUndefined()
   })
 
-  it('passe en lecture seule sans permettre de cocher', async () => {
-    const editor = await mountEditor({ modelValue: '- [ ] Devis', readonly: true })
+  it('becomes read-only without letting the boxes be checked', async () => {
+    const editor = await mountEditor({ modelValue: '- [ ] Quote', readonly: true })
     expect(field().getAttribute('contenteditable')).toBe('false')
     expect(field().getAttribute('aria-readonly')).toBe('true')
     const box = field().querySelector<HTMLInputElement>('input[type="checkbox"]')!
@@ -64,8 +64,8 @@ describe('MarkdownEditor', () => {
     expect(field().getAttribute('aria-readonly')).toBe('false')
   })
 
-  it('normalise de façon idempotente une ligne avec deux espaces finaux', () => {
-    const original = 'Contexte  \nSuite'
+  it('normalizes a line with two trailing spaces in an idempotent way', () => {
+    const original = 'Context  \nNext'
     const first = createMarkdownEditor(original)
     const serialized = editorMarkdown(first)
     first.destroy()

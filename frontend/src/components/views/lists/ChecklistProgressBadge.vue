@@ -3,15 +3,16 @@ import { computed } from 'vue'
 import { ListChecks } from '@lucide/vue'
 import type { OrganizationItem } from '@/lib/api'
 import { itemChecklistProgress } from '@/lib/checklists'
+import { t } from '@/i18n'
 
-/** Progression des checklists d'un item (3/7) dans les vues Liste et Board. */
+/** Progress of the checklists of an item (3/7) in the List and Board views. */
 const props = defineProps<{ item: OrganizationItem }>()
 const progress = computed(() => itemChecklistProgress(props.item))
 const complete = computed(
   () => progress.value.total > 0 && progress.value.done === progress.value.total,
 )
-const label = computed(
-  () => `Checklist : ${progress.value.done} sur ${progress.value.total} lignes cochées`,
+const label = computed(() =>
+  t('checklist.progress', { done: progress.value.done, total: progress.value.total }),
 )
 </script>
 

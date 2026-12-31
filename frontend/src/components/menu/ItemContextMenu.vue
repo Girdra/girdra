@@ -3,11 +3,11 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/component
 import { handsFocusOff, type MenuEntry } from '@/lib/itemMenu'
 import MenuEntries from './MenuEntries.vue'
 
-/** Même menu que « ⋯ », ouvert au clic droit (ou à la touche Menu) sur le contenu enveloppé. */
+/** Same menu as “⋯”, opened with a right click (or the Menu key) on the wrapped content. */
 defineProps<{ entries: MenuEntry[]; label: string; disabled?: boolean }>()
 const emit = defineEmits<{ select: [id: string] }>()
-// Un choix qui place le focus ailleurs (saisie, fenêtre) est émis une fois le menu refermé : tant
-// qu'il est monté (animation de sortie comprise), son piège à focus reprendrait le focus.
+// A choice that moves the focus elsewhere (input, dialog) is emitted once the menu is closed: while
+// it is mounted (exit animation included), its focus trap would take the focus back.
 let pending: string | null = null
 function choose(id: string) {
   if (handsFocusOff(id)) pending = id
@@ -17,7 +17,7 @@ function afterClose(event: Event) {
   if (!pending) return
   const id = pending
   pending = null
-  // L'écran hôte place le focus : le menu ne le rend pas à son déclencheur.
+  // The host screen places the focus: the menu does not give it back to its trigger.
   event.preventDefault()
   setTimeout(() => emit('select', id), 0)
 }

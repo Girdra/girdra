@@ -5,8 +5,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import type { OrganizationField } from '@/lib/api'
 import { fieldColumn, fieldLabel } from '@/lib/customFields'
 import { COLUMN_LABELS } from '@/lib/listViews'
+import { t } from '@/i18n'
 
-/** Colonnes visibles d'une vue : propriétés de l'item et champs personnalisés, une au moins. */
+/** Visible columns of a view: item properties and custom fields, at least one. */
 const props = defineProps<{ columns: string[]; fields: OrganizationField[] }>()
 const emit = defineEmits<{ 'update:columns': [columns: string[]]; 'add-field': [] }>()
 
@@ -32,7 +33,9 @@ function move(field: string, delta: -1 | 1) {
 
 <template>
   <fieldset class="grid gap-1">
-    <legend class="ds-caption mb-1 font-medium text-fg-secondary">Colonnes visibles</legend>
+    <legend class="ds-caption mb-1 font-medium text-fg-secondary">
+      {{ t('viewColumns.visible') }}
+    </legend>
     <div
       v-for="[field, label] in available"
       :key="field"
@@ -51,7 +54,7 @@ function move(field: string, delta: -1 | 1) {
           type="button"
           class="grid size-11 place-items-center rounded hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-40 sm:size-7"
           :disabled="columns.indexOf(field) <= 0"
-          :aria-label="`Monter la colonne ${label}`"
+          :aria-label="t('viewColumns.moveUp', { name: label })"
           @click="move(field, -1)"
         >
           <ChevronUp class="size-3.5" aria-hidden="true" />
@@ -60,7 +63,7 @@ function move(field: string, delta: -1 | 1) {
           type="button"
           class="grid size-11 place-items-center rounded hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-40 sm:size-7"
           :disabled="columns.indexOf(field) < 0 || columns.indexOf(field) >= columns.length - 1"
-          :aria-label="`Descendre la colonne ${label}`"
+          :aria-label="t('viewColumns.moveDown', { name: label })"
           @click="move(field, 1)"
         >
           <ChevronDown class="size-3.5" aria-hidden="true" />
@@ -72,7 +75,7 @@ function move(field: string, delta: -1 | 1) {
       class="mt-1 flex items-center gap-1.5 rounded-md border border-line-input px-2 py-1.5 text-left hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
       @click="emit('add-field')"
     >
-      <Plus class="size-3.5" aria-hidden="true" /> Nouveau champ…
+      <Plus class="size-3.5" aria-hidden="true" /> {{ t('viewColumns.newField') }}
     </button>
   </fieldset>
 </template>

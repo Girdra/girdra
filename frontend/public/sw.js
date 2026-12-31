@@ -85,8 +85,7 @@ self.addEventListener('push', (event) => {
     payload = {}
   }
   const title = typeof payload.title === 'string' ? payload.title : 'Girdra'
-  const body =
-    typeof payload.body === 'string' ? payload.body : 'Une nouvelle notification est disponible.'
+  const body = typeof payload.body === 'string' ? payload.body : 'You have a new notification.'
   const route = safeRoute(payload.route)
   event.waitUntil(
     self.registration.showNotification(title, {

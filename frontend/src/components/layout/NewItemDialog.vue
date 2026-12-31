@@ -12,19 +12,23 @@ import {
 } from '@/lib/api'
 import { previewTemplate, usableTemplates } from '@/lib/itemTemplates'
 import { copyChecklists } from '@/lib/checklists'
+import { t } from '@/i18n'
 
 /**
- * Création express d'un élément : titre, liste et type. Les listes de projection (sans statuts,
- * miroirs d'une ressource métier) ne reçoivent pas d'éléments créés ici.
+ * Quick creation of an item: title, list and type. Projection lists (without statuses, mirrors of a
+ * business resource) do not receive items created here.
  */
 const props = defineProps<{
   open: boolean
   lists: OrganizationList[]
   listId?: string
   type?: string
-  /** Types configurés proposés ; sans eux, le type se saisit librement. */
+  /** Configured types on offer; without them, the type is free text. */
   types?: string[]
-  /** Modèles proposés : ils préremplissent type, titre, description et statut, tout reste modifiable. */
+  /**
+   * Templates on offer: they fill in type, title, description and status, and everything can still
+   * be changed.
+   */
   templates?: ItemTemplate[]
   busy?: boolean
   error?: string
@@ -36,10 +40,10 @@ const emit = defineEmits<{
       listId: string
       type: string
       title: string
-      /** Valeurs venues d'un modèle : description et statut (déjà connu de la liste). */
+      /** Values from a template: description and status (already known to the list). */
       description?: string
       status?: string
-      /** Checklists du modèle, décochées et sans identifiant. */
+      /** Checklists of the template, unchecked and without ids. */
       checklists?: Checklist[]
     },
   ]
@@ -79,7 +83,7 @@ function pickTemplate(id: string) {
   type.value = picked.itemType || type.value
   if (!trimmed.value) title.value = picked.name
 }
-// les champs de la liste visée disent lesquels des champs du modèle existent déjà
+// the fields of the target list tell which fields of the template already exist
 watch(
   () => [template.value?.id, listId.value] as const,
   async ([id, list]) => {
@@ -127,28 +131,28 @@ function submit() {
 <template>
   <Modal
     :open="open"
-    title="Nouvel élément"
-    description="Ajoutez un élément en quelques secondes ; vous pourrez le compléter ensuite."
+    :title="t('nav.newItem.title')"
+    :description="t('newItem.hint')"
     @close="emit('close')"
   >
     <form class="space-y-4" @submit.prevent="submit">
       <label v-if="templateChoices.length" class="grid gap-1 text-sm">
-        Modèle
+        {{ t('newItem.template') }}
         <SelectField
           :model-value="template?.id ?? ''"
-          aria-label="Modèle"
+          :aria-label="t('newItem.template')"
           :options="[
-            { value: '', label: 'Sans modèle' },
+            { value: '', label: t('newItem.noTemplate') },
             ...templateChoices.map((entry) => ({
               value: entry.id,
-              label: `${entry.name} (version ${entry.version})`,
+              label: t('newItem.templateVersion', { name: entry.name, version: entry.version }),
             })),
           ]"
           @update:model-value="pickTemplate"
         />
       </label>
       <label class="grid gap-1 text-sm">
-        Titre de l’élément
+        {{ t('newItem.itemTitle') }}
         <input
           v-model="title"
           autofocus
@@ -159,19 +163,19 @@ function submit() {
       </label>
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="grid min-w-0 gap-1 text-sm">
-          Liste
+          {{ t('common.list') }}
           <SelectField
             v-model="listId"
-            aria-label="Liste"
+            :aria-label="t('common.list')"
             :options="choices.map((list) => ({ value: list.id, label: list.name }))"
           />
         </label>
         <label class="grid min-w-0 gap-1 text-sm">
-          Type
+          {{ t('common.type') }}
           <SelectField
             v-if="typeOptions.length"
             v-model="type"
-            aria-label="Type"
+            :aria-label="t('common.type')"
             :options="typeOptions.map((option) => ({ value: option, label: option }))"
           />
           <input
@@ -185,38 +189,42 @@ function submit() {
       </div>
       <section
         v-if="preview"
-        aria-label="Aperçu du modèle"
+        :aria-label="t('newItem.preview')"
         class="space-y-1 rounded-lg border border-dashed border-line-strong p-3 text-sm"
       >
-        <p class="ds-caption text-fg-tertiary">Aperçu : ce que le modèle préremplit</p>
+        <p class="ds-caption text-fg-tertiary">{{ t('newItem.previewHint') }}</p>
         <p class="break-words">
-          Type <strong class="font-medium">{{ preview.type }}</strong>
+          {{ t('common.type') }} <strong class="font-medium">{{ preview.type }}</strong>
           <template v-if="preview.status">
-            · statut <strong class="font-medium">{{ preview.status }}</strong></template
+            {{ t('newItem.previewStatus') }}
+            <strong class="font-medium">{{ preview.status }}</strong></template
           >
         </p>
         <p v-if="preview.statusIgnored" class="ds-caption break-words text-fg-warning">
-          Le statut « {{ preview.statusIgnored }} » n’existe pas dans cette liste : le premier
-          statut sera utilisé.
+          {{ t('newItem.statusIgnored', { status: preview.statusIgnored }) }}
         </p>
         <p v-if="preview.description" class="ds-body-sm line-clamp-3 break-words text-fg-secondary">
           {{ preview.description }}
         </p>
         <ul v-if="preview.fields.length" class="ds-caption grid gap-0.5 text-fg-secondary">
           <li v-for="field in preview.fields" :key="field.name" class="break-words">
-            Champ {{ field.name }} ·
-            {{ field.present ? 'présent dans la liste' : 'absent de la liste (non créé)' }}
+            {{
+              t('newItem.previewField', {
+                name: field.name,
+                state: field.present ? t('newItem.fieldPresent') : t('newItem.fieldMissing'),
+              })
+            }}
           </li>
         </ul>
       </section>
       <p v-if="!choices.length" role="status" class="text-sm text-muted-foreground">
-        Créez d’abord une liste pour y ajouter des éléments.
+        {{ t('newItem.noList') }}
       </p>
       <p v-if="error" role="alert" class="text-sm text-fg-danger">{{ error }}</p>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="emit('close')">Annuler</Button>
+        <Button variant="outline" @click="emit('close')">{{ t('common.cancel') }}</Button>
         <Button type="submit" :disabled="busy || !trimmed || !listId">
-          {{ busy ? 'Création…' : 'Créer' }}
+          {{ busy ? t('common.creating') : t('common.create') }}
         </Button>
       </div>
     </form>

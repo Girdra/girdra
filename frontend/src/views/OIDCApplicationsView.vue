@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import { api, ApiError, type OIDCApplication } from '@/lib/api'
 import { parseOIDCAuthorizeRequest } from '@/lib/oidcAuthorizeRequest'
+import { t } from '@/i18n'
 
 const applications = ref<OIDCApplication[]>([])
 const key = ref('')
@@ -30,7 +31,7 @@ async function load() {
   try {
     applications.value = (await api.listOIDCApplications()).applications
   } catch {
-    error.value = 'Impossible de charger les applications.'
+    error.value = t('oidcApps.loadFailed')
   }
 }
 onMounted(() => void load())
@@ -91,12 +92,12 @@ function importAuthorizeUrl() {
       (application) => application.key === configuration.key,
     )
     importNotice.value = alreadyRegistered
-      ? `La clé « ${configuration.key} » a déjà été utilisée. Rien ne sera créé ni modifié implicitement : ouvrez l’application active avec « Modifier » pour changer sa configuration. Une clé désactivée ne peut pas être réutilisée.`
+      ? t('oidcApps.keyTaken', { key: configuration.key })
       : configuration.ignoredParameters.length
-        ? `Paramètres ignorés (non enregistrés) : ${configuration.ignoredParameters.join(', ')}. Vérifiez la configuration ci-dessous avant de l’enregistrer.`
-        : 'Paramètres importés. Vérifiez la configuration ci-dessous avant de l’enregistrer.'
+        ? t('oidcApps.importedWithIgnored', { names: configuration.ignoredParameters.join(', ') })
+        : t('oidcApps.imported')
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'URL de requête invalide.'
+    error.value = cause instanceof Error ? cause.message : t('oidcApps.invalidUrl')
   }
 }
 
@@ -149,9 +150,9 @@ async function save() {
     })
     reset()
     await load()
-    notice.value = 'Application enregistrée.'
+    notice.value = t('oidcApps.saved')
   } catch (cause) {
-    error.value = cause instanceof ApiError ? cause.message : 'Enregistrement impossible.'
+    error.value = cause instanceof ApiError ? cause.message : t('githubMapping.saveFailed')
     if (cause instanceof ApiError && cause.status === 409) await load()
   } finally {
     busy.value = false
@@ -159,8 +160,7 @@ async function save() {
 }
 
 async function disable(application: OIDCApplication) {
-  if (!window.confirm(`Désactiver ${application.name} ? Cette clé ne pourra pas être réutilisée.`))
-    return
+  if (!window.confirm(t('oidcApps.disableConfirm', { name: application.name }))) return
   error.value = ''
   notice.value = ''
   busy.value = true
@@ -168,9 +168,9 @@ async function disable(application: OIDCApplication) {
     await api.disableOIDCApplication(application.key, application.version)
     if (editing.value?.key === application.key) reset()
     await load()
-    notice.value = 'Application désactivée.'
+    notice.value = t('oidcApps.disabled')
   } catch (cause) {
-    error.value = cause instanceof ApiError ? cause.message : 'Désactivation impossible.'
+    error.value = cause instanceof ApiError ? cause.message : t('oidcApps.disableFailed')
     await load()
   } finally {
     busy.value = false
@@ -181,14 +181,12 @@ async function disable(application: OIDCApplication) {
 <template>
   <div class="mx-auto max-w-4xl space-y-5">
     <header>
-      <RouterLink to="/parametres" class="ds-caption text-fg-secondary hover:underline"
-        >← Paramètres</RouterLink
-      >
-      <h2 class="ds-title-md mt-1">Applications clientes</h2>
+      <RouterLink to="/settings" class="ds-caption text-fg-secondary hover:underline">{{
+        t('common.backToSettings')
+      }}</RouterLink>
+      <h2 class="ds-title-md mt-1">{{ t('oidcApps.title') }}</h2>
       <p class="ds-body-sm text-fg-secondary">
-        Préparez les clients OIDC de l’écosystème. La connexion à Girdra et les clients MCP
-        continuent de fonctionner indépendamment. Les connexions OIDC des applications ne sont pas
-        encore activées.
+        {{ t('oidcApps.hint') }}
       </p>
     </header>
     <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
@@ -197,41 +195,39 @@ async function disable(application: OIDCApplication) {
     <section
       v-if="authorizePreview && !editing"
       class="rounded-xl border border-line-subtle p-4"
-      aria-label="Récapitulatif de la requête OIDC importée"
+      :aria-label="t('oidcApps.summaryLabel')"
     >
-      <h3 class="font-semibold">Récapitulatif à confirmer</h3>
+      <h3 class="font-semibold">{{ t('oidcApps.summary') }}</h3>
       <dl class="mt-2 grid gap-2 text-sm sm:grid-cols-2">
         <div>
-          <dt class="text-fg-secondary">Client ID</dt>
+          <dt class="text-fg-secondary">{{ t('oidcApps.clientId') }}</dt>
           <dd>{{ authorizePreview.clientId }}</dd>
         </div>
         <div>
-          <dt class="text-fg-secondary">URI de callback exacte</dt>
+          <dt class="text-fg-secondary">{{ t('oidcApps.callback') }}</dt>
           <dd class="break-all">{{ authorizePreview.redirectUri }}</dd>
         </div>
         <div>
-          <dt class="text-fg-secondary">Flux</dt>
+          <dt class="text-fg-secondary">{{ t('oidcApps.flow') }}</dt>
           <dd>{{ authorizePreview.responseType }}</dd>
         </div>
         <div>
-          <dt class="text-fg-secondary">PKCE</dt>
+          <dt class="text-fg-secondary">{{ t('oidcApps.pkce') }}</dt>
           <dd>{{ authorizePreview.codeChallengeMethod }}</dd>
         </div>
         <div class="sm:col-span-2">
-          <dt class="text-fg-secondary">Scopes demandés (informatifs, non enregistrés)</dt>
+          <dt class="text-fg-secondary">{{ t('oidcApps.scopesRequested') }}</dt>
           <dd>{{ authorizePreview.scopes.join(', ') }}</dd>
         </div>
       </dl>
     </section>
     <section v-if="!editing" class="rounded-xl border border-line-subtle p-4">
-      <h3 class="font-semibold">Préremplir depuis une requête OIDC</h3>
+      <h3 class="font-semibold">{{ t('oidcApps.import') }}</h3>
       <p class="ds-caption mt-1 text-fg-secondary">
-        Collez l’URL HTTPS authorize de l’application. Les paramètres de protocole éphémères ne
-        seront pas enregistrés. L’import ne crée rien : seul le propriétaire confirme en
-        enregistrant le récapitulatif ci-dessous.
+        {{ t('oidcApps.importHint') }}
       </p>
       <label class="mt-3 grid gap-1">
-        URL authorize
+        {{ t('oidcApps.authorizeUrl') }}
         <input
           v-model="authorizeUrl"
           type="url"
@@ -242,7 +238,7 @@ async function disable(application: OIDCApplication) {
         />
       </label>
       <Button class="mt-3" type="button" variant="outline" @click="importAuthorizeUrl">
-        Analyser et préremplir
+        {{ t('oidcApps.analyze') }}
       </Button>
       <Button
         v-if="authorizePreview"
@@ -251,16 +247,16 @@ async function disable(application: OIDCApplication) {
         variant="outline"
         @click="reset"
       >
-        Annuler l’import
+        {{ t('oidcApps.cancelImport') }}
       </Button>
     </section>
     <section class="rounded-xl border border-line-subtle p-4">
       <h3 class="font-semibold">
-        {{ editing ? 'Modifier l’application' : 'Nouvelle application' }}
+        {{ editing ? t('oidcApps.edit') : t('oidcApps.new') }}
       </h3>
       <form class="mt-4 grid gap-3" @submit.prevent="save">
         <label class="grid gap-1">
-          Clé stable (ex. chores)
+          {{ t('oidcApps.key') }}
           <input
             v-model="key"
             :disabled="!!editing"
@@ -271,7 +267,7 @@ async function disable(application: OIDCApplication) {
           />
         </label>
         <label class="grid gap-1">
-          Nom
+          {{ t('common.name') }}
           <input
             v-model="name"
             required
@@ -280,7 +276,7 @@ async function disable(application: OIDCApplication) {
           />
         </label>
         <label class="grid gap-1">
-          URI de redirection exactes (une par ligne)
+          {{ t('oidcApps.redirectUris') }}
           <textarea
             v-model="redirects"
             required
@@ -290,7 +286,7 @@ async function disable(application: OIDCApplication) {
           />
         </label>
         <label class="grid gap-1">
-          Rôles de l’application (un par ligne)
+          {{ t('oidcApps.roles') }}
           <textarea
             v-model="roleNames"
             rows="3"
@@ -299,7 +295,7 @@ async function disable(application: OIDCApplication) {
           />
         </label>
         <fieldset class="grid gap-2">
-          <legend class="font-medium">Correspondance des rôles Girdra</legend>
+          <legend class="font-medium">{{ t('oidcApps.roleMapping') }}</legend>
           <label
             v-for="girdraRole in girdraRoles"
             :key="girdraRole"
@@ -308,9 +304,9 @@ async function disable(application: OIDCApplication) {
             <span class="capitalize">{{ girdraRole }}</span>
             <SelectField
               v-model="roleMappings[girdraRole]"
-              :aria-label="`Rôle applicatif pour ${girdraRole}`"
+              :aria-label="t('oidcApps.roleFor', { role: girdraRole })"
               :options="[
-                { value: 'none', label: 'Aucun rôle' },
+                { value: 'none', label: t('oidcApps.noRole') },
                 ...roleNames
                   .split(/[\n,]/)
                   .map((value) => value.trim())
@@ -321,9 +317,9 @@ async function disable(application: OIDCApplication) {
           </label>
         </fieldset>
         <fieldset class="grid gap-2">
-          <legend class="font-medium">Autorisations de credential hors ligne</legend>
+          <legend class="font-medium">{{ t('oidcApps.offlineCredentials') }}</legend>
           <label class="grid gap-1">
-            Durée maximale (secondes, 0 désactive)
+            {{ t('oidcApps.maxDuration') }}
             <input
               v-model.number="credentialGrantMaxLifetime"
               type="number"
@@ -333,7 +329,7 @@ async function disable(application: OIDCApplication) {
             />
           </label>
           <label class="grid gap-1">
-            RP ID autorisés (un par ligne, configurés par le propriétaire)
+            {{ t('oidcApps.rpIds') }}
             <textarea
               v-model="credentialGrantRPIDs"
               rows="2"
@@ -342,7 +338,7 @@ async function disable(application: OIDCApplication) {
             />
           </label>
           <label class="grid gap-1">
-            Claims autorisés (un par ligne)
+            {{ t('oidcApps.claims') }}
             <textarea
               v-model="credentialGrantClaims"
               rows="2"
@@ -351,7 +347,7 @@ async function disable(application: OIDCApplication) {
             />
           </label>
           <label class="grid gap-1">
-            Scopes autorisés (un par ligne)
+            {{ t('oidcApps.scopes') }}
             <textarea
               v-model="credentialGrantScopes"
               rows="2"
@@ -359,7 +355,7 @@ async function disable(application: OIDCApplication) {
             />
           </label>
           <label class="grid gap-1">
-            Actions autorisées (un par ligne)
+            {{ t('oidcApps.actions') }}
             <textarea
               v-model="credentialGrantActions"
               rows="2"
@@ -368,21 +364,19 @@ async function disable(application: OIDCApplication) {
             />
           </label>
           <p class="ds-caption text-fg-secondary">
-            La durée et les listes de valeurs sont stockées dans la politique de l’application. Une
-            durée nulle désactive les demandes. Le RP ID est explicite et ne se déduit pas de l’URI
-            de redirection. Les claims demandés doivent aussi être présents dans le jeton OIDC et
-            autorisés pour l’utilisateur.
+            {{ t('oidcApps.policyHint') }}
           </p>
         </fieldset>
         <p class="ds-caption text-fg-secondary">
-          HTTPS obligatoire hors localhost. Pas de joker ni de correspondance partielle. Client
-          public uniquement : code d’autorisation avec PKCE S256.
+          {{ t('oidcApps.securityHint') }}
         </p>
         <div class="flex gap-2">
           <Button type="submit" :disabled="busy">
-            {{ editing ? 'Confirmer les modifications' : 'Confirmer et créer' }}
+            {{ editing ? t('oidcApps.confirmEdit') : t('oidcApps.confirmCreate') }}
           </Button>
-          <Button v-if="editing" type="button" variant="outline" @click="reset">Annuler</Button>
+          <Button v-if="editing" type="button" variant="outline" @click="reset">{{
+            t('common.cancel')
+          }}</Button>
         </div>
       </form>
     </section>
@@ -390,23 +384,29 @@ async function disable(application: OIDCApplication) {
       <li v-for="application in applications" :key="application.key" class="grid gap-2 p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <strong>{{ application.name }} · {{ application.key }}</strong>
-          <span v-if="application.archivedAt" class="text-fg-secondary">Désactivée</span>
+          <span v-if="application.archivedAt" class="text-fg-secondary">{{
+            t('oidcApps.off')
+          }}</span>
           <div v-else class="flex gap-2">
-            <Button type="button" variant="outline" :disabled="busy" @click="edit(application)"
-              >Modifier</Button
-            >
-            <Button type="button" variant="outline" :disabled="busy" @click="disable(application)"
-              >Désactiver</Button
+            <Button type="button" variant="outline" :disabled="busy" @click="edit(application)">{{
+              t('common.edit')
+            }}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              :disabled="busy"
+              @click="disable(application)"
+              >{{ t('common.disable') }}</Button
             >
           </div>
         </div>
-        <p class="ds-caption">Client ID : {{ application.clientId }}</p>
+        <p class="ds-caption">{{ t('oidcApps.clientIdValue', { id: application.clientId }) }}</p>
         <ul class="list-inside list-disc break-all text-sm text-fg-secondary">
           <li v-for="uri in application.redirectUris" :key="uri">{{ uri }}</li>
         </ul>
       </li>
       <li v-if="applications.length === 0" class="p-4 text-fg-secondary">
-        Aucune application enregistrée.
+        {{ t('oidcApps.empty') }}
       </li>
     </ul>
   </div>

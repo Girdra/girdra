@@ -6,15 +6,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { editorMarkdown, markdownExtensions } from '@/lib/markdownEditor'
 import { filterMentionCandidates, mentionQuery, type MentionCandidate } from '@/lib/mentions'
 import { initials } from '@/lib/people'
+import { t } from '@/i18n'
 
 /**
- * Zone de texte markdown rendue en direct (titres, gras, italique, listes, cases à
- * cocher, code, citations, liens). `v-model` reçoit et renvoie du markdown.
- * En lecture seule, le même composant sert d'affichage : les liens s'ouvrent dans un
- * nouvel onglet et les cases ne sont pas modifiables.
- *
- * Avec `mentions`, un « @ » en début de mot propose ces personnes (flèches, Entrée ou
- * Tab pour choisir, Échap pour fermer) et insère une mention `@[Nom](member:ID)`.
+ * Markdown text area rendered live (headings, bold, italic, lists, checkboxes, code, quotes,
+ * links). `v-model` receives and returns markdown. When read only, the same component is used for
+ * display: links open in a new tab and checkboxes cannot be changed. With `mentions`, an “@” at the
+ * start of a word suggests these people (arrows, Enter or Tab to choose, Escape to close) and
+ * inserts an `@[Name](member:ID)` mention.
  */
 const props = withDefaults(
   defineProps<{
@@ -29,8 +28,8 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
-// Dernier markdown émis : évite de réécrire le document (et de perdre le curseur)
-// quand le parent renvoie la valeur qu'on vient de lui donner.
+// Last emitted markdown: avoids rewriting the document (and losing the cursor) when the parent
+// sends back the value it just received.
 let emitted = props.modelValue
 
 const listboxId = `mentions-${useId()}`
@@ -46,7 +45,7 @@ const optionId = (index: number) => `${listboxId}-${index}`
 const wrapper = ref<HTMLElement | null>(null)
 const anchor = ref({ top: 0, left: 0 })
 
-/** Place la liste sous l'arobase, sans dépasser la largeur de l'éditeur. */
+/** Places the list under the at sign, within the width of the editor. */
 function placeList(current: Editor) {
   const box = wrapper.value?.getBoundingClientRect()
   if (!box) return
@@ -57,7 +56,7 @@ function placeList(current: Editor) {
   }
 }
 
-/** Repère un « @… » juste avant le curseur, dans le paragraphe courant. */
+/** Finds an “@…” right before the cursor, in the current paragraph. */
 function trackMention(current: Editor) {
   const { empty, from, $from } = current.state.selection
   if (!props.mentions || !empty) {
@@ -153,8 +152,8 @@ watch(
   },
 )
 
-// La liste se pilote au clavier depuis l'éditeur, qui garde le focus : la zone de texte
-// annonce l'option active (aria-activedescendant).
+// The list is driven by the keyboard from the editor, which keeps the focus: the text area
+// announces the active option (aria-activedescendant).
 watch([suggestions, active, editor], () => {
   const dom = editor.value?.view.dom
   if (!dom || !props.mentions) return
@@ -183,7 +182,7 @@ onBeforeUnmount(() => editor.value?.destroy())
       v-if="suggestions.length"
       :id="listboxId"
       role="listbox"
-      aria-label="Mentionner un membre"
+      :aria-label="t('ui.mentionMember')"
       data-testid="mention-suggestions"
       :style="{ top: `${anchor.top}px`, left: `${anchor.left}px` }"
       class="absolute z-20 grid w-64 gap-0.5 rounded-lg border border-line-subtle bg-background p-1 shadow-lg"

@@ -5,8 +5,8 @@ const items: Item[] = [
   {
     ...baseItem,
     id: 'p',
-    title: 'Rénover la cuisine',
-    status: 'À faire',
+    title: 'Renovate the kitchen',
+    status: 'To do',
     order: 1024,
     version: 1,
     isParent: true,
@@ -14,8 +14,8 @@ const items: Item[] = [
   {
     ...baseItem,
     id: 'c',
-    title: 'Choisir les meubles',
-    status: 'En cours',
+    title: 'Choose the furniture',
+    status: 'In progress',
     order: 2048,
     version: 1,
     parentId: 'p',
@@ -23,29 +23,28 @@ const items: Item[] = [
   },
 ]
 
-test.describe('téléphone', { tag: '@mobile' }, () => {
-  test('la navigation basse mène à l’Inbox, à la recherche et au tiroir des listes', async ({
+test.describe('phone', { tag: '@mobile' }, () => {
+  test('the bottom navigation leads to the Inbox, the search and the drawer of the lists', async ({
     page,
   }) => {
     await mockApp(
       page,
       items.map((entry) => ({ ...entry })),
     )
-    await page.goto('/listes?listId=list-1')
-    // La navigation initiale ferme le tiroir une fois terminée : on attend la page avant de l'ouvrir.
-    await expect(page.getByRole('heading', { level: 1, name: 'Maison' })).toBeVisible()
-    const nav = page.getByRole('navigation', { name: 'Navigation mobile' })
-    for (const name of ['Listes', 'Inbox', 'Recherche', 'Moi'])
-      await expect(nav).toContainText(name)
-    // collée au bas de l'écran, à portée du pouce
+    await page.goto('/lists?listId=list-1')
+    // The first navigation closes the drawer once it ends: wait for the page before opening it.
+    await expect(page.getByRole('heading', { level: 2, name: /^Home —/ })).toBeVisible()
+    const nav = page.getByRole('navigation', { name: 'Mobile navigation' })
+    for (const name of ['Lists', 'Inbox', 'Search', 'Me']) await expect(nav).toContainText(name)
+    // stuck to the bottom of the screen, within reach of the thumb
     const box = (await nav.boundingBox())!
     expect(box.y + box.height).toBeGreaterThan((page.viewportSize()?.height ?? 0) - 2)
 
-    await nav.getByRole('button', { name: /Listes/ }).click()
-    await expect(page.getByRole('dialog', { name: 'Menu principal' })).toBeVisible()
+    await nav.getByRole('button', { name: /Lists/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Main menu' })).toBeVisible()
     await page.keyboard.press('Escape')
 
-    await nav.getByRole('button', { name: /Recherche/ }).click()
+    await nav.getByRole('button', { name: /Search/ }).click()
     await expect(page.getByRole('dialog').first()).toBeVisible()
     await page.keyboard.press('Escape')
 
@@ -54,35 +53,35 @@ test.describe('téléphone', { tag: '@mobile' }, () => {
     await expect(nav.getByRole('link', { name: /Inbox/ })).toHaveAttribute('aria-current', 'page')
   })
 
-  test('le bouton flottant crée un élément', async ({ page }) => {
+  test('the floating button creates an item', async ({ page }) => {
     await mockApp(
       page,
       items.map((entry) => ({ ...entry })),
     )
-    await page.goto('/listes?listId=list-1')
-    await page.getByRole('button', { name: 'Nouvel élément' }).click()
-    await expect(page.getByRole('dialog', { name: 'Nouvel élément' })).toBeVisible()
+    await page.goto('/lists?listId=list-1')
+    await page.getByRole('button', { name: 'New item' }).click()
+    await expect(page.getByRole('dialog', { name: 'New item' })).toBeVisible()
   })
 
-  test('un tableau devient des cartes lisibles', async ({ page }) => {
+  test('a table becomes readable cards', async ({ page }) => {
     await mockApp(
       page,
       items.map((entry) => ({ ...entry })),
     )
-    await page.goto('/listes?listId=list-1&view=builtin:table:list-1')
+    await page.goto('/lists?listId=list-1&view=builtin:table:list-1')
     await expect(page.getByRole('table')).toHaveCount(0)
-    await expect(page.getByText('Rénover la cuisine')).toBeVisible()
-    await expect(page.getByText('Choisir les meubles')).toBeVisible()
+    await expect(page.getByText('Renovate the kitchen')).toBeVisible()
+    await expect(page.getByText('Choose the furniture')).toBeVisible()
   })
 
-  test('le menu « ⋯ » s’ouvre en feuille au bas de l’écran', async ({ page }) => {
+  test('the “⋯” menu opens as a sheet at the bottom of the screen', async ({ page }) => {
     await mockApp(
       page,
       items.map((entry) => ({ ...entry })),
     )
-    await page.goto('/listes?listId=list-1')
-    await page.getByRole('button', { name: 'Actions de Rénover la cuisine' }).click()
-    const menu = page.getByRole('menu', { name: 'Actions de Rénover la cuisine' })
+    await page.goto('/lists?listId=list-1')
+    await page.getByRole('button', { name: 'Actions for Renovate the kitchen' }).click()
+    const menu = page.getByRole('menu', { name: 'Actions for Renovate the kitchen' })
     await expect(menu).toBeVisible()
     const box = (await menu.boundingBox())!
     const { width, height } = page.viewportSize()!
@@ -90,14 +89,14 @@ test.describe('téléphone', { tag: '@mobile' }, () => {
     expect(box.y + box.height).toBeGreaterThan(height - 2)
   })
 
-  test('un élément s’ouvre en plein écran', async ({ page }) => {
+  test('an item opens in full screen', async ({ page }) => {
     await mockApp(
       page,
       items.map((entry) => ({ ...entry })),
     )
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
     await page.locator('[data-dnd-id="p"]').click({ position: { x: 4, y: 4 } })
-    const panel = page.getByRole('dialog', { name: 'Détail de l’élément' })
+    const panel = page.getByRole('dialog', { name: 'Item details' })
     await expect(panel).toBeVisible()
     const box = (await panel.boundingBox())!
     const { width, height } = page.viewportSize()!

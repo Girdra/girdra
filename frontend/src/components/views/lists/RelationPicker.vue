@@ -5,6 +5,7 @@ import { api, type RelationChoice } from '@/lib/api'
 import type { CustomValue } from '@/lib/api'
 import { relationPath } from '@/lib/sourceLinks'
 import { computed } from 'vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   value: CustomValue | undefined
@@ -14,7 +15,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [value: CustomValue | null] }>()
 const domains: Array<{ id: RelationChoice['domain']; label: string }> = [
-  { id: 'item', label: 'Éléments' },
+  { id: 'item', label: t('common.items') },
 ]
 const selectableDomains = domains.map((entry) => entry.id as string)
 const initialDomain = props.value?.relation?.domain
@@ -44,7 +45,7 @@ watch([domain, search], async ([selectedDomain, text]) => {
     )
     if (current === requestNumber) choices.value = result
   } catch {
-    if (current === requestNumber) error.value = 'Impossible de charger les choix. Réessayez.'
+    if (current === requestNumber) error.value = t('relation.loadFailed')
   } finally {
     if (current === requestNumber) loading.value = false
   }
@@ -69,12 +70,12 @@ function select(choice: RelationChoice) {
     <div class="flex items-center gap-1">
       <SelectField
         v-model="domain"
-        :aria-label="`Domaine de ${label}`"
+        :aria-label="t('relation.domainOf', { name: label })"
         :disabled="readonly"
         class="h-7 w-auto max-w-32 px-1 text-xs"
         :options="[
           ...(unsupportedCurrentDomain
-            ? [{ value: domain, label: 'Domaine historique', disabled: true }]
+            ? [{ value: domain, label: t('relation.legacyDomain'), disabled: true }]
             : []),
           ...domains.map((entry) => ({ value: entry.id, label: entry.label })),
         ]"
@@ -83,8 +84,8 @@ function select(choice: RelationChoice) {
         :id="inputId"
         v-model="search"
         type="search"
-        :aria-label="`Rechercher ${label}`"
-        placeholder="Rechercher…"
+        :aria-label="t('relation.searchIn', { name: label })"
+        :placeholder="t('relation.searchPlaceholder')"
         :disabled="readonly"
         class="min-w-0 rounded border border-line-input bg-surface px-2 py-1 text-xs"
       />
@@ -93,10 +94,10 @@ function select(choice: RelationChoice) {
         type="button"
         :disabled="readonly"
         class="rounded px-1 text-xs underline disabled:opacity-50"
-        :aria-label="`Effacer ${label}`"
+        :aria-label="t('common.clearNamed', { name: label })"
         @click="emit('change', null)"
       >
-        Effacer
+        {{ t('common.clear') }}
       </button>
     </div>
     <a
@@ -105,21 +106,23 @@ function select(choice: RelationChoice) {
       class="block truncate text-xs underline"
     >
       {{ value.relation.label || value.relation.id }}
-      <span v-if="value.relation.archived">(archivée)</span>
-      <span v-else-if="value.relation.available === false">(indisponible)</span>
+      <span v-if="value.relation.archived">{{ t('relation.archivedSuffix') }}</span>
+      <span v-else-if="value.relation.available === false">{{
+        t('relation.unavailableSuffix')
+      }}</span>
     </a>
     <p v-if="unsupportedCurrentDomain" class="text-xs text-muted-foreground">
-      Cette relation historique reste consultable, mais son domaine n’est pas sélectionnable.
+      {{ t('relation.legacyHint') }}
     </p>
-    <p v-if="loading" role="status" class="text-xs">Recherche en cours…</p>
+    <p v-if="loading" role="status" class="text-xs">{{ t('relation.searching') }}</p>
     <p v-else-if="error" role="alert" class="text-xs">{{ error }}</p>
     <p v-else-if="search.trim().length < 2" class="text-xs text-muted-foreground">
-      Saisissez au moins deux caractères.
+      {{ t('relation.minCharacters') }}
     </p>
     <div
       v-else
       role="listbox"
-      :aria-label="`Résultats pour ${label}`"
+      :aria-label="t('relation.resultsFor', { name: label })"
       class="max-h-36 overflow-auto"
     >
       <button
@@ -133,7 +136,9 @@ function select(choice: RelationChoice) {
       >
         {{ choice.label }}
       </button>
-      <p v-if="!choices.length" class="px-2 py-1 text-xs text-muted-foreground">Aucun résultat.</p>
+      <p v-if="!choices.length" class="px-2 py-1 text-xs text-muted-foreground">
+        {{ t('relation.noResults') }}
+      </p>
     </div>
   </div>
 </template>

@@ -6,12 +6,13 @@ import {
   type GitHubPullRequestFilters,
   type PinnedWorkflow,
 } from '@/lib/api'
+import { t } from '@/i18n'
 
 /**
- * Choix durables de l'app GitHub : filtres de la page Pull requests et workflow épinglé par liste.
- * Source unique : la préférence serveur de l'utilisateur (comme les apps épinglées), relue une fois
- * et partagée par toute l'application. Chaque changement est rejoué sur la version à jour en cas
- * de conflit (409), sans écraser les apps épinglées, que le serveur conserve.
+ * Lasting choices of the GitHub app: filters of the Pull requests page and pinned workflow per
+ * list. Single source: the server preference of the member (like the pinned apps), read once and
+ * shared by the whole application. Each change is applied again to the current version after a
+ * conflict (409), without overwriting the pinned apps, which the server keeps.
  */
 export const EMPTY_PULL_REQUEST_FILTERS: GitHubPullRequestFilters = {
   workspaceId: '',
@@ -55,12 +56,14 @@ async function load(force = false): Promise<void> {
     })
     .catch((cause: unknown) => {
       loading = null
-      error.value = cause instanceof Error ? cause.message : 'Préférences GitHub indisponibles.'
+      error.value = cause instanceof Error ? cause.message : t('githubPreferences.unavailable')
     })
   return loading
 }
 
-/** Applique `change` aux préférences à jour puis les enregistre ; un conflit relit et rejoue. */
+/**
+ * Applies `change` to the current preferences then saves them; a conflict reads and applies again.
+ */
 async function update(
   change: (current: GitHubAppPreferences) => GitHubAppPreferences,
   retry = true,
@@ -78,7 +81,7 @@ async function update(
       return update(change, false)
     }
     preferences.value = previous
-    error.value = cause instanceof Error ? cause.message : 'Enregistrement impossible.'
+    error.value = cause instanceof Error ? cause.message : t('githubMapping.saveFailed')
   }
 }
 
@@ -100,7 +103,7 @@ export function useGitHubPreferences() {
     pinnedWorkflow,
     saveFilters: (filters: GitHubPullRequestFilters) =>
       update((current) => ({ ...current, pullRequestFilters: { ...filters } })),
-    /** `workflow` absent : la liste revient à tous les workflows du dépôt. */
+    /** `workflow` absent: the list goes back to all the workflows of the repository. */
     pinWorkflow: (
       listId: string,
       repository: string,
@@ -127,7 +130,7 @@ export function useGitHubPreferences() {
   }
 }
 
-/** Réservé aux tests : remet l'état partagé à zéro. */
+/** Reserved for tests: resets the shared state. */
 export function resetGitHubPreferencesForTest() {
   preferences.value = emptyPreferences()
   version.value = 0

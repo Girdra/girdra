@@ -23,7 +23,7 @@ const press = (init: KeyboardEventInit & { key: string }, target: EventTarget = 
 }
 
 describe('useShortcuts', () => {
-  it('déclenche une touche simple et empêche son comportement par défaut', () => {
+  it('triggers a plain key and prevents its default behaviour', () => {
     const onNew = vi.fn()
     const wrapper = setup({ 'new-item': onNew })
     expect(press({ key: 'n' }).defaultPrevented).toBe(true)
@@ -31,7 +31,7 @@ describe('useShortcuts', () => {
     wrapper.unmount()
   })
 
-  it('laisse la saisie tranquille : touche simple ignorée, ⌘K gardé', () => {
+  it('leaves typing alone: plain key ignored, ⌘K kept', () => {
     const onNew = vi.fn()
     const onPalette = vi.fn()
     const wrapper = setup({ 'new-item': onNew, palette: onPalette })
@@ -44,7 +44,7 @@ describe('useShortcuts', () => {
     wrapper.unmount()
   })
 
-  it('ignore les touches simples sous une fenêtre ouverte, pas les combinaisons ⌘', () => {
+  it('ignores the plain keys under an open dialog, but not the ⌘ combinations', () => {
     const onNew = vi.fn()
     const onDuplicate = vi.fn()
     const wrapper = setup({ 'new-item': onNew, 'item.duplicate': onDuplicate })
@@ -56,7 +56,7 @@ describe('useShortcuts', () => {
     wrapper.unmount()
   })
 
-  it('ne détourne pas Entrée d’un bouton, mais l’accepte sur le reste de la page', () => {
+  it('does not take Enter from a button, but accepts it on the rest of the page', () => {
     const onOpen = vi.fn()
     const wrapper = setup({ 'item.open': onOpen })
     const button = document.createElement('button')
@@ -68,7 +68,7 @@ describe('useShortcuts', () => {
     wrapper.unmount()
   })
 
-  it('suit la séquence G puis I et n’agit que pour les raccourcis fournis', () => {
+  it('follows the sequence G then I and only acts for the shortcuts provided', () => {
     const onInbox = vi.fn()
     const wrapper = setup({ 'go-inbox': onInbox })
     press({ key: 'g' })
@@ -81,7 +81,7 @@ describe('useShortcuts', () => {
     wrapper.unmount()
   })
 
-  it('se désactive à la demande et laisse passer un événement déjà traité', () => {
+  it('can be disabled and lets an event already handled go through', () => {
     const onNew = vi.fn()
     let enabled = false
     const wrapper = setup({ 'new-item': onNew }, () => enabled)
@@ -95,7 +95,7 @@ describe('useShortcuts', () => {
     wrapper.unmount()
   })
 
-  it('cesse d’écouter une fois le composant démonté', () => {
+  it('stops listening once the component is unmounted', () => {
     const onNew = vi.fn()
     setup({ 'new-item': onNew }).unmount()
     press({ key: 'n' })

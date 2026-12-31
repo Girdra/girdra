@@ -31,10 +31,10 @@ describe('household', () => {
   })
 
   it('names states and roles in French', () => {
-    expect(memberState(member({ status: 'invited' }))).toBe('Invité')
-    expect(memberState(member({ archivedAt: '2026-11-30T11:00:00Z' }))).toBe('Accès retiré')
-    expect(memberState(member({}))).toBe('Actif')
-    expect(roleLabel('reader')).toBe('Lecture seule')
+    expect(memberState(member({ status: 'invited' }))).toBe('Invited')
+    expect(memberState(member({ archivedAt: '2026-11-30T11:00:00Z' }))).toBe('Access removed')
+    expect(memberState(member({}))).toBe('Active')
+    expect(roleLabel('reader')).toBe('Read only')
   })
 
   it('treats a session without role as the owner', () => {

@@ -34,7 +34,7 @@ describe('useGitHubPreferences', () => {
     mocks.updateAppPreferences.mockReset()
   })
 
-  it('relit les filtres enregistrés et complète une préférence ancienne', async () => {
+  it('reads the saved filters and completes an old preference', async () => {
     mocks.appPreferences.mockResolvedValue({ version: 2, pinned: ['github'] })
     const preferences = useGitHubPreferences()
     await preferences.ready()
@@ -50,7 +50,7 @@ describe('useGitHubPreferences', () => {
     expect(preferences.pullRequestFilters.value.state).toBe('open')
   })
 
-  it('enregistre les filtres sans renvoyer les apps épinglées', async () => {
+  it('saves the filters without sending the pinned apps again', async () => {
     mocks.appPreferences.mockResolvedValue({ version: 4, pinned: ['github'], github: github() })
     const filters = { ...EMPTY_PULL_REQUEST_FILTERS, checks: 'failure' as const }
     mocks.updateAppPreferences.mockResolvedValue({
@@ -67,7 +67,7 @@ describe('useGitHubPreferences', () => {
     expect(preferences.pullRequestFilters.value.checks).toBe('failure')
   })
 
-  it('épingle un workflow par liste et dépôt, et rejoue le changement après un conflit', async () => {
+  it('pins a workflow by list and repository, and applies the change again after a conflict', async () => {
     mocks.appPreferences
       .mockResolvedValueOnce({ version: 1, pinned: [], github: github() })
       .mockResolvedValueOnce({
@@ -78,7 +78,7 @@ describe('useGitHubPreferences', () => {
         }),
       })
     mocks.updateAppPreferences
-      .mockRejectedValueOnce(new ApiError('Conflit', 409))
+      .mockRejectedValueOnce(new ApiError('Conflict', 409))
       .mockImplementation(async (body) => ({ version: body.version + 1, pinned: [], ...body }))
     const preferences = useGitHubPreferences()
     await preferences.pinWorkflow('list-1', 'Acme/girdra', { id: 7, name: 'CI' })

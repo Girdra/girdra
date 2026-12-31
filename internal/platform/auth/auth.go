@@ -306,7 +306,7 @@ func (m *Manager) notifyNewDevice(ctx context.Context, email string, metadata Se
 		Severity: notification.SeverityWarning,
 		Title:    "Nouvelle connexion détectée",
 		Body:     body,
-		Route:    "/parametres",
+		Route:    "/settings",
 	}, true)
 
 	return err
@@ -619,7 +619,7 @@ func (m *Manager) callback(c *gin.Context) {
 
 // notInvitedPath is where a verified address that is not a member of
 // the household lands.
-const notInvitedPath = loginPath + "?erreur=" + errorNotInvited
+const notInvitedPath = loginPath + "?error=" + errorNotInvited
 
 // admitMember lets an invited address sign in. It answers the request itself
 // when the address is not invited or the directory fails. returnTo is kept, so
@@ -764,7 +764,7 @@ func (m *Manager) redirectOIDCLogin(c *gin.Context) {
 		return
 	}
 
-	c.Redirect(http.StatusFound, "/connexion?returnTo="+url.QueryEscape(returnTo))
+	c.Redirect(http.StatusFound, "/login?returnTo="+url.QueryEscape(returnTo))
 }
 
 func (m *Manager) StartConsent(

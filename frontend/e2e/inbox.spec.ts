@@ -6,15 +6,15 @@ const notice = (id: string, extra: Notice = {}): Notice => ({
   id,
   type: 'task.assigned',
   severity: 'info',
-  title: `Tâche ${id}`,
-  body: `Contrôler ${id}`,
+  title: `Task ${id}`,
+  body: `Check ${id}`,
   itemId: 'item-1',
   createdAt: '2026-08-20T10:00:00Z',
-  context: { itemTitle: 'Détecteur de fumée' },
+  context: { itemTitle: 'Smoke detector' },
   ...extra,
 })
 
-/** API simulée de l'Inbox : chaque notification vit dans un onglet, les actions la déplacent. */
+/** Simulated Inbox API: each notification lives in a tab, the actions move it. */
 async function mockInbox(page: Page, initial: Notice[]) {
   const state = new Map<string, { notice: Notice; tab: string; read: boolean }>(
     initial.map((entry) => [String(entry.id), { notice: entry, tab: 'primary', read: false }]),
@@ -35,9 +35,9 @@ async function mockInbox(page: Page, initial: Notice[]) {
           id: 'item-1',
           listId: 'list-1',
           type: 'task',
-          title: 'Détecteur de fumée',
-          description: 'Changer la pile et tester l’alarme',
-          status: 'En cours',
+          title: 'Smoke detector',
+          description: 'Replace the battery and test the alarm',
+          status: 'In progress',
           order: 1,
           version: 1,
         },
@@ -77,59 +77,53 @@ async function mockInbox(page: Page, initial: Notice[]) {
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 
 test.describe('Inbox', () => {
-  test('affiche des onglets accessibles, les non lues en gras et garde la préférence de tri', async ({
-    page,
-  }) => {
+  test('shows accessible tabs, the unread ones', async ({ page }) => {
     const calls = await mockInbox(page, [notice('a')])
     await page.goto('/notifications')
     await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible()
-    const tabs = page.getByRole('tablist', { name: 'Onglets de la boîte de réception' })
-    for (const name of ['Principal', 'Autre', 'Plus tard', 'Effacé', 'Tout'])
+    const tabs = page.getByRole('tablist', { name: 'Inbox tabs' })
+    for (const name of ['Primary', 'Other', 'Later', 'Cleared', 'All'])
       await expect(tabs.getByRole('tab', { name })).toBeVisible()
-    await expect(tabs.getByRole('tab', { name: 'Principal' })).toHaveAttribute(
+    await expect(tabs.getByRole('tab', { name: 'Primary' })).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    const row = page.getByRole('listitem').filter({ hasText: 'Tâche a' })
+    const row = page.getByRole('listitem').filter({ hasText: 'Task a' })
     await expect(row).toHaveAttribute('data-unread', 'true')
-    await expect(row.getByText('Non lue')).toBeAttached()
+    await expect(row.getByText('Unread')).toBeAttached()
     expect(calls).toContain('?tab=primary')
 
-    await page.getByRole('button', { name: 'Affichage' }).click()
-    await selectDropdown(page.getByLabel('Trier'), 'oldest')
+    await page.getByRole('button', { name: 'Display' }).click()
+    await selectDropdown(page.getByLabel('Sort'), 'oldest')
     await page.keyboard.press('Escape')
     await page.reload()
-    await page.getByRole('button', { name: 'Affichage' }).click()
-    await expect(page.getByLabel('Trier')).toHaveText('Plus ancien d’abord')
+    await page.getByRole('button', { name: 'Display' }).click()
+    await expect(page.getByLabel('Sort')).toHaveText('Oldest first')
   })
 
-  test('ouvre l’élément à côté de la liste et marque la notification comme lue', async ({
-    page,
-  }) => {
+  test('opens the item next to the list and marks the notification as read', async ({ page }) => {
     const calls = await mockInbox(page, [notice('a')])
     await page.goto('/notifications')
     await page
-      .getByRole('button', { name: /Tâche a/ })
+      .getByRole('button', { name: /Task a/ })
       .first()
       .click()
-    const context = page.getByRole('region', { name: 'Contexte de l’élément' })
+    const context = page.getByRole('region', { name: 'Item context' })
     await expect(context).toBeVisible()
-    await expect(context.getByRole('article', { name: 'Élément' })).toContainText(
-      'Détecteur de fumée',
-    )
-    await expect(context).toContainText('Changer la pile et tester l’alarme')
-    await expect(context.getByRole('link', { name: 'Ouvrir l’élément' })).toBeVisible()
+    await expect(context.getByRole('article', { name: 'Item' })).toContainText('Smoke detector')
+    await expect(context).toContainText('Replace the battery and test the alarm')
+    await expect(context.getByRole('link', { name: 'Open the item' })).toBeVisible()
     expect(calls).toContain('read:a')
-    // sur grand écran la liste reste visible à côté du volet
+    // on a large screen the list stays visible next to the pane
     if (!isMobile(page))
-      await expect(page.getByRole('listitem').filter({ hasText: 'Tâche a' })).toBeVisible()
-    await context.getByRole('button', { name: 'Fermer le volet' }).click()
+      await expect(page.getByRole('listitem').filter({ hasText: 'Task a' })).toBeVisible()
+    await context.getByRole('button', { name: 'Close the pane' }).click()
     await expect(context).toBeHidden()
   })
 
   test(
-    'traite les notifications en gardant le contexte : report, effacement, restauration',
-    { tag: '@bureau' },
+    'handles the notifications while keeping the context: snooze, clear, restore',
+    { tag: '@desktop' },
     async ({ page }) => {
       const calls = await mockInbox(page, [
         notice('a', { createdAt: '2026-08-20T12:00:00Z' }),
@@ -137,81 +131,81 @@ test.describe('Inbox', () => {
         notice('c', { createdAt: '2026-08-20T10:00:00Z' }),
       ])
       await page.goto('/notifications')
-      const tabs = page.getByRole('tablist', { name: 'Onglets de la boîte de réception' })
-      const context = page.getByRole('region', { name: 'Contexte de l’élément' })
+      const tabs = page.getByRole('tablist', { name: 'Inbox tabs' })
+      const context = page.getByRole('region', { name: 'Item context' })
       await page
-        .getByRole('button', { name: /Tâche a/ })
+        .getByRole('button', { name: /Task a/ })
         .first()
         .click()
-      await expect(context).toContainText('Tâche a')
+      await expect(context).toContainText('Task a')
 
-      // reporter la notification ouverte : la suivante prend sa place dans le volet
-      await page.getByRole('button', { name: 'Actions de la notification : Tâche a' }).click()
-      await page.getByRole('menuitem', { name: 'Plus tard' }).click()
-      await page.getByRole('menuitemcheckbox', { name: 'Demain matin' }).click()
-      await expect(page.getByRole('listitem').filter({ hasText: 'Tâche a' })).toHaveCount(0)
-      await expect(context).toContainText('Tâche b')
+      // snooze the open notification: the next one takes its place in the pane
+      await page.getByRole('button', { name: 'Actions for the notification: Task a' }).click()
+      await page.getByRole('menuitem', { name: 'Later' }).click()
+      await page.getByRole('menuitemcheckbox', { name: 'Tomorrow morning' }).click()
+      await expect(page.getByRole('listitem').filter({ hasText: 'Task a' })).toHaveCount(0)
+      await expect(context).toContainText('Task b')
       expect(calls).toContain('snooze:a')
 
-      // effacer la suivante
-      await page.getByRole('button', { name: 'Effacer : Tâche b' }).click()
-      await expect(context).toContainText('Tâche c')
+      // clear the next one
+      await page.getByRole('button', { name: 'Clear: Task b' }).click()
+      await expect(context).toContainText('Task c')
       expect(calls).toContain('archive:b')
 
-      await tabs.getByRole('tab', { name: 'Plus tard' }).click()
-      await expect(page.getByRole('listitem').filter({ hasText: 'Tâche a' })).toBeVisible()
-      await tabs.getByRole('tab', { name: 'Effacé' }).click()
-      await page.getByRole('button', { name: 'Restaurer : Tâche b' }).click()
-      await expect(page.getByText('Aucune notification', { exact: true })).toBeVisible()
+      await tabs.getByRole('tab', { name: 'Later' }).click()
+      await expect(page.getByRole('listitem').filter({ hasText: 'Task a' })).toBeVisible()
+      await tabs.getByRole('tab', { name: 'Cleared' }).click()
+      await page.getByRole('button', { name: 'Restore: Task b' }).click()
+      await expect(page.getByText('No notifications', { exact: true })).toBeVisible()
       expect(calls).toContain('restore:b')
     },
   )
 
-  test('marque comme non lue et signale un élément introuvable', async ({ page }) => {
+  test('marks as unread', async ({ page }) => {
     await mockInbox(page, [notice('a', { itemId: 'missing' })])
     await page.goto('/notifications')
     await page
-      .getByRole('button', { name: /Tâche a/ })
+      .getByRole('button', { name: /Task a/ })
       .first()
       .click()
-    await expect(page.getByText('Élément introuvable')).toBeVisible()
-    // sur téléphone le volet est une fenêtre : on la ferme pour revenir à la liste
-    await page.getByRole('button', { name: 'Fermer le volet' }).click()
-    const row = page.getByRole('listitem').filter({ hasText: 'Tâche a' })
+    await expect(page.getByText('Item not found')).toBeVisible()
+    // on a phone the pane is a dialog: close it to come back to the list
+    await page.getByRole('button', { name: 'Close the pane' }).click()
+    const row = page.getByRole('listitem').filter({ hasText: 'Task a' })
     await expect(row).toHaveAttribute('data-unread', 'false')
     if (test.info().project.name === 'mobile') {
-      // Sur écran tactile, les actions rapides sont dans le menu : une seule cible par ligne.
-      await expect(row.getByRole('button', { name: /Marquer comme non lue/ })).toBeHidden()
-      await row.getByRole('button', { name: /Actions de la notification/ }).click()
-      await page.getByRole('menuitem', { name: /Marquer comme non lue/ }).click()
+      // On a touch screen, the quick actions are in the menu: a single target per row.
+      await expect(row.getByRole('button', { name: /Mark as unread/ })).toBeHidden()
+      await row.getByRole('button', { name: /Actions for the notification/ }).click()
+      await page.getByRole('menuitem', { name: /Mark as unread/ }).click()
     } else {
-      await row.getByRole('button', { name: /Marquer comme non lue/ }).click({ force: true })
+      await row.getByRole('button', { name: /Mark as unread/ }).click({ force: true })
     }
     await expect(row).toHaveAttribute('data-unread', 'true')
   })
 
-  test('se parcourt au clavier : flèches entre les onglets et entre les notifications', async ({
+  test('works with the keyboard: arrows between the tabs and between the notifications', async ({
     page,
   }) => {
     await mockInbox(page, [notice('a'), notice('b', { createdAt: '2026-08-19T10:00:00Z' })])
     await page.goto('/notifications')
-    const tabs = page.getByRole('tablist', { name: 'Onglets de la boîte de réception' })
-    await tabs.getByRole('tab', { name: 'Principal' }).focus()
+    const tabs = page.getByRole('tablist', { name: 'Inbox tabs' })
+    await tabs.getByRole('tab', { name: 'Primary' }).focus()
     await page.keyboard.press('ArrowRight')
-    await expect(tabs.getByRole('tab', { name: 'Autre' })).toBeFocused()
-    await expect(tabs.getByRole('tab', { name: 'Autre' })).toHaveAttribute('aria-selected', 'true')
+    await expect(tabs.getByRole('tab', { name: 'Other' })).toBeFocused()
+    await expect(tabs.getByRole('tab', { name: 'Other' })).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('ArrowLeft')
-    // l'onglet Principal se recharge : on attend que les deux notifications soient revenues
-    await expect(page.getByRole('button', { name: /Tâche b/ }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: /Tâche a/ }).first()).toBeVisible()
-    // le rechargement peut remplacer les lignes juste après : on rejoue le geste jusqu'à ce qu'il tienne
+    // the Main tab reloads: wait until both notifications are back
+    await expect(page.getByRole('button', { name: /Task b/ }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: /Task a/ }).first()).toBeVisible()
+    // the reload can replace the rows right after: repeat the gesture until it holds
     await expect(async () => {
       await page
-        .getByRole('button', { name: /Tâche a/ })
+        .getByRole('button', { name: /Task a/ })
         .first()
         .focus()
       await page.keyboard.press('ArrowDown')
-      await expect(page.getByRole('button', { name: /Tâche b/ }).first()).toBeFocused({
+      await expect(page.getByRole('button', { name: /Task b/ }).first()).toBeFocused({
         timeout: 1_000,
       })
     }).toPass()

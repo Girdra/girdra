@@ -13,7 +13,7 @@ afterEach(() => listItemPullRequests.mockReset())
 const pull = (extra: Partial<ItemPullRequest> = {}): ItemPullRequest => ({
   repository: 'Acme/girdra',
   number: 12,
-  title: 'Afficher le badge',
+  title: 'Show the badge',
   url: 'https://github.com/Acme/girdra/pull/12',
   state: 'open',
   draft: false,
@@ -26,20 +26,20 @@ const pull = (extra: Partial<ItemPullRequest> = {}): ItemPullRequest => ({
 })
 
 describe('ItemPullRequests', () => {
-  it('affiche un badge textuel ouvrant la PR dans GitHub', async () => {
+  it('shows a text badge that opens the PR in GitHub', async () => {
     listItemPullRequests.mockResolvedValue([pull()])
     const wrapper = mount(ItemPullRequests, { props: { itemId: 'item', publicId: 'HS-649' } })
     await flushPromises()
 
     const link = wrapper.get('a')
-    expect(link.text()).toContain('Ouverte')
+    expect(link.text()).toContain('Open')
     expect(link.attributes('href')).toBe('https://github.com/Acme/girdra/pull/12')
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener noreferrer')
     wrapper.unmount()
   })
 
-  it('affiche les états fusionnée et brouillon sous forme de texte', async () => {
+  it('shows the merged and draft states as text', async () => {
     listItemPullRequests.mockResolvedValue([
       pull({ number: 13, merged: true, state: 'closed' }),
       pull({ number: 14, draft: true }),
@@ -47,22 +47,22 @@ describe('ItemPullRequests', () => {
     const wrapper = mount(ItemPullRequests, { props: { itemId: 'item', publicId: 'HS-649' } })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Fusionnée')
-    expect(wrapper.text()).toContain('Brouillon')
+    expect(wrapper.text()).toContain('Merged')
+    expect(wrapper.text()).toContain('Draft')
     wrapper.unmount()
   })
 
-  it('explique que Closes est un fallback soumis aux règles Actions', async () => {
+  it('explains that Closes is a fallback subject to the Actions rules', async () => {
     listItemPullRequests.mockResolvedValue([pull({ merged: true, state: 'closed', closing: true })])
     const wrapper = mount(ItemPullRequests, { props: { itemId: 'item', publicId: 'HS-649' } })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('fallback si aucune règle Actions n’est configurée')
-    expect(wrapper.text()).not.toContain('a clôturé cet élément')
+    expect(wrapper.text()).toContain('used when no Actions rule is configured')
+    expect(wrapper.text()).not.toContain('closed this item')
     wrapper.unmount()
   })
 
-  it('ne rend pas de badge vide sans Pull Request et annonce une erreur de lecture', async () => {
+  it('renders no empty badge without a Pull Request and announces a read error', async () => {
     listItemPullRequests.mockResolvedValue([])
     const empty = mount(ItemPullRequests, { props: { itemId: 'item', publicId: 'HS-649' } })
     await flushPromises()
@@ -72,7 +72,7 @@ describe('ItemPullRequests', () => {
     listItemPullRequests.mockRejectedValue(new Error('offline'))
     const failed = mount(ItemPullRequests, { props: { itemId: 'item', publicId: 'HS-649' } })
     await flushPromises()
-    expect(failed.get('[role="status"]').text()).toContain('Impossible de charger')
+    expect(failed.get('[role="status"]').text()).toContain('Could not load')
     failed.unmount()
   })
 })

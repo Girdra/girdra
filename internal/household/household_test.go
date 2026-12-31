@@ -147,7 +147,7 @@ func TestInviteSendsMailAndAdmitActivates(t *testing.T) {
 	service := household.NewService(repository, &revoker{}, mails)
 
 	result, err := service.Invite(ownerContext(), household.InviteInput{
-		Email: " Camille@Example.com ", Role: actor.RoleMember, Link: "https://girdra.test/connexion",
+		Email: " Camille@Example.com ", Role: actor.RoleMember, Link: "https://girdra.test/login",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -408,13 +408,13 @@ func TestMailFailureKeepsInvitation(t *testing.T) {
 
 func TestInvitationMessageNamesRoleAndLink(t *testing.T) {
 	message := household.InvitationMessage(household.Invitation{
-		To: "f@example.com", InvitedBy: "Alex", Role: actor.RoleReader, Link: "https://girdra.test/connexion",
+		To: "f@example.com", InvitedBy: "Alex", Role: actor.RoleReader, Link: "https://girdra.test/login",
 	})
 	if message.Subject != "Alex vous invite dans son foyer Girdra" {
 		t.Fatalf("subject = %q", message.Subject)
 	}
 
-	for _, part := range []string{"lecture seule", "https://girdra.test/connexion", "f@example.com", "connectez-vous"} {
+	for _, part := range []string{"lecture seule", "https://girdra.test/login", "f@example.com", "connectez-vous"} {
 		if !strings.Contains(message.Body, part) {
 			t.Errorf("body lacks %q: %s", part, message.Body)
 		}

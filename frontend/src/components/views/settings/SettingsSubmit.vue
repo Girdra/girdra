@@ -14,8 +14,12 @@ import {
   useInjectedViewContext,
 } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
+import { t } from '@/i18n'
+import { formatDate } from '@/i18n/format'
 
 const localBindings = {
+  t,
+  formatDate,
   dateTime,
   euros,
   money,
@@ -49,14 +53,20 @@ export default defineComponent({
 <template>
   <Card class="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
     ><div>
-      <p>Version enregistrée : {{ current.version }} · active : {{ current.activeVersion }}</p>
+      <p>
+        {{
+          t('settings.submit.versions', { saved: current.version, active: current.activeVersion })
+        }}
+      </p>
       <p class="text-muted-foreground">
-        Dernière mise à jour : {{ new Date(current.updatedAt).toLocaleString('fr-FR') }}
+        {{ t('settings.submit.updated', { date: formatDate(current.updatedAt) }) }}
       </p>
       <p v-if="current.refresh.error" class="text-destructive">{{ current.refresh.error }}</p>
     </div>
     <Button type="submit" class="min-h-11 w-full sm:w-auto" :disabled="saving"
-      ><Save class="size-4" />{{ saving ? 'Application…' : 'Enregistrer' }}</Button
+      ><Save class="size-4" />{{
+        saving ? t('settings.submit.applying') : t('common.save')
+      }}</Button
     ></Card
   >
 </template>

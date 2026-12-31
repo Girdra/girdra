@@ -1,6 +1,6 @@
 import type { Checklist, ChecklistProgress, OrganizationItem } from '@/lib/api'
 
-/** Lignes cochées sur le total de toutes les checklists de l'item. */
+/** Checked lines out of the total of all the checklists of the item. */
 export function checklistProgress(checklists: Checklist[] | undefined): ChecklistProgress {
   let done = 0
   let total = 0
@@ -13,15 +13,15 @@ export function checklistProgress(checklists: Checklist[] | undefined): Checklis
   return { done, total }
 }
 
-/** Progression affichée dans les vues : celle du serveur, sinon recalculée depuis l'item. */
+/** Progress shown in the views: that of the server, otherwise computed from the item. */
 export function itemChecklistProgress(item: OrganizationItem): ChecklistProgress {
   if (item.checklists) return checklistProgress(item.checklists)
   return item.checklistProgress ?? { done: 0, total: 0 }
 }
 
 /**
- * Copie pour un nouvel item (modèle, occurrence suivante) : mêmes noms et lignes, décochées et
- * sans identifiant, que le serveur attribue à l'enregistrement.
+ * Copy for a new item (template, next occurrence): same names and lines, unchecked and without ids,
+ * which the server gives on save.
  */
 export const copyChecklists = (checklists: Checklist[] | undefined): Checklist[] =>
   (checklists ?? []).map((checklist) => ({
@@ -34,10 +34,10 @@ export const copyChecklists = (checklists: Checklist[] | undefined): Checklist[]
     })),
   }))
 
-/** Identifiant local, remplacé par celui du serveur au prochain enregistrement s'il est vide. */
+/** Local id, replaced by that of the server on the next save if it is empty. */
 export const localChecklistId = () => crypto.randomUUID()
 
-/** Déplace l'élément d'indice `from` vers `to` dans une copie du tableau. */
+/** Moves the element from index `from` to `to` in a copy of the array. */
 export function move<T>(entries: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= entries.length || to >= entries.length)
     return entries

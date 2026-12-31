@@ -48,7 +48,7 @@ import {
 const list: OrganizationList = {
   id: 'shopping',
   ownerId: 'owner',
-  name: 'Courses',
+  name: 'Groceries',
   description: '',
   domain: 'tasks',
   icon: '',
@@ -62,9 +62,9 @@ const item: OrganizationItem = {
   id: 'item-1',
   listId: list.id,
   type: 'task',
-  title: 'Lait',
+  title: 'Milk',
   description: '',
-  status: 'À faire',
+  status: 'To do',
   order: 0,
   version: 3,
 }
@@ -72,7 +72,7 @@ const item: OrganizationItem = {
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-describe('API hors ligne', () => {
+describe('offline API', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn())
     offline.cacheLists.mockReset()
@@ -96,27 +96,27 @@ describe('API hors ligne', () => {
     offline.removeOperation.mockReset()
   })
 
-  it('sert les listes récemment mises en cache si le réseau est indisponible', async () => {
+  it('serves the lists cached recently when the network is unavailable', async () => {
     vi.mocked(fetch).mockRejectedValueOnce(new Error('offline'))
 
     await expect(listOrganizationLists()).resolves.toEqual([list])
   })
 
-  it('sert les items mis en cache pour consultation hors ligne', async () => {
+  it('serves the cached items when offline', async () => {
     vi.mocked(fetch).mockRejectedValueOnce(new Error('offline'))
 
     await expect(listOrganizationItems(list.id)).resolves.toEqual([item])
   })
 
-  it('route la méthode publique des items vers le cache hors ligne', async () => {
+  it('routes the public method of the items to the offline cache', async () => {
     vi.mocked(fetch).mockRejectedValueOnce(new Error('offline'))
 
     await expect(api.listOrganizationItems(list.id)).resolves.toEqual([item])
   })
 
-  it('retourne aussi la projection locale pending après un GET REST réussi', async () => {
+  it('also returns the pending local projection after a successful REST GET', async () => {
     const serverItems = [item]
-    const projectedItems = [{ ...item, title: 'Lait bio', offlinePending: true }]
+    const projectedItems = [{ ...item, title: 'Organic milk', offlinePending: true }]
     offline.cacheListItems.mockResolvedValueOnce(projectedItems)
     vi.mocked(fetch).mockResolvedValueOnce(response(serverItems))
 
@@ -124,7 +124,7 @@ describe('API hors ligne', () => {
     expect(offline.cacheListItems).toHaveBeenCalledWith(list.id, serverItems)
   })
 
-  it('met en file une création hors ligne avec un ID temporaire stable', async () => {
+  it('queues an offline creation with a stable temporary id', async () => {
     vi.mocked(fetch).mockRejectedValueOnce(new Error('offline'))
 
     const created = await createOrganizationItem(list.id, 'task', 'Pain')
@@ -135,17 +135,17 @@ describe('API hors ligne', () => {
     expect(offline.enqueueCreate).toHaveBeenCalledWith(created)
   })
 
-  it('met en file une mise à jour hors ligne avec une version optimiste', async () => {
+  it('queues an offline update with an optimistic version', async () => {
     vi.mocked(fetch).mockRejectedValueOnce(new Error('offline'))
 
-    const updated = await saveOrganizationItem(item, { title: 'Lait demi-écrémé' })
+    const updated = await saveOrganizationItem(item, { title: 'Semi-skimmed milk' })
 
-    expect(updated).toMatchObject({ id: item.id, title: 'Lait demi-écrémé', version: 4 })
-    expect(offline.enqueueUpdate).toHaveBeenCalledWith(item, { title: 'Lait demi-écrémé' }, true)
+    expect(updated).toMatchObject({ id: item.id, title: 'Semi-skimmed milk', version: 4 })
+    expect(offline.enqueueUpdate).toHaveBeenCalledWith(item, { title: 'Semi-skimmed milk' }, true)
   })
 
-  it('reconcilie un PUT initial dont la réponse réseau a été perdue', async () => {
-    const changes = { title: 'Lait bio' }
+  it('reconciles an initial PUT whose network answer was lost', async () => {
+    const changes = { title: 'Organic milk' }
     const pending = {
       id: 'op-lost-interactive-put',
       kind: 'update' as const,
@@ -169,20 +169,20 @@ describe('API hors ligne', () => {
     expect(offline.completeQueuedUpdate).toHaveBeenCalledWith(pending.id, saved, item.id)
   })
 
-  it('met en file une édition de création temporaire même si le réseau revient avant le rejeu', async () => {
+  it('queues an edit of a temporary creation even when the network comes back before the replay', async () => {
     const temporaryId = 'offline-create-pending'
     const temporaryItem = { ...item, id: temporaryId, version: 0, offlinePending: true }
     offline.hasPendingOrCompletedCreate.mockResolvedValueOnce(true)
 
-    await saveOrganizationItem(temporaryItem, { title: 'Pain complet' })
+    await saveOrganizationItem(temporaryItem, { title: 'Wholewheat bread' })
 
     expect(fetch).not.toHaveBeenCalled()
-    expect(offline.enqueueUpdate).toHaveBeenCalledWith(temporaryItem, { title: 'Pain complet' })
+    expect(offline.enqueueUpdate).toHaveBeenCalledWith(temporaryItem, { title: 'Wholewheat bread' })
   })
 
-  it('conserve et signale une mutation dont la version est en conflit au rejeu', async () => {
+  it('keeps and reports a mutation whose version conflicts on replay', async () => {
     offline.queuedOperations.mockResolvedValueOnce([
-      { id: 'op-1', kind: 'update', item, changes: { title: 'Lait bio' }, status: 'pending' },
+      { id: 'op-1', kind: 'update', item, changes: { title: 'Organic milk' }, status: 'pending' },
     ])
     vi.mocked(fetch).mockResolvedValueOnce(response({ detail: 'conflict' }, 409))
 
@@ -192,7 +192,7 @@ describe('API hors ligne', () => {
     expect(offline.removeOperation).not.toHaveBeenCalled()
   })
 
-  it('rejoue les créations avec leur même clé d’idempotence', async () => {
+  it('replays the creations with their same idempotency key', async () => {
     const pending = {
       id: 'offline-key',
       kind: 'create' as const,
@@ -212,7 +212,7 @@ describe('API hors ligne', () => {
     expect(offline.completeQueuedCreate).toHaveBeenCalledWith(pending.id, pending.id, created)
   })
 
-  it('garde l’intention de création immuable et rejoue son édition sur l’ID serveur', async () => {
+  it('keeps the creation intent unchanged and replays its edit on the server id', async () => {
     const temporaryId = 'offline-create-key'
     const createItem = { ...item, id: temporaryId, title: 'Pain', status: '', version: 0 }
     const pendingCreate = {
@@ -226,11 +226,11 @@ describe('API hors ligne', () => {
       id: 'op-after-create',
       kind: 'update' as const,
       item: createItem,
-      changes: { title: 'Pain complet' },
+      changes: { title: 'Wholewheat bread' },
       status: 'pending' as const,
     }
     const created = { ...item, id: 'server-item', title: 'Pain', version: 1 }
-    const saved = { ...created, title: 'Pain complet', version: 2 }
+    const saved = { ...created, title: 'Wholewheat bread', version: 2 }
     offline.queuedOperations.mockResolvedValueOnce([pendingCreate, pendingUpdate])
     vi.mocked(fetch)
       .mockResolvedValueOnce(response(created, 201))
@@ -242,12 +242,12 @@ describe('API hors ligne', () => {
     const updateBody = JSON.parse(String(vi.mocked(fetch).mock.calls[1]?.[1]?.body))
     expect(createBody).toMatchObject({ idempotencyKey: temporaryId, title: 'Pain' })
     expect(vi.mocked(fetch).mock.calls[1]?.[0]).toBe('/api/v1/items/server-item')
-    expect(updateBody).toMatchObject({ title: 'Pain complet', version: 1 })
+    expect(updateBody).toMatchObject({ title: 'Wholewheat bread', version: 1 })
     expect(offline.completeQueuedCreate).toHaveBeenCalledWith(temporaryId, temporaryId, created)
     expect(offline.completeQueuedUpdate).toHaveBeenCalledWith(pendingUpdate.id, saved, temporaryId)
   })
 
-  it('rejoue une création à réponse perdue avant son édition locale sans collision', async () => {
+  it('replays a creation whose answer was lost before its local edit without a collision', async () => {
     const temporaryId = 'offline-create-key'
     const createItem = { ...item, id: temporaryId, title: 'Pain', status: '', version: 0 }
     const pendingCreate = {
@@ -261,16 +261,16 @@ describe('API hors ligne', () => {
       id: 'op-after-lost-create',
       kind: 'update' as const,
       item: createItem,
-      changes: { title: 'Pain complet' },
+      changes: { title: 'Wholewheat bread' },
       status: 'pending' as const,
     }
     const created = { ...item, id: 'server-item', title: 'Pain', version: 1 }
-    const saved = { ...created, title: 'Pain complet', version: 2 }
+    const saved = { ...created, title: 'Wholewheat bread', version: 2 }
     offline.queuedOperations
       .mockResolvedValueOnce([pendingCreate])
       .mockResolvedValueOnce([pendingCreate, pendingUpdate])
     vi.mocked(fetch).mockImplementationOnce(async () => {
-      // Le serveur a créé l’item, mais la réponse s’est perdue pendant le transport.
+      // The server created the item, but the response was lost on the way.
       throw new Error('response lost after create')
     })
 
@@ -287,22 +287,28 @@ describe('API hors ligne', () => {
     const updateBody = JSON.parse(String(vi.mocked(fetch).mock.calls[1]?.[1]?.body))
     expect(retryCreateBody).toMatchObject({ idempotencyKey: temporaryId, title: 'Pain' })
     expect(vi.mocked(fetch).mock.calls[1]?.[0]).toBe('/api/v1/items/server-item')
-    expect(updateBody).toMatchObject({ title: 'Pain complet', version: 1 })
+    expect(updateBody).toMatchObject({ title: 'Wholewheat bread', version: 1 })
     expect(offline.completeQueuedCreate).toHaveBeenCalledWith(temporaryId, temporaryId, created)
     expect(offline.completeQueuedUpdate).toHaveBeenCalledWith(pendingUpdate.id, saved, temporaryId)
   })
 
-  it('rejoue les mises à jour avec leur version optimiste mise en file', async () => {
+  it('replays the updates with their queued optimistic version', async () => {
     offline.queuedOperations.mockResolvedValueOnce([
-      { id: 'op-update', kind: 'update', item, changes: { title: 'Lait bio' }, status: 'pending' },
+      {
+        id: 'op-update',
+        kind: 'update',
+        item,
+        changes: { title: 'Organic milk' },
+        status: 'pending',
+      },
     ])
-    vi.mocked(fetch).mockResolvedValueOnce(response({ ...item, title: 'Lait bio', version: 4 }))
+    vi.mocked(fetch).mockResolvedValueOnce(response({ ...item, title: 'Organic milk', version: 4 }))
 
     await syncOfflineOperations()
 
     expect(fetch).toHaveBeenCalledOnce()
     const requestBody = JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body))
-    expect(requestBody).toMatchObject({ title: 'Lait bio', version: 3 })
+    expect(requestBody).toMatchObject({ title: 'Organic milk', version: 3 })
     expect(offline.completeQueuedUpdate).toHaveBeenCalledWith(
       'op-update',
       expect.objectContaining({ id: item.id, version: 4 }),
@@ -310,19 +316,19 @@ describe('API hors ligne', () => {
     )
   })
 
-  it('termine un PUT incertain si une lecture confirme sa réponse perdue', async () => {
+  it('completes an uncertain PUT when a read confirms its lost answer', async () => {
     const pending = {
       id: 'op-lost-response',
       kind: 'update' as const,
       item,
-      changes: { title: 'Lait bio' },
+      changes: { title: 'Organic milk' },
       status: 'pending' as const,
     }
     const uncertain = { ...pending, uncertain: true }
     let serverItem = item
     offline.queuedOperations.mockResolvedValueOnce([pending]).mockResolvedValueOnce([uncertain])
     vi.mocked(fetch).mockImplementationOnce(async (_input, init) => {
-      if (init?.method === 'PUT') serverItem = { ...item, title: 'Lait bio', version: 4 }
+      if (init?.method === 'PUT') serverItem = { ...item, title: 'Organic milk', version: 4 }
       throw new Error('response lost after commit')
     })
 
@@ -337,18 +343,18 @@ describe('API hors ligne', () => {
     expect(offline.completeQueuedUpdate).toHaveBeenCalledWith(pending.id, serverItem, item.id)
   })
 
-  it('rebase un PUT incertain seulement sur les champs modifiés localement', async () => {
+  it('rebases an uncertain PUT only on the fields changed locally', async () => {
     const amount = { type: 'amount', amount: 250 }
-    const changedLabel = { type: 'text', text: 'Lait bio' }
+    const changedLabel = { type: 'text', text: 'Organic milk' }
     const pending = {
       id: 'op-uncertain',
       kind: 'update' as const,
       item: {
         ...item,
-        fields: { cost: amount, label: { type: 'text', text: 'Lait' } },
+        fields: { cost: amount, label: { type: 'text', text: 'Milk' } },
       },
       changes: {
-        title: 'Lait bio',
+        title: 'Organic milk',
         fields: { cost: amount, label: changedLabel },
       },
       status: 'pending' as const,
@@ -356,17 +362,17 @@ describe('API hors ligne', () => {
     }
     const current = {
       ...item,
-      description: 'note distante',
+      description: 'remote note',
       fields: {
         cost: { type: 'amount', amount: 275 },
-        label: { type: 'text', text: 'Lait' },
+        label: { type: 'text', text: 'Milk' },
         remote: { type: 'text', text: 'champ distant' },
       },
       version: 8,
     }
     const saved = {
       ...current,
-      title: 'Lait bio',
+      title: 'Organic milk',
       fields: { ...current.fields, label: changedLabel },
       version: 9,
     }
@@ -377,8 +383,8 @@ describe('API hors ligne', () => {
 
     const putBody = JSON.parse(String(vi.mocked(fetch).mock.calls[1]?.[1]?.body))
     expect(putBody).toMatchObject({
-      description: 'note distante',
-      title: 'Lait bio',
+      description: 'remote note',
+      title: 'Organic milk',
       version: 8,
       fields: {
         cost: { type: 'amount', amount: 275 },
@@ -389,9 +395,15 @@ describe('API hors ligne', () => {
     expect(offline.completeQueuedUpdate).toHaveBeenCalledWith(pending.id, saved, item.id)
   })
 
-  it('ne persiste pas un rejeu après changement de compte', async () => {
+  it('does not persist a replay after a change of account', async () => {
     offline.queuedOperations.mockResolvedValueOnce([
-      { id: 'op-update', kind: 'update', item, changes: { title: 'Lait bio' }, status: 'pending' },
+      {
+        id: 'op-update',
+        kind: 'update',
+        item,
+        changes: { title: 'Organic milk' },
+        status: 'pending',
+      },
     ])
     let resolveResponse!: (response: Response) => void
     vi.mocked(fetch).mockImplementationOnce(
@@ -404,31 +416,31 @@ describe('API hors ligne', () => {
     const syncing = syncOfflineOperations()
     await Promise.resolve()
     offline.currentOfflineOwner.mockReturnValue('other@example.test')
-    resolveResponse(response({ ...item, title: 'Lait bio', version: 4 }))
+    resolveResponse(response({ ...item, title: 'Organic milk', version: 4 }))
     await syncing
 
     expect(offline.replaceCachedItem).not.toHaveBeenCalled()
     expect(offline.removeOperation).not.toHaveBeenCalled()
   })
 
-  it('rebase les changements ultérieurs sur la version serveur après abandon du conflit', async () => {
+  it('rebases the later changes on the server version after the conflict is discarded', async () => {
     const later = {
       id: 'op-title',
       kind: 'update' as const,
       item: {
         ...item,
-        description: 'valeur locale abandonnée',
+        description: 'discarded local value',
         fields: {
-          stale: { type: 'text', text: 'valeur conflictuelle' },
-          edited: { type: 'text', text: 'ancienne valeur' },
+          stale: { type: 'text', text: 'conflicting value' },
+          edited: { type: 'text', text: 'old value' },
         },
         version: 4,
       },
       changes: {
-        title: 'Lait bio',
+        title: 'Organic milk',
         fields: {
-          stale: { type: 'text', text: 'valeur conflictuelle' },
-          edited: { type: 'text', text: 'nouvelle valeur' },
+          stale: { type: 'text', text: 'conflicting value' },
+          edited: { type: 'text', text: 'new value' },
         },
       },
       status: 'pending' as const,
@@ -436,15 +448,15 @@ describe('API hors ligne', () => {
     }
     const current = {
       ...item,
-      description: 'valeur distante',
+      description: 'remote value',
       fields: {
-        stale: { type: 'text', text: 'valeur distante' },
-        edited: { type: 'text', text: 'ancienne valeur' },
-        other: { type: 'text', text: 'autre valeur distante' },
+        stale: { type: 'text', text: 'remote value' },
+        edited: { type: 'text', text: 'old value' },
+        other: { type: 'text', text: 'other remote value' },
       },
       version: 8,
     }
-    const saved = { ...current, title: 'Lait bio', version: 9 }
+    const saved = { ...current, title: 'Organic milk', version: 9 }
     offline.queuedOperations.mockResolvedValueOnce([later])
     vi.mocked(fetch).mockResolvedValueOnce(response(current)).mockResolvedValueOnce(response(saved))
 
@@ -453,13 +465,13 @@ describe('API hors ligne', () => {
     const updateBody = JSON.parse(String(vi.mocked(fetch).mock.calls[1]?.[1]?.body))
     expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe('/api/v1/items/item-1')
     expect(updateBody).toMatchObject({
-      description: 'valeur distante',
-      title: 'Lait bio',
+      description: 'remote value',
+      title: 'Organic milk',
       version: 8,
       fields: {
-        stale: { type: 'text', text: 'valeur distante' },
-        edited: { type: 'text', text: 'nouvelle valeur' },
-        other: { type: 'text', text: 'autre valeur distante' },
+        stale: { type: 'text', text: 'remote value' },
+        edited: { type: 'text', text: 'new value' },
+        other: { type: 'text', text: 'other remote value' },
       },
     })
     expect(offline.completeQueuedUpdate).toHaveBeenCalledWith(
@@ -469,14 +481,14 @@ describe('API hors ligne', () => {
     )
   })
 
-  it('ne met pas en file les erreurs métier comme conflits ou validations', async () => {
+  it('does not queue the business errors such as conflicts or validations', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(response({ detail: 'invalid' }, 422))
 
     await expect(createOrganizationItem(list.id, 'task', 'Pain')).rejects.toBeInstanceOf(ApiError)
     expect(offline.enqueueCreate).not.toHaveBeenCalled()
   })
 
-  it('refuse de mettre en file les mutations des listes projetées', async () => {
+  it('refuses to queue the mutations of the projected lists', async () => {
     offline.cachedLists.mockResolvedValueOnce([{ ...list, capability: 'projected' }])
     vi.mocked(fetch).mockRejectedValueOnce(new Error('offline'))
 

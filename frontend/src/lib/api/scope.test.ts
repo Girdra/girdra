@@ -20,8 +20,8 @@ const lastCall = (fetchMock: ReturnType<typeof stub>) => {
   return { url, body: init.body ? JSON.parse(String(init.body)) : undefined }
 }
 
-describe('espace actif des types, modèles et récurrences', () => {
-  it('lit et écrit les types dans l’espace de la liste ouverte', async () => {
+describe('active space of the types, templates and recurrences', () => {
+  it('reads and writes the types in the space of the open list', async () => {
     const fetchMock = stub()
     setActiveWorkspace('space-7')
     await api.listTaskTypes()
@@ -44,7 +44,7 @@ describe('espace actif des types, modèles et récurrences', () => {
     })
   })
 
-  it('range les modèles dans le même espace, avec des champs légers', async () => {
+  it('stores the templates in the same space, with light fields', async () => {
     const fetchMock = stub()
     setActiveWorkspace('space-7')
     await api.listItemTemplates(false, 'space-maintenance')
@@ -52,18 +52,18 @@ describe('espace actif des types, modèles et récurrences', () => {
     await api.createItemTemplate({
       name: 'Visite',
       itemType: 'task',
-      fields: [{ name: 'Priorité', type: 'select', order: 0, options: ['Haute'] }],
+      fields: [{ name: 'Priority', type: 'select', order: 0, options: ['High'] }],
     })
     expect(lastCall(fetchMock).body).toMatchObject({
       workspaceId: 'space-7',
-      fields: [{ name: 'Priorité', type: 'select', order: 0, options: ['Haute'] }],
+      fields: [{ name: 'Priority', type: 'select', order: 0, options: ['High'] }],
     })
   })
 
-  it('remplit la règle de récurrence avec l’item, son espace et un fuseau explicite', async () => {
+  it('fills the recurrence rule with the item, its space and an explicit time zone', async () => {
     const fetchMock = stub()
     setActiveWorkspace('space-7')
-    const target = { id: 'i1', listId: 'l1', title: 'Relever' }
+    const target = { id: 'i1', listId: 'l1', title: 'Read' }
     const input = {
       frequency: 'weekly' as const,
       interval: 1,
@@ -78,7 +78,7 @@ describe('espace actif des types, modèles et récurrences', () => {
       targetId: 'i1',
       itemId: 'i1',
       listId: 'l1',
-      title: 'Relever',
+      title: 'Read',
       timezone: 'UTC',
       strategy: 'reuse_task',
     })
@@ -95,8 +95,8 @@ describe('espace actif des types, modèles et récurrences', () => {
   })
 })
 
-describe('configuration des notifications push', () => {
-  it('lit uniquement la configuration publique dédiée', async () => {
+describe('configuration of push notifications', () => {
+  it('only reads the dedicated public configuration', async () => {
     const fetchMock = stub()
     await api.webPushConfiguration()
     expect(lastCall(fetchMock).url).toBe('/api/v1/notification-subscriptions/config')

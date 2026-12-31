@@ -36,7 +36,7 @@ afterEach(() => {
 })
 
 describe('ProfileDrawer', () => {
-  it('affiche les versions du front et de l’API et recharge celle de l’API à l’ouverture', async () => {
+  it('shows the versions of the web app and the API and reads the API one again when it opens', async () => {
     const wrapper = mountDrawer(false)
     await wrapper.setProps({ open: true })
     await flushPromises()
@@ -48,42 +48,42 @@ describe('ProfileDrawer', () => {
     wrapper.unmount()
   })
 
-  it('signale un front et une API qui ne viennent pas du même commit', async () => {
+  it('reports a web app and an API that do not come from the same commit', async () => {
     state.api.value = '9f8e7d6'
     state.mismatch.value = true
     const wrapper = mountDrawer()
     await flushPromises()
     const alert = document.body.querySelector('[data-variant="warning"]')!
-    expect(alert.textContent).toContain('pas sur le même commit')
+    expect(alert.textContent).toContain('do not run the same version')
     wrapper.unmount()
   })
 
-  it('indique que la version de l’API est indisponible', async () => {
+  it('tells that the version of the API is unavailable', async () => {
     state.api.value = null
     state.state.value = 'unavailable'
     const wrapper = mountDrawer()
     await flushPromises()
     expect(document.body.querySelector('[data-testid="api-version"]')!.textContent).toContain(
-      'Indisponible',
+      'Unavailable',
     )
     wrapper.unmount()
   })
 
-  it('propose l’accès aux paramètres au-dessus des versions', async () => {
+  it('offers the settings above the versions', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
     const link = document.body.querySelector(
       '[data-testid="profile-settings"]',
     ) as HTMLAnchorElement
     expect(link).not.toBeNull()
-    expect(link.textContent).toContain('Paramètres')
+    expect(link.textContent).toContain('Settings')
     expect(
       link.compareDocumentPosition(document.body.querySelector('#profile-version-title')!),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     wrapper.unmount()
   })
 
-  it('propose le code source de la version en service', async () => {
+  it('links to the source code of the running version', async () => {
     state.front = '1.2.3+1a2b3c4d5e6f'
     const wrapper = mountDrawer()
     await flushPromises()
@@ -92,11 +92,11 @@ describe('ProfileDrawer', () => {
     wrapper.unmount()
   })
 
-  it('permet de se déconnecter', async () => {
+  it('lets the member sign out', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
     const button = [...document.body.querySelectorAll('button')].find((item) =>
-      item.textContent?.includes('Se déconnecter'),
+      item.textContent?.includes('Sign out'),
     )!
     button.click()
     expect(wrapper.emitted('signOut')).toHaveLength(1)

@@ -14,6 +14,7 @@ import {
   updateItemLink,
 } from '@/lib/api'
 import type { ItemLink, ItemLinkKind, OrganizationItem, RelationChoice } from '@/lib/api'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   itemId: string
@@ -72,8 +73,8 @@ function githubKind(raw?: string): ItemLink['applicationKind'] {
 }
 
 function githubStateLabel(state: string) {
-  if (state.toLowerCase() === 'open') return 'Ouverte'
-  if (state.toLowerCase() === 'closed') return 'Fermée'
+  if (state.toLowerCase() === 'open') return t('links.state.open')
+  if (state.toLowerCase() === 'closed') return t('links.state.closed')
   return state
 }
 
@@ -106,7 +107,7 @@ async function load() {
         ...(pullRequest
           ? {
               applicationState: pullRequest.merged
-                ? 'Fusionnée'
+                ? t('links.state.merged')
                 : githubStateLabel(pullRequest.state),
             }
           : issue
@@ -117,7 +118,7 @@ async function load() {
     emit('count', totalLinkCount.value)
     error.value = ''
   } catch {
-    error.value = 'Impossible de charger les liens.'
+    error.value = t('links.loadFailed')
     emit('count', totalLinkCount.value)
   } finally {
     loading.value = false
@@ -137,7 +138,7 @@ watch(search, (value) => {
         (choice) => choice.id !== props.itemId && choice.available && !choice.archived,
       )
     } catch {
-      error.value = 'Impossible de rechercher les éléments.'
+      error.value = t('links.searchFailed')
     }
   }, 200)
 })
@@ -156,7 +157,7 @@ async function addLink() {
       title.value = ''
     } else {
       if (!targetID.value) {
-        error.value = 'Choisissez un élément à relier.'
+        error.value = t('links.targetRequired')
         return
       }
       await createItemLink(props.itemId, {
@@ -169,8 +170,7 @@ async function addLink() {
     }
     await load()
   } catch (cause) {
-    error.value =
-      cause instanceof Error ? cause.message : 'Impossible d’ajouter le lien. Vérifiez la cible.'
+    error.value = cause instanceof Error ? cause.message : t('links.addFailed')
   } finally {
     saving.value = false
   }
@@ -183,7 +183,7 @@ async function removeLink(link: ItemLink) {
     await archiveItemLink(props.itemId, link)
     await load()
   } catch {
-    error.value = 'Impossible de retirer le lien. Actualisez la liste et réessayez.'
+    error.value = t('links.removeFailed')
   }
 }
 
@@ -211,7 +211,7 @@ async function saveRelation(link: ItemLink) {
     editingRelation.value = null
     await load()
   } catch {
-    error.value = 'Impossible de modifier la relation.'
+    error.value = t('links.relationFailed')
   }
 }
 
@@ -221,15 +221,16 @@ async function saveEdit(link: ItemLink) {
     editing.value = null
     await load()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Impossible de modifier le lien.'
+    error.value = cause instanceof Error ? cause.message : t('links.updateFailed')
   }
 }
 
 function label(link: ItemLink) {
-  if (link.kind === 'related') return 'Lié à'
-  if (link.kind === 'duplicate') return 'Doublon de'
-  if (link.kind === 'blocks') return link.inverse ? 'Est bloqué par' : 'Bloque'
-  return 'Lien web'
+  if (link.kind === 'related') return t('links.kind.related')
+  if (link.kind === 'duplicate') return t('links.kind.duplicate')
+  if (link.kind === 'blocks')
+    return link.inverse ? t('links.kind.blockedBy') : t('links.kind.blocks')
+  return t('links.webLink')
 }
 
 async function openTarget(link: ItemLink) {
@@ -237,7 +238,7 @@ async function openTarget(link: ItemLink) {
   try {
     emit('openItem', await getOrganizationItem(link.target.id))
   } catch {
-    error.value = 'Impossible d’ouvrir cet élément.'
+    error.value = t('links.openFailed')
   }
 }
 
@@ -247,24 +248,24 @@ function openHierarchyItem(item: OrganizationItem) {
 </script>
 
 <template>
-  <section aria-label="Liens" class="grid gap-4">
+  <section :aria-label="t('links.title')" class="grid gap-4">
     <form class="grid gap-2 rounded-lg border border-line-subtle p-3" @submit.prevent="addLink">
       <label class="grid gap-1">
-        <span class="ds-caption text-fg-secondary">Type de lien</span>
+        <span class="ds-caption text-fg-secondary">{{ t('links.linkType') }}</span>
         <SelectField
           v-model="kind"
-          aria-label="Type de lien"
+          :aria-label="t('links.linkType')"
           :options="[
-            { value: 'related', label: 'Lié à' },
-            { value: 'blocks', label: 'Dépendance' },
-            { value: 'duplicate', label: 'Doublon de' },
-            { value: 'web', label: 'Lien web ou application' },
+            { value: 'related', label: t('links.kind.related') },
+            { value: 'blocks', label: t('links.dependency') },
+            { value: 'duplicate', label: t('links.kind.duplicate') },
+            { value: 'web', label: t('links.webOrApp') },
           ]"
         />
       </label>
       <template v-if="kind === 'web'">
         <label class="grid gap-1">
-          <span class="ds-caption text-fg-secondary">URL (http ou https)</span>
+          <span class="ds-caption text-fg-secondary">{{ t('links.url') }}</span>
           <input
             v-model="url"
             type="url"
@@ -273,7 +274,7 @@ function openHierarchyItem(item: OrganizationItem) {
           />
         </label>
         <label class="grid gap-1">
-          <span class="ds-caption text-fg-secondary">Titre (facultatif)</span>
+          <span class="ds-caption text-fg-secondary">{{ t('links.optionalTitle') }}</span>
           <input
             v-model="title"
             class="ds-body-sm h-9 rounded-md border border-line-input bg-background px-2"
@@ -282,30 +283,30 @@ function openHierarchyItem(item: OrganizationItem) {
       </template>
       <template v-else>
         <label v-if="kind === 'blocks'" class="grid gap-1">
-          <span class="ds-caption text-fg-secondary">Sens de la dépendance</span>
+          <span class="ds-caption text-fg-secondary">{{ t('links.direction') }}</span>
           <SelectField
             v-model="direction"
-            aria-label="Sens de la dépendance"
+            :aria-label="t('links.direction')"
             :options="[
-              { value: 'outgoing', label: 'Cet élément bloque la cible' },
-              { value: 'incoming', label: 'Cet élément est bloqué par la cible' },
+              { value: 'outgoing', label: t('links.thisBlocks') },
+              { value: 'incoming', label: t('links.thisBlocked') },
             ]"
           />
         </label>
         <label class="grid gap-1">
-          <span class="ds-caption text-fg-secondary">Rechercher par identifiant ou titre</span>
+          <span class="ds-caption text-fg-secondary">{{ t('links.search') }}</span>
           <input
             v-model="search"
             class="ds-body-sm h-9 rounded-md border border-line-input bg-background px-2"
           />
         </label>
         <label class="grid gap-1">
-          <span class="ds-caption text-fg-secondary">Élément cible</span>
+          <span class="ds-caption text-fg-secondary">{{ t('links.target') }}</span>
           <SelectField
             v-model="targetID"
-            aria-label="Élément cible"
+            :aria-label="t('links.target')"
             :options="[
-              { value: '', label: 'Choisir un élément', disabled: true },
+              { value: '', label: t('links.chooseItem'), disabled: true },
               ...choices.map((choice) => ({ value: choice.id, label: choice.label })),
             ]"
           />
@@ -313,22 +314,23 @@ function openHierarchyItem(item: OrganizationItem) {
       </template>
       <p v-if="error" role="alert" class="ds-caption text-danger">{{ error }}</p>
       <Button type="submit" size="sm" class="justify-self-end" :disabled="disabled || saving">
-        <Plus class="size-3.5" aria-hidden="true" />Ajouter le lien
+        <Plus class="size-3.5" aria-hidden="true" />{{ t('links.add') }}
       </Button>
     </form>
 
     <div v-if="loading" role="status" class="ds-caption text-fg-tertiary">
-      Chargement des liens…
+      {{ t('links.loading') }}
     </div>
-    <section aria-label="Relations" class="grid gap-2">
+    <section :aria-label="t('links.relations')" class="grid gap-2">
       <h3 class="ds-heading">
-        Relations <span class="ds-caption text-fg-tertiary">{{ relationLinks.length }}</span>
+        {{ t('links.relations') }}
+        <span class="ds-caption text-fg-tertiary">{{ relationLinks.length }}</span>
       </h3>
       <ul class="grid gap-2">
         <li v-if="parent" class="flex items-center gap-2 rounded-lg border border-line-subtle p-3">
           <Link2 class="size-4 shrink-0" aria-hidden="true" />
           <button class="min-w-0 flex-1 text-left" @click="openHierarchyItem(parent)">
-            <span class="ds-caption block text-fg-tertiary">Sous-élément de</span>
+            <span class="ds-caption block text-fg-tertiary">{{ t('links.subitemOf') }}</span>
             <span class="ds-body-sm block truncate"
               >{{ parent.publicId }} · {{ parent.title }}</span
             >
@@ -342,7 +344,7 @@ function openHierarchyItem(item: OrganizationItem) {
         >
           <Link2 class="size-4 shrink-0" aria-hidden="true" />
           <button class="min-w-0 flex-1 text-left" @click="openHierarchyItem(child)">
-            <span class="ds-caption block text-fg-tertiary">Sous-élément</span>
+            <span class="ds-caption block text-fg-tertiary">{{ t('links.subitem') }}</span>
             <span class="ds-body-sm block truncate">{{ child.publicId }} · {{ child.title }}</span>
             <span class="ds-caption block text-fg-tertiary">{{ child.status }}</span>
           </button>
@@ -356,21 +358,21 @@ function openHierarchyItem(item: OrganizationItem) {
           <div v-if="editingRelation === link.id" class="grid min-w-0 flex-1 gap-2">
             <SelectField
               v-model="editRelationKind"
-              aria-label="Type de relation"
+              :aria-label="t('links.relationType')"
               :options="[
-                { value: 'related', label: 'Lié à' },
-                { value: 'blocks', label: 'Dépendance' },
-                { value: 'duplicate', label: 'Doublon de' },
+                { value: 'related', label: t('links.kind.related') },
+                { value: 'blocks', label: t('links.dependency') },
+                { value: 'duplicate', label: t('links.kind.duplicate') },
               ]"
             />
             <input
               v-model="search"
-              aria-label="Rechercher une nouvelle cible"
-              placeholder="Rechercher une cible"
+              :aria-label="t('links.searchNewTarget')"
+              :placeholder="t('links.searchTarget')"
             />
             <SelectField
               v-model="editTargetID"
-              aria-label="Nouvelle cible"
+              :aria-label="t('links.newTarget')"
               :options="[
                 { value: link.targetItemId, label: link.target?.title ?? link.targetItemId },
                 ...choices
@@ -384,17 +386,19 @@ function openHierarchyItem(item: OrganizationItem) {
             <SelectField
               v-if="editRelationKind === 'blocks'"
               v-model="editDirection"
-              aria-label="Sens de la dépendance"
+              :aria-label="t('links.direction')"
               :options="[
-                { value: 'outgoing', label: 'Cet élément bloque la cible' },
-                { value: 'incoming', label: 'Cet élément est bloqué par la cible' },
+                { value: 'outgoing', label: t('links.thisBlocks') },
+                { value: 'incoming', label: t('links.thisBlocked') },
               ]"
             />
             <div class="flex gap-2">
               <Button size="sm" :disabled="disabled" @click="saveRelation(link)">
-                Enregistrer
+                {{ t('common.save') }}
               </Button>
-              <Button size="sm" variant="ghost" @click="editingRelation = null">Annuler</Button>
+              <Button size="sm" variant="ghost" @click="editingRelation = null">{{
+                t('common.cancel')
+              }}</Button>
             </div>
           </div>
           <button
@@ -406,14 +410,14 @@ function openHierarchyItem(item: OrganizationItem) {
             <span class="ds-caption block text-fg-tertiary">{{ label(link) }}</span>
             <span class="ds-body-sm block truncate"
               >{{ link.target?.publicId ? `${link.target.publicId} · ` : ''
-              }}{{ link.target?.title ?? 'Élément indisponible' }}</span
+              }}{{ link.target?.title ?? t('inbox.pane.unavailable') }}</span
             >
             <span class="ds-caption block text-fg-tertiary">{{
-              link.target?.archived ? 'Archivé' : link.target?.status
+              link.target?.archived ? t('common.archived') : link.target?.status
             }}</span>
           </button>
           <p v-if="link.createsCycle" role="status" class="ds-caption text-warning">
-            Cycle de blocage
+            {{ t('links.cycle') }}
           </p>
           <Button
             v-if="editingRelation !== link.id"
@@ -422,25 +426,28 @@ function openHierarchyItem(item: OrganizationItem) {
             :disabled="disabled"
             @click="beginEditRelation(link)"
           >
-            Modifier
+            {{ t('common.edit') }}
           </Button>
           <Button
             size="sm"
             variant="ghost"
             :disabled="disabled"
-            :aria-label="`Retirer ${label(link)}`"
+            :aria-label="t('common.removeNamed', { name: label(link) })"
             @click="removeLink(link)"
           >
             <Trash2 class="size-4" aria-hidden="true" />
           </Button>
         </li>
-        <li v-if="!relationLinks.length" class="ds-caption text-fg-tertiary">Aucune relation.</li>
+        <li v-if="!relationLinks.length" class="ds-caption text-fg-tertiary">
+          {{ t('links.noRelations') }}
+        </li>
       </ul>
     </section>
 
-    <section aria-label="Liens web et applications" class="grid gap-2">
+    <section :aria-label="t('links.webAndApps')" class="grid gap-2">
       <h3 class="ds-heading">
-        Applications <span class="ds-caption text-fg-tertiary">{{ applicationLinks.length }}</span>
+        {{ t('links.applications') }}
+        <span class="ds-caption text-fg-tertiary">{{ applicationLinks.length }}</span>
       </h3>
       <ul class="grid gap-2">
         <li
@@ -450,21 +457,28 @@ function openHierarchyItem(item: OrganizationItem) {
         >
           <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
           <template v-if="editing === link.id">
-            <input v-model="editTitle" aria-label="Titre du lien" class="min-w-0 flex-1" />
-            <input v-model="editURL" type="url" aria-label="URL du lien" class="min-w-0 flex-1" />
+            <input v-model="editTitle" :aria-label="t('links.linkTitle')" class="min-w-0 flex-1" />
+            <input
+              v-model="editURL"
+              type="url"
+              :aria-label="t('links.linkUrl')"
+              class="min-w-0 flex-1"
+            />
             <Button size="sm" variant="ghost" :disabled="disabled" @click="saveEdit(link)">
-              Enregistrer
+              {{ t('common.save') }}
             </Button>
           </template>
           <template v-else>
             <span class="ds-caption text-fg-tertiary"
-              >GitHub ·
-              {{
-                link.applicationKind === 'pull-request'
-                  ? 'Pull Request'
-                  : link.applicationKind === 'issue'
-                    ? 'Issue'
-                    : 'Commit'
+              >{{
+                t('links.githubKind', {
+                  kind:
+                    link.applicationKind === 'pull-request'
+                      ? t('links.github.pullRequest')
+                      : link.applicationKind === 'issue'
+                        ? t('links.github.issue')
+                        : t('links.github.commit'),
+                })
               }}<template v-if="link.applicationState">
                 · {{ link.applicationState }}</template
               ></span
@@ -477,28 +491,28 @@ function openHierarchyItem(item: OrganizationItem) {
               >{{ link.title || link.url }}</a
             >
             <Button size="sm" variant="ghost" :disabled="disabled" @click="beginEdit(link)">
-              Modifier
+              {{ t('common.edit') }}
             </Button>
           </template>
           <Button
             size="sm"
             variant="ghost"
             :disabled="disabled"
-            :aria-label="`Retirer le lien ${link.title || link.url}`"
+            :aria-label="t('links.remove', { name: link.title || link.url })"
             @click="removeLink(link)"
           >
             <Trash2 class="size-4" aria-hidden="true" />
           </Button>
         </li>
         <li v-if="!applicationLinks.length" class="ds-caption text-fg-tertiary">
-          Aucune application liée.
+          {{ t('links.noApplications') }}
         </li>
       </ul>
     </section>
 
-    <section aria-label="Liens web" class="grid gap-2">
+    <section :aria-label="t('links.web')" class="grid gap-2">
       <h3 class="ds-heading">
-        Liens web <span class="ds-caption text-fg-tertiary">{{ webLinks.length }}</span>
+        {{ t('links.web') }} <span class="ds-caption text-fg-tertiary">{{ webLinks.length }}</span>
       </h3>
       <ul class="grid gap-2">
         <li
@@ -507,10 +521,10 @@ function openHierarchyItem(item: OrganizationItem) {
           class="flex items-center gap-2 rounded-lg border border-line-subtle p-3"
         >
           <template v-if="editing === link.id">
-            <input v-model="editTitle" aria-label="Titre du lien" class="min-w-0 flex-1" />
-            <input v-model="editURL" aria-label="URL du lien" class="min-w-0 flex-1" />
+            <input v-model="editTitle" :aria-label="t('links.linkTitle')" class="min-w-0 flex-1" />
+            <input v-model="editURL" :aria-label="t('links.linkUrl')" class="min-w-0 flex-1" />
             <Button size="sm" variant="ghost" :disabled="disabled" @click="saveEdit(link)">
-              Enregistrer
+              {{ t('common.save') }}
             </Button>
           </template>
           <a
@@ -532,19 +546,19 @@ function openHierarchyItem(item: OrganizationItem) {
             :disabled="disabled"
             @click="beginEdit(link)"
           >
-            Modifier
+            {{ t('common.edit') }}
           </Button>
           <Button
             size="sm"
             variant="ghost"
             :disabled="disabled"
-            :aria-label="`Retirer le lien ${link.title || link.url}`"
+            :aria-label="t('links.remove', { name: link.title || link.url })"
             @click="removeLink(link)"
           >
             <Trash2 class="size-4" aria-hidden="true" />
           </Button>
         </li>
-        <li v-if="!webLinks.length" class="ds-caption text-fg-tertiary">Aucun lien externe.</li>
+        <li v-if="!webLinks.length" class="ds-caption text-fg-tertiary">{{ t('links.noWeb') }}</li>
       </ul>
     </section>
   </section>

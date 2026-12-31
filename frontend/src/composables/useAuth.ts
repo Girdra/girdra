@@ -24,10 +24,10 @@ export function useAuth() {
               ...(session.memberId ? { memberId: session.memberId } : {}),
             }
           : null
-      // Le cache hors ligne chiffré appartient au propriétaire : un membre n'en a pas.
+      // The encrypted offline cache belongs to the owner: a member does not have one.
       await bindOfflineOwner(user.value && isAdminRole(user.value.role) ? user.value.email : null)
     } catch (error) {
-      // Un 401 est l'état normal d'un visiteur sans session : seules les vraies pannes sont journalisées.
+      // A 401 is the normal state of a visitor without a session: only real failures are logged.
       if (!(error instanceof ApiError && error.status === 401)) console.error(error)
       user.value = null
       await bindOfflineOwner(null)
@@ -43,9 +43,9 @@ export function useAuth() {
 
   return {
     user: readonly(user),
-    /** Propriétaire ou administrateur : gère les utilisateurs et leurs accès. */
+    /** Owner or administrator: manages the members and their access. */
     isAdmin: computed(() => isAdminRole(user.value?.role)),
-    /** Identifiant d'assignation de la personne connectée (« Assigné à moi »). */
+    /** Assignment id of the signed-in person (“Assigned to me”). */
     assigneeId: computed(() => assigneeIdOf(user.value)),
     loading: readonly(loading),
     load,
@@ -54,7 +54,7 @@ export function useAuth() {
   }
 }
 
-/** Un rôle absent (session antérieure aux rôles) est celui du propriétaire. */
+/** A missing role (session older than roles) is that of the owner. */
 export function isAdminRole(role: User['role']): boolean {
   return role === undefined || role === 'owner' || role === 'admin'
 }

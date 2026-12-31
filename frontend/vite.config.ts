@@ -8,6 +8,12 @@ export default defineConfig({
   cacheDir: 'node_modules/.vite',
   plugins: [vue(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  define: {
+    // Leaves out the parts of vue-i18n that the interface does not use.
+    __VUE_I18N_FULL_INSTALL__: false,
+    __VUE_I18N_LEGACY_API__: false,
+    __INTLIFY_PROD_DEVTOOLS__: false,
+  },
   build: {
     reportCompressedSize: false,
     sourcemap: false,

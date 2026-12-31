@@ -1,5 +1,6 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { dropIntent, type DropIntent } from '@/lib/dropIntent'
+import { t } from '@/i18n'
 
 export type SortableDrop = {
   id: string
@@ -8,8 +9,8 @@ export type SortableDrop = {
   to: string
   index: number
   /**
-   * Présent quand le dépôt change le parent (aucune position) : l'identifiant de la ligne parente,
-   * ou une chaîne vide pour remettre l'élément au premier niveau.
+   * Present when the drop changes the parent (no position): the id of the parent row, or an empty
+   * string to put the item back at the first level.
    */
   parentId?: string
 }
@@ -20,11 +21,11 @@ export type Grabbed = {
   zone: string
   index: number
   pointer: boolean
-  /** Intention du dépôt sur une ligne : avant, après ou enfant. */
+  /** Intent of the drop on a row: before, after or child. */
   intent?: DropIntent | undefined
-  /** Ligne survolée quand `intent` vaut `child`. */
+  /** Hovered row when `intent` is `child`. */
   target?: string | undefined
-  /** Au clavier : l'élément remonte au premier niveau (sans parent). */
+  /** With the keyboard: the item moves up to the first level (without a parent). */
   detach?: boolean | undefined
 }
 
@@ -34,17 +35,17 @@ type Options = {
   /** Number of items currently in a zone. */
   count: (zone: string) => number
   canDrag?: (id: string) => boolean
-  /** Active la zone « enfant » au centre des lignes pour lesquelles ce contrôle accepte le lien. */
+  /** Enables the “child” zone at the center of the rows for which this check accepts the link. */
   nestable?: (id: string, targetId: string) => boolean
   /**
-   * Vrai quand les positions n'ont pas de sens pour cet élément (arbre, lignes groupées sous leur
-   * parent) : toute la ligne devient une zone « enfant », sans indicateur avant/après, et un
-   * dépôt qui ne change pas de parent n'est pas appliqué.
+   * True when positions make no sense for this item (tree, rows grouped below their parent): the
+   * whole row becomes a “child” zone, without a before/after indicator, and a drop that does not
+   * change the parent is not applied.
    */
   nestOnly?: (id: string) => boolean
   /**
-   * Parent visé quand on remonte l'élément d'un niveau (Maj+←) : l'identifiant du grand-parent,
-   * une chaîne vide pour le premier niveau, `null` si l'élément n'a pas de parent à quitter.
+   * Target parent when the item moves up one level (Shift+←): the id of the grandparent, an empty
+   * string for the first level, `null` if the item has no parent to leave.
    */
   outdent?: (id: string) => string | null
   dragIds?: (id: string) => string[]
@@ -58,7 +59,7 @@ const TOUCH_HOLD_MS = 280
 const TOUCH_TOLERANCE = 10
 const EDGE = 56
 const MAX_SCROLL_STEP = 18
-/** Inclinaison du double : suit la vitesse horizontale, dans le sens du mouvement. */
+/** Tilt of the copy: follows the horizontal speed, in the direction of the movement. */
 const MAX_TILT = 9
 const TILT_PER_PX = 0.9
 const TILT_REST = 1.5
@@ -100,7 +101,7 @@ export function useSortable(options: Options) {
   let lastX = 0
 
   const draggable = (id: string) => options.canDrag?.(id) ?? true
-  const name = (id: string) => options.label?.(id) ?? 'élément'
+  const name = (id: string) => options.label?.(id) ?? t('drag.item')
   const zoneName = (zone: string) => options.zoneLabel?.(zone) ?? zone
 
   const zoneElement = (zone: string) =>
@@ -143,7 +144,7 @@ export function useSortable(options: Options) {
       return { ...place, intent: undefined, target: undefined }
     const canNest = [...draggedIds].every((id) => options.nestable?.(id, targetId))
     if (options.nestOnly?.(start.id)) {
-      // Pas de position dans cette vue : la ligne entière est la zone « enfant ».
+      // No position in this view: the whole row is the “child” zone.
       return canNest
         ? { ...place, intent: 'child' as const, target: targetId }
         : { ...place, intent: undefined, target: undefined }
@@ -162,9 +163,9 @@ export function useSortable(options: Options) {
   }
 
   /**
-   * Penche le double du côté où on le tire : la vitesse horizontale lissée donne l'angle, et il
-   * revient vers une légère inclinaison (côté du dernier mouvement) quand le pointeur se repose.
-   * La rotation pivote autour du point saisi, comme une carte tenue entre deux doigts.
+   * Tilts the copy towards the side it is pulled to: the smoothed horizontal speed gives the angle,
+   * and it comes back to a slight tilt (side of the last movement) when the pointer rests. The
+   * rotation turns around the grabbed point, like a card held between two fingers.
    */
   function tiltStep() {
     tiltFrame = undefined
@@ -220,7 +221,7 @@ export function useSortable(options: Options) {
     preview.removeAttribute('data-dnd-grabbed')
     if (ids.length > 1) {
       const badge = document.createElement('span')
-      badge.textContent = `${ids.length} éléments`
+      badge.textContent = t('board.count', { count: ids.length })
       Object.assign(badge.style, {
         position: 'absolute',
         top: '-0.55rem',
@@ -236,7 +237,7 @@ export function useSortable(options: Options) {
       preview.append(badge)
     }
     document.body.append(preview)
-    // Soulèvement : le double grossit un peu à la saisie, puis penche selon le mouvement.
+    // Lift: the copy grows a little when grabbed, then tilts with the movement.
     if (!reducedMotion()) {
       preview.style.scale = String(LIFT_SCALE)
       preview.animate?.([{ scale: 1 }, { scale: LIFT_SCALE }], {
@@ -254,8 +255,8 @@ export function useSortable(options: Options) {
     }
     announcement.value =
       ids.length > 1
-        ? `${ids.length} éléments saisis. Déposez-les sur un groupe.`
-        : `${name(start.id)} saisi. Déposez-le sur une colonne.`
+        ? t('drag.manyPickedUp', { count: ids.length })
+        : t('drag.pickedUp', { name: name(start.id) })
     movePreview(x, y)
     pointer = { x, y }
     scrollFrame = requestAnimationFrame(autoScroll)
@@ -344,7 +345,8 @@ export function useSortable(options: Options) {
       }
     }
     latestPointer = { x: event.clientX, y: event.clientY }
-    // L’auto-défilement suit immédiatement le dernier point connu, sans attendre la mesure de cible.
+    // Auto-scroll follows the last known point right away, without waiting for the target to be
+    // measured.
     pointer = latestPointer
     if (pointerFrame === undefined) pointerFrame = requestAnimationFrame(processPointerMove)
   }
@@ -369,7 +371,7 @@ export function useSortable(options: Options) {
     if (!wasDragging || !current) return
     swallowNextClick()
     if (!current.zone) {
-      announcement.value = `${name(current.id)} déposé hors d’une colonne : aucun changement.`
+      announcement.value = t('drag.droppedOutside', { name: name(current.id) })
       return
     }
     await commit(current)
@@ -378,16 +380,20 @@ export function useSortable(options: Options) {
   async function commit(current: Grabbed) {
     const parentId = current.target ?? (current.detach ? '' : undefined)
     if (parentId === undefined && options.nestOnly?.(current.id)) {
-      announcement.value = `${name(current.id)} : aucun changement. Déposez-le sur une ligne pour en faire un sous-élément.`
+      announcement.value = t('drag.noChange', { name: name(current.id) })
       return
     }
     announcement.value = current.target
-      ? `${name(current.id)} devient un sous-élément de ${name(current.target)}.`
+      ? t('drag.becomesSubitem', { name: name(current.id), parent: name(current.target) })
       : current.detach
-        ? `${name(current.id)} devient un élément de premier niveau.`
+        ? t('drag.becomesRoot', { name: name(current.id) })
         : current.ids?.length
-          ? `${current.ids.length} éléments déplacés vers ${zoneName(current.zone)}.`
-          : `${name(current.id)} déplacé vers ${zoneName(current.zone)}, position ${current.index + 1}.`
+          ? t('drag.manyMoved', { count: current.ids.length, zone: zoneName(current.zone) })
+          : t('drag.moved', {
+              name: name(current.id),
+              zone: zoneName(current.zone),
+              position: current.index + 1,
+            })
     await options.onDrop({
       id: current.id,
       ...(current.ids ? { ids: current.ids } : {}),
@@ -405,7 +411,7 @@ export function useSortable(options: Options) {
     }
   }
 
-  /** Le double se redresse et s'efface au lieu de disparaître d'un coup (sauf démontage). */
+  /** The copy straightens and fades instead of disappearing at once (except on unmount). */
   function settlePreview(element: HTMLElement | null, animated: boolean) {
     if (!element) return
     if (!animated || reducedMotion() || typeof element.animate !== 'function') {
@@ -487,7 +493,7 @@ export function useSortable(options: Options) {
     return index
   }
 
-  /** Identifiants des lignes d'une zone, dans l'ordre d'affichage, sans les lignes déplacées. */
+  /** Ids of the rows of a zone, in display order, without the moved rows. */
   function rowIds(zone: string, moving: Set<string>) {
     return [...(zoneElement(zone)?.querySelectorAll<HTMLElement>('[data-dnd-id]') ?? [])]
       .map((element) => element.dataset.dndId ?? '')
@@ -495,8 +501,8 @@ export function useSortable(options: Options) {
   }
 
   /**
-   * Maj+→ : l'élément devient l'enfant de la ligne qui le précède ; Maj+← : il remonte d'un niveau.
-   * Renvoie l'état de dépôt visé, ou `null` (avec une annonce) quand ce n'est pas possible.
+   * Shift+→: the item becomes the child of the row before it; Shift+←: it moves up one level.
+   * Returns the target drop state, or `null` (with an announcement) when this is not possible.
    */
   function nestStep(current: Grabbed, direction: 1 | -1): Grabbed | null {
     const ids = current.ids ?? [current.id]
@@ -504,21 +510,21 @@ export function useSortable(options: Options) {
       const target = rowIds(current.zone, new Set(ids))[current.index - 1]
       if (!target || !ids.every((id) => options.nestable?.(id, target))) {
         announcement.value = target
-          ? `${name(current.id)} ne peut pas devenir un sous-élément de ${name(target)}.`
-          : `${name(current.id)} n’a pas de ligne précédente pour devenir un sous-élément.`
+          ? t('drag.cannotNest', { name: name(current.id), parent: name(target) })
+          : t('drag.noPreviousRow', { name: name(current.id) })
         return null
       }
-      announcement.value = `${name(current.id)} deviendra un sous-élément de ${name(target)}. Espace pour confirmer, Échap pour annuler.`
+      announcement.value = t('drag.willNest', { name: name(current.id), parent: name(target) })
       return { ...current, intent: 'child', target, detach: undefined }
     }
     const parent = options.outdent?.(current.id)
     if (parent === null || parent === undefined) {
-      announcement.value = `${name(current.id)} n’a pas de parent à quitter.`
+      announcement.value = t('drag.noParent', { name: name(current.id) })
       return null
     }
     announcement.value = parent
-      ? `${name(current.id)} remontera d’un niveau : sous-élément de ${name(parent)}. Espace pour confirmer, Échap pour annuler.`
-      : `${name(current.id)} deviendra un élément de premier niveau. Espace pour confirmer, Échap pour annuler.`
+      ? t('drag.willMoveUp', { name: name(current.id), parent: name(parent) })
+      : t('drag.willBecomeRoot', { name: name(current.id) })
     return parent
       ? { ...current, intent: 'child', target: parent, detach: undefined }
       : { ...current, intent: undefined, target: undefined, detach: true }
@@ -532,7 +538,7 @@ export function useSortable(options: Options) {
       event.shiftKey &&
       (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
     if ((!current || current.id !== id) && nesting) {
-      // Sans saisie préalable : Maj+→ / Maj+← appliquent directement le lien, comme une indentation.
+      // Without grabbing first: Shift+→ / Shift+← apply the link directly, like an indentation.
       event.preventDefault()
       const ids = [...new Set(options.dragIds?.(id) ?? [id])]
       const index = currentIndex(id, zone)
@@ -558,19 +564,22 @@ export function useSortable(options: Options) {
           pointer: false,
         }
         announcement.value =
-          `${ids.length > 1 ? `${ids.length} éléments saisis` : `${name(id)} saisi`}, position ${index + 1} dans ${zoneName(zone)}. ` +
-          'Flèches pour déplacer, ' +
-          (options.nestable
-            ? 'Maj+flèche droite pour devenir sous-élément de la ligne précédente, Maj+flèche gauche pour remonter d’un niveau, '
-            : '') +
-          'Espace pour déposer, Échap pour annuler.'
+          (ids.length > 1
+            ? t('drag.manyGrabbed', {
+                count: ids.length,
+                position: index + 1,
+                zone: zoneName(zone),
+              })
+            : t('drag.grabbed', { name: name(id), position: index + 1, zone: zoneName(zone) })) +
+          ' ' +
+          (options.nestable ? t('drag.keysNested') : t('drag.keys'))
       }
       return
     }
     if (event.key === 'Escape') {
       event.preventDefault()
       grabbed.value = null
-      announcement.value = `Déplacement de ${name(id)} annulé.`
+      announcement.value = t('drag.cancelled', { name: name(id) })
       return
     }
     if (event.key === ' ' || event.key === 'Enter') {
@@ -612,14 +621,18 @@ export function useSortable(options: Options) {
       target: undefined,
       detach: undefined,
     }
-    announcement.value = `${name(id)}, ${zoneName(nextZone)}, position ${index + 1}.`
+    announcement.value = t('drag.position', {
+      name: name(id),
+      zone: zoneName(nextZone),
+      position: index + 1,
+    })
   }
 
   /** Attributes to bind on every draggable item. */
   function itemProps(id: string, zone: string) {
     return {
       'data-dnd-id': id,
-      'aria-roledescription': draggable(id) ? 'élément déplaçable' : undefined,
+      'aria-roledescription': draggable(id) ? t('drag.draggable') : undefined,
       'data-dnd-grabbed':
         grabbed.value?.id === id ? (grabbed.value.pointer ? 'pointer' : 'keyboard') : undefined,
       tabindex: draggable(id) ? 0 : undefined,
@@ -643,15 +656,19 @@ export function useSortable(options: Options) {
     !grabbed.value.detach &&
     !options.nestOnly?.(grabbed.value.id)
 
-  /** Vrai pour la ligne qui deviendrait le parent si on relâchait maintenant. */
+  /** True for the row that would become the parent if the item were released now. */
   const isChildTarget = (id: string) => grabbed.value?.target === id
 
-  // Au pointeur, l'annonce suit la ligne visée : le lecteur d'écran sait où l'élément tombera.
+  // With the pointer, the announcement follows the target row: the screen reader knows where the
+  // item will land.
   watch(
     () => grabbed.value?.target,
     (target) => {
       if (target && grabbed.value?.pointer)
-        announcement.value = `${name(grabbed.value.id)} deviendra un sous-élément de ${name(target)}.`
+        announcement.value = t('drag.willNestShort', {
+          name: name(grabbed.value.id),
+          parent: name(target),
+        })
     },
   )
 

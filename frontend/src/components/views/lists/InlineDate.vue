@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import DateField from '@/components/views/lists/DateField.vue'
+import { formatDay } from '@/i18n/format'
 
 const props = defineProps<{
   modelValue: string
   label: string
   readonly?: boolean
-  /** Ouvre le sélecteur de date quand la valeur devient vraie (choisir une date depuis le menu). */
+  /** Opens the date picker when the value becomes true (choosing a date from the menu). */
   start?: boolean
 }>()
 const emit = defineEmits<{ change: [day: string]; done: [] }>()
@@ -32,7 +33,7 @@ const overdue = computed(
 
 <template>
   <span v-if="readonly" class="text-xs text-muted-foreground">
-    {{ day ? new Date(`${day}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' }) : '—' }}
+    {{ day ? formatDay(day) : '—' }}
   </span>
   <DateField
     v-else

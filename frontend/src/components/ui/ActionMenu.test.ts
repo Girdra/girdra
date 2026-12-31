@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import ActionMenu from './ActionMenu.vue'
 
 const items = [
-  { id: 'edit', label: 'Modifier' },
-  { id: 'up', label: 'Monter', disabled: true },
-  { id: 'archive', label: 'Archiver', danger: true },
+  { id: 'edit', label: 'Edit' },
+  { id: 'up', label: 'Move up', disabled: true },
+  { id: 'archive', label: 'Archive', danger: true },
 ]
 let wrapper: ReturnType<typeof mount<typeof ActionMenu>> | undefined
 afterEach(() => {
@@ -13,7 +13,7 @@ afterEach(() => {
   wrapper = undefined
   document.body.innerHTML = ''
 })
-// Menu reka-ui : ouverture au clic ou au clavier, contenu dans un portail du body.
+// reka-ui menu: opens with a click or the keyboard, its content is in a portal of the body.
 const mountMenu = () => {
   wrapper = mount(ActionMenu, { props: { label: 'Actions', items }, attachTo: document.body })
   return wrapper
@@ -31,12 +31,12 @@ const settle = async () => {
 }
 const press = async (key: string, target: Element = document.activeElement ?? document.body) => {
   target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-  // le retour du focus au déclencheur suit la sortie du menu (Presence)
+  // the focus comes back to the trigger after the menu exits (Presence)
   await settle()
 }
 
 describe('ActionMenu', () => {
-  it('s’ouvre au clic et annonce son état', async () => {
+  it('opens on click and announces its state', async () => {
     mountMenu()
     expect(trigger().attributes('aria-expanded')).toBe('false')
     await open()
@@ -44,13 +44,13 @@ describe('ActionMenu', () => {
     expect(trigger().attributes('aria-haspopup')).toBe('menu')
     expect(menu()?.getAttribute('aria-label')).toBe('Actions')
     expect(entries().map((entry) => entry.textContent?.trim())).toEqual([
-      'Modifier',
-      'Monter',
-      'Archiver',
+      'Edit',
+      'Move up',
+      'Archive',
     ])
   })
 
-  it('s’ouvre au clavier et focalise le premier choix actif', async () => {
+  it('opens with the keyboard and focuses the first enabled choice', async () => {
     mountMenu()
     ;(trigger().element as HTMLElement).focus()
     await press('ArrowDown', trigger().element)
@@ -58,7 +58,7 @@ describe('ActionMenu', () => {
     expect(document.activeElement).toBe(entries()[0])
   })
 
-  it('émet le choix et se ferme en rendant le focus au bouton', async () => {
+  it('emits the choice and closes, giving the focus back to the button', async () => {
     const component = mountMenu()
     await open()
     entries()[2]!.click()
@@ -68,7 +68,7 @@ describe('ActionMenu', () => {
     expect(document.activeElement).toBe(trigger().element)
   })
 
-  it('ne propose pas un choix désactivé', async () => {
+  it('does not offer a disabled choice', async () => {
     const component = mountMenu()
     await open()
     expect(entries()[1]!.getAttribute('data-disabled')).not.toBeNull()
@@ -77,7 +77,7 @@ describe('ActionMenu', () => {
     expect(component.emitted('select')).toBeUndefined()
   })
 
-  it('navigue aux flèches en sautant les choix désactivés, avec Début et Fin', async () => {
+  it('moves with the arrows and skips the disabled choices, with Home and End', async () => {
     mountMenu()
     ;(trigger().element as HTMLElement).focus()
     await press('ArrowDown', trigger().element)
@@ -94,7 +94,7 @@ describe('ActionMenu', () => {
     expect(document.activeElement).toBe(entries()[2])
   })
 
-  it('se ferme avec Échap en rendant le focus au bouton', async () => {
+  it('closes with Escape and gives the focus back to the button', async () => {
     mountMenu()
     ;(trigger().element as HTMLElement).focus()
     await press('ArrowDown', trigger().element)
@@ -104,7 +104,7 @@ describe('ActionMenu', () => {
     expect(document.activeElement).toBe(trigger().element)
   })
 
-  it('distingue visuellement un choix destructeur', async () => {
+  it('makes a destructive choice look different', async () => {
     mountMenu()
     await open()
     expect(entries()[2]!.getAttribute('data-variant')).toBe('destructive')

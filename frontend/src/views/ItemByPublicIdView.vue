@@ -7,10 +7,11 @@ import { locateList } from '@/composables/useListLocation'
 import { useWorkspace } from '@/composables/useWorkspace'
 import { api, ApiError } from '@/lib/api'
 import { itemParam } from '@/lib/locations'
+import { t } from '@/i18n'
 
 /**
  * Stable address of an item by its public number: `/items/TASK-12` opens the item in its list,
- * at the readable address of the list (`/espaces/…?item=TASK-12`).
+ * at the readable address of the list (`/spaces/…?item=TASK-12`).
  */
 const route = useRoute()
 const router = useRouter()
@@ -30,13 +31,18 @@ onMounted(async () => {
   } catch (cause) {
     notFound.value =
       cause instanceof ApiError && cause.status === 404
-        ? `Aucun élément ne porte le numéro ${publicId}.`
-        : `Impossible d’ouvrir ${publicId}. Réessayez.`
+        ? t('item.numberNotFound', { id: publicId })
+        : t('item.numberOpenFailed', { id: publicId })
   }
 })
 </script>
 
 <template>
-  <EmptyState v-if="notFound" kind="error" title="Élément introuvable" :description="notFound" />
+  <EmptyState
+    v-if="notFound"
+    kind="error"
+    :title="t('inbox.pane.notFound')"
+    :description="notFound"
+  />
   <SkeletonRow v-else :count="3" />
 </template>

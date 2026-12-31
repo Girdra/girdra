@@ -5,8 +5,8 @@ import { useAuth } from './useAuth'
 describe('useAuth.load', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('ne journalise pas un 401, état normal d’un visiteur sans session', async () => {
-    vi.spyOn(api, 'refresh').mockRejectedValue(new ApiError('Votre session a expiré.', 401))
+  it('does not log a 401, the normal state of a visitor without a session', async () => {
+    vi.spyOn(api, 'refresh').mockRejectedValue(new ApiError('Your session has expired.', 401))
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const auth = useAuth()
 
@@ -17,8 +17,8 @@ describe('useAuth.load', () => {
     expect(error).not.toHaveBeenCalled()
   })
 
-  it('journalise une vraie panne', async () => {
-    vi.spyOn(api, 'refresh').mockRejectedValue(new ApiError('Service indisponible.', 503))
+  it('logs a real failure', async () => {
+    vi.spyOn(api, 'refresh').mockRejectedValue(new ApiError('Service unavailable.', 503))
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const auth = useAuth()
 

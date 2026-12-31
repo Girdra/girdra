@@ -12,12 +12,13 @@ import { useAppVersions } from '@/composables/useAppVersions'
 import GlobalSearch from './GlobalSearch.vue'
 import type { OrganizationFolder, OrganizationList, OrganizationSpace } from '@/lib/api'
 import type { PaletteItem } from '@/lib/palette'
+import { t } from '@/i18n'
 
 type Crumb = { label: string; to?: string }
 
 /**
- * Barre supérieure : fil d'Ariane, actions de la liste courante (favori, membres, partage),
- * création d'un élément, recherche, aide et thème.
+ * Top bar: breadcrumb, actions of the current list (favorite, members, share), item creation,
+ * search, help and theme.
  */
 const props = defineProps<{
   title: string
@@ -28,13 +29,13 @@ const props = defineProps<{
   searchSpaces: OrganizationSpace[]
   searchItems: PaletteItem[]
   dark: boolean
-  /** Liste courante ; absente hors d'une liste. */
+  /** Current list; absent outside a list. */
   list?: { name: string; visibility: 'private' | 'shared'; sharedWith?: string[] }
   favorite: boolean
   people: Person[]
   link: string
   canCreate: boolean
-  /** Administrateur : peut partager la liste avec un utilisateur. */
+  /** Administrator: can share the list with a member. */
   canShare?: boolean
 }>()
 const emit = defineEmits<{
@@ -54,8 +55,8 @@ const versions = useAppVersions()
 
 const visibility = computed(() =>
   props.list?.visibility === 'shared'
-    ? `Partagée avec ${props.list.sharedWith?.length ?? 0} personne(s)`
-    : 'Personnelle : visible par vous seul',
+    ? t('topbar.sharedWith', { count: props.list.sharedWith?.length ?? 0 })
+    : t('topbar.personal'),
 )
 const iconButton =
   'grid size-7 shrink-0 place-items-center rounded-lg text-ic-secondary hover:bg-hover hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none'
@@ -69,7 +70,7 @@ const iconButton =
       <button
         type="button"
         :class="cn(iconButton, 'lg:hidden')"
-        aria-label="Ouvrir le menu"
+        :aria-label="t('topbar.openMenu')"
         @click="emit('openMenu')"
       >
         <Menu class="size-4" aria-hidden="true" />
@@ -77,16 +78,18 @@ const iconButton =
       <button
         type="button"
         :class="cn(iconButton, 'hidden lg:grid')"
-        :aria-label="sidebarCollapsed ? 'Déplier la barre latérale' : 'Replier la barre latérale'"
+        :aria-label="
+          sidebarCollapsed ? t('nav.sidebar.expandLabel') : t('nav.sidebar.collapseLabel')
+        "
         @click="emit('toggleSidebar')"
       >
         <PanelLeft class="size-4" aria-hidden="true" />
       </button>
-      <!-- Emplacement sur une ligne, comme ClickUp : Espace / Dossier / Liste (titre de la page). -->
+      <!-- Location on one line: Space / Folder / List (title of the page). -->
       <div class="flex min-w-0 items-center gap-1">
         <nav
           v-if="crumbs.length"
-          aria-label="Fil d’Ariane"
+          :aria-label="t('topbar.breadcrumb')"
           class="ds-body-sm hidden min-w-0 items-center gap-1 text-fg-secondary sm:flex"
         >
           <template v-for="(crumb, index) in crumbs" :key="`${index}-${crumb.label}`">
@@ -106,28 +109,32 @@ const iconButton =
         <button
           type="button"
           :class="cn(iconButton, favorite && 'text-fg-warning')"
-          :aria-label="favorite ? 'Retirer la liste des favoris' : 'Ajouter la liste aux favoris'"
+          :aria-label="favorite ? t('nav.favorites.removeList') : t('nav.favorites.addList')"
           :aria-pressed="favorite"
           @click="emit('toggleFavorite')"
         >
           <Star class="size-4" :fill="favorite ? 'currentColor' : 'none'" aria-hidden="true" />
         </button>
         <AvatarStack :people="people" class="hidden sm:inline-flex" />
-        <Popover label="Partager" trigger-class="hidden sm:inline-flex" align="start">
-          <template #trigger><Link2 class="size-3.5" aria-hidden="true" />Partager</template>
+        <Popover :label="t('common.share')" trigger-class="hidden sm:inline-flex" align="start">
+          <template #trigger
+            ><Link2 class="size-3.5" aria-hidden="true" />{{ t('common.share') }}</template
+          >
           <div class="grid w-72 max-w-full gap-2">
-            <p class="ds-body-sm-strong">Partager « {{ list.name }} »</p>
+            <p class="ds-body-sm-strong">{{ t('topbar.shareNamed', { name: list.name }) }}</p>
             <p class="ds-caption text-fg-secondary">{{ visibility }}</p>
             <input
               readonly
               :value="link"
-              aria-label="Lien de la liste"
+              :aria-label="t('topbar.listLink')"
               class="ds-body-sm h-8 w-full min-w-0 rounded-md border border-line-input bg-surface px-2"
               @focus="($event.target as HTMLInputElement).select()"
             />
-            <Button size="sm" variant="outline" @click="emit('copyLink')">Copier le lien</Button>
+            <Button size="sm" variant="outline" @click="emit('copyLink')">{{
+              t('topbar.copyLink')
+            }}</Button>
             <Button v-if="canShare" size="sm" @click="emit('share')">
-              <UserPlus class="size-4" aria-hidden="true" />Partager avec un utilisateur…
+              <UserPlus class="size-4" aria-hidden="true" />{{ t('topbar.shareWithMember') }}
             </Button>
           </div>
         </Popover>
@@ -139,11 +146,11 @@ const iconButton =
         type="button"
         data-testid="topbar-version"
         class="ds-caption hidden h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 font-mono text-fg-tertiary hover:bg-hover hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none sm:inline-flex"
-        :aria-label="`Version ${versions.front}. Ouvrir le profil et les versions`"
+        :aria-label="t('topbar.version', { version: versions.front })"
         :title="
           versions.mismatch.value
-            ? `Front ${versions.front} ≠ API ${versions.api.value}`
-            : 'Version du front'
+            ? t('topbar.versionMismatch', { web: versions.front, api: versions.api.value })
+            : t('topbar.webVersion')
         "
         @click="emit('openProfile')"
       >
@@ -166,16 +173,13 @@ const iconButton =
         aria-keyshortcuts="N"
         @click="emit('newItem')"
       >
-        <Plus class="size-4" aria-hidden="true" />Nouvel élément<Kbd
-          aria-hidden="true"
-          class="border-white/40 bg-transparent text-fg-on-brand"
-          >N</Kbd
-        >
+        <Plus class="size-4" aria-hidden="true" />{{ t('nav.newItem.title')
+        }}<Kbd aria-hidden="true" class="border-white/40 bg-transparent text-fg-on-brand">N</Kbd>
       </Button>
       <button
         type="button"
         :class="cn(iconButton, 'lg:hidden')"
-        aria-label="Raccourcis clavier"
+        :aria-label="t('nav.shortcuts')"
         @click="emit('openHelp')"
       >
         <HelpCircle class="size-4" aria-hidden="true" />
@@ -183,7 +187,7 @@ const iconButton =
       <button
         type="button"
         :class="cn(iconButton, 'lg:hidden')"
-        :aria-label="dark ? 'Activer le thème clair' : 'Activer le thème sombre'"
+        :aria-label="dark ? t('nav.theme.useLight') : t('nav.theme.useDark')"
         @click="emit('toggleTheme')"
       >
         <Sun v-if="dark" class="size-4" aria-hidden="true" />

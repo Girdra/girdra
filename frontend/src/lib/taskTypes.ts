@@ -18,6 +18,7 @@ import {
 import type { TaskType } from '@/lib/api'
 import { fold } from '@/lib/search'
 import { toneOf, type Tone } from '@/lib/tones'
+import { t } from '@/i18n'
 
 export const BASE_TASK_TYPE_NAME = 'task'
 
@@ -26,28 +27,30 @@ export function defaultTaskTypeName(types: TaskType[]): string {
   return active.find((type) => type.defaultForLists)?.name ?? active[0]?.name ?? BASE_TASK_TYPE_NAME
 }
 
-/** Icônes proposées à un type de tâche ; la valeur enregistrée est le nom en minuscules. */
+/** Icons offered for an item type; the saved value is the name in lower case. */
 export const TYPE_ICONS: Array<{ name: string; label: string; component: Component }> = [
-  { name: 'check', label: 'Tâche', component: CircleCheck },
-  { name: 'bug', label: 'Bug', component: Bug },
-  { name: 'rocket', label: 'Jalon', component: Rocket },
-  { name: 'file-text', label: 'Document', component: FileText },
-  { name: 'wrench', label: 'Entretien', component: Wrench },
-  { name: 'shopping-cart', label: 'Achat', component: ShoppingCart },
-  { name: 'wallet', label: 'Budget', component: Wallet },
-  { name: 'calendar', label: 'Rappel', component: CalendarClock },
-  { name: 'lightbulb', label: 'Idée', component: Lightbulb },
-  { name: 'users', label: 'Personnes', component: Users },
-  { name: 'home', label: 'Logement', component: Home },
-  { name: 'flag', label: 'Drapeau', component: Flag },
-  { name: 'star', label: 'Étoile', component: Star },
-  { name: 'tag', label: 'Étiquette', component: Tag },
+  { name: 'check', label: t('icon.task'), component: CircleCheck },
+  { name: 'bug', label: t('icon.bug'), component: Bug },
+  { name: 'rocket', label: t('icon.milestone'), component: Rocket },
+  { name: 'file-text', label: t('attachments.document'), component: FileText },
+  { name: 'wrench', label: t('icon.maintenance'), component: Wrench },
+  { name: 'shopping-cart', label: t('icon.purchase'), component: ShoppingCart },
+  { name: 'wallet', label: t('icon.budget'), component: Wallet },
+  { name: 'calendar', label: t('icon.reminder'), component: CalendarClock },
+  { name: 'lightbulb', label: t('icon.idea'), component: Lightbulb },
+  { name: 'users', label: t('icon.people'), component: Users },
+  { name: 'home', label: t('icon.housing'), component: Home },
+  { name: 'flag', label: t('icon.flag'), component: Flag },
+  { name: 'star', label: t('icon.star'), component: Star },
+  { name: 'tag', label: t('icon.tag'), component: Tag },
 ]
 
 export const typeIconComponent = (name?: string): Component =>
   TYPE_ICONS.find((entry) => entry.name === name)?.component ?? Tag
 
-/** Le type configuré qui correspond au nom porté par un item (sans tenir compte de la casse ni des accents). */
+/**
+ * The configured type that matches the name carried by an item (without regard to case or accents).
+ */
 export function findTaskType(types: TaskType[], name: string): TaskType | undefined {
   const wanted = fold(name.trim())
   return wanted ? types.find((type) => fold(type.name) === wanted) : undefined
@@ -55,7 +58,7 @@ export function findTaskType(types: TaskType[], name: string): TaskType | undefi
 
 export type TypeStyle = { label: string; icon: Component; tone: Tone }
 
-/** Libellé, icône et teinte d'un type ; un nom libre sans type configuré reste lisible. */
+/** Label, icon and tone of a type; a free name without a configured type stays readable. */
 export function typeStyle(types: TaskType[], name: string): TypeStyle {
   const type = findTaskType(types, name)
   return {
@@ -65,7 +68,7 @@ export function typeStyle(types: TaskType[], name: string): TypeStyle {
   }
 }
 
-/** Types proposés pour une liste : les types actifs, puis les noms libres déjà portés par ses items. */
+/** Types offered for a list: the active types, then the free names already carried by its items. */
 export function typeChoices(types: TaskType[], used: string[]): string[] {
   const names = types.filter((type) => type.active && !type.archivedAt).map((type) => type.name)
   const known = new Set(names.map((name) => fold(name)))
@@ -78,7 +81,7 @@ export function typeChoices(types: TaskType[], used: string[]): string[] {
   return [...names, ...extra]
 }
 
-/** Statut proposé à un nouvel item du type, s'il existe dans la liste. */
+/** Status suggested for a new item of the type, if it exists in the list. */
 export function defaultStatusFor(
   types: TaskType[],
   typeName: string,
@@ -88,6 +91,6 @@ export function defaultStatusFor(
   return wanted && listStatuses.some((status) => status.name === wanted) ? wanted : ''
 }
 
-/** Un champ de liste appartient au type quand son nom figure dans les champs associés du type. */
+/** A list field belongs to the type when its name is among the fields associated with the type. */
 export const belongsToType = (type: TaskType | undefined, fieldName: string): boolean =>
   Boolean(type?.fields.some((entry) => fold(entry) === fold(fieldName)))

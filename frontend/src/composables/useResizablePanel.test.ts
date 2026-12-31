@@ -18,8 +18,8 @@ function mountResize() {
   return { resize, wrapper }
 }
 
-describe('largeur du panneau', () => {
-  it('redimensionne au clavier dans les limites et restaure la préférence', () => {
+describe('width of the panel', () => {
+  it('resizes with the keyboard within the limits and restores the preference', () => {
     const { resize, wrapper } = mountResize()
     resize.keydown(new KeyboardEvent('keydown', { key: 'Home', cancelable: true }))
     expect(resize.width.value).toBe(resize.min.value)

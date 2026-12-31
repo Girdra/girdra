@@ -23,6 +23,7 @@ import {
   type ViewFilter,
   type ViewFilterNode,
 } from '@/lib/listViews'
+import { t } from '@/i18n'
 
 defineOptions({ name: 'ViewFilterPanel' })
 
@@ -46,8 +47,8 @@ const emit = defineEmits<{
 }>()
 
 const logicOptions = [
-  { value: 'and', label: 'Toutes les conditions (ET)' },
-  { value: 'or', label: 'Au moins une condition (OU)' },
+  { value: 'and', label: t('viewFilter.all') },
+  { value: 'or', label: t('viewFilter.any') },
 ]
 const fieldOptions = () => [
   ...FILTER_FIELDS.map((entry) => ({ value: entry.field, label: entry.label })),
@@ -63,8 +64,8 @@ const operatorOptions = (filter: ViewFilter) =>
     label: entry.label,
   }))
 const yesNo = [
-  { value: 'true', label: 'Oui' },
-  { value: 'false', label: 'Non' },
+  { value: 'true', label: t('common.yes') },
+  { value: 'false', label: t('common.no') },
 ]
 const countLeaves = (node: ViewFilterNode): number =>
   isFilterGroup(node) ? node.children.reduce((sum, child) => sum + countLeaves(child), 0) : 1
@@ -168,10 +169,10 @@ const isNumber = (filter: ViewFilter) =>
   ['number', 'amount'].includes(customOf(filter)?.type ?? '')
 const placeholder = (filter: ViewFilter) =>
   filter.field === 'depth'
-    ? 'Niveau (0 = racine)'
+    ? t('viewFilter.depth')
     : filter.field === 'title' || filter.operator === 'contains'
-      ? 'Texte à rechercher'
-      : 'Valeur'
+      ? t('viewFilter.textPlaceholder')
+      : t('viewFilter.value')
 </script>
 
 <template>
@@ -179,13 +180,13 @@ const placeholder = (filter: ViewFilter) =>
     class="space-y-3 rounded-lg border border-line-subtle p-2"
     :class="root ? '' : 'border-l-2 border-l-brand bg-subtle'"
     role="group"
-    :aria-label="root ? 'Filtres de la vue' : `Groupe de conditions niveau ${level}`"
+    :aria-label="root ? t('viewFilter.title') : t('viewFilter.groupLevel', { level })"
   >
     <div class="flex items-center gap-2">
       <SelectField
         v-if="completeChildCount() > 1"
         class="h-8 flex-1"
-        :aria-label="root ? 'Combiner les filtres' : `Combiner les filtres du groupe ${level}`"
+        :aria-label="root ? t('viewFilter.combine') : t('viewFilter.combineGroup', { level })"
         :model-value="expression.logic"
         :options="logicOptions"
         @update:model-value="
@@ -193,14 +194,14 @@ const placeholder = (filter: ViewFilter) =>
         "
       />
       <span v-else class="ds-caption flex-1 text-fg-secondary">
-        {{ expression.logic === 'and' ? 'Toutes les conditions (ET)' : 'Au moins une (OU)' }}
+        {{ expression.logic === 'and' ? t('viewFilter.all') : t('viewFilter.anyShort') }}
       </span>
       <Button
         v-if="!root"
         variant="ghost"
         size="icon"
         class="size-8 shrink-0"
-        aria-label="Supprimer le groupe"
+        :aria-label="t('viewFilter.deleteGroup')"
         @click="emit('remove-group')"
       >
         <Trash2 class="size-4" aria-hidden="true" />
@@ -208,7 +209,7 @@ const placeholder = (filter: ViewFilter) =>
     </div>
 
     <p v-if="!expression.children.length" class="ds-caption text-fg-secondary">
-      Ce groupe est vide ; ajoutez une condition pour qu’il filtre les items.
+      {{ t('viewFilter.emptyGroup') }}
     </p>
 
     <template v-for="(node, index) in expression.children" :key="index">
@@ -232,19 +233,19 @@ const placeholder = (filter: ViewFilter) =>
         v-else
         class="space-y-2 rounded-lg border border-line-subtle p-2"
         role="group"
-        :aria-label="`Filtre ${filterIndexAt(index) + 1}`"
+        :aria-label="t('viewFilter.filter', { number: filterIndexAt(index) + 1 })"
       >
         <div class="flex gap-2">
           <SelectField
             class="h-8 max-w-40 md:h-8"
-            :aria-label="`Champ du filtre ${filterIndexAt(index) + 1}`"
+            :aria-label="t('viewFilter.fieldOf', { number: filterIndexAt(index) + 1 })"
             :model-value="node.field"
             :options="fieldOptions()"
             @update:model-value="changeField(index, $event)"
           />
           <SelectField
             class="h-8 flex-1 md:h-8"
-            :aria-label="`Opérateur du filtre ${filterIndexAt(index) + 1}`"
+            :aria-label="t('viewFilter.operatorOf', { number: filterIndexAt(index) + 1 })"
             :model-value="node.operator"
             :options="operatorOptions(node)"
             @update:model-value="changeOperator(index, $event)"
@@ -253,7 +254,7 @@ const placeholder = (filter: ViewFilter) =>
             variant="ghost"
             size="icon"
             class="size-8 shrink-0"
-            :aria-label="`Supprimer le filtre ${filterIndexAt(index) + 1}`"
+            :aria-label="t('viewFilter.delete', { number: filterIndexAt(index) + 1 })"
             @click="removeChild(index)"
           >
             <Trash2 class="size-4" aria-hidden="true" />
@@ -265,7 +266,7 @@ const placeholder = (filter: ViewFilter) =>
             v-if="isChoice(node)"
             class="flex flex-wrap gap-x-4 gap-y-1"
             role="group"
-            :aria-label="`Valeurs du filtre ${filterIndexAt(index) + 1}`"
+            :aria-label="t('viewFilter.valuesOf', { number: filterIndexAt(index) + 1 })"
           >
             <label
               v-for="value in choices(node)"
@@ -280,23 +281,23 @@ const placeholder = (filter: ViewFilter) =>
                 choiceLabel(node, value)
               }}</span>
             </label>
-            <span v-if="!choices(node).length" class="text-fg-secondary"
-              >Aucune valeur dans cette liste.</span
-            >
+            <span v-if="!choices(node).length" class="text-fg-secondary">{{
+              t('viewFilter.noValues')
+            }}</span>
           </div>
           <SelectField
             v-else-if="isYesNo(node)"
             class="h-8 md:h-8"
             :model-value="node.values[0] ?? ''"
             :options="yesNo"
-            placeholder="Choisir…"
-            :aria-label="`Valeur du filtre ${filterIndexAt(index) + 1}`"
+            :placeholder="t('field.choosePlaceholder')"
+            :aria-label="t('viewFilter.valueOf', { number: filterIndexAt(index) + 1 })"
             @update:model-value="updateFilter(index, { values: [$event] })"
           />
           <Input
             v-else-if="isText(node)"
             :model-value="node.values[0] ?? ''"
-            :aria-label="`Valeur du filtre ${filterIndexAt(index) + 1}`"
+            :aria-label="t('viewFilter.valueOf', { number: filterIndexAt(index) + 1 })"
             :placeholder="placeholder(node)"
             :type="isNumber(node) ? 'number' : 'text'"
             :min="
@@ -324,7 +325,7 @@ const placeholder = (filter: ViewFilter) =>
           <DateField
             v-else
             :model-value="node.values[0] ?? ''"
-            :label="`Date du filtre ${filterIndexAt(index) + 1}`"
+            :label="t('viewFilter.dateOf', { number: filterIndexAt(index) + 1 })"
             class="h-8"
             @change="updateFilter(index, { values: [$event] })"
           />
@@ -335,10 +336,10 @@ const placeholder = (filter: ViewFilter) =>
     <div class="flex flex-wrap justify-between gap-2">
       <Button variant="outline" size="sm" :disabled="!canAddFilter()" @click="addFilter">
         <Plus class="size-3.5" aria-hidden="true" />
-        {{ root ? 'Ajouter un filtre' : 'Ajouter une condition' }}
+        {{ root ? t('viewFilter.add') : t('viewFilter.addCondition') }}
       </Button>
       <Button variant="outline" size="sm" :disabled="!canAddGroup()" @click="addGroup">
-        <Plus class="size-3.5" aria-hidden="true" />Ajouter un groupe
+        <Plus class="size-3.5" aria-hidden="true" />{{ t('viewFilter.addGroup') }}
       </Button>
       <Button
         v-if="root && expression.children.length"
@@ -346,11 +347,11 @@ const placeholder = (filter: ViewFilter) =>
         size="sm"
         @click="emit('update:expression', { kind: 'group', logic: 'and', children: [] })"
       >
-        Tout effacer
+        {{ t('viewFilter.clearAll') }}
       </Button>
     </div>
     <p v-if="!root" class="ds-caption text-fg-secondary">
-      Ce groupe s’évalue comme une parenthèse dans le groupe parent.
+      {{ t('viewFilter.nestedHint') }}
     </p>
   </section>
 </template>

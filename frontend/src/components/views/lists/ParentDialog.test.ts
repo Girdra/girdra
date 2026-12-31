@@ -8,7 +8,7 @@ const item = (id: string, parentId?: string): OrganizationItem => ({
   id,
   listId: 'l1',
   type: 'task',
-  title: `Tâche ${id}`,
+  title: `Task ${id}`,
   description: '',
   status: '',
   order: 1,
@@ -25,27 +25,27 @@ const mountDialog = (target = items[0]!) =>
 const body = () => document.body
 
 describe('ParentDialog', () => {
-  it('montre les choix qui créeraient un cycle désactivés, avec leur raison', () => {
+  it('shows the choices that would create a cycle as disabled, with their reason', () => {
     const wrapper = mountDialog()
     const radios = [...body().querySelectorAll<HTMLInputElement>('input[name="parent"]')]
     expect(radios.map((radio) => radio.disabled)).toEqual([false, true, true, true, false])
-    expect(body().textContent).toContain('créerait un cycle')
+    expect(body().textContent).toContain('would create a cycle')
     wrapper.unmount()
   })
 
-  it('annonce le niveau et le chemin du futur parent', async () => {
+  it('announces the level and the path of the future parent', async () => {
     const wrapper = mountDialog(items[3]!)
     const radio = body().querySelector<HTMLInputElement>('input[value="c"]')!
     radio.click()
     radio.dispatchEvent(new Event('change', { bubbles: true }))
     await wrapper.vm.$nextTick()
     expect(body().querySelector('[role="status"]')?.textContent).toContain(
-      'Niveau 3, sous Tâche a › Tâche b › Tâche c.',
+      'Level 3, under Task a › Task b › Task c.',
     )
     wrapper.unmount()
   })
 
-  it('filtre les choix quand la liste est longue', async () => {
+  it('filters the choices when the list is long', async () => {
     const many = Array.from({ length: 10 }, (_, index) => item(`n${index}`))
     const wrapper = mount(ParentDialog, {
       props: { open: true, item: many[0]!, choices: parentChoices(many, many[0]!) },

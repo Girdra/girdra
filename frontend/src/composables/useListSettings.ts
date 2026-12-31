@@ -9,10 +9,11 @@ import {
 } from '@/lib/api'
 import { normalizeItem } from '@/lib/itemData'
 import { markSummaryItems } from '@/lib/itemCollection'
+import { t } from '@/i18n'
 
 /**
- * Réglages d'une liste : commandes de la palette (avec leur raccourci) et statuts. Chaque écriture
- * garde la version du serveur ; un conflit 409 recharge la liste au lieu d'écraser l'autre édition.
+ * Settings of a list: palette commands (with their shortcut) and statuses. Each write keeps the
+ * server version; a 409 conflict reloads the list instead of overwriting the other edit.
  */
 export function useListSettings(deps: {
   list: () => OrganizationList | undefined
@@ -40,9 +41,9 @@ export function useListSettings(deps: {
     const shortcut = normalizeShortcut(commandDraft.value.shortcut)
     if (!shortcut) return ''
     if (!/^(?:(?:ctrl|meta|alt|shift)\+)*[a-z0-9]$/.test(shortcut))
-      return 'Utilisez une touche seule ou une combinaison comme Alt+N ou Ctrl+Maj+P.'
+      return t('listSettings.shortcutInvalid')
     if (['ctrl+k', 'meta+k', 'escape', '?'].includes(shortcut))
-      return 'Ce raccourci est réservé à la navigation ou à l’aide.'
+      return t('listSettings.shortcutReserved')
     const duplicate = lists.value.some((list) =>
       (list.commands ?? []).some(
         (command) =>
@@ -51,7 +52,7 @@ export function useListSettings(deps: {
           normalizeShortcut(command.shortcut) === shortcut,
       ),
     )
-    return duplicate ? 'Ce raccourci est déjà utilisé dans cette liste.' : ''
+    return duplicate ? t('listSettings.shortcutTaken') : ''
   })
 
   function normalizeShortcut(value?: string) {
@@ -67,10 +68,10 @@ export function useListSettings(deps: {
   }
   function commandKindLabel(kind: OrganizationListCommand['kind']) {
     return {
-      'open-list': 'Ouvrir la liste',
-      'create-item': 'Créer un élément typé',
-      'apply-view': 'Appliquer une vue',
-      'open-dashboard': 'Ouvrir un tableau de bord',
+      'open-list': t('nav.openList'),
+      'create-item': t('listSettings.action.createItem'),
+      'apply-view': t('listSettings.defaultCommand'),
+      'open-dashboard': t('listSettings.action.openDashboard'),
     }[kind]
   }
 
@@ -92,14 +93,11 @@ export function useListSettings(deps: {
       lists.value = lists.value.map((list) => (list.id === saved.id ? { ...list, ...saved } : list))
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
-        closingStatusError.value =
-          'La liste a été modifiée ailleurs. Elle a été rechargée : vérifiez le statut.'
+        closingStatusError.value = t('listSettings.closeStatusConflict')
         await load(true)
       } else {
         closingStatusError.value =
-          cause instanceof ApiError
-            ? cause.message
-            : 'Impossible d’enregistrer le statut de clôture.'
+          cause instanceof ApiError ? cause.message : t('listSettings.closeStatusFailed')
       }
     } finally {
       closingStatusBusy.value = false
@@ -135,12 +133,11 @@ export function useListSettings(deps: {
       notifyCommandsChanged()
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
-        statusesError.value =
-          'La liste a été modifiée ailleurs. Elle a été rechargée : vérifiez les statuts.'
+        statusesError.value = t('listSettings.statusesConflict')
         await load(true)
       } else
         statusesError.value =
-          cause instanceof ApiError ? cause.message : 'Impossible d’enregistrer les statuts.'
+          cause instanceof ApiError ? cause.message : t('listSettings.statusesFailed')
     } finally {
       statusesBusy.value = false
     }
@@ -158,16 +155,16 @@ export function useListSettings(deps: {
     window.dispatchEvent(new Event('girdra:productivity-commands-changed'))
   }
   function validateCommand() {
-    if (!activeList.value) return 'Choisissez une liste.'
-    if (!commandDraft.value.label.trim()) return 'Le nom de la commande est obligatoire.'
+    if (!activeList.value) return t('common.chooseList')
+    if (!commandDraft.value.label.trim()) return t('listSettings.commandNameRequired')
     if (commandShortcutError.value) return commandShortcutError.value
     if (commandDraft.value.kind === 'create-item' && !commandDraft.value.itemType?.trim())
-      return 'Choisissez le type d’élément à créer.'
+      return t('listSettings.typeRequired')
     if (
       ['apply-view', 'open-dashboard'].includes(commandDraft.value.kind) &&
       !commandDraft.value.targetId
     )
-      return 'Choisissez une destination.'
+      return t('listSettings.destinationRequired')
     return ''
   }
   async function saveCommand() {
@@ -200,12 +197,11 @@ export function useListSettings(deps: {
       if (cause instanceof ApiError && cause.status === 409) {
         try {
           lists.value = await api.listOrganizationLists()
-          commandError.value =
-            'La liste a été modifiée ailleurs. La configuration a été rechargée ; vérifiez-la avant de réessayer.'
+          commandError.value = t('listSettings.commandsConflict')
         } catch {
-          commandError.value = 'Conflit de version. Rechargez la liste avant de réessayer.'
+          commandError.value = t('listSettings.versionConflict')
         }
-      } else commandError.value = 'Impossible d’enregistrer les commandes de cette liste.'
+      } else commandError.value = t('listSettings.commandsFailed')
     } finally {
       savingCommands.value = false
     }
@@ -237,11 +233,11 @@ export function useListSettings(deps: {
       if (cause instanceof ApiError && cause.status === 409) {
         try {
           lists.value = await api.listOrganizationLists()
-          commandError.value = 'La liste a changé : ses commandes ont été rechargées.'
+          commandError.value = t('listSettings.commandsReloaded')
         } catch {
-          commandError.value = 'Conflit de version. Rechargez la liste avant de réessayer.'
+          commandError.value = t('listSettings.versionConflict')
         }
-      } else commandError.value = 'Impossible de modifier les commandes de cette liste.'
+      } else commandError.value = t('listSettings.commandsUpdateFailed')
     } finally {
       savingCommands.value = false
     }

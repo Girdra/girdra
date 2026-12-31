@@ -14,12 +14,13 @@ import { useTaskTypes } from '@/composables/useTaskTypes'
 import type { TaskType, TaskTypeInput } from '@/lib/api'
 import { BASE_TASK_TYPE_NAME, typeIconComponent } from '@/lib/taskTypes'
 import { toneOf } from '@/lib/tones'
+import { t } from '@/i18n'
 
 type RetiringType =
   | { kind: 'configured'; source: TaskType }
   | { kind: 'base'; source: Pick<TaskType, 'id' | 'name' | 'defaultForLists'> }
 
-/** Paramètres › Types de tâches : noms, icône, couleur, statut par défaut, champs, ordre, archivage. */
+/** Settings › Item types: names, icon, color, default status, fields, order, archiving. */
 const types = useTaskTypes()
 useLiveRefresh(() => void types.load())
 const editing = ref<TaskType | null>(null)
@@ -35,22 +36,34 @@ const baseTaskSource = {
 
 const STARTERS: TaskTypeInput[] = [
   {
-    name: 'Task',
-    singularName: 'Task',
-    pluralName: 'Tasks',
+    name: t('itemType.starter.task'),
+    singularName: t('itemType.starter.task'),
+    pluralName: t('itemType.starter.tasks'),
     icon: 'check',
     color: 'brand',
     defaultForLists: true,
   },
-  { name: 'Bug', singularName: 'Bug', pluralName: 'Bugs', icon: 'bug', color: 'red' },
   {
-    name: 'User Story',
-    singularName: 'User Story',
-    pluralName: 'User Stories',
+    name: t('itemType.starter.bug'),
+    singularName: t('itemType.starter.bug'),
+    pluralName: t('itemType.starter.bugs'),
+    icon: 'bug',
+    color: 'red',
+  },
+  {
+    name: t('itemType.starter.story'),
+    singularName: t('itemType.starter.story'),
+    pluralName: t('itemType.starter.stories'),
     icon: 'file-text',
     color: 'blue',
   },
-  { name: 'Idea', singularName: 'Idea', pluralName: 'Ideas', icon: 'lightbulb', color: 'amber' },
+  {
+    name: t('itemType.starter.idea'),
+    singularName: t('itemType.starter.idea'),
+    pluralName: t('itemType.starter.ideas'),
+    icon: 'lightbulb',
+    color: 'amber',
+  },
 ]
 
 onMounted(() => void types.load())
@@ -101,16 +114,18 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div class="min-w-0">
         <RouterLink
-          to="/parametres"
+          to="/settings"
           class="ds-caption inline-flex min-h-11 items-center text-fg-secondary hover:underline"
-          >← Paramètres</RouterLink
+          >{{ t('common.backToSettings') }}</RouterLink
         >
-        <h2 class="ds-title-md mt-1">Types de tâches</h2>
+        <h2 class="ds-title-md mt-1">{{ t('settings.itemTypes.title') }}</h2>
         <p class="ds-body-sm max-w-xl text-fg-secondary">
-          Aucun type n’est figé : nom, icône, couleur, statut par défaut et champs viennent d’ici.
+          {{ t('itemType.pageHint') }}
         </p>
       </div>
-      <Button @click="openCreate"><Plus class="size-4" aria-hidden="true" />Nouveau type</Button>
+      <Button @click="openCreate"
+        ><Plus class="size-4" aria-hidden="true" />{{ t('itemType.new') }}</Button
+      >
     </header>
 
     <WorkspaceScopeSelect />
@@ -118,13 +133,14 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
     <section
       v-if="types.loaded.value && !hasConfiguredBaseTask"
       class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-subtle bg-surface p-3"
-      aria-label="Type de base non configuré"
+      :aria-label="t('itemType.baseMissing')"
     >
       <div class="min-w-0 flex-1">
-        <h3 class="ds-body-sm-strong">Valeur de base « {{ BASE_TASK_TYPE_NAME }} »</h3>
+        <h3 class="ds-body-sm-strong">
+          {{ t('itemType.baseValue', { name: BASE_TASK_TYPE_NAME }) }}
+        </h3>
         <p class="ds-caption text-fg-secondary">
-          Cette valeur historique n’est pas un type configuré. Transférez ses références vers un
-          type actif pour la retirer des items et des réglages.
+          {{ t('itemType.baseHint') }}
         </p>
       </div>
       <Button
@@ -132,14 +148,16 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
         :disabled="busy"
         @click="retiring = { kind: 'base', source: baseTaskSource }"
       >
-        Mapper vers un type configuré
+        {{ t('itemType.baseMap') }}
       </Button>
     </section>
 
-    <InlineAlert v-if="types.error.value" variant="error" title="Chargement impossible">
+    <InlineAlert v-if="types.error.value" variant="error" :title="t('common.loadFailed')">
       {{ types.error.value }}
       <template #action>
-        <Button size="sm" variant="outline" @click="types.load(true)">Réessayer</Button>
+        <Button size="sm" variant="outline" @click="types.load(true)">{{
+          t('common.retry')
+        }}</Button>
       </template>
     </InlineAlert>
     <InlineAlert v-if="types.notice.value" variant="warning" dismissible>
@@ -150,16 +168,16 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
     <EmptyState
       v-else-if="types.loaded.value && !list.length"
       kind="first-use"
-      title="Aucun type de tâche"
-      description="Créez vos types, ou partez des types courants."
+      :title="t('itemType.empty')"
+      :description="t('itemType.emptyHint')"
     >
       <Button :disabled="busy" @click="createStarters">
-        Ajouter Task, Bug, User Story et Idea
+        {{ t('itemType.addCommon') }}
       </Button>
-      <Button variant="outline" @click="openCreate">Créer un type</Button>
+      <Button variant="outline" @click="openCreate">{{ t('itemType.createAction') }}</Button>
     </EmptyState>
 
-    <ul v-else class="grid gap-2" aria-label="Types de tâches">
+    <ul v-else class="grid gap-2" :aria-label="t('settings.itemTypes.title')">
       <li
         v-for="(type, index) in list"
         :key="type.id"
@@ -173,18 +191,20 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
         <div class="min-w-0 flex-1 basis-48">
           <p class="ds-body-sm-strong truncate" :title="type.name">
             {{ type.name }}
-            <span v-if="!type.active" class="ds-caption font-normal text-fg-tertiary"
-              >· inactif</span
-            >
-            <span v-if="type.defaultForLists" class="ds-caption font-normal text-fg-brand"
-              >· par défaut</span
-            >
+            <span v-if="!type.active" class="ds-caption font-normal text-fg-tertiary">{{
+              t('itemType.inactiveSuffix')
+            }}</span>
+            <span v-if="type.defaultForLists" class="ds-caption font-normal text-fg-brand">{{
+              t('itemType.defaultSuffix')
+            }}</span>
           </p>
           <p class="ds-caption truncate text-fg-tertiary" :title="type.description">
-            {{ type.description || `Pluriel : ${type.pluralName}` }}
-            <template v-if="defaultStatus(type)"> · statut {{ defaultStatus(type) }}</template>
+            {{ type.description || t('itemType.pluralValue', { name: type.pluralName }) }}
+            <template v-if="defaultStatus(type)">
+              {{ t('itemType.statusSuffix', { name: defaultStatus(type) }) }}</template
+            >
             <template v-if="type.fields.length">
-              · {{ type.fields.length }} champ{{ type.fields.length > 1 ? 's' : '' }}</template
+              {{ t('itemType.fieldsSuffix', { count: type.fields.length }) }}</template
             >
           </p>
         </div>
@@ -193,7 +213,7 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
             variant="ghost"
             size="icon"
             class="size-8"
-            :aria-label="`Monter ${type.name}`"
+            :aria-label="t('common.moveUpNamed', { name: type.name })"
             :disabled="index === 0"
             @click="types.move(type, -1)"
           >
@@ -203,7 +223,7 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
             variant="ghost"
             size="icon"
             class="size-8"
-            :aria-label="`Descendre ${type.name}`"
+            :aria-label="t('common.moveDownNamed', { name: type.name })"
             :disabled="index === list.length - 1"
             @click="types.move(type, 1)"
           >
@@ -213,7 +233,7 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
             variant="ghost"
             size="icon"
             class="size-8"
-            :aria-label="`Modifier ${type.name}`"
+            :aria-label="t('common.editNamed', { name: type.name })"
             @click="openEdit(type)"
           >
             <Pencil class="size-4" aria-hidden="true" />
@@ -222,7 +242,7 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
             variant="ghost"
             size="icon"
             class="size-8"
-            :aria-label="`Retirer ${type.name}`"
+            :aria-label="t('common.removeNamed', { name: type.name })"
             @click="retiring = { kind: 'configured', source: type }"
           >
             <Archive class="size-4" aria-hidden="true" />
@@ -231,16 +251,22 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
       </li>
     </ul>
 
-    <section v-if="types.archived.value.length" aria-label="Types archivés" class="space-y-2">
+    <section
+      v-if="types.archived.value.length"
+      :aria-label="t('itemType.archivedTitle')"
+      class="space-y-2"
+    >
       <button
         type="button"
         class="ds-body-sm font-medium text-fg-secondary hover:underline"
         :aria-expanded="showArchived"
         @click="showArchived = !showArchived"
       >
-        {{ showArchived ? 'Masquer' : 'Afficher' }} les types archivés ({{
-          types.archived.value.length
-        }})
+        {{
+          showArchived
+            ? t('itemType.hideArchived', { number: types.archived.value.length })
+            : t('itemType.showArchived', { number: types.archived.value.length })
+        }}
       </button>
       <ul v-if="showArchived" class="grid gap-2">
         <li
@@ -252,10 +278,10 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
           <Button
             variant="outline"
             size="sm"
-            :aria-label="`Restaurer ${type.name}`"
+            :aria-label="t('archive.restoreNamed', { name: type.name })"
             @click="types.restore(type)"
           >
-            <ArchiveRestore class="size-3.5" aria-hidden="true" />Restaurer
+            <ArchiveRestore class="size-3.5" aria-hidden="true" />{{ t('common.restore') }}
           </Button>
         </li>
       </ul>

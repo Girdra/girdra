@@ -30,22 +30,22 @@ const mappingState: GitHubListMappings = {
     {
       repository: 'acme/girdra',
       listId: 'list-1',
-      listName: 'Développement',
+      listName: 'Development',
       openStatusId: 'testing',
       closedStatusId: 'done',
-      workflows: [{ id: 10, name: 'Promotion production', state: 'active' }],
+      workflows: [{ id: 10, name: 'Production promotion', state: 'active' }],
       workflowRules: [],
     },
   ],
   lists: [
     {
       id: 'list-1',
-      name: 'Développement',
+      name: 'Development',
       pullRequestClosingStatusId: 'done',
       statuses: [
-        { id: 'deployed', name: 'A déployé', group: 'active' },
+        { id: 'deployed', name: 'To deploy', group: 'active' },
         { id: 'testing', name: 'A tester', group: 'active' },
-        { id: 'done', name: 'Clôturé', group: 'done' },
+        { id: 'done', name: 'Closed', group: 'done' },
       ],
     },
   ],
@@ -93,7 +93,7 @@ const mountRepositories = async () => {
   await flushPromises()
 }
 
-/** Le panneau est téléporté : on cherche dans toute la page. */
+/** The panel is teleported: search the whole page. */
 const byLabel = <T extends HTMLElement = HTMLElement>(label: string) =>
   document.body.querySelector<T>(`[aria-label="${label}"]`)!
 const button = (text: string) =>
@@ -115,7 +115,7 @@ const repositories = (count: number): GitHubListMappings => ({
     ...mappingState.mappings[0]!,
     repository: `acme/service-${index}`,
     ...(index === 1 ? { listId: '', listName: '' } : {}),
-    ...(index === 2 ? { workflowRuleError: 'un statut source est absent de la liste' } : {}),
+    ...(index === 2 ? { workflowRuleError: 'a source status is not in the list' } : {}),
     lastEvent: { event: 'push', status: 'processed', receivedAt: new Date().toISOString() },
   })),
 })
@@ -129,18 +129,18 @@ describe('GitHubRepositories', () => {
   })
   afterEach(() => wrapper.unmount())
 
-  it('enregistre les workflows requis, les statuts sources et le statut cible d’une règle', async () => {
+  it('saves the required workflows, the source statuses and the target status of a rule', async () => {
     await mountRepositories()
-    await click(byLabel('Modifier acme/girdra'))
-    await click(button('Ajouter une règle'))
-    await click(byLabel('Promotion production'))
-    // Sans quitter le panneau, la règle se relit comme une phrase.
-    expect(document.body.textContent).toContain('Quand «\u00a0Promotion production\u00a0» réussit')
-    // La règle proposée part du statut de clôture déjà choisi pour la liste.
+    await click(byLabel('Edit acme/girdra'))
+    await click(button('Add a rule'))
+    await click(byLabel('Production promotion'))
+    // The rule reads as a sentence without leaving the panel.
+    expect(document.body.textContent).toContain('When “Production promotion” succeeds')
+    // The proposed rule starts from the closing status already chosen for the list.
     expect(byLabel('A tester').getAttribute('aria-checked')).toBe('true')
-    expect(byLabel('A déployé').getAttribute('aria-checked')).toBe('true')
-    await choose('Statut cible de la règle 1 pour acme/girdra', 'done')
-    await click(button('Enregistrer'))
+    expect(byLabel('To deploy').getAttribute('aria-checked')).toBe('true')
+    await choose('Target status of rule 1 for acme/girdra', 'done')
+    await click(button('Save'))
 
     expect(mocks.saveGitHubConnectorListMappings).toHaveBeenCalledWith('connector-1', {
       version: 3,
@@ -162,7 +162,7 @@ describe('GitHubRepositories', () => {
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
   })
 
-  it('rend les règles enregistrées quand on revient à la liste d’origine', async () => {
+  it('restores the saved rules when the original list is chosen again', async () => {
     const rule = {
       workflowIds: [10],
       branch: 'main',
@@ -174,27 +174,27 @@ describe('GitHubRepositories', () => {
       mappings: [{ ...mappingState.mappings[0], workflowRules: [rule] }],
     })
     await mountRepositories()
-    await click(byLabel('Modifier acme/girdra'))
-    await choose('Liste Girdra pour acme/girdra', '')
-    expect(document.body.textContent).toContain('ses règles sont effacées')
-    await choose('Liste Girdra pour acme/girdra', 'list-1')
-    expect(byLabel('Supprimer la règle 1 pour acme/girdra')).not.toBeNull()
-    // Rien n'a changé : rien à enregistrer.
-    expect(button('Enregistrer').disabled).toBe(true)
+    await click(byLabel('Edit acme/girdra'))
+    await choose('Girdra list for acme/girdra', '')
+    expect(document.body.textContent).toContain('its rules are deleted')
+    await choose('Girdra list for acme/girdra', 'list-1')
+    expect(byLabel('Delete rule 1 for acme/girdra')).not.toBeNull()
+    // Nothing changed: nothing to save.
+    expect(button('Save').disabled).toBe(true)
   })
 
-  it('garde les réglages en cours quand le connecteur a changé ailleurs', async () => {
+  it('keeps the unsaved settings when the connector was changed elsewhere', async () => {
     const { ApiError } = await import('@/lib/api')
     mocks.saveGitHubConnectorListMappings.mockRejectedValueOnce(
       new (ApiError as unknown as new (message: string, status: number) => Error)('conflit', 409),
     )
     await mountRepositories()
-    await click(byLabel('Modifier acme/girdra'))
-    await choose('Statut Girdra lorsque l’issue est ouverte pour acme/girdra', 'deployed')
+    await click(byLabel('Edit acme/girdra'))
+    await choose('Girdra status when the issue is open for acme/girdra', 'deployed')
     mocks.githubConnectorListMappings.mockResolvedValue({ ...mappingState, version: 4 })
-    await click(button('Enregistrer'))
-    expect(document.body.textContent).toContain('Vos réglages sont toujours là')
-    await click(button('Enregistrer'))
+    await click(button('Save'))
+    expect(document.body.textContent).toContain('Your settings are still here')
+    await click(button('Save'))
     expect(mocks.saveGitHubConnectorListMappings).toHaveBeenLastCalledWith(
       'connector-1',
       expect.objectContaining({
@@ -204,7 +204,7 @@ describe('GitHubRepositories', () => {
     )
   })
 
-  it('montre d’abord les dépôts à corriger, puis cherche et filtre une longue liste', async () => {
+  it('shows the repositories to fix first, then searches and filters a long list', async () => {
     mocks.githubConnectorListMappings.mockResolvedValue(repositories(12))
     await mountRepositories()
     const names = () => wrapper.findAll('h4').map((title) => title.text())
@@ -212,24 +212,24 @@ describe('GitHubRepositories', () => {
     expect(names()[0]).toBe('acme/service-2')
     expect(names().at(-1)).toBe('acme/service-1')
 
-    await click(button('Sans liste 1'))
+    await click(button('No list 1'))
     expect(names()).toEqual(['acme/service-1'])
     await wrapper.get('input[type="search"]').setValue('service-9')
-    expect(wrapper.text()).toContain('Aucun dépôt ne correspond')
-    await click(button('Afficher tous les dépôts'))
+    expect(wrapper.text()).toContain('No matching repositories')
+    await click(button('Show all the repositories'))
     expect(names()).toHaveLength(12)
   })
 
-  it('explique un chargement en échec et permet de réessayer', async () => {
-    mocks.githubConnectorListMappings.mockRejectedValueOnce(new Error('Autorisation expirée.'))
+  it('explains a failed loading and offers to retry', async () => {
+    mocks.githubConnectorListMappings.mockRejectedValueOnce(new Error('Authorization expired.'))
     await mountRepositories()
-    expect(wrapper.get('[role="alert"]').text()).toContain('Autorisation expirée.')
-    await click(button('Réessayer'))
+    expect(wrapper.get('[role="alert"]').text()).toContain('Authorization expired.')
+    await click(button('Try again'))
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('acme/girdra')
   })
 
-  it('signale sur le dépôt une synchronisation en échec', async () => {
+  it('reports a failed synchronization on the repository', async () => {
     mocks.githubSyncStatus.mockResolvedValue({
       status: 'partial',
       errors: [{ repository: 'Acme/Girdra', message: 'Issues GitHub inaccessibles' }],

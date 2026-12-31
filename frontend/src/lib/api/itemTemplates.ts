@@ -3,14 +3,16 @@ import { activeWorkspaceId } from '@/lib/workspaceScope'
 import type { Checklist } from '@/lib/api'
 import type { RecurrenceFrequency } from '@/lib/api/recurrence'
 
-/** Définition de champ portée par un modèle : le champ réel est créé dans la liste qui l'installe. */
+/**
+ * Field definition carried by a template: the real field is created in the list that installs it.
+ */
 export type ItemTemplateField = {
   name: string
   type: string
   order: number
   options: string[]
 }
-/** Modèle d'item versionné : valeurs proposées à la création, toujours modifiables avant. */
+/** Versioned item template: values suggested on creation, which can always be changed before. */
 export type ItemTemplate = {
   id: string
   workspaceId?: string
@@ -23,9 +25,9 @@ export type ItemTemplate = {
   relations: Array<{ domain: string; id: string }>
   recurrenceFrequency?: RecurrenceFrequency | ''
   recurrenceInterval?: number
-  /** Copiées décochées dans les items créés depuis le modèle. */
+  /** Copied unchecked into the items created from the template. */
   checklists?: Checklist[]
-  /** `personal` pour un modèle écrit par l'utilisateur. */
+  /** `personal` for a template written by the member. */
   provenance: string
   version: number
   archivedAt?: string | null

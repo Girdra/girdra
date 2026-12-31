@@ -14,9 +14,9 @@ test('shares the workspace stream and applies item events without rereading the 
     id: 'item-1',
     listId: 'list-1',
     type: 'task',
-    title: 'Valeur initiale',
-    description: 'Description déjà lue par REST',
-    status: 'À faire',
+    title: 'Initial value',
+    description: 'Description already read by REST',
+    status: 'To do',
     order: 1,
     version: 1,
   }
@@ -100,7 +100,7 @@ test('shares the workspace stream and applies item events without rereading the 
       if (streamRequests === 1) {
         await streamGate
         eventReady = true
-        currentItem = { ...currentItem, title: 'Titre modifié en temps réel', version: 3 }
+        currentItem = { ...currentItem, title: 'Title changed in real time', version: 3 }
         const body =
           `id: 1\nevent: journal\ndata: ${JSON.stringify(journalEvent(1, 2))}\n\n` +
           `id: 2\nevent: journal\ndata: ${JSON.stringify(journalEvent(2, 3))}\n\n`
@@ -159,7 +159,7 @@ test('shares the workspace stream and applies item events without rereading the 
           {
             id: 'list-1',
             ownerId: 'owner-1',
-            name: 'Liste synchronisée',
+            name: 'Synchronized list',
             description: '',
             domain: 'tasks',
             icon: '',
@@ -183,7 +183,7 @@ test('shares the workspace stream and applies item events without rereading the 
           {
             id: 'space-1',
             ownerId: 'owner-1',
-            name: 'Espace synchronisé',
+            name: 'Synchronized space',
             description: '',
             icon: '',
             color: '',
@@ -202,30 +202,30 @@ test('shares the workspace stream and applies item events without rereading the 
       const url = new URL(response.url())
       return url.pathname === '/api/v1/items' && response.ok()
     })
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
     await initialListLoaded
-    await expect(page.getByText('Valeur initiale')).toBeVisible()
+    await expect(page.getByText('Initial value')).toBeVisible()
     await streamStarted
 
     secondTab = await context.newPage()
-    await secondTab.goto('/listes?listId=list-1')
+    await secondTab.goto('/lists?listId=list-1')
     await secondListReadStarted
-    await expect(secondTab.getByText('Valeur initiale')).toBeVisible()
+    await expect(secondTab.getByText('Initial value')).toBeVisible()
     expect(secondListReadFinished).toBe(false)
     await new Promise((resolve) => setTimeout(resolve, 400))
     await expect.poll(() => itemListReads).toBe(2)
     await expect(page.locator('[data-sync-state="online"]')).toBeVisible()
     const hierarchyReadsBeforeUpdates = { workspaceListReads, fieldReads }
     await page.locator('[data-dnd-id="item-1"]').click({ position: { x: 4, y: 4 } })
-    const dialog = page.getByRole('dialog', { name: 'Détail de l’élément' })
-    const title = dialog.getByLabel('Titre', { exact: true })
+    const dialog = page.getByRole('dialog', { name: 'Item details' })
+    const title = dialog.getByLabel('Title', { exact: true })
     const description = dialog.getByLabel('Description')
-    await expect(title).toHaveValue('Valeur initiale')
-    await expect(description).toContainText('Description déjà lue par REST')
-    await description.fill('Description enregistrée localement')
+    await expect(title).toHaveValue('Initial value')
+    await expect(description).toContainText('Description already read by REST')
+    await description.fill('Description saved locally')
     await expect.poll(() => itemWrites).toBe(1)
-    await expect(dialog.getByText('Enregistré', { exact: true })).toBeVisible()
-    await expect(description).toContainText('Description enregistrée localement')
+    await expect(dialog.getByText('Saved', { exact: true })).toBeVisible()
+    await expect(description).toContainText('Description saved locally')
     const itemListReadsBeforeUpdates = itemListReads
     await page.evaluate(() => {
       window.dispatchEvent(
@@ -242,11 +242,11 @@ test('shares the workspace stream and applies item events without rereading the 
 
     releaseSecondListRead()
     releaseFirstStream()
-    await expect(dialog.getByLabel('Titre', { exact: true })).toHaveValue(
-      'Titre modifié en temps réel',
+    await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue(
+      'Title changed in real time',
     )
-    await expect(description).toContainText('Description enregistrée localement')
-    await expect(secondTab.getByText('Titre modifié en temps réel')).toBeVisible()
+    await expect(description).toContainText('Description saved locally')
+    await expect(secondTab.getByText('Title changed in real time')).toBeVisible()
     expect(maxActiveStreams).toBe(1)
     expect(itemListReads).toBe(itemListReadsBeforeUpdates)
     expect({ workspaceListReads, fieldReads }).toEqual(hierarchyReadsBeforeUpdates)
@@ -256,17 +256,17 @@ test('shares the workspace stream and applies item events without rereading the 
     await expect(
       page.locator('[data-sync-state="offline"], [data-sync-state="degraded"]'),
     ).toBeVisible()
-    await expect(dialog.getByLabel('Titre', { exact: true })).toHaveValue(
-      'Titre modifié en temps réel',
+    await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue(
+      'Title changed in real time',
     )
-    currentItem = { ...currentItem, title: 'Titre repris après reconnexion', version: 4 }
+    currentItem = { ...currentItem, title: 'Title restored after the reconnection', version: 4 }
     recoveryReady = true
     await context.setOffline(false)
-    await expect(dialog.getByLabel('Titre', { exact: true })).toHaveValue(
-      'Titre repris après reconnexion',
+    await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue(
+      'Title restored after the reconnection',
       { timeout: 15_000 },
     )
-    await expect(secondTab.getByText('Titre repris après reconnexion')).toBeVisible({
+    await expect(secondTab.getByText('Title restored after the reconnection')).toBeVisible({
       timeout: 15_000,
     })
   } finally {

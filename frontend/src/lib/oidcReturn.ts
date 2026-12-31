@@ -1,10 +1,9 @@
-/** Autorisation d'une application OIDC ou d'un client MCP. */
+/** Authorization of an OIDC application or an MCP client. */
 const AUTHORIZE_PATHS = new Set(['/oauth/oidc/authorize', '/oauth/authorize'])
 
 /**
- * Adresse de retour d'une connexion demandée par une application : uniquement les
- * chemins d'autorisation de Girdra, sur la même origine, sans fragment. Toute autre
- * valeur est ignorée (jamais de redirection ouverte).
+ * Return address of a sign-in requested by an application: only the authorization paths of Girdra,
+ * on the same origin, without a fragment. Any other value is ignored (never an open redirect).
  */
 export function oidcReturnTarget(value: unknown, origin = window.location.origin): string {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return ''

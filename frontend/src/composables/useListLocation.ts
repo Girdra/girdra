@@ -3,7 +3,7 @@ import { useRoute, type LocationQueryRaw, type RouteLocationNormalized } from 'v
 import { useWorkspace } from '@/composables/useWorkspace'
 import { listLocation, routeListId, type Hierarchy } from '@/lib/locations'
 
-/** Arborescence partagée (espaces, dossiers, listes) telle que la barre latérale l'a chargée. */
+/** Shared tree (spaces, folders, lists) as the sidebar loaded it. */
 export function workspaceHierarchy(): Hierarchy {
   const workspace = useWorkspace()
   return {
@@ -13,13 +13,13 @@ export function workspaceHierarchy(): Hierarchy {
   }
 }
 
-/** Adresse lisible d'une liste (`/espaces/maison/achats/courses`) avec ses paramètres. */
+/** Readable address of a list (`/spaces/family/purchases/groceries`) with its parameters. */
 export const locateList = (listId: string, query: LocationQueryRaw = {}) =>
   listLocation(workspaceHierarchy(), listId, query)
 
 /**
- * Adresses des listes d'après l'arborescence chargée : génère l'adresse lisible d'une liste
- * et retrouve la liste désignée par la route courante.
+ * Addresses of the lists from the loaded tree: builds the readable address of a list and finds the
+ * list named by the current route.
  */
 export function useListLocation() {
   const route = useRoute()
@@ -29,10 +29,9 @@ export function useListLocation() {
 }
 
 /**
- * Garde de l'adresse historique `/listes?listId=` : redirige vers l'adresse lisible de la
- * liste dès que l'arborescence la connaît, en gardant les autres paramètres (`item`, `view`…).
- * Une liste hors arborescence, ou une arborescence pas encore chargée (avant la connexion),
- * garde l'adresse historique.
+ * Guard of the historical address `/lists?listId=`: redirects to the readable address of the list
+ * as soon as the tree knows it, keeping the other parameters (`item`, `view`…). A list outside the
+ * tree, or a tree that is not loaded yet (before the sign-in), keeps the historical address.
  */
 export function canonicalListRedirect(to: RouteLocationNormalized) {
   const listId = typeof to.query.listId === 'string' ? to.query.listId : ''

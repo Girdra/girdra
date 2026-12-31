@@ -30,49 +30,49 @@ const submit = async () => {
 
 describe('HierarchyDialog', () => {
   it.each([
-    ['space', 'create', 'Nouvel espace'],
-    ['folder', 'create', 'Nouveau dossier'],
-    ['list', 'create', 'Nouvelle liste'],
-    ['space', 'edit', 'Modifier l’espace'],
-    ['folder', 'edit', 'Modifier le dossier'],
-    ['list', 'edit', 'Modifier la liste'],
-  ] as const)('titre pour %s en mode %s', (kind, mode, title) => {
+    ['space', 'create', 'New space'],
+    ['folder', 'create', 'New folder'],
+    ['list', 'create', 'New list'],
+    ['space', 'edit', 'Edit the space'],
+    ['folder', 'edit', 'Edit the folder'],
+    ['list', 'edit', 'Edit the list'],
+  ] as const)('title for %s in %s mode', (kind, mode, title) => {
     mountDialog({ kind, mode })
     expect($('[role="dialog"]').getAttribute('aria-label')).toBe(title)
   })
 
-  it('focalise le nom à l’ouverture', async () => {
+  it('focuses the name when it opens', async () => {
     const dialog = mountDialog()
     await dialog.vm.$nextTick()
     expect(document.activeElement).toBe($('input[maxlength="80"]'))
   })
 
-  it('n’offre pas de description pour un dossier', () => {
+  it('offers no description for a folder', () => {
     mountDialog({ kind: 'folder' })
     expect(document.body.querySelector('textarea')).toBeNull()
-    expect(document.body.textContent).toContain('Nom du dossier')
+    expect(document.body.textContent).toContain('Folder name')
   })
 
-  it('affiche le contexte sous le titre', () => {
-    mountDialog({ kind: 'list', context: 'Dans Maison / Finances' })
-    expect(document.body.textContent).toContain('Dans Maison / Finances')
+  it('shows the context under the title', () => {
+    mountDialog({ kind: 'list', context: 'In Home / Finances' })
+    expect(document.body.textContent).toContain('In Home / Finances')
   })
 
-  it('préremplit en édition et sélectionne l’icône et la couleur actuelles', () => {
+  it('fills the form when editing and selects the current icon and color', () => {
     mountDialog({
       mode: 'edit',
-      initial: { name: 'Maison', description: 'Chez nous', icon: 'home', color: 'green' },
+      initial: { name: 'Home', description: 'Our place', icon: 'home', color: 'green' },
     })
-    expect($<HTMLInputElement>('input[maxlength="80"]').value).toBe('Maison')
-    expect($<HTMLTextAreaElement>('textarea').value).toBe('Chez nous')
+    expect($<HTMLInputElement>('input[maxlength="80"]').value).toBe('Home')
+    expect($<HTMLTextAreaElement>('textarea').value).toBe('Our place')
     expect($<HTMLInputElement>('input[name="hierarchy-icon"][value="home"]').checked).toBe(true)
     expect($<HTMLInputElement>('input[name="hierarchy-color"][value="green"]').checked).toBe(true)
   })
 
-  it('émet les détails normalisés', async () => {
+  it('emits the normalized details', async () => {
     const dialog = mountDialog()
     await type('input[maxlength="80"]', '  Dev Hello asso ')
-    await type('textarea', '  Projet associatif ')
+    await type('textarea', '  Community project ')
     $<HTMLInputElement>('input[name="hierarchy-icon"][value="code"]').click()
     $<HTMLInputElement>('input[name="hierarchy-color"][value="blue"]').click()
     await dialog.vm.$nextTick()
@@ -81,59 +81,59 @@ describe('HierarchyDialog', () => {
       [
         {
           name: 'Dev Hello asso',
-          description: 'Projet associatif',
+          description: 'Community project',
           icon: 'code',
           color: 'blue',
           itemOpenMode: 'panel',
-          // proposé depuis le nom tant que l'adresse n'a pas été modifiée
+          // suggested from the name as long as the address has not been edited
           slug: 'dev-hello-asso',
         },
       ],
     ])
   })
 
-  it('propose une adresse libre à ce niveau et signale un doublon', async () => {
+  it('offers an address that is free at this level and reports a duplicate', async () => {
     const dialog = mountDialog({
       kind: 'list',
-      takenSlugs: ['courses'],
-      addressPrefix: '/espaces/maison/',
+      takenSlugs: ['groceries'],
+      addressPrefix: '/spaces/home/',
     })
-    await type('input[maxlength="80"]', 'Courses')
+    await type('input[maxlength="80"]', 'Groceries')
     const slug = () => $<HTMLInputElement>('#hierarchy-slug')
-    expect(slug().value).toBe('courses-2')
-    expect(document.body.textContent).toContain('/espaces/maison/')
-    await type('#hierarchy-slug', 'courses')
-    expect(document.body.textContent).toContain('déjà utilisée à ce niveau')
+    expect(slug().value).toBe('groceries-2')
+    expect(document.body.textContent).toContain('/spaces/home/')
+    await type('#hierarchy-slug', 'groceries')
+    expect(document.body.textContent).toContain('already used at this level')
     await submit()
     expect(dialog.emitted('submit')).toBeUndefined()
     await type('#hierarchy-slug', '')
-    expect(document.body.textContent).toContain('l’adresse utilise l’identifiant')
+    expect(document.body.textContent).toContain('use the identifier in the address')
     await submit()
-    expect(dialog.emitted('submit')?.[0]?.[0]).toMatchObject({ name: 'Courses', slug: '' })
+    expect(dialog.emitted('submit')?.[0]?.[0]).toMatchObject({ name: 'Groceries', slug: '' })
   })
 
-  it('garde l’adresse actuelle en édition et propose celle du nom sur demande', async () => {
-    const dialog = mountDialog({ mode: 'edit', initial: { name: 'Maison' } })
+  it('keeps the current address when editing and offers the one of the name on demand', async () => {
+    const dialog = mountDialog({ mode: 'edit', initial: { name: 'Home' } })
     const slug = () => $<HTMLInputElement>('#hierarchy-slug')
     expect(slug().value).toBe('')
     const propose = [...document.body.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes('Proposer « maison »'),
+      button.textContent?.includes('Use “home”'),
     )!
     propose.click()
     await dialog.vm.$nextTick()
-    expect(slug().value).toBe('maison')
+    expect(slug().value).toBe('home')
     await submit()
-    expect(dialog.emitted('submit')?.[0]?.[0]).toMatchObject({ slug: 'maison' })
+    expect(dialog.emitted('submit')?.[0]?.[0]).toMatchObject({ slug: 'home' })
   })
 
-  it('n’émet aucune description pour un dossier', async () => {
-    const dialog = mountDialog({ kind: 'folder', initial: { description: 'ignorée' } })
-    await type('input[maxlength="80"]', 'Achats')
+  it('emits no description for a folder', async () => {
+    const dialog = mountDialog({ kind: 'folder', initial: { description: 'ignored' } })
+    await type('input[maxlength="80"]', 'Purchases')
     await submit()
-    expect(dialog.emitted('submit')![0]![0]).toMatchObject({ name: 'Achats', description: '' })
+    expect(dialog.emitted('submit')![0]![0]).toMatchObject({ name: 'Purchases', description: '' })
   })
 
-  it('refuse un nom vide et désactive le bouton', async () => {
+  it('refuses an empty name and disables the button', async () => {
     const dialog = mountDialog()
     await type('input[maxlength="80"]', '   ')
     expect($<HTMLButtonElement>('button[type="submit"]').disabled).toBe(true)
@@ -141,24 +141,24 @@ describe('HierarchyDialog', () => {
     expect(dialog.emitted('submit')).toBeUndefined()
   })
 
-  it('indique l’enregistrement en cours', () => {
+  it('shows that the save is in progress', () => {
     mountDialog({ busy: true, initial: { name: 'X' } })
     expect($<HTMLButtonElement>('button[type="submit"]').disabled).toBe(true)
-    expect(document.body.textContent).toContain('Enregistrement…')
+    expect(document.body.textContent).toContain('Saving…')
   })
 
-  it('se réinitialise à chaque ouverture', async () => {
+  it('resets each time it opens', async () => {
     const dialog = mountDialog({ initial: { name: 'Premier' } })
-    await type('input[maxlength="80"]', 'Brouillon')
+    await type('input[maxlength="80"]', 'Draft')
     await dialog.setProps({ open: false })
     await dialog.setProps({ open: true, initial: { name: 'Second' } })
     expect($<HTMLInputElement>('input[maxlength="80"]').value).toBe('Second')
   })
 
-  it('émet la fermeture', async () => {
+  it('emits the closing', async () => {
     const dialog = mountDialog()
     ;[...document.body.querySelectorAll('button')]
-      .find((button) => button.textContent === 'Annuler')!
+      .find((button) => button.textContent === 'Cancel')!
       .click()
     await dialog.vm.$nextTick()
     expect(dialog.emitted('close')).toHaveLength(1)

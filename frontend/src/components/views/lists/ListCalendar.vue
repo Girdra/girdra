@@ -11,10 +11,12 @@ import { itemTitle } from '@/lib/listViews'
 import { statusKind } from '@/lib/statusKind'
 import { toneOf } from '@/lib/tones'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
+import { weekdayNames } from '@/i18n/format'
 
 /**
- * Vue Calendrier : grille du mois sur écran large, agenda par jour sur téléphone. Un clic sur un
- * élément l'ouvre ; les éléments sans échéance restent listés à part.
+ * Calendar view: month grid on a wide screen, agenda by day on a phone. A click on an item opens
+ * it; items without a due date stay listed separately.
  */
 const props = defineProps<{ items: OrganizationItem[] }>()
 const { statuses, fields, open, selectedItemId } = useListContext()
@@ -22,7 +24,7 @@ const tagFieldId = computed(() => fields.value.find((field) => field.type === 't
 
 const MAX_PER_DAY = 3
 const today = todayKey()
-/** Mois courant ; s'il n'a aucune échéance, le mois le plus proche qui en a une. */
+/** Current month; if it has no due date, the closest month that has one. */
 function initialMonth() {
   const current = { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 }
   const days = [...itemsByDay(props.items).byDay.keys()]
@@ -41,7 +43,7 @@ const grouped = computed(() => itemsByDay(props.items))
 const monthPrefix = computed(
   () => `${cursor.value.year}-${String(cursor.value.month + 1).padStart(2, '0')}`,
 )
-/** Jours de ce mois qui ont des éléments, pour l'agenda. */
+/** Days of this month that have items, for the agenda. */
 const agenda = computed(() =>
   [...grouped.value.byDay.entries()]
     .filter(([day]) => day.startsWith(monthPrefix.value))
@@ -70,7 +72,8 @@ const hidden = (day: string) =>
   expandedDay.value === day
     ? 0
     : Math.max(0, (grouped.value.byDay.get(day)?.length ?? 0) - MAX_PER_DAY)
-const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
+const [SUNDAY, ...OTHER_DAYS] = weekdayNames('short')
+const WEEKDAYS = [...OTHER_DAYS, SUNDAY!]
 </script>
 
 <template>
@@ -79,12 +82,12 @@ const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
       <h3 class="ds-heading min-w-0 flex-1 capitalize" aria-live="polite">
         {{ monthLabel(cursor.year, cursor.month) }}
       </h3>
-      <Button variant="outline" size="sm" @click="goToday">Aujourd’hui</Button>
+      <Button variant="outline" size="sm" @click="goToday">{{ t('date.today') }}</Button>
       <Button
         variant="outline"
         size="icon"
         class="size-8"
-        aria-label="Mois précédent"
+        :aria-label="t('date.previousMonth')"
         @click="shift(-1)"
       >
         <ChevronLeft class="size-4" aria-hidden="true" />
@@ -93,7 +96,7 @@ const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
         variant="outline"
         size="icon"
         class="size-8"
-        aria-label="Mois suivant"
+        :aria-label="t('date.nextMonth')"
         @click="shift(1)"
       >
         <ChevronRight class="size-4" aria-hidden="true" />
@@ -103,7 +106,7 @@ const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
     <div
       class="hidden overflow-hidden rounded-xl border border-line-subtle sm:block"
       role="grid"
-      :aria-label="`Calendrier ${monthLabel(cursor.year, cursor.month)}`"
+      :aria-label="t('calendarView.title', { month: monthLabel(cursor.year, cursor.month) })"
     >
       <div role="row" class="grid grid-cols-7 bg-subtle">
         <div
@@ -168,7 +171,7 @@ const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
                 class="ds-caption w-full rounded-md px-1.5 py-0.5 text-left text-fg-secondary hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
                 @click="expandedDay = cell.day"
               >
-                +{{ hidden(cell.day) }} autre{{ hidden(cell.day) > 1 ? 's' : '' }}
+                {{ t('calendarView.more', { number: hidden(cell.day) }) }}
               </button>
             </li>
           </ul>
@@ -178,7 +181,7 @@ const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
 
     <div class="space-y-3 sm:hidden">
       <p v-if="!agenda.length" class="ds-body-sm text-fg-tertiary" role="status">
-        Aucune échéance en {{ monthLabel(cursor.year, cursor.month) }}.
+        {{ t('calendarView.noneIn', { month: monthLabel(cursor.year, cursor.month) }) }}
       </p>
       <section v-for="[day, entries] in agenda" :key="day">
         <h4 class="ds-overline mb-1 text-fg-tertiary">{{ dayLabel(day, today) }}</h4>
@@ -202,12 +205,11 @@ const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
     </div>
 
     <p v-if="elsewhere" class="ds-caption text-fg-tertiary">
-      {{ elsewhere }} autre{{ elsewhere > 1 ? 's' : '' }} jour{{ elsewhere > 1 ? 's' : '' }} avec
-      échéance dans d’autres mois.
+      {{ t('calendarView.elsewhere', { count: elsewhere }) }}
     </p>
 
-    <section v-if="grouped.undated.length" aria-label="Éléments sans échéance">
-      <h4 class="ds-overline mb-1 text-fg-tertiary">Sans échéance</h4>
+    <section v-if="grouped.undated.length" :aria-label="t('calendarView.undatedItems')">
+      <h4 class="ds-overline mb-1 text-fg-tertiary">{{ t('calendarView.undated') }}</h4>
       <ul class="grid gap-1">
         <li v-for="item in grouped.undated" :key="item.id">
           <div class="ds-body-sm flex min-h-9 items-center rounded-lg px-2 hover:bg-hover">

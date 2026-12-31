@@ -5,19 +5,19 @@ import { api, ApiError, type AccountPasskey } from '@/lib/api'
 
 const existing: AccountPasskey = {
   id: 'key-1',
-  displayName: 'Téléphone',
+  displayName: 'Phone',
   createdAt: '2026-12-01T10:00:00Z',
   lastUsedAt: '2026-12-02T10:00:00Z',
 }
 const options = {
   challengeId: 'challenge-1',
   challenge: 'AQID',
-  user: { id: 'BAUG', name: 'personne@example.test', displayName: 'Personne' },
+  user: { id: 'BAUG', name: 'personne@example.test', displayName: 'Nobody' },
   rp: { id: 'girdra.test', name: 'Girdra' },
   pubKeyCredParams: [{ type: 'public-key' as const, alg: -7 }],
 }
 
-describe('gestion des clés d’accès', () => {
+describe('management of passkeys', () => {
   let list: ReturnType<typeof vi.spyOn>
   let getOptions: ReturnType<typeof vi.spyOn>
   let verify: ReturnType<typeof vi.spyOn>
@@ -56,7 +56,7 @@ describe('gestion des clés d’accès', () => {
     Reflect.deleteProperty(navigator, 'credentials')
   })
 
-  it('annonce le chargement puis un état vide', async () => {
+  it('announces the loading then an empty state', async () => {
     let resolveList: ((value: { credentials: AccountPasskey[] }) => void) | undefined
     list.mockImplementation(
       () =>
@@ -65,43 +65,41 @@ describe('gestion des clés d’accès', () => {
         }),
     )
     const wrapper = mount(PasskeysCard)
-    expect(wrapper.get('[role="status"]').text()).toContain('Chargement')
+    expect(wrapper.get('[role="status"]').text()).toContain('Loading')
     resolveList?.({ credentials: [] })
     await flushPromises()
-    expect(wrapper.text()).toContain('Aucune clé d’accès n’est enregistrée.')
+    expect(wrapper.text()).toContain('No passkeys.')
   })
 
-  it('permet de réessayer après une erreur de chargement', async () => {
+  it('lets the member retry after a loading error', async () => {
     list.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ credentials: [] })
     const wrapper = mount(PasskeysCard)
     await flushPromises()
-    expect(wrapper.get('[role="alert"]').text()).toContain('Impossible de charger')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Could not load')
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Réessayer'))
+      .find((button) => button.text().includes('Try again'))
       ?.trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain('Aucune clé d’accès n’est enregistrée.')
+    expect(wrapper.text()).toContain('No passkeys.')
   })
 
-  it('explique quand le navigateur ne prend pas en charge les clés d’accès', async () => {
+  it('explains when the browser does not support passkeys', async () => {
     vi.stubGlobal('PublicKeyCredential', undefined)
     const wrapper = mount(PasskeysCard)
     await flushPromises()
-    expect(wrapper.get('[role="status"]').text()).toContain(
-      'Ce navigateur ne permet pas la création de clés d’accès.',
-    )
+    expect(wrapper.get('[role="status"]').text()).toContain('This browser cannot create passkeys.')
     expect(wrapper.get('#new-passkey-name').attributes('disabled')).toBeDefined()
   })
 
-  it('crée et sérialise une clé après le défi du serveur', async () => {
+  it('creates and serializes a passkey after the challenge of the server', async () => {
     const create = navigator.credentials.create as ReturnType<typeof vi.fn>
     const created = new PublicKeyCredential() as PublicKeyCredential
     create.mockResolvedValue(created)
     list.mockResolvedValueOnce({ credentials: [] }).mockResolvedValue({ credentials: [existing] })
     const wrapper = mount(PasskeysCard)
     await flushPromises()
-    await wrapper.get('#new-passkey-name').setValue('Mon téléphone')
+    await wrapper.get('#new-passkey-name').setValue('My phone')
     await wrapper.get('button').trigger('click')
     await flushPromises()
 
@@ -115,42 +113,42 @@ describe('gestion des clés d’accès', () => {
     )
     expect(verify).toHaveBeenCalledWith({
       challengeId: 'challenge-1',
-      displayName: 'Mon téléphone',
+      displayName: 'My phone',
       credential: expect.objectContaining({
         rawId: 'AQID',
         response: { clientDataJSON: 'BAU', attestationObject: 'Bgc', transports: ['internal'] },
       }),
     })
-    expect((wrapper.get('#passkey-key-1').element as HTMLInputElement).value).toBe('Téléphone')
+    expect((wrapper.get('#passkey-key-1').element as HTMLInputElement).value).toBe('Phone')
   })
 
-  it('affiche explicitement la réauthentification demandée avant une mutation', async () => {
+  it('shows the required reauthentication clearly before a change', async () => {
     list.mockResolvedValue({ credentials: [] })
-    getOptions.mockRejectedValue(new ApiError('Session expirée', 401))
+    getOptions.mockRejectedValue(new ApiError('Session expired', 401))
     const wrapper = mount(PasskeysCard)
     await flushPromises()
-    await wrapper.get('#new-passkey-name').setValue('Mon téléphone')
+    await wrapper.get('#new-passkey-name').setValue('My phone')
     await wrapper.get('button').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[role="alert"]').text()).toContain('nouvelle authentification')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Sign in again')
   })
 
-  it('renomme ou supprime une clé à partir de ses actions accessibles', async () => {
+  it('renames or deletes a passkey from its accessible actions', async () => {
     list.mockResolvedValue({ credentials: [existing] })
     const wrapper = mount(PasskeysCard)
     await flushPromises()
     const keyInput = wrapper.get('#passkey-key-1')
-    await keyInput.setValue('Nouveau nom')
+    await keyInput.setValue('New name')
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Renommer'))
+      .find((button) => button.text().includes('Rename'))
       ?.trigger('click')
     await flushPromises()
-    expect(rename).toHaveBeenCalledWith('key-1', 'Nouveau nom')
+    expect(rename).toHaveBeenCalledWith('key-1', 'New name')
 
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Supprimer'))
+      .find((button) => button.text().includes('Delete'))
       ?.trigger('click')
     await flushPromises()
     expect(remove).toHaveBeenCalledWith('key-1')

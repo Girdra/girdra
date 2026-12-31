@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils'
 import { TEXT_TONE, type Tone } from '@/lib/tones'
 
 /**
- * Chaque statut a sa propre forme (cercle vide, demi, trois quarts, coche, barre, pointillé) :
- * la couleur ne porte jamais l'information seule.
+ * Each status has its own shape (empty circle, half, three quarters, check, bar, dashed): the color
+ * never carries the information alone.
  */
 const props = defineProps<{ kind: StatusKind; tone?: Tone; label?: string; decorative?: boolean }>()
 const name = computed(() => props.label ?? STATUS_KIND_LABEL[props.kind])

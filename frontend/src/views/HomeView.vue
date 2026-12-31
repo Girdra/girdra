@@ -18,11 +18,12 @@ import {
 } from '@/lib/homeDeadlines'
 import type { GitHubPullRequest } from '@/types/api'
 import { useAuth } from '@/composables/useAuth'
+import { t } from '@/i18n'
 
 type Widget = { id: HomeWidget; label: string }
 const widgetOptions: Widget[] = [
-  { id: 'deadlines', label: 'Échéances' },
-  { id: 'to-process', label: 'À traiter' },
+  { id: 'deadlines', label: t('home.widget.dueDates') },
+  { id: 'to-process', label: t('home.widget.todo') },
 ]
 const defaultWidgets: HomeWidget[] = ['deadlines', 'to-process']
 const { isAdmin, assigneeId } = useAuth()
@@ -45,7 +46,7 @@ const widgetLabel = (id: HomeWidget) =>
   widgetOptions.find((widget) => widget.id === id)?.label ?? id
 const sourceListName = (item: OrganizationItem) => {
   const sourceListId = item.source?.listId || item.listId
-  return listsByID.value.get(sourceListId)?.name ?? 'Liste inconnue'
+  return listsByID.value.get(sourceListId)?.name ?? t('home.unknownList')
 }
 const visibleItems = computed(() => {
   const candidates = items.value.filter((item) => {
@@ -61,7 +62,7 @@ const visibleItems = computed(() => {
       return false
     }
 
-    // Un élément assigné à d'autres utilisateurs ne remonte pas dans « À faire aujourd'hui ».
+    // An item assigned to other members does not come up in “To do today”.
     if (item.assignees?.length && !item.assignees.includes(assigneeId.value)) return false
     const assignee = item.owner?.trim().toLocaleLowerCase() ?? ''
     const currentAssignees = [currentUserEmail.value, currentUserName.value]
@@ -100,10 +101,10 @@ const groups = computed(() => {
     buckets[homeDeadlineBucket(item.dueAt!, now)].push(item)
   }
   return [
-    { id: 'overdue', title: 'En retard' },
-    { id: 'today', title: 'Aujourd’hui' },
-    { id: 'week', title: 'Cette semaine' },
-    { id: 'later', title: 'Plus tard' },
+    { id: 'overdue', title: t('home.overdue') },
+    { id: 'today', title: t('date.today') },
+    { id: 'week', title: t('home.thisWeek') },
+    { id: 'later', title: t('inbox.tab.later') },
   ].map((group) => ({
     ...group,
     items: buckets[group.id]!.sort((a, b) => (a.dueAt ?? '').localeCompare(b.dueAt ?? '')),
@@ -150,8 +151,7 @@ const readHome = async () => {
       )
       const failedSpaces = pullResults.filter((result) => result.status === 'rejected').length
       if (failedSpaces) {
-        pullRequestsError.value =
-          'Impossible de charger les Pull Requests dans tous les espaces. Le nombre affiché est indisponible.'
+        pullRequestsError.value = t('home.pullRequestsFailed')
       } else {
         pendingPullRequests.value = pullResults
           .flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
@@ -160,11 +160,10 @@ const readHome = async () => {
           )
       }
     } catch {
-      pullRequestsError.value =
-        'Impossible de charger les espaces pour vérifier les Pull Requests. Le nombre est indisponible.'
+      pullRequestsError.value = t('home.spacesFailed')
     }
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Impossible de charger l’accueil.'
+    error.value = cause instanceof Error ? cause.message : t('home.loadFailed')
   } finally {
     loading.value = false
   }
@@ -185,16 +184,14 @@ const saveWidgets = async (next: HomeWidget[]) => {
         const latest = await api.appPreferences()
         preferencesVersion.value = latest.version
         widgets.value = latest.home ? [...latest.home.widgets] : [...defaultWidgets]
-        error.value =
-          'Les préférences ont changé dans une autre session. Les réglages du serveur ont été rechargés ; réappliquez votre choix.'
+        error.value = t('home.preferencesConflict')
         return
       } catch {
-        error.value =
-          'Les préférences ont changé ailleurs, mais leur rechargement a échoué. Réessayez.'
+        error.value = t('home.preferencesReloadFailed')
         return
       }
     }
-    error.value = cause instanceof Error ? cause.message : 'Impossible d’enregistrer les widgets.'
+    error.value = cause instanceof Error ? cause.message : t('home.widgetsFailed')
   } finally {
     saving.value = false
   }
@@ -229,7 +226,7 @@ const mutationTarget = async (item: OrganizationItem) => {
     target = await api.getOrganizationItem(sourceID)
   }
 
-  throw new Error('La source de cette échéance ne peut pas être modifiée ici.')
+  throw new Error(t('home.sourceReadOnly'))
 }
 const canMutate = (item: OrganizationItem) =>
   !item.sourceRef ||
@@ -241,14 +238,14 @@ const openItem = (item: OrganizationItem) => {
   const id = item.sourceRef ? (item.source?.itemId ?? item.id) : item.id
   const listId = item.sourceRef ? (item.source?.listId ?? item.listId) : item.listId
 
-  return `/listes?listId=${encodeURIComponent(listId)}&item=${encodeURIComponent(id)}`
+  return `/lists?listId=${encodeURIComponent(listId)}&item=${encodeURIComponent(id)}`
 }
 const formatDate = (value?: string) => formatHomeDeadlineDate(value)
 const postpone = async (item: OrganizationItem, days: number) => {
   if (!item.dueAt) return
   const dueAt = postponeHomeDeadline(item.dueAt, days)
   if (!dueAt) {
-    error.value = 'Impossible de reporter cette échéance dans le fuseau local.'
+    error.value = t('home.postponeZoneFailed')
     return
   }
   try {
@@ -256,7 +253,7 @@ const postpone = async (item: OrganizationItem, days: number) => {
     await api.saveOrganizationItem(target, { dueAt })
     await readHome()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Impossible de reporter cette échéance.'
+    error.value = cause instanceof Error ? cause.message : t('home.postponeFailed')
   }
 }
 const complete = async (item: OrganizationItem) => {
@@ -268,7 +265,7 @@ const complete = async (item: OrganizationItem) => {
     })
     await readHome()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Impossible de terminer cet élément.'
+    error.value = cause instanceof Error ? cause.message : t('home.completeFailed')
   }
 }
 
@@ -279,10 +276,10 @@ onMounted(() => void readHome())
   <div class="mx-auto flex w-full max-w-6xl flex-col gap-5 sm:gap-6">
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p class="text-sm text-muted-foreground">Accueil</p>
-        <h2 class="mt-1 text-xl font-semibold tracking-tight sm:text-3xl">À faire aujourd’hui</h2>
+        <p class="text-sm text-muted-foreground">{{ t('nav.home.title') }}</p>
+        <h2 class="mt-1 text-xl font-semibold tracking-tight sm:text-3xl">{{ t('home.title') }}</h2>
         <p class="mt-2 text-sm text-muted-foreground">
-          Vos échéances et éléments à traiter, sans recopier les données de leurs listes.
+          {{ t('home.hint') }}
         </p>
       </div>
       <button
@@ -291,13 +288,13 @@ onMounted(() => void readHome())
         :aria-expanded="configure"
         @click="configure = !configure"
       >
-        <Settings2 class="size-4" aria-hidden="true" /> Personnaliser
+        <Settings2 class="size-4" aria-hidden="true" /> {{ t('viewBar.customize') }}
       </button>
     </header>
-    <section v-if="configure" class="rounded-xl border p-4" aria-label="Personnaliser les widgets">
-      <h3 class="font-semibold">Widgets affichés</h3>
+    <section v-if="configure" class="rounded-xl border p-4" :aria-label="t('home.customize')">
+      <h3 class="font-semibold">{{ t('home.visibleWidgets') }}</h3>
       <p class="mt-1 text-sm text-muted-foreground">
-        Votre choix et leur ordre sont enregistrés sur le serveur.
+        {{ t('home.widgetsHint') }}
       </p>
       <div class="mt-3 flex flex-wrap gap-3">
         <label
@@ -324,7 +321,7 @@ onMounted(() => void readHome())
           <button
             type="button"
             :disabled="saving || index === 0"
-            :aria-label="`Monter ${widgetLabel(widget)}`"
+            :aria-label="t('common.moveUpNamed', { name: widgetLabel(widget) })"
             class="min-h-10 px-2"
             @click="moveWidget(index, -1)"
           >
@@ -333,7 +330,7 @@ onMounted(() => void readHome())
           <button
             type="button"
             :disabled="saving || index === widgets.length - 1"
-            :aria-label="`Descendre ${widgetLabel(widget)}`"
+            :aria-label="t('common.moveDownNamed', { name: widgetLabel(widget) })"
             class="min-h-10 px-2"
             @click="moveWidget(index, 1)"
           >
@@ -350,12 +347,16 @@ onMounted(() => void readHome())
       {{ error }}
     </p>
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">
-      Chargement de l’accueil…
+      {{ t('home.loading') }}
     </p>
     <template v-else>
       <template v-for="widget in widgets" :key="widget">
-        <section v-if="widget === 'deadlines'" aria-label="Échéances" class="space-y-4">
-          <h3 class="text-lg font-semibold">Échéances</h3>
+        <section
+          v-if="widget === 'deadlines'"
+          :aria-label="t('home.widget.dueDates')"
+          class="space-y-4"
+        >
+          <h3 class="text-lg font-semibold">{{ t('home.widget.dueDates') }}</h3>
           <div class="grid gap-4 lg:grid-cols-2">
             <Card v-for="group in groups" :key="group.id" class="p-4">
               <h4 class="font-semibold">
@@ -380,7 +381,7 @@ onMounted(() => void readHome())
                         v-if="canMutate(item)"
                         type="button"
                         class="min-h-10 rounded-md px-2 text-sm hover:bg-accent"
-                        :aria-label="`Terminer ${item.title}`"
+                        :aria-label="t('home.complete', { title: item.title })"
                         @click="complete(item)"
                       >
                         <Check class="size-4" />
@@ -389,44 +390,44 @@ onMounted(() => void readHome())
                         v-if="canMutate(item)"
                         type="button"
                         class="min-h-10 rounded-md px-2 text-sm hover:bg-accent"
-                        :aria-label="`Reporter ${item.title} d’un jour`"
+                        :aria-label="t('home.postponeDay', { title: item.title })"
                         @click="postpone(item, 1)"
                       >
-                        +1 j
+                        {{ t('home.plusDay') }}
                       </button>
                       <button
                         v-if="canMutate(item)"
                         type="button"
                         class="min-h-10 rounded-md px-2 text-sm hover:bg-accent"
-                        :aria-label="`Reporter ${item.title} d’une semaine`"
+                        :aria-label="t('home.postponeWeek', { title: item.title })"
                         @click="postpone(item, 7)"
                       >
-                        +1 sem.
+                        {{ t('home.plusWeek') }}
                       </button>
                     </div>
                   </div>
                 </li>
               </ul>
-              <p v-else class="mt-3 text-sm text-muted-foreground">Aucune échéance.</p>
+              <p v-else class="mt-3 text-sm text-muted-foreground">{{ t('home.noDueDates') }}</p>
             </Card>
           </div>
         </section>
-        <section v-else-if="widget === 'to-process'" aria-label="À traiter">
-          <h3 class="text-lg font-semibold">À traiter</h3>
+        <section v-else-if="widget === 'to-process'" :aria-label="t('home.widget.todo')">
+          <h3 class="text-lg font-semibold">{{ t('home.widget.todo') }}</h3>
           <div class="mt-3 grid gap-4 sm:grid-cols-2">
             <Card class="p-4">
-              <p class="text-sm text-muted-foreground">Notifications non lues</p>
+              <p class="text-sm text-muted-foreground">{{ t('home.unread') }}</p>
               <p class="mt-1 text-2xl font-semibold">{{ unreadNotifications }}</p>
               <RouterLink
                 to="/notifications"
                 class="mt-2 inline-flex min-h-10 items-center gap-1 text-sm underline"
-                >Ouvrir l’Inbox <ExternalLink class="size-3"
+                >{{ t('home.openInbox') }} <ExternalLink class="size-3"
               /></RouterLink>
             </Card>
             <Card v-if="isAdmin" class="p-4">
-              <p class="text-sm text-muted-foreground">PR en attente</p>
+              <p class="text-sm text-muted-foreground">{{ t('home.pendingPullRequests') }}</p>
               <p class="mt-1 text-2xl font-semibold">
-                {{ pullRequestsError ? 'Indisponible' : pendingPullRequests.length }}
+                {{ pullRequestsError ? t('common.unavailable') : pendingPullRequests.length }}
               </p>
               <p v-if="pullRequestsError" role="status" class="mt-1 text-sm text-muted-foreground">
                 {{ pullRequestsError }}
@@ -434,7 +435,7 @@ onMounted(() => void readHome())
               <RouterLink
                 to="/apps/github/pull-requests"
                 class="mt-2 inline-flex min-h-10 items-center gap-1 text-sm underline"
-                ><Clock3 class="size-4" /> Voir les PR</RouterLink
+                ><Clock3 class="size-4" /> {{ t('home.seePullRequests') }}</RouterLink
               >
             </Card>
           </div>

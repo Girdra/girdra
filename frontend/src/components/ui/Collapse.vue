@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Replie et déplie son contenu (`v-if` ou `v-show` sur l'enfant) en animant la hauteur : le
- * contenu qui suit glisse au lieu de sauter. Sans mouvement si l'utilisateur a demandé de réduire
- * les animations ou si le navigateur ne sait pas animer.
+ * Folds and unfolds its content (`v-if` or `v-show` on the child) by animating the height: the
+ * content below slides instead of jumping. No motion if the person asked for reduced motion or if
+ * the browser cannot animate.
  */
 const DURATION = 200
 const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)'

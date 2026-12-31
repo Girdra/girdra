@@ -1,24 +1,26 @@
 import type { OrganizationItem } from '@/lib/api'
 import { itemTitle, type ChildrenMode } from '@/lib/listViews'
 
-/** Une ligne de la vue Liste : l'élément, son retrait et ce qu'il faut savoir de sa hiérarchie. */
+/**
+ * A row of the List view: the item, its indentation and what there is to know about its hierarchy.
+ */
 export type ItemRow = {
   item: OrganizationItem
-  /** Niveau d'affichage : 0 pour une ligne racine. */
+  /** Display level: 0 for a root row. */
   depth: number
-  /** Nombre d'enfants dans la liste complète, filtres et recherche ignorés. */
+  /** Number of children in the full list, ignoring filters and search. */
   childCount: number
-  /** `true` ouvert, `false` replié, `null` sans commande de repli. */
+  /** `true` unfolded, `false` folded, `null` without a fold control. */
   expanded: boolean | null
-  /** Titre du parent quand la ligne s'affiche loin de lui (lignes séparées, racine seule, orphelin). */
+  /** Title of the parent when the row is shown far from it (separate rows, roots only, orphan). */
   parentTitle?: string
 }
 
 /**
- * Dispose les éléments en lignes selon le mode d'affichage des enfants :
- * `separate` garde l'ordre de la vue, `roots` ne garde que les racines, `grouped` place chaque
- * enfant sous son parent et `tree` y ajoute le repli. Un enfant dont le parent n'est pas affiché
- * (filtre, autre groupe) devient une ligne racine qui nomme son parent.
+ * Lays the items out in rows depending on how children are displayed: `separate` keeps the order of
+ * the view, `roots` only keeps the roots, `grouped` places each child below its parent and `tree`
+ * adds folding. A child whose parent is not displayed (filter, other group) becomes a root row that
+ * names its parent.
  */
 export function arrangeRows(
   items: OrganizationItem[],
@@ -67,7 +69,7 @@ export function arrangeRows(
   }
   const rows: ItemRow[] = []
   const seen = new Set<string>()
-  /** Les descendants d'un parent replié sont cachés, pas perdus. */
+  /** The descendants of a folded parent are hidden, not lost. */
   const hide = (item: OrganizationItem) => {
     for (const kid of children.get(item.id) ?? []) {
       if (seen.has(kid.id)) continue
@@ -85,12 +87,12 @@ export function arrangeRows(
     for (const kid of kids) walk(kid, depth + 1, false)
   }
   for (const item of roots) walk(item, 0, Boolean(item.parentId))
-  // une boucle dans les données ne doit pas faire disparaître des éléments
+  // a loop in the data must not make items disappear
   for (const item of items) if (!seen.has(item.id)) walk(item, 0, true)
   return rows
 }
 
-/** Éléments dont le statut appartient au groupe fermé. */
+/** Items whose status belongs to the closed group. */
 export function isClosed(
   item: OrganizationItem,
   statuses: Array<{ name: string; group: string }>,

@@ -4,6 +4,7 @@ import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
 import type { OrganizationList } from '@/lib/api'
 import type { MoveDestination } from '@/lib/workspace'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   open: boolean
@@ -35,12 +36,12 @@ function submit() {
 <template>
   <Modal
     :open="open"
-    :title="`Déplacer ${list?.name ?? 'la liste'}`"
-    description="Choisissez l’espace ou le dossier de destination."
+    :title="t('common.moveNamed', { name: list?.name ?? t('hierarchy.theList') })"
+    :description="t('hierarchy.move.hint')"
     @close="emit('close')"
   >
     <form class="space-y-4" @submit.prevent="submit">
-      <div role="radiogroup" aria-label="Destination" class="grid gap-1.5">
+      <div role="radiogroup" :aria-label="t('hierarchy.move.destination')" class="grid gap-1.5">
         <label
           v-for="destination in destinations"
           :key="destination.key"
@@ -54,16 +55,18 @@ function submit() {
             class="sr-only"
           />
           <span class="min-w-0 flex-1 truncate">{{ destination.label }}</span>
-          <span v-if="isCurrent(destination)" class="text-xs text-muted-foreground">Actuel</span>
+          <span v-if="isCurrent(destination)" class="text-xs text-muted-foreground">{{
+            t('hierarchy.move.current')
+          }}</span>
         </label>
         <p v-if="!destinations.length" class="text-sm text-muted-foreground">
-          Aucun espace disponible.
+          {{ t('hierarchy.move.empty') }}
         </p>
       </div>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="emit('close')">Annuler</Button>
+        <Button variant="outline" @click="emit('close')">{{ t('common.cancel') }}</Button>
         <Button type="submit" :disabled="busy || !chosen || isCurrent(chosen)">
-          {{ busy ? 'Déplacement…' : 'Déplacer' }}
+          {{ busy ? t('common.moving') : t('common.move') }}
         </Button>
       </div>
     </form>

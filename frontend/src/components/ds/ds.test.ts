@@ -13,16 +13,16 @@ import StatusIcon from './StatusIcon.vue'
 import TypeChip from './TypeChip.vue'
 
 describe('TypeChip', () => {
-  it('reste lisible pour un lecteur d’écran en mode compact', () => {
-    const wrapper = mount(TypeChip, { props: { name: 'Tâche', compact: true } })
-    expect(wrapper.get('.sr-only').text()).toBe('Tâche')
+  it('stays readable for a screen reader in compact mode', () => {
+    const wrapper = mount(TypeChip, { props: { name: 'Task', compact: true } })
+    expect(wrapper.get('.sr-only').text()).toBe('Task')
   })
 })
 
 describe('StatusIcon', () => {
   const kinds = ['todo', 'doing', 'review', 'done', 'blocked', 'later'] as const
 
-  it('dessine une forme différente pour chaque statut', () => {
+  it('draws a different shape for each status', () => {
     const shapes = kinds.map((kind) => {
       const svg = mount(StatusIcon, { props: { kind } }).get('svg')
       return svg.element.innerHTML
@@ -30,12 +30,12 @@ describe('StatusIcon', () => {
     expect(new Set(shapes).size).toBe(kinds.length)
   })
 
-  it('porte un nom accessible, sauf quand il est décoratif', () => {
+  it('has an accessible name, except when it is decorative', () => {
     expect(
       mount(StatusIcon, { props: { kind: 'blocked' } })
         .get('svg')
         .attributes('aria-label'),
-    ).toBe('Bloqué')
+    ).toBe('Blocked')
     const decorative = mount(StatusIcon, { props: { kind: 'blocked', decorative: true } }).get(
       'svg',
     )
@@ -45,7 +45,7 @@ describe('StatusIcon', () => {
 })
 
 describe('toneOf', () => {
-  it('reconnaît les teintes et les anciens noms de palette', () => {
+  it('recognizes the tones and the old names of the palette', () => {
     expect(toneOf('green')).toBe('green')
     expect(toneOf('gray')).toBe('slate')
     expect(toneOf('yellow')).toBe('amber')
@@ -56,26 +56,26 @@ describe('toneOf', () => {
 })
 
 describe('PriorityFlag', () => {
-  it('écrit le libellé de la liste en toutes lettres', () => {
+  it('writes the label of the list in full', () => {
     for (const label of ['Urgent', 'Urgente', 'P0'])
       expect(mount(PriorityFlag, { props: { label, level: 'urgent' } }).text()).toBe(label)
   })
 
-  it('tire la teinte et le drapeau plein du niveau, pas du libellé', () => {
-    const urgent = mount(PriorityFlag, { props: { label: 'Basse', level: 'urgent' } })
+  it('takes the tone and the solid flag from the level, not from the label', () => {
+    const urgent = mount(PriorityFlag, { props: { label: 'Low', level: 'urgent' } })
     expect(urgent.get('svg').classes()).toContain('fill-current')
-    const unknown = mount(PriorityFlag, { props: { label: 'Urgente' } })
+    const unknown = mount(PriorityFlag, { props: { label: 'Urgent' } })
     expect(unknown.get('svg').classes()).not.toContain('fill-current')
   })
 
-  it('garde un nom accessible en mode compact', () => {
+  it('keeps an accessible name in compact mode', () => {
     const wrapper = mount(PriorityFlag, { props: { label: 'High', level: 'high', compact: true } })
-    expect(wrapper.get('.sr-only').text()).toBe('Priorité high')
+    expect(wrapper.get('.sr-only').text()).toBe('Priority: high')
   })
 })
 
 describe('AvatarStack', () => {
-  it('limite les avatars et compte les autres', () => {
+  it('limits the avatars and counts the others', () => {
     const people = [
       'Ada Lovelace',
       'Alan Turing',
@@ -88,11 +88,11 @@ describe('AvatarStack', () => {
     expect(wrapper.attributes('aria-label')).toBe(people.map((p) => p.name).join(', '))
   })
 
-  it('ne rend rien sans personne', () => {
+  it('renders nothing without anyone', () => {
     expect(mount(AvatarStack, { props: { people: [] } }).html()).toBe('<!--v-if-->')
   })
 
-  it('calcule les initiales', () => {
+  it('computes the initials', () => {
     expect(initials('Ada Lovelace')).toBe('AL')
     expect(initials('  grace ')).toBe('G')
     expect(initials('')).toBe('?')
@@ -100,7 +100,7 @@ describe('AvatarStack', () => {
 })
 
 describe('CountBadge', () => {
-  it('plafonne l’affichage et masque zéro par défaut', () => {
+  it('caps the display and hides zero by default', () => {
     expect(mount(CountBadge, { props: { count: 250 } }).text()).toBe('99+')
     expect(mount(CountBadge, { props: { count: 7 } }).text()).toBe('7')
     expect(mount(CountBadge, { props: { count: 0 } }).html()).toBe('<!--v-if-->')
@@ -115,28 +115,28 @@ describe('InlineAlert', () => {
     ['warning', 'status'],
     ['error', 'alert'],
     ['conflict', 'alert'],
-  ] as const)('annonce la variante %s avec le rôle %s', (variant, role) => {
+  ] as const)('announces the %s variant with the %s role', (variant, role) => {
     const wrapper = mount(InlineAlert, {
-      props: { variant, title: 'Titre' },
-      slots: { default: 'Texte' },
+      props: { variant, title: 'Title' },
+      slots: { default: 'Text' },
     })
     expect(wrapper.attributes('role')).toBe(role)
-    expect(wrapper.text()).toContain('Titre')
+    expect(wrapper.text()).toContain('Title')
   })
 
-  it('propose une action et se ferme', async () => {
+  it('offers an action and closes', async () => {
     const wrapper = mount(InlineAlert, {
       props: { variant: 'conflict', dismissible: true },
-      slots: { default: 'Modifié ailleurs', action: '<button>Recharger</button>' },
+      slots: { default: 'Changed elsewhere', action: '<button>Reload</button>' },
     })
-    expect(wrapper.text()).toContain('Recharger')
-    await wrapper.get('button[aria-label="Fermer le message"]').trigger('click')
+    expect(wrapper.text()).toContain('Reload')
+    await wrapper.get('button[aria-label="Close the message"]').trigger('click')
     expect(wrapper.emitted('dismiss')).toHaveLength(1)
   })
 })
 
 describe('EmptyState', () => {
-  it('annonce l’erreur, pas les autres cas', () => {
+  it('announces the error, not the other cases', () => {
     expect(
       mount(EmptyState, { props: { kind: 'error', title: 'T', description: 'D' } }).attributes(
         'role',
@@ -149,55 +149,55 @@ describe('EmptyState', () => {
 })
 
 describe('SkeletonRow', () => {
-  it('annonce le chargement et masque les formes', () => {
+  it('announces the loading and hides the shapes', () => {
     const wrapper = mount(SkeletonRow, { props: { count: 3 } })
     expect(wrapper.attributes('aria-busy')).toBe('true')
-    expect(wrapper.text()).toContain('Chargement…')
+    expect(wrapper.text()).toContain('Loading…')
     expect(wrapper.findAll('[aria-hidden="true"]')).toHaveLength(3)
   })
 })
 
 describe('PropertyRow', () => {
-  it('affiche la valeur, ou le texte de remplacement quand elle est vide', () => {
+  it('shows the value, or the replacement text when it is empty', () => {
     const filled = mount(PropertyRow, {
-      props: { label: 'Échéance' },
+      props: { label: 'Due date' },
       slots: { default: '12 mars' },
     })
     expect(filled.text()).toContain('12 mars')
     const empty = mount(PropertyRow, {
-      props: { label: 'Échéance', empty: true, placeholder: 'Aucune' },
+      props: { label: 'Due date', empty: true, placeholder: 'None' },
     })
-    expect(empty.text()).toContain('Aucune')
+    expect(empty.text()).toContain('None')
   })
 
-  it('passe en édition au clic et revient avec Échap', async () => {
+  it('becomes editable on click and goes back with Escape', async () => {
     const wrapper = mount(PropertyRow, {
-      props: { label: 'Titre' },
-      slots: { default: 'Avant', editor: '<input aria-label="Titre" value="Avant" />' },
+      props: { label: 'Title' },
+      slots: { default: 'Before', editor: '<input aria-label="Title" value="Before" />' },
     })
-    await wrapper.get('button[aria-label="Modifier Titre"]').trigger('click')
+    await wrapper.get('button[aria-label="Edit Title"]').trigger('click')
     expect(wrapper.find('input').exists()).toBe(true)
     await wrapper.get('input').trigger('keydown', { key: 'Escape' })
     expect(wrapper.find('input').exists()).toBe(false)
     expect(wrapper.emitted('cancel')).toHaveLength(1)
   })
 
-  it('n’est pas modifiable en lecture seule', async () => {
+  it('cannot be edited when read-only', async () => {
     const wrapper = mount(PropertyRow, {
-      props: { label: 'Titre', readonly: true },
-      slots: { default: 'Valeur' },
+      props: { label: 'Title', readonly: true },
+      slots: { default: 'Value' },
     })
     expect(wrapper.find('button').exists()).toBe(false)
     await wrapper.get('div div div').trigger('click')
     expect(wrapper.emitted('update:editing')).toBeUndefined()
   })
 
-  it('signale l’erreur de façon textuelle et accessible', () => {
+  it('tells the error in text, in an accessible way', () => {
     const wrapper = mount(PropertyRow, {
-      props: { label: 'Montant', error: 'Montant invalide' },
+      props: { label: 'Amount', error: 'Invalid amount' },
       slots: { default: 'abc' },
     })
-    expect(wrapper.get('[role="alert"]').text()).toBe('Montant invalide')
+    expect(wrapper.get('[role="alert"]').text()).toBe('Invalid amount')
     const button = wrapper.get('button')
     expect(button.attributes('aria-invalid')).toBe('true')
     expect(button.attributes('aria-describedby')).toBe(
@@ -216,18 +216,18 @@ vi.mock('vue-sonner', () => ({
 }))
 
 describe('useToast', () => {
-  it('suit un enregistrement réussi puis en échec', async () => {
+  it('follows a save that succeeds then fails', async () => {
     const { toast } = await import('vue-sonner')
     const { useToast } = await import('@/composables/useToast')
     const { trackSave } = useToast()
 
     await expect(trackSave(Promise.resolve(42))).resolves.toBe(42)
-    expect(toast.loading).toHaveBeenCalledWith('Enregistrement…')
-    expect(toast.success).toHaveBeenCalledWith('Enregistré', { id: 'id-1' })
+    expect(toast.loading).toHaveBeenCalledWith('Saving…')
+    expect(toast.success).toHaveBeenCalledWith('Saved', { id: 'id-1' })
 
     await expect(
-      trackSave(Promise.reject(new Error('non')), { error: 'Raté' }),
+      trackSave(Promise.reject(new Error('non')), { error: 'Missed' }),
     ).resolves.toBeUndefined()
-    expect(toast.error).toHaveBeenCalledWith('Raté', { id: 'id-1', duration: 8000 })
+    expect(toast.error).toHaveBeenCalledWith('Missed', { id: 'id-1', duration: 8000 })
   })
 })

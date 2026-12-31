@@ -3,6 +3,7 @@ import { api } from '@/lib/api'
 import { setMentionDirectory } from '@/lib/mentions'
 import type { Person } from '@/lib/people'
 import type { HouseholdInviteInput, HouseholdMember } from '@/types/api'
+import { t } from '@/i18n'
 
 const members = ref<HouseholdMember[]>([])
 const loaded = ref(false)
@@ -10,7 +11,7 @@ const loading = ref(false)
 const error = ref('')
 let pending: Promise<void> | null = null
 
-// Les mentions des commentaires affichent le nom et la photo actuels des membres.
+// The mentions of comments show the current name and picture of the members.
 setMentionDirectory(() =>
   members.value.map((member) => ({
     id: member.id,
@@ -19,7 +20,7 @@ setMentionDirectory(() =>
   })),
 )
 
-/** Utilisateurs partagés par l'application (avatars, Paramètres › Utilisateurs). */
+/** Members shared by the application (avatars, Settings › Members). */
 export function useHouseholdMembers() {
   async function load(force = false) {
     if (pending) return pending
@@ -33,7 +34,7 @@ export function useHouseholdMembers() {
         loaded.value = true
       })
       .catch((reason: unknown) => {
-        error.value = reason instanceof Error ? reason.message : 'Utilisateurs indisponibles.'
+        error.value = reason instanceof Error ? reason.message : t('members.unavailable')
       })
       .finally(() => {
         loading.value = false
@@ -78,7 +79,7 @@ export function useHouseholdMembers() {
     return value
   }
 
-  /** Personnes actives (propriétaire en tête), pour les ronds d'avatar. */
+  /** Active people (owner first), for the avatars. */
   const people = computed<Person[]>(() =>
     members.value
       .filter((member) => !member.archivedAt && member.status === 'active')
@@ -97,7 +98,7 @@ export function useHouseholdMembers() {
   }
 }
 
-/** Remet l'état partagé à zéro entre deux tests. */
+/** Resets the shared state between two tests. */
 export function resetHouseholdMembersForTests() {
   members.value = []
   loaded.value = false

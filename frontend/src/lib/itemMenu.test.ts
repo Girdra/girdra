@@ -14,9 +14,9 @@ const item = (extra: Partial<OrganizationItem> = {}): OrganizationItem => ({
   id: 'i1',
   listId: 'l1',
   type: 'task',
-  title: 'Isoler les combles',
+  title: 'Insulate the attic',
   description: '',
-  status: 'En cours',
+  status: 'In progress',
   order: 1024,
   version: 3,
   ...extra,
@@ -26,16 +26,16 @@ const input = (extra: Partial<ItemMenuInput> = {}): ItemMenuInput => ({
   item: item(),
   readonlyList: false,
   statuses: [
-    { id: 's1', name: 'À faire', group: 'active' },
-    { id: 's2', name: 'En cours', group: 'active' },
+    { id: 's1', name: 'To do', group: 'active' },
+    { id: 's2', name: 'In progress', group: 'active' },
   ],
   lists: [
-    { id: 'l1', name: 'Maison' },
-    { id: 'l2', name: 'Jardin' },
+    { id: 'l1', name: 'Home' },
+    { id: 'l2', name: 'Garden' },
   ],
   openMode: 'panel',
   types: [
-    { id: 'task', name: 'Tâche' },
+    { id: 'task', name: 'Task' },
     { id: 'bug', name: 'Bug' },
   ],
   favorite: false,
@@ -46,8 +46,8 @@ const find = (entries: MenuEntry[], id: string) => entries.find((entry) => entry
 const ids = (entries: MenuEntry[]) =>
   entries.filter((entry) => entry.kind !== 'separator').map((entry) => entry.id)
 
-describe('menu d’un item', () => {
-  it('propose toutes les actions prévues, « Déplacer vers… » restant une option parmi d’autres', () => {
+describe('menu of an item', () => {
+  it('offers all the planned actions, with “Move to…” as one option among others', () => {
     expect(ids(itemMenu(input()))).toEqual([
       'open',
       'open-in',
@@ -73,7 +73,7 @@ describe('menu d’un item', () => {
     ])
   })
 
-  it('désactive « Aller au parent », « Monter » et « Descendre » quand ils n’ont pas de sens', () => {
+  it('disables “Go to parent”, “Move up” and “Move down” when they make no sense', () => {
     const entries = itemMenu(input())
     expect(find(entries, 'parent-open')).toMatchObject({ disabled: true })
     expect(find(entries, 'sibling-up')).toMatchObject({ disabled: true })
@@ -88,7 +88,7 @@ describe('menu d’un item', () => {
     expect(find(placed, 'sibling-down')).toMatchObject({ disabled: true })
   })
 
-  it('coche la valeur courante des sous-menus', () => {
+  it('checks the current value of the submenus', () => {
     const entries = itemMenu(input({ openMode: 'modal' }))
     const checked = (id: string) => {
       const entry = find(entries, id)
@@ -96,65 +96,65 @@ describe('menu d’un item', () => {
     }
     expect(checked('open-in')).toEqual(['open-in:modal'])
     expect(checked('move-list')).toEqual(['move-list:l1'])
-    expect(checked('move-column')).toEqual(['move-column:En cours'])
+    expect(checked('move-column')).toEqual(['move-column:In progress'])
     expect(checked('type')).toEqual(['type:task'])
   })
 
-  it('désactive avec sa raison une action indisponible', () => {
+  it('disables an unavailable action with its reason', () => {
     const entries = itemMenu(input())
     expect(find(entries, 'assign')).not.toHaveProperty('disabled')
     expect(find(itemMenu(input({ readonlyList: true })), 'assign')).toMatchObject({
       disabled: true,
-      reason: expect.stringContaining('lecture seule'),
+      reason: expect.stringContaining('read only'),
     })
     expect(find(entries, 'priority')).toMatchObject({
       disabled: true,
-      reason: expect.stringContaining('Priorité'),
+      reason: expect.stringContaining('Priority'),
     })
     expect(find(entries, 'parent-detach')).toMatchObject({
       disabled: true,
-      reason: 'Cet élément n’a pas de parent.',
+      reason: 'This item has no parent.',
     })
   })
 
-  it('active la priorité quand la liste a un champ dédié', () => {
+  it('enables the priority when the list has a dedicated field', () => {
     const entries = itemMenu(
-      input({ priority: { fieldId: 'f1', options: ['Haute', 'Basse'], current: 'Basse' } }),
+      input({ priority: { fieldId: 'f1', options: ['High', 'Low'], current: 'Low' } }),
     )
     const priority = find(entries, 'priority')
     expect(priority).not.toHaveProperty('disabled')
     expect(priority).toMatchObject({
       options: [
-        { id: 'priority:Haute', checked: false },
-        { id: 'priority:Basse', checked: true },
+        { id: 'priority:High', checked: false },
+        { id: 'priority:Low', checked: true },
       ],
     })
   })
 
-  it('permet de détacher un item qui a un parent et de changer son parent', () => {
+  it('lets an item with a parent be detached or get another parent', () => {
     const entries = itemMenu(input({ item: item({ parentId: 'p1' }) }))
     expect(find(entries, 'parent-detach')).not.toHaveProperty('disabled')
-    expect(find(entries, 'parent-set')).toMatchObject({ label: 'Changer le parent…' })
+    expect(find(entries, 'parent-set')).toMatchObject({ label: 'Change the parent…' })
   })
 
-  it('n’autorise pas à changer de liste un item qui a un parent ou des enfants', () => {
+  it('does not let an item with a parent or children change list', () => {
     for (const extra of [{ parentId: 'p1' }, { isParent: true }]) {
       const entry = find(itemMenu(input({ item: item(extra) })), 'move-list')
-      expect(entry).toMatchObject({ disabled: true, reason: expect.stringContaining('Détachez') })
+      expect(entry).toMatchObject({ disabled: true, reason: expect.stringContaining('Detach') })
     }
   })
 
-  it('verrouille les modifications d’un item lié à une source ou d’une liste en lecture seule', () => {
+  it('locks the changes of an item linked to a source or of a read-only list', () => {
     const linked = itemMenu(input({ item: item({ sourceRef: { domain: 'purchases', id: 'a' } }) }))
     for (const id of ['rename', 'duplicate', 'archive', 'due', 'type'])
       expect(find(linked, id), id).toMatchObject({ disabled: true })
     expect(find(linked, 'open')).not.toHaveProperty('disabled')
     expect(find(linked, 'copy-link')).not.toHaveProperty('disabled')
-    expect(lockReason(item(), true)).toBe('Cette liste est en lecture seule.')
+    expect(lockReason(item(), true)).toBe('This list is read only.')
     expect(lockReason(item(), false)).toBeUndefined()
   })
 
-  it('propose de retirer une échéance seulement quand il y en a une', () => {
+  it('offers to remove a due date only when there is one', () => {
     const options = (entries: MenuEntry[]) => {
       const due = find(entries, 'due')
       return due?.kind === 'sub' ? due.options.map((o) => o.id) : []
@@ -165,23 +165,23 @@ describe('menu d’un item', () => {
     )
   })
 
-  it('alterne favoris', () => {
+  it('toggles the favorites', () => {
     expect(find(itemMenu(input({ favorite: true })), 'favorite')).toMatchObject({
-      label: 'Retirer des favoris',
+      label: 'Remove from favorites',
     })
   })
 
-  it('ne propose aucune suppression physique, seulement l’archivage logique', () => {
+  it('offers no physical deletion, only the logical archiving', () => {
     const labels = itemMenu(input())
       .filter((entry) => entry.kind !== 'separator')
       .map((entry) => entry.label.toLowerCase())
     expect(labels.some((label) => label.includes('supprim'))).toBe(false)
-    expect(find(itemMenu(input()), 'archive')).toMatchObject({ label: 'Archiver', danger: true })
+    expect(find(itemMenu(input()), 'archive')).toMatchObject({ label: 'Archive', danger: true })
   })
 })
 
-describe('raccourcis dans les menus', () => {
-  it('affiche le raccourci du registre à côté des actions qui en ont un', () => {
+describe('shortcuts in the menus', () => {
+  it('shows the shortcut of the registry next to the actions that have one', () => {
     const entries = itemMenu(input())
     const hint = (id: string) => {
       const entry = find(entries, id)
@@ -196,15 +196,15 @@ describe('raccourcis dans les menus', () => {
   })
 })
 
-describe('menu d’un item archivé', () => {
-  it('restaure et consulte sans rien modifier', () => {
+describe('menu of an archived item', () => {
+  it('restores and opens without changing anything', () => {
     const entries = archivedItemMenu()
     expect(ids(entries)).toEqual(['restore', 'open-readonly', 'copy-link'])
   })
 })
 
-describe('menu d’un conteneur', () => {
-  it('adapte les actions à la liste, au dossier et à l’espace', () => {
+describe('menu of a container', () => {
+  it('adapts the actions to the list, the folder and the space', () => {
     const base = { canMoveUp: true, canMoveDown: true }
     expect(ids(containerMenu({ kind: 'list', ...base }))).toEqual([
       'new-item',
@@ -228,7 +228,7 @@ describe('menu d’un conteneur', () => {
     expect(ids(containerMenu({ kind: 'space', ...base }))).toContain('new-folder')
   })
 
-  it('propose « Partager… » aux administrateurs seulement', () => {
+  it('offers “Share…” to the admins only', () => {
     const base = { canMoveUp: true, canMoveDown: true }
     expect(ids(containerMenu({ kind: 'space', ...base, canShare: true }))).toContain('share')
     expect(ids(containerMenu({ kind: 'space', ...base }))).not.toContain('share')
@@ -236,7 +236,7 @@ describe('menu d’un conteneur', () => {
     expect(ids(itemMenu(input()))).not.toContain('share')
   })
 
-  it('réduit le menu d’un membre à ses favoris et, s’il modifie, à l’ajout', () => {
+  it('reduces the menu of a member to their favorites and, with edit access, to the creation', () => {
     expect(ids(memberContainerMenu({ kind: 'list', canAdd: true }))).toEqual([
       'new-item',
       'favorite',
@@ -245,19 +245,19 @@ describe('menu d’un conteneur', () => {
     expect(memberContainerMenu({ kind: 'space', canAdd: true })).toEqual([])
   })
 
-  it('verrouille un élément partagé en lecture et une ligne parente', () => {
-    expect(lockReason({ ...input().item, access: 'read' }, false)).toContain('lecture seule')
-    expect(lockReason({ ...input().item, accessPath: true }, false)).toContain('Ligne parente')
+  it('locks an item shared as read-only and a parent row', () => {
+    expect(lockReason({ ...input().item, access: 'read' }, false)).toContain('read only')
+    expect(lockReason({ ...input().item, accessPath: true }, false)).toContain('Parent row')
     expect(lockReason({ ...input().item, access: 'edit' }, false)).toBeUndefined()
   })
 
-  it('désactive Monter et Descendre aux extrémités, avec leur raison', () => {
+  it('disables Move up and Move down at both ends, with their reason', () => {
     const entries = containerMenu({ kind: 'list', canMoveUp: false, canMoveDown: true })
     expect(find(entries, 'up')).toMatchObject({ disabled: true, reason: expect.any(String) })
     expect(find(entries, 'down')).not.toHaveProperty('disabled')
   })
 
-  it('propose de configurer statuts, champs, vues et modèles', () => {
+  it('offers to configure statuses, fields, views and templates', () => {
     const configure = find(
       containerMenu({ kind: 'list', canMoveUp: true, canMoveDown: true }),
       'configure',

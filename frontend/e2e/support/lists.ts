@@ -5,16 +5,16 @@ const offlineCacheKey = btoa(String.fromCharCode(...new Uint8Array(32).fill(23))
   .replace(/\+/g, '-')
   .replace(/\//g, '_')
 export const statuses = [
-  { id: 's1', name: 'À faire', color: 'gray', group: 'active' },
-  { id: 's2', name: 'En cours', color: 'blue', group: 'active' },
-  { id: 's3', name: 'Terminé', color: 'green', group: 'done' },
+  { id: 's1', name: 'To do', color: 'gray', group: 'active' },
+  { id: 's2', name: 'In progress', color: 'blue', group: 'active' },
+  { id: 's3', name: 'Done', color: 'green', group: 'done' },
 ]
 export const list = {
   id: 'list-1',
   spaceId: 'space-1',
   ownerId: 'e2e@girdra.test',
-  name: 'Maison',
-  description: 'Chantiers',
+  name: 'Home',
+  description: 'Building sites',
   domain: 'tasks',
   icon: 'home',
   color: 'blue',
@@ -50,33 +50,33 @@ export type Item = typeof baseItem & {
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
 
-/** API simulée d'une liste « Maison » à deux éléments ; renvoie les requêtes d'écriture reçues. */
+/** Simulated API of a “Home” list with two items; returns the write requests received. */
 export async function mockApp(
   page: Page,
   initial?: Item[],
-  /** Statuts HTTP à renvoyer, dans l'ordre, aux prochaines écritures d'un élément (409 : conflit). */
+  /** HTTP statuses to return, in order, for the next writes of an item (409: conflict). */
   failures: number[] = [],
-  /** Types de tâches déjà configurés. */
+  /** Item types already configured. */
   taskTypes: Array<Record<string, unknown>> = [],
-  /** Modèles d'items déjà enregistrés. */
+  /** Item templates already saved. */
   itemTemplates: Array<Record<string, unknown>> = [],
-  /** Règles de récurrence déjà enregistrées (clés camelCase, comme les lectures du serveur). */
+  /** Recurrence rules already saved (camelCase keys, like the server reads). */
   recurrences: Array<Record<string, unknown>> = [],
 ) {
   let items: Item[] = initial ?? [
     {
       ...baseItem,
       id: 'item-1',
-      title: 'Rédiger le devis',
-      status: 'À faire',
+      title: 'Write the quote',
+      status: 'To do',
       order: 1024,
       version: 1,
     },
     {
       ...baseItem,
       id: 'item-2',
-      title: 'Peindre le salon',
-      status: 'En cours',
+      title: 'Paint the living room',
+      status: 'In progress',
       order: 1024,
       version: 1,
     },
@@ -109,7 +109,7 @@ export async function mockApp(
         algorithm: 'HKDF-SHA-256/AES-GCM-256',
       })
     if (path === '/api/v1/apps/preferences') {
-      // Comme le serveur : une partie absente du corps est conservée.
+      // Like the server: a part missing from the body is kept.
       if (method === 'PUT')
         appPreferences = {
           version: appPreferences.version + 1,
@@ -213,7 +213,7 @@ export async function mockApp(
           ...changes,
           ...(target.order !== undefined ? { order: target.order } : {}),
           version: current.version + 1,
-          completedAt: changes.status === 'Terminé' ? now : null,
+          completedAt: changes.status === 'Done' ? now : null,
         }
         items = items.map((entry) => (entry.id === saved.id ? (saved as Item) : entry))
         return {
@@ -230,7 +230,7 @@ export async function mockApp(
         ...baseItem,
         id: `item-${items.length + 1}`,
         title: String(body?.title),
-        status: 'À faire',
+        status: 'To do',
         order: 4096,
         version: 1,
       }
@@ -256,13 +256,13 @@ export async function mockApp(
     }
     if (itemMatch && method === 'PUT' && failures.length) {
       const status = failures.shift()!
-      // la version du serveur avance : le brouillon du client est périmé
+      // the server version moves on: the client draft is outdated
       items = items.map((entry) =>
         entry.id === itemMatch[1]
-          ? { ...entry, title: `${entry.title} (serveur)`, version: 9 }
+          ? { ...entry, title: `${entry.title} (server)`, version: 9 }
           : entry,
       )
-      return json(route, { title: 'Erreur', status, detail: 'refusé' }, status)
+      return json(route, { title: 'Error', status, detail: 'refused' }, status)
     }
     if (itemMatch && method === 'PUT') {
       const saved = {
@@ -335,7 +335,8 @@ export async function mockApp(
       )
     }
     if (path === '/api/v1/recurrence-rules/preview' && method === 'POST') {
-      // le serveur calcule : le mock renvoie des échéances fixes, le client ne les recalcule pas
+      // the server computes: the mock returns fixed due dates, the client does not compute them
+      // again
       return json(route, {
         occurrences: ['2026-11-02T00:00:00Z', '2026-11-05T00:00:00Z', '2026-11-09T00:00:00Z'],
       })
@@ -343,7 +344,7 @@ export async function mockApp(
     if (path === '/api/v1/recurrence-rules' && method === 'POST') {
       const created = { id: `rule-${recurrences.length + 1}`, paused: false, version: 1, ...body }
       recurrences.push(created)
-      // les écritures répondent avec les clés Go historiques
+      // writes answer with the historical Go keys
       return json(route, {
         ID: created.id,
         Target: 'task',

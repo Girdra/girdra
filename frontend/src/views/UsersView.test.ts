@@ -80,20 +80,20 @@ describe('UsersView', () => {
     const wrapper = await mountView()
     const rows = wrapper.findAll('[data-testid="user-entry"]')
     expect(rows.map((row) => row.text().split('\n')[0])).toHaveLength(3)
-    expect(rows[0]!.text()).toContain('Propriétaire')
+    expect(rows[0]!.text()).toContain('Owner')
     expect(rows[1]!.text()).toContain('Camille')
-    expect(rows[2]!.text()).toContain('Invité')
-    expect(rows[1]!.find('[aria-label="Rôle de Camille"]').exists()).toBe(true)
+    expect(rows[2]!.text()).toContain('Invited')
+    expect(rows[1]!.find('[aria-label="Role of Camille"]').exists()).toBe(true)
     expect(rows[0]!.find('button').exists()).toBe(false)
   })
 
-  it('invites a member and explains when no e-mail could leave', async () => {
+  it('invites a member and explains when no email could leave', async () => {
     mocks.householdMembers.mockResolvedValue([])
     mocks.inviteHouseholdMember.mockResolvedValue({
       member: member({ status: 'invited' }),
       mailSent: false,
-      mailDetail: 'Aucun serveur d’envoi d’e-mails n’est configuré.',
-      link: 'https://girdra.example.com/mot-de-passe#token',
+      mailDetail: 'No email server is configured.',
+      link: 'https://girdra.example.com/set-password#token',
       linkExpiresAt: '2026-12-31T10:00:00Z',
     })
     const wrapper = await mountView()
@@ -114,19 +114,19 @@ describe('UsersView', () => {
       role: 'member',
     })
     const notice = wrapper.get('[data-testid="password-link"]')
-    expect(notice.text()).toContain('https://girdra.example.com/mot-de-passe#token')
-    expect(notice.text()).toContain('Aucun serveur d’envoi')
+    expect(notice.text()).toContain('https://girdra.example.com/set-password#token')
+    expect(notice.text()).toContain('No email server')
 
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     await notice
       .findAll('button')
-      .find((button) => button.text() === 'Copier le lien')!
+      .find((button) => button.text() === 'Copy the link')!
       .trigger('click')
     await settle()
     vi.unstubAllGlobals()
-    expect(writeText).toHaveBeenCalledWith('https://girdra.example.com/mot-de-passe#token')
-    expect(notice.text()).toContain('Lien copié')
+    expect(writeText).toHaveBeenCalledWith('https://girdra.example.com/set-password#token')
+    expect(notice.text()).toContain('Link copied')
     expect(wrapper.text()).toContain('Camille')
   })
 
@@ -135,11 +135,10 @@ describe('UsersView', () => {
     mocks.householdPasswordLink.mockResolvedValue({
       member: member({}),
       mailSent: false,
-      link: 'https://girdra.example.com/mot-de-passe#recovery',
+      link: 'https://girdra.example.com/set-password#recovery',
     })
     const wrapper = await mountView()
-    const renew = () =>
-      wrapper.findAll('button').find((button) => button.text() === 'Nouveau lien')!
+    const renew = () => wrapper.findAll('button').find((button) => button.text() === 'New link')!
     await renew().trigger('click')
     await settle()
     expect(mocks.householdPasswordLink).toHaveBeenCalledWith('m1')
@@ -148,12 +147,12 @@ describe('UsersView', () => {
     mocks.householdPasswordLink.mockResolvedValue({
       member: member({}),
       mailSent: true,
-      link: 'https://girdra.example.com/mot-de-passe#mailed',
+      link: 'https://girdra.example.com/set-password#mailed',
     })
     await renew().trigger('click')
     await settle()
     expect(wrapper.find('[data-testid="password-link"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Lien envoyé à camille@example.com.')
+    expect(wrapper.text()).toContain('Link sent to camille@example.com.')
   })
 
   it('revokes a member', async () => {
@@ -162,11 +161,11 @@ describe('UsersView', () => {
       member({ version: 2, archivedAt: '2026-11-30T12:00:00Z' }),
     )
     const wrapper = await mountView()
-    const revoke = wrapper.findAll('button').find((button) => button.text() === 'Retirer l’accès')!
+    const revoke = wrapper.findAll('button').find((button) => button.text() === 'Remove access')!
     await revoke.trigger('click')
     await settle()
     expect(mocks.revokeHouseholdMember).toHaveBeenCalledWith('m1', 1)
-    expect(wrapper.text()).toContain('Accès retiré')
+    expect(wrapper.text()).toContain('Access removed')
   })
 
   it('updates application access for a member explicitly', async () => {
@@ -183,7 +182,7 @@ describe('UsersView', () => {
 
     const wrapper = await mountView()
     const checkbox = wrapper.find('input[type="checkbox"]')
-    expect(checkbox.attributes('aria-label')).toBe('Accès à Chores pour Camille')
+    expect(checkbox.attributes('aria-label')).toBe('Access to Chores for Camille')
     await checkbox.setValue(true)
     await settle()
 
@@ -200,14 +199,12 @@ describe('UsersView', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     const wrapper = await mountView()
-    const revoke = wrapper
-      .findAll('button')
-      .find((button) => button.text() === 'Révoquer les clés')!
+    const revoke = wrapper.findAll('button').find((button) => button.text() === 'Revoke passkeys')!
     await revoke.trigger('click')
     await settle()
 
     expect(mocks.deleteMemberPasskeys).toHaveBeenCalledWith('camille@example.com')
-    expect(wrapper.text()).toContain('2 clé(s) d’accès révoquée(s) pour Camille.')
+    expect(wrapper.text()).toContain('2 passkeys revoked for Camille.')
   })
 
   it('sets an explicit application role and shows its source', async () => {
@@ -235,8 +232,8 @@ describe('UsersView', () => {
     )
 
     const wrapper = await mountView()
-    expect(wrapper.text()).toContain('contributor (correspondance Girdra)')
-    await chooseField(wrapper, 'Rôle Chores pour Camille', 'administrator')
+    expect(wrapper.text()).toContain('contributor (Girdra mapping)')
+    await chooseField(wrapper, 'Role Chores for Camille', 'administrator')
     await settle()
 
     expect(mocks.updateHouseholdMember).toHaveBeenCalledWith('m1', {

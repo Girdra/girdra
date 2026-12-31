@@ -6,35 +6,35 @@ import FieldDialog from './FieldDialog.vue'
 const body = () => new DOMWrapper(document.body)
 
 describe('FieldDialog', () => {
-  it('crée un champ texte avec son nom', async () => {
+  it('creates a text field with its name', async () => {
     const wrapper = mount(FieldDialog, { props: { open: true }, attachTo: document.body })
-    await body().get('input[maxlength="60"]').setValue('  Fournisseur ')
+    await body().get('input[maxlength="60"]').setValue('  Supplier ')
     await body().get('form').trigger('submit')
-    expect(wrapper.emitted('submit')![0]).toEqual([{ name: 'Fournisseur', type: 'text' }])
+    expect(wrapper.emitted('submit')![0]).toEqual([{ name: 'Supplier', type: 'text' }])
     wrapper.unmount()
   })
 
-  it('exige au moins un choix pour un champ à choix et nettoie la liste', async () => {
+  it('requires at least one option for a choice field and cleans the list', async () => {
     const wrapper = mount(FieldDialog, { props: { open: true }, attachTo: document.body })
-    await body().get('input[maxlength="60"]').setValue('Priorité')
+    await body().get('input[maxlength="60"]').setValue('Priority')
     await chooseField(wrapper, 'field-type', 'select')
-    expect(body().get('[role="alert"]').text()).toContain('au moins un choix')
+    expect(body().get('[role="alert"]').text()).toContain('at least one option')
     await body().get('form').trigger('submit')
     expect(wrapper.emitted('submit')).toBeUndefined()
-    await body().get('textarea').setValue('Basse, Haute\nHaute ;  Urgente')
+    await body().get('textarea').setValue('Low, High\nHigh ;  Urgent')
     await body().get('form').trigger('submit')
     expect(wrapper.emitted('submit')![0]).toEqual([
-      { name: 'Priorité', type: 'select', options: ['Basse', 'Haute', 'Urgente'] },
+      { name: 'Priority', type: 'select', options: ['Low', 'High', 'Urgent'] },
     ])
     wrapper.unmount()
   })
 
-  it('affiche l’erreur du serveur', () => {
+  it('shows the error of the server', () => {
     const wrapper = mount(FieldDialog, {
-      props: { open: true, error: 'Ce champ existe déjà.' },
+      props: { open: true, error: 'This field already exists.' },
       attachTo: document.body,
     })
-    expect(body().text()).toContain('Ce champ existe déjà.')
+    expect(body().text()).toContain('This field already exists.')
     wrapper.unmount()
   })
 })

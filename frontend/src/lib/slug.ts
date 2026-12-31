@@ -1,13 +1,15 @@
+import { t } from '@/i18n'
+
 /**
- * Segments lisibles des adresses (espace, dossier, liste). Un nœud sans slug garde son
- * identifiant dans l'adresse ; les règles reflètent la validation du serveur.
+ * Readable segments of the addresses (space, folder, list). A node without a slug keeps its id in
+ * the address; the rules mirror the validation of the server.
  */
 export const MAX_SLUG_LENGTH = 60
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-/** Propose un slug à partir d'un nom : « Achats & devis 2026 » → « achats-devis-2026 ». */
+/** Suggests a slug from a name: “Purchases & quotes 2026” → “purchases-quotes-2026”. */
 export function proposeSlug(name: string): string {
   const base = name
     .normalize('NFD')
@@ -23,7 +25,7 @@ export function proposeSlug(name: string): string {
   return (boundary > 0 ? cut.slice(0, boundary) : cut).replace(/-+$/, '')
 }
 
-/** Ajoute un suffixe numérique (`-2`, `-3`…) tant que le slug est pris à ce niveau. */
+/** Adds a numeric suffix (`-2`, `-3`…) as long as the slug is taken at this level. */
 export function uniqueSlug(base: string, taken: Iterable<string>): string {
   if (!base) return ''
   const used = new Set(taken)
@@ -35,20 +37,19 @@ export function uniqueSlug(base: string, taken: Iterable<string>): string {
   }
 }
 
-/** Message d'erreur d'un slug saisi, ou chaîne vide s'il est valable (vide = identifiant). */
+/** Error message for a typed slug, or an empty string if it is valid (empty = id). */
 export function slugError(value: string): string {
   if (!value) return ''
-  if (value.length > MAX_SLUG_LENGTH) return `${MAX_SLUG_LENGTH} caractères maximum.`
-  if (!SLUG_PATTERN.test(value))
-    return 'Lettres minuscules sans accent, chiffres et tirets uniquement.'
-  if (UUID_PATTERN.test(value)) return 'L’adresse ne peut pas ressembler à un identifiant.'
+  if (value.length > MAX_SLUG_LENGTH) return t('hierarchy.slugTooLong', { number: MAX_SLUG_LENGTH })
+  if (!SLUG_PATTERN.test(value)) return t('hierarchy.slugInvalid')
+  if (UUID_PATTERN.test(value)) return t('hierarchy.slugLooksLikeId')
   return ''
 }
 
-/** Segment d'adresse d'un nœud : son slug, à défaut son identifiant. */
+/** Address segment of a node: its slug, otherwise its id. */
 export const segmentOf = (node: { id: string; slug?: string }) => node.slug || node.id
 
-/** Un segment désigne un nœud par son slug ou, à défaut, par son identifiant. */
+/** A segment names a node by its slug or, failing that, by its id. */
 export function findBySegment<T extends { id: string; slug?: string }>(
   nodes: T[],
   segment: string,

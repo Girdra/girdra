@@ -12,6 +12,7 @@ import { api } from '@/lib/api'
 import { lastSignInMethod } from '@/lib/signIn'
 import { oidcReturnTarget } from '@/lib/oidcReturn'
 import { clearOfflineData } from '@/pwa/offlineStore'
+import { t } from '@/i18n'
 const itemPanelHost = provideItemPanelHost()
 const auth = useAuth()
 watch(auth.user, (user) => {
@@ -20,9 +21,9 @@ watch(auth.user, (user) => {
 const { theme } = useTheme()
 const router = useRouter()
 const route = useRoute()
-const LIST_ROUTES = new Set(['liste', 'listes'])
+const LIST_ROUTES = new Set(['list', 'lists'])
 const pageKey = (current: { name?: unknown; path: string }) =>
-  typeof current.name === 'string' && LIST_ROUTES.has(current.name) ? 'listes' : current.path
+  typeof current.name === 'string' && LIST_ROUTES.has(current.name) ? 'lists' : current.path
 const SETUP_PATH = '/setup'
 /** An empty instance only shows its setup screen, which closes once the owner exists. */
 async function setupRequired(): Promise<boolean> {
@@ -44,8 +45,8 @@ async function canReplayProvider(): Promise<boolean> {
 
 function redirectToLogin() {
   void clearOfflineData()
-  if (route.path !== '/connexion' && !route.meta.public) {
-    void router.replace({ path: '/connexion', query: { returnTo: route.fullPath } })
+  if (route.path !== '/login' && !route.meta.public) {
+    void router.replace({ path: '/login', query: { returnTo: route.fullPath } })
   }
 }
 
@@ -53,22 +54,22 @@ onMounted(async () => {
   window.addEventListener('girdra-auth-required', redirectToLogin)
   await auth.load()
   if (!auth.user.value) {
-    // La première page peut encore se charger : sans attendre, son accès public serait inconnu.
+    // The first page may still be loading: without waiting, its public access would be unknown.
     await router.isReady()
     if (await setupRequired()) await router.replace(SETUP_PATH)
-    else if (!route.meta.public || route.path === SETUP_PATH) await router.replace('/connexion')
+    else if (!route.meta.public || route.path === SETUP_PATH) await router.replace('/login')
   } else if (window.location.pathname === SETUP_PATH) {
     // `route` does not name this page yet: it loads on demand.
     await router.isReady()
     await router.replace('/')
   }
-  if (auth.user.value && route.path === '/connexion') {
-    // Une application demande une connexion OIDC : la session Girdra existante ne
-    // suffit pas (cookie d'autorisation distinct), on rejoue la connexion avec le retour.
-    // Seul un fournisseur peut la rejouer seul ; sinon la page demande de s'identifier.
+  if (auth.user.value && route.path === '/login') {
+    // An application asks for an OIDC sign-in: the existing Girdra session is not enough (separate
+    // authorization cookie), so the sign-in runs again with the return address. Only a provider can
+    // do it alone; otherwise the page asks to sign in.
     const returnTo = oidcReturnTarget(route.query.returnTo)
-    if (returnTo && (route.query.erreur || !(await canReplayProvider()))) return
-    // Garde-fou : une seule relance par minute, pour ne jamais boucler si le cookie OIDC est refusé.
+    if (returnTo && (route.query.error || !(await canReplayProvider()))) return
+    // Safeguard: a single restart per minute, so that it never loops if the OIDC cookie is refused.
     const last = Number(sessionStorage.getItem('house-oidc-retry') ?? 0)
     if (returnTo && Date.now() - last > 60_000) {
       sessionStorage.setItem('house-oidc-retry', String(Date.now()))
@@ -89,13 +90,15 @@ onBeforeUnmount(() => window.removeEventListener('girdra-auth-required', redirec
       <div
         class="mx-auto mb-3 size-8 animate-spin rounded-full border-2 border-muted border-t-primary"
       />
-      <p class="text-sm text-muted-foreground">Chargement…</p>
+      <p class="text-sm text-muted-foreground">{{ t('common.loading') }}</p>
     </div>
   </div>
   <RouterView v-else-if="route.meta.public" />
   <AppShell v-else-if="auth.user.value">
     <RouterView v-slot="{ Component, route: current }">
-      <!-- Clé = chemin, sauf pour les listes : passer d'une liste à l'autre ne remonte pas la page. -->
+      <!--
+        Key = path, except for lists: going from one list to another does not remount the page.
+      -->
       <MotionSwitch kind="page">
         <div :key="pageKey(current)"><component :is="Component" /></div>
       </MotionSwitch>

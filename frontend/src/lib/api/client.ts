@@ -1,23 +1,23 @@
 import type { AccessTokenResponse, ApiErrorBody, Attachment } from '@/types/api'
+import { t } from '@/i18n'
 
-export const STALE_MESSAGE =
-  'Ces données ont été modifiées ailleurs. Rechargez la liste puis réessayez.'
+export const STALE_MESSAGE = t('errors.conflict')
 
-/** Message montré à la personne : jamais un code HTTP, une pile ou le texte brut d'un échec réseau. */
+/**
+ * Message shown to the person: never an HTTP code, a stack or the raw text of a network failure.
+ */
 export function friendlyMessage(status: number, detail?: string): string {
-  if (status === 0) return 'Connexion impossible. Vérifiez votre réseau, puis réessayez.'
-  if (status === 401) return 'Votre session a expiré. Reconnectez-vous pour continuer.'
-  if (status === 403) return 'Vous n’avez pas accès à cette ressource.'
-  if (status === 404) return 'Introuvable : cet élément a peut-être été archivé ou supprimé.'
+  if (status === 0) return t('errors.network')
+  if (status === 401) return t('errors.sessionExpired')
+  if (status === 403) return t('errors.forbidden')
+  if (status === 404) return t('errors.notFound')
   if (status === 409) return STALE_MESSAGE
-  if (status === 413) return 'Le fichier est trop volumineux.'
-  if (status === 429) return 'Trop de demandes. Patientez un instant, puis réessayez.'
-  if (status >= 500) return 'Le serveur a rencontré un problème. Réessayez dans un instant.'
-  // 400 et 422 : le serveur dit ce qui ne va pas, sauf message générique de validation
+  if (status === 413) return t('errors.fileTooLarge')
+  if (status === 429) return t('errors.tooManyRequests')
+  if (status >= 500) return t('errors.server')
+  // 400 and 422: the server tells what is wrong, except for a generic validation message
   const generic = !detail || /^validation failed$/i.test(detail.trim())
-  return generic
-    ? 'Certaines informations ne sont pas valides. Vérifiez-les puis réessayez.'
-    : detail
+  return generic ? t('errors.validation') : detail
 }
 
 export class ApiError extends Error {
@@ -29,7 +29,9 @@ export class ApiError extends Error {
   }
 }
 
-/** Appels faits sans session : leur 401 est un refus d'identifiants, pas une session expirée. */
+/**
+ * Calls made without a session: their 401 is a refusal of the credentials, not an expired session.
+ */
 const ANONYMOUS_PATHS = [
   '/auth/session',
   '/auth/refresh',
@@ -98,7 +100,7 @@ async function checkedResponse(response: Response, path: string): Promise<Respon
   throw new ApiError(friendlyMessage(response.status, body.detail ?? body.message), response.status)
 }
 
-/** Un échec réseau devient une `ApiError` de statut 0 avec un message lisible. */
+/** A network failure becomes an `ApiError` with status 0 and a readable message. */
 async function send(path: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(`/api${path}`, {

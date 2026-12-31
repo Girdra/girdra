@@ -2,7 +2,7 @@ import { ref, watch } from 'vue'
 import { api } from '@/lib/api'
 import type { GirdraNotification } from '@/types/api'
 
-/** Notifications de l'Inbox qui portent sur un élément ; vide tant qu'aucun élément n'est ouvert. */
+/** Inbox notifications about an item; empty as long as no item is open. */
 export function useItemNotifications(itemId: () => string | undefined) {
   const notifications = ref<GirdraNotification[]>([])
   watch(
@@ -12,7 +12,7 @@ export function useItemNotifications(itemId: () => string | undefined) {
       if (!id) return
       try {
         const all = await api.notifications()
-        // la liste a pu changer pendant la requête
+        // the list may have changed during the request
         if (itemId() === id)
           notifications.value = (Array.isArray(all) ? all : []).filter(
             (notification) => notification.itemId === id,

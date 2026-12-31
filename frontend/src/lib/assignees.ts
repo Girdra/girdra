@@ -1,27 +1,29 @@
 import type { Person } from '@/lib/people'
 import type { HouseholdMember } from '@/types/api'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
-/** Identifiant d'assignation du propriétaire, qui n'a pas de fiche de membre. */
+/** Assignment id of the owner, who has no member record. */
 export const OWNER_ASSIGNEE = 'owner'
-/** Valeur de filtre « moi » : la personne qui lit la vue (« Assigné à moi »). */
+/** Filter value “me”: the person who reads the view (“Assigned to me”). */
 export const ASSIGNEE_ME = 'me'
 
-/** Identifiant d'assignation de la personne connectée : sa fiche de membre, ou le propriétaire. */
+/** Assignment id of the signed-in person: their member record, or the owner. */
 export const assigneeIdOf = (user: { memberId?: string } | null | undefined) =>
   user ? user.memberId || OWNER_ASSIGNEE : ''
 
-/** Membres qu'on peut assigner : actifs ou invités, jamais révoqués ; le propriétaire en tête. */
+/** Members who can be assigned: active or invited, never revoked; the owner first. */
 export function assignableMembers(members: readonly HouseholdMember[]): HouseholdMember[] {
   return members
     .filter((member) => !member.archivedAt && member.id)
     .sort(
       (left, right) =>
         Number(right.role === 'owner') - Number(left.role === 'owner') ||
-        left.name.localeCompare(right.name, 'fr'),
+        compareText(left.name, right.name),
     )
 }
 
-/** Personnes assignées, dans l'ordre de l'élément ; un membre inconnu est ignoré. */
+/** Assigned people, in the order of the item; an unknown member is ignored. */
 export function assigneePeople(
   ids: readonly string[] | undefined,
   members: readonly HouseholdMember[],
@@ -32,19 +34,19 @@ export function assigneePeople(
   })
 }
 
-/** Ajoute ou retire une personne assignée. */
+/** Adds or removes an assigned person. */
 export function toggleAssignee(ids: readonly string[] | undefined, id: string): string[] {
   const current = [...(ids ?? [])]
   return current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]
 }
 
-/** Libellé d'une valeur du filtre « Assigné à ». */
+/** Label of a value of the “Assigned to” filter. */
 export function assigneeLabel(id: string, members: readonly HouseholdMember[]): string {
-  if (id === ASSIGNEE_ME) return 'moi'
-  return members.find((member) => member.id === id)?.name ?? 'Membre retiré'
+  if (id === ASSIGNEE_ME) return t('assignee.me')
+  return members.find((member) => member.id === id)?.name ?? t('share.removedMember')
 }
 
-/** L'élément est-il assigné à l'une des personnes choisies (`me` : la personne connectée) ? */
+/** Is the item assigned to one of the chosen people (`me`: the signed-in person)? */
 export function matchesAssignees(
   assignees: readonly string[] | undefined,
   operator: string,

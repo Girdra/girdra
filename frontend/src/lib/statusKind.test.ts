@@ -15,7 +15,7 @@ const workflow = (names: [string, string, string, string, string]): ListStatus[]
 const vocabularies = {
   English: workflow(['To do', 'In progress', 'In review', 'Done', 'Closed']),
   French: workflow(['À faire', 'En cours', 'En revue', 'Terminé', 'Fermé']),
-  custom: workflow(['Lune', 'Mars', 'Terminé ?', 'En cours de rangement', 'Backlog']),
+  custom: workflow(['Moon', 'Mars', 'Done?', 'Tidying in progress', 'Backlog']),
 }
 
 describe.each(Object.entries(vocabularies))('a list with %s statuses', (_, statuses) => {
@@ -89,8 +89,8 @@ describe('priorityLevel', () => {
 describe('priorityField', () => {
   it('is found by its provenance, not by its name', () => {
     const field = (value: Partial<OrganizationField>) => value as OrganizationField
-    const custom = field({ id: 'custom', name: 'Priorité', type: 'select', options: ['A', 'B'] })
-    const standard = field({ id: 'standard', name: 'Rang', provenance: 'standard:priority' })
+    const custom = field({ id: 'custom', name: 'Priority', type: 'select', options: ['A', 'B'] })
+    const standard = field({ id: 'standard', name: 'Rank', provenance: 'standard:priority' })
     expect(priorityField([custom, standard])?.id).toBe('standard')
     expect(priorityField([custom])).toBeUndefined()
   })

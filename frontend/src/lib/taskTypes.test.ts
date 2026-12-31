@@ -27,51 +27,51 @@ const type = (name: string, extra: Partial<TaskType> = {}): TaskType => ({
   ...extra,
 })
 
-describe('types de tâches', () => {
+describe('item types', () => {
   const types = [
-    type('Bug', { statuses: ['En cours'], fields: ['Sévérité'] }),
-    type('Idée', { icon: 'lightbulb', color: 'amber' }),
+    type('Bug', { statuses: ['In progress'], fields: ['Severity'] }),
+    type('Idea', { icon: 'lightbulb', color: 'amber' }),
   ]
 
-  it('retrouve un type sans tenir compte de la casse ni des accents', () => {
+  it('finds a type whatever the case and the accents', () => {
     expect(findTaskType(types, 'bug')?.id).toBe('Bug')
-    expect(findTaskType(types, ' IDEE ')?.id).toBe('Idée')
-    expect(findTaskType(types, 'inconnu')).toBeUndefined()
+    expect(findTaskType(types, ' IDEA ')?.id).toBe('Idea')
+    expect(findTaskType(types, 'unknown')).toBeUndefined()
     expect(findTaskType(types, '')).toBeUndefined()
   })
 
-  it('choisit le type actif par défaut avant le premier type et le repli historique', () => {
-    expect(defaultTaskTypeName([type('Bug', { defaultForLists: true }), type('Idée')])).toBe('Bug')
-    expect(defaultTaskTypeName([type('Ancien', { active: false }), type('Idée')])).toBe('Idée')
+  it('chooses the active default type before the first type and the old fallback', () => {
+    expect(defaultTaskTypeName([type('Bug', { defaultForLists: true }), type('Idea')])).toBe('Bug')
+    expect(defaultTaskTypeName([type('Old', { active: false }), type('Idea')])).toBe('Idea')
     expect(defaultTaskTypeName([])).toBe('task')
   })
 
-  it('donne le libellé, l’icône et la teinte configurés, ou un repli lisible', () => {
+  it('gives the configured label, icon and tone, or a readable fallback', () => {
     const style = typeStyle(types, 'bug')
     expect(style).toMatchObject({ label: 'Bug', tone: 'red' })
     expect(style.icon).toBe(typeIconComponent('bug'))
     expect(typeStyle(types, 'libre')).toMatchObject({ label: 'libre', tone: 'slate' })
   })
 
-  it('propose les types actifs puis les noms libres déjà utilisés, sans doublon', () => {
-    const archived = type('Ancien', { archivedAt: '2026-01-01T00:00:00Z' })
+  it('offers the active types then the free names already used, without duplicates', () => {
+    const archived = type('Old', { archivedAt: '2026-01-01T00:00:00Z' })
     expect(typeChoices([...types, archived], ['task', 'bug', 'task', ''])).toEqual([
       'Bug',
-      'Idée',
+      'Idea',
       'task',
     ])
   })
 
-  it('propose le statut par défaut du type seulement s’il existe dans la liste', () => {
-    const statuses = [{ name: 'À faire' }, { name: 'En cours' }]
-    expect(defaultStatusFor(types, 'Bug', statuses)).toBe('En cours')
-    expect(defaultStatusFor(types, 'Bug', [{ name: 'À faire' }])).toBe('')
-    expect(defaultStatusFor(types, 'Idée', statuses)).toBe('')
+  it('offers the default status of the type only when it exists in the list', () => {
+    const statuses = [{ name: 'To do' }, { name: 'In progress' }]
+    expect(defaultStatusFor(types, 'Bug', statuses)).toBe('In progress')
+    expect(defaultStatusFor(types, 'Bug', [{ name: 'To do' }])).toBe('')
+    expect(defaultStatusFor(types, 'Idea', statuses)).toBe('')
   })
 
-  it('rattache un champ au type par son nom', () => {
-    expect(belongsToType(types[0], 'sévérité')).toBe(true)
+  it('attaches a field to the type by its name', () => {
+    expect(belongsToType(types[0], 'severity')).toBe(true)
     expect(belongsToType(types[0], 'Budget')).toBe(false)
-    expect(belongsToType(undefined, 'Sévérité')).toBe(false)
+    expect(belongsToType(undefined, 'Severity')).toBe(false)
   })
 })

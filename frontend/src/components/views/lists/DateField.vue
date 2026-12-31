@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { t } from '@/i18n'
+import {
+  formatDate,
+  weekdayNames,
+  formatShortDate,
+  parseShortDate,
+  shortDatePlaceholder,
+} from '@/i18n/format'
 
 const props = defineProps<{
   modelValue: string
@@ -48,15 +56,14 @@ function fromISO(value: string) {
 
 const displayValue = computed(() => {
   const date = fromISO(props.modelValue.slice(0, 10))
-  return date
-    ? `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`
-    : ''
+  return date ? formatShortDate(date) : ''
 })
 
 const monthLabel = computed(() =>
-  visibleMonth.value.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }),
+  formatDate(visibleMonth.value, { month: 'long', year: 'numeric' }),
 )
-const weekdays = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+const [sunday, ...otherDays] = weekdayNames('narrow')
+const weekdays = [...otherDays, sunday!]
 const shortcuts = computed(() => {
   const current = fromISO(today())!
   const tomorrow = new Date(current)
@@ -64,10 +71,10 @@ const shortcuts = computed(() => {
   const nextWeek = new Date(current)
   nextWeek.setDate(nextWeek.getDate() + ((8 - nextWeek.getDay()) % 7 || 7))
   return [
-    { label: 'Aujourd’hui', value: today() },
-    { label: 'Demain', value: toISO(tomorrow) },
-    { label: 'Semaine prochaine', value: toISO(nextWeek) },
-    { label: 'Effacer', value: '' },
+    { label: t('date.today'), value: today() },
+    { label: t('date.tomorrow'), value: toISO(tomorrow) },
+    { label: t('date.nextWeek'), value: toISO(nextWeek) },
+    { label: t('common.clear'), value: '' },
   ]
 })
 
@@ -105,29 +112,20 @@ function select(value: string) {
 }
 
 function parseEntry() {
-  const value = entry.value.trim().toLocaleLowerCase('fr-FR')
+  const value = entry.value.trim().toLowerCase()
   if (!value) return
   const now = fromISO(today())!
-  if (value === "aujourd'hui" || value === 'aujourd’hui') return select(today())
-  if (value === 'demain') {
+  if (value === t('date.today').toLowerCase()) return select(today())
+  if (value === t('date.tomorrow').toLowerCase()) {
     now.setDate(now.getDate() + 1)
     return select(toISO(now))
   }
-  if (value === 'semaine prochaine') {
+  if (value === t('date.nextWeek').toLowerCase()) {
     now.setDate(now.getDate() + ((8 - now.getDay()) % 7 || 7))
     return select(toISO(now))
   }
-  const match = /^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?$/.exec(value)
-  if (match) {
-    const year = Number(match[3] ?? now.getFullYear())
-    const date = new Date(year, Number(match[2]) - 1, Number(match[1]))
-    if (
-      date.getFullYear() === year &&
-      date.getMonth() === Number(match[2]) - 1 &&
-      date.getDate() === Number(match[1])
-    )
-      return select(toISO(date))
-  }
+  const date = parseShortDate(value, now)
+  if (date) return select(toISO(date))
   emit('invalid')
   entry.value = displayValue.value
 }
@@ -179,7 +177,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
         :value="open ? entry : displayValue"
         :aria-label="label"
         :disabled="disabled"
-        :placeholder="disabled ? '—' : 'jj/mm/aaaa'"
+        :placeholder="disabled ? '—' : shortDatePlaceholder()"
         inputmode="numeric"
         autocomplete="off"
         class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-fg-tertiary disabled:text-fg-secondary"
@@ -193,7 +191,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
         v-if="!disabled"
         type="button"
         class="rounded p-1 text-fg-secondary hover:bg-hover"
-        :aria-label="`Ouvrir le calendrier : ${label}`"
+        :aria-label="t('date.openCalendar', { label })"
         @mousedown.prevent
         @click="open = true"
       >
@@ -204,14 +202,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
       v-if="open && !disabled"
       class="absolute left-0 top-full z-50 mt-1 w-72 rounded-lg border border-line-subtle bg-background p-3 shadow-lg"
       role="dialog"
-      :aria-label="`Calendrier : ${label}`"
+      :aria-label="t('date.calendar', { label })"
       @mousedown.prevent
     >
       <div class="mb-2 flex items-center justify-between">
         <button
           type="button"
           class="rounded p-1 hover:bg-hover"
-          aria-label="Mois précédent"
+          :aria-label="t('date.previousMonth')"
           @click="moveMonth(-1)"
         >
           <ChevronLeft class="size-4" aria-hidden="true" />
@@ -220,7 +218,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
         <button
           type="button"
           class="rounded p-1 hover:bg-hover"
-          aria-label="Mois suivant"
+          :aria-label="t('date.nextMonth')"
           @click="moveMonth(1)"
         >
           <ChevronRight class="size-4" aria-hidden="true" />
@@ -239,7 +237,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
             !cell.inMonth && 'text-fg-tertiary',
             cell.value === modelValue.slice(0, 10) && 'bg-primary text-primary-foreground',
           ]"
-          :aria-label="cell.day.toLocaleDateString('fr-FR', { dateStyle: 'full' })"
+          :aria-label="formatDate(cell.day, { dateStyle: 'full' })"
           :aria-pressed="cell.value === modelValue.slice(0, 10)"
           @click="select(cell.value)"
         >

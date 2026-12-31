@@ -65,11 +65,12 @@ import { buildViewCsv, downloadViewCsv, exportFilename } from '@/lib/viewCsv'
 import { templateSummary } from '@/lib/viewTemplates'
 import { sourcePath } from '@/lib/sourceLinks'
 import { typeChoices as mergeTypeChoices } from '@/lib/taskTypes'
+import { t } from '@/i18n'
 
 /**
- * Écran d'une liste : barre de vues, contrôles, ajout rapide, contenu selon le type de vue,
- * panneau d'un élément et réglages. Les vues (tableau, lignes, cartes, calendrier, board) affichent ;
- * cet écran porte les services et les leur met à disposition (`provideListContext`).
+ * Screen of a list: view bar, controls, quick add, content depending on the view type, panel of an
+ * item and settings. The views (table, rows, cards, calendar, board) display; this screen holds the
+ * services and makes them available (`provideListContext`).
  */
 const props = defineProps<{
   list: OrganizationList
@@ -142,7 +143,7 @@ const {
   search,
 })
 
-/** Éléments montés par les vues : eux seuls reçoivent badges, liens et pièces jointes. */
+/** Items mounted by the views: only these receive badges, links and attachments. */
 const renderedItems = createRenderedItems()
 const {
   amountColumns,
@@ -166,7 +167,7 @@ const {
 })
 
 const taskTypes = useTaskTypes()
-/** Types proposés : ceux de la configuration, puis les noms libres déjà portés par les éléments. */
+/** Types on offer: those of the configuration, then the free names already carried by the items. */
 const typeChoices = computed(() => mergeTypeChoices(taskTypes.all.value, usedTypes.value))
 
 async function saveListDetails(details: HierarchyDetails) {
@@ -190,7 +191,7 @@ async function saveListOpenMode(mode: ItemOpenMode) {
 
 const editable = (item: OrganizationItem) =>
   !readonlyList.value && !item.sourceRef && canEdit(item) && !item.accessPath
-/** Un membre qui ne voit qu'une partie de la liste n'y ajoute que des sous-éléments. */
+/** A member who only sees part of the list can only add sub-items to it. */
 const canAddToList = computed(
   () => !readonlyList.value && props.list.access !== 'path' && props.list.access !== 'views',
 )
@@ -199,7 +200,7 @@ const movable = editable
 const panelHost = useItemPanelHost()
 const panelScope = panelHost ? effectScope(true) : null
 let screenActive = true
-// La fiche conserve ses données lorsque l’écran de liste est démonté.
+// The item panel keeps its data when the list screen is unmounted.
 const panelItems = panelHost ? ref(items.value) : items
 if (panelHost) {
   watch(
@@ -304,9 +305,9 @@ async function onLiveUpdate(event: Event) {
     return
   }
 
-  // Les événements SSE sont des invalidations de version, pas des preuves d'une
-  // écriture concurrente. L'écho peut arriver après la réponse HTTP : à version
-  // égale (ou antérieure), le brouillon a déjà cette sauvegarde.
+  // SSE events are version invalidations, not proof of a concurrent write. The echo can arrive
+  // after the HTTP response: at the same version (or an older one), the draft already has this
+  // save.
   const ownOrStaleItemUpdate =
     draft !== null &&
     update.resource === 'item' &&
@@ -333,7 +334,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener(LIVE_UPDATE, onLiveUpdate)
   onBeforeUnmount(() => window.removeEventListener(LIVE_UPDATE, onLiveUpdate))
 }
-// Sur téléphone l'élément s'ouvre toujours en plein écran ; un tableau devient des cartes.
+// On a phone the item always opens in full screen; a table becomes cards.
 const narrow = useMediaQuery('(max-width: 767px)')
 const openMode = computed<ItemOpenMode>(() =>
   narrow.value ? 'fullscreen' : panel.modeOverride.value || listOpenMode.value,
@@ -374,11 +375,11 @@ const {
   },
 })
 
-/** Emplacement de la liste, puis du parent : montré en tête du panneau. */
+/** Location of the list, then of the parent: shown at the top of the panel. */
 const panelCrumbs = computed(() =>
   breadcrumbForList(workspace.tree.value, props.list.id).map((crumb) => ({
     label: crumb.label,
-    ...(crumb.kind === 'list' ? { to: `/listes?listId=${crumb.id}` } : {}),
+    ...(crumb.kind === 'list' ? { to: `/lists?listId=${crumb.id}` } : {}),
   })),
 )
 const panelPosition = computed(() => ({
@@ -434,7 +435,7 @@ provideListContext({
   reportRendered: renderedItems.report,
 })
 
-/** Ordre d'affichage des éléments : sert aux flèches pour passer d'un élément au suivant. */
+/** Display order of the items: used by the arrows to go from one item to the next. */
 const displayOrder = computed(() =>
   viewState.value.kind === 'list'
     ? groupedItems.value.flatMap((group) => group.items)
@@ -602,7 +603,7 @@ const listCommands = useListCommands({
   allowCreate: () => props.list.id !== 'system:flux-financiers',
 })
 
-/** Clic sur un en-tête : croissant, puis décroissant, puis retour à l'ordre de la liste. */
+/** Click on a header: ascending, then descending, then back to the order of the list. */
 function sortBy(field: string) {
   viewState.value = { ...viewState.value, sorts: toggleHeaderSort(viewState.value.sorts, field) }
 }
@@ -644,7 +645,7 @@ async function bulkField(fieldId: string, raw: string | boolean | CustomValue | 
   if (!field) return
   const value = raw === null ? null : typeof raw === 'object' ? raw : fieldValueFrom(field, raw)
   if (value === undefined) {
-    fieldNotice.value = `La valeur saisie pour « ${field.name} » n’est pas valide.`
+    fieldNotice.value = t('field.invalid', { name: field.name })
     return
   }
   await actions.bulkUpdate(selectedItems.value, { fields: { [field.id]: value } })
@@ -660,7 +661,7 @@ async function bulkArchive() {
   selection.clear()
   if (archived.length)
     toast.undoable(
-      `${archived.length} élément${archived.length > 1 ? 's' : ''} archivé${archived.length > 1 ? 's' : ''}.`,
+      t('listScreen.archivedCount', { count: archived.length }),
       () => void Promise.all(archived.map((item) => actions.restore(item))),
     )
 }
@@ -668,13 +669,13 @@ const addInGroup = (key: string, title: string) =>
   addToColumn(viewState.value.groupBy === 'status' ? key : '', title)
 
 /**
- * `?add=1` place le focus sur l'ajout rapide ; `?configure=…` ouvre le réglage demandé (arborescence) :
- * `fields` affiche les champs existants de la liste, pas seulement le formulaire d'un nouveau champ.
+ * `?add=1` places the focus on the quick add; `?configure=…` opens the requested setting (tree):
+ * `fields` shows the existing fields of the list, not only the form of a new field.
  */
 function applyRouteIntent() {
   const { add, configure } = route.query
   if (!add && !configure) return
-  if (configure === 'templates') return void router.push('/parametres/modeles')
+  if (configure === 'templates') return void router.push('/settings/templates')
   if (add) void nextTick(() => document.getElementById('quick-add-title')?.focus())
   if (configure === 'statuses') settingsOpen.value = true
   else if (configure === 'fields') fieldsOpen.value = true
@@ -686,7 +687,7 @@ watch(() => [route.query.add, route.query.configure], applyRouteIntent)
 const { addViewOpen, saveAsNewOpen, createViewFromBar, saveAsNewView, copyViewLink } =
   useListViewBar({ views, route, router, selectedListId })
 
-/** Vue à enregistrer comme modèle, le temps de lui donner un nom. */
+/** View to save as a template, while a name is given to it. */
 const templateSource = ref<{ id: string; name: string; summary: string[] } | null>(null)
 const templateError = ref('')
 function openSaveTemplate(id: string) {
@@ -700,7 +701,7 @@ function openSaveTemplate(id: string) {
     summary: templateSummary(snapshot, columnLabel),
   }
 }
-/** Depuis « Ajouter une vue » : la vue affichée devient le modèle. */
+/** From “Add a view”: the displayed view becomes the template. */
 function saveCurrentAsTemplate() {
   addViewOpen.value = false
   if (activeViewId.value) openSaveTemplate(activeViewId.value)
@@ -710,7 +711,7 @@ async function saveTemplate(name: string) {
   if (!source) return
   templateError.value = ''
   if (await views.saveAsTemplate(source.id, name)) templateSource.value = null
-  else templateError.value = viewNotice.value || 'Impossible d’enregistrer ce modèle de vue.'
+  else templateError.value = viewNotice.value || t('view.template.saveFailed')
 }
 async function createViewFromTemplate(templateId: string, name: string, pinned: boolean) {
   const statuses = listStatuses.value.map((status) => status.name)
@@ -848,43 +849,42 @@ onMounted(() => {
     />
     <NameDialog
       :open="saveAsNewOpen"
-      title="Enregistrer comme nouvelle vue"
-      label="Nom de la vue"
-      :initial="activeViewTab?.name ?? 'Vue'"
-      confirm-label="Enregistrer la vue"
+      :title="t('view.saveAsNew')"
+      :label="t('view.name')"
+      :initial="activeViewTab?.name ?? t('common.view')"
+      :confirm-label="t('view.save')"
       :busy="viewBusy"
       @close="saveAsNewOpen = false"
       @submit="saveAsNewView"
     />
     <NameDialog
       :open="commandCreateOpen"
-      title="Nouvel élément"
-      label="Titre de l’élément"
+      :title="t('nav.newItem.title')"
+      :label="t('newItem.itemTitle')"
       :initial="''"
-      confirm-label="Créer"
+      :confirm-label="t('common.create')"
       :busy="addingItem"
       @close="closeCommandCreate"
       @submit="submitCommandCreate"
     />
     <NameDialog
       :open="Boolean(templateSource)"
-      title="Enregistrer comme modèle de vue"
-      label="Nom du modèle"
-      :initial="templateSource?.name ?? 'Modèle'"
-      description="Le modèle garde les réglages de cette vue, tels qu’ils s’affichent maintenant."
-      confirm-label="Enregistrer le modèle"
+      :title="t('view.template.saveAs')"
+      :label="t('view.template.name')"
+      :initial="templateSource?.name ?? t('newItem.template')"
+      :description="t('view.template.saveHint')"
+      :confirm-label="t('view.template.submit')"
       :busy="viewBusy"
       :error="templateError"
       @close="templateSource = null"
       @submit="saveTemplate"
     >
       <div class="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
-        <ul class="space-y-1" aria-label="Réglages enregistrés dans le modèle">
+        <ul class="space-y-1" :aria-label="t('view.template.settings')">
           <li v-for="line in templateSource?.summary ?? []" :key="line">{{ line }}</li>
         </ul>
         <p class="text-muted-foreground">
-          Pour l’appliquer, dans n’importe quelle liste : « + Vue », puis « Depuis un modèle ». Les
-          champs et statuts absents de la liste cible sont retirés et signalés.
+          {{ t('view.template.applyHint') }}
         </p>
       </div>
     </NameDialog>
@@ -913,21 +913,21 @@ onMounted(() => {
           @submit="quickAddItem"
         />
         <h2 class="sr-only">{{ activeList.name }} — {{ activeViewTab?.name }}</h2>
-        <span class="ds-caption shrink-0 text-fg-tertiary max-sm:sr-only"
-          >{{ activeItems.length }} résultat(s)</span
-        >
+        <span class="ds-caption shrink-0 text-fg-tertiary max-sm:sr-only">{{
+          t('listScreen.results', { count: activeItems.length })
+        }}</span>
       </div>
       <EmptyState
         v-if="!activeItems.length && !listItems.length"
         kind="first-use"
-        title="Cette liste est vide"
+        :title="t('listScreen.empty')"
         :description="emptyMessage"
       />
       <EmptyState
         v-else-if="!activeItems.length"
         kind="empty"
-        title="Aucun résultat"
-        description="Aucun élément ne correspond à la recherche, aux filtres ou au masquage des éléments terminés."
+        :title="t('listScreen.noResults')"
+        :description="t('listScreen.noResultsHint')"
       >
         <Button
           v-if="activeFilterCount(viewState) || viewState.hideClosed || search"
@@ -935,7 +935,7 @@ onMounted(() => {
           variant="outline"
           @click="clearFilters"
         >
-          Effacer filtres et recherche
+          {{ t('listScreen.clearFilters') }}
         </Button>
       </EmptyState>
       <MotionSwitch>
@@ -1064,9 +1064,11 @@ onMounted(() => {
 
     <NameDialog
       :open="Boolean(subitemParent)"
-      :title="`Nouveau sous-élément de ${subitemParent ? itemTitle(subitemParent) : ''}`"
-      label="Titre du sous-élément"
-      confirm-label="Créer"
+      :title="
+        t('listScreen.newSubitemOf', { title: subitemParent ? itemTitle(subitemParent) : '' })
+      "
+      :label="t('listScreen.subitemTitle')"
+      :confirm-label="t('common.create')"
       :busy="actions.pending.value"
       @close="subitemParent = null"
       @submit="addSubitem"

@@ -19,8 +19,10 @@ import { fieldIdOf, isFieldColumn } from '@/lib/customFields'
 import { itemDueAt, itemTitle, itemType } from '@/lib/listViews'
 import { sourcePath, sourceUnavailableLabel } from '@/lib/sourceLinks'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
+import { formatDate } from '@/i18n/format'
 
-/** Vue Cartes : titre, propriétés et champs sélectionnés ; une carte s'ouvre au clic. */
+/** Cards view: title, properties and selected fields; a card opens with a click. */
 const props = defineProps<{
   items: OrganizationItem[]
   columnIds: string[]
@@ -37,7 +39,7 @@ const changeField =
   ((_item: OrganizationItem, _field: OrganizationField, _value: CustomValue | null) => undefined)
 const invalidField = context?.invalidField ?? ((_message: string) => undefined)
 const { limitOf, showMore } = useRenderLimits()
-/** Cartes montées : une fenêtre, plus la carte ouverte. */
+/** Mounted cards: a window, plus the open card. */
 const shownItems = computed(() =>
   renderWindow(props.items, limitOf('cards'), (item) => item.id === selectedItemId.value).map(
     (entry) => entry.row,
@@ -53,8 +55,7 @@ const tagsField = computed(() =>
   [...(props.fieldById?.values() ?? [])].find((field) => field.type === 'tags'),
 )
 
-const dueLabel = (item: OrganizationItem) =>
-  new Date(itemDueAt(item)).toLocaleDateString('fr-FR', { timeZone: 'UTC' })
+const dueLabel = (item: OrganizationItem) => formatDate(itemDueAt(item), { timeZone: 'UTC' })
 </script>
 
 <template>
@@ -62,7 +63,7 @@ const dueLabel = (item: OrganizationItem) =>
     <li v-for="item in shownItems" :key="item.id" class="min-w-0">
       <ItemContextMenu
         :entries="menuFor(item)"
-        :label="`Actions de ${itemTitle(item)}`"
+        :label="t('item.actionsOf', { title: itemTitle(item) })"
         @select="(id) => runMenu(item, id)"
       >
         <article
@@ -95,7 +96,7 @@ const dueLabel = (item: OrganizationItem) =>
               </span>
             </h4>
             <ItemActionsMenu
-              :label="`Actions de ${itemTitle(item)}`"
+              :label="t('item.actionsOf', { title: itemTitle(item) })"
               :entries="menuFor(item)"
               class="-mt-1 -mr-2"
               @select="(id) => runMenu(item, id)"
@@ -109,7 +110,7 @@ const dueLabel = (item: OrganizationItem) =>
             :tags="
               item.fields?.[tagsField.id]?.type === 'tags' ? item.fields[tagsField.id]?.options : []
             "
-            :label="`Tags de ${itemTitle(item)}`"
+            :label="t('item.tagsOf', { title: itemTitle(item) })"
           />
           <dl v-if="customColumns().length" class="grid min-w-0 gap-1.5">
             <div

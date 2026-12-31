@@ -17,12 +17,12 @@ const LIVE_RESOURCES: readonly LiveResource[] = [
 ]
 
 /**
- * Les modèles GitHub (runs, jobs, checks, Pull Requests) changent à chaque étape d’un run :
- * seuls les écrans GitHub qui le demandent les reçoivent, sans recharger l’espace.
+ * GitHub models (runs, jobs, checks, pull requests) change at each step of a run: only the GitHub
+ * screens that ask for them receive them, without reloading the space.
  */
 const OPT_IN_RESOURCES: readonly LiveResource[] = ['github']
 
-/** Contrat compact partagé avec le flux SSE. Les identifiants métier restent facultatifs. */
+/** Compact contract shared with the SSE stream. Business ids remain optional. */
 export interface LiveUpdateEvent {
   id?: string
   ownerId?: string
@@ -32,7 +32,7 @@ export interface LiveUpdateEvent {
   resource: LiveResource
   version?: number
   resync?: boolean
-  /** La réplique de synchronisation a déjà publié l’état canonique de l’item localement. */
+  /** The sync replica has already published the canonical state of the item locally. */
   stateApplied?: boolean
 }
 
@@ -96,7 +96,7 @@ function announceResync(id: string) {
 }
 
 async function consumeEventStream(response: Response, signal: AbortSignal) {
-  if (!response.body) throw new Error('Flux live sans corps')
+  if (!response.body) throw new Error('Live stream without a body')
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -159,7 +159,7 @@ function waitForReconnect(signal: AbortSignal) {
 async function runStream(signal: AbortSignal) {
   while (!signal.aborted) {
     try {
-      if (!getAccessToken() && !(await refreshAccessToken())) throw new Error('Session absente')
+      if (!getAccessToken() && !(await refreshAccessToken())) throw new Error('No session')
       const token = getAccessToken()
       const headers = new Headers({ Accept: 'text/event-stream' })
       if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -173,9 +173,9 @@ async function runStream(signal: AbortSignal) {
       })
       if (response.status === 401) {
         if (await refreshAccessToken()) continue
-        throw new Error('Flux live non authentifié')
+        throw new Error('Live stream not authenticated')
       }
-      if (!response.ok) throw new Error(`Flux live HTTP ${response.status}`)
+      if (!response.ok) throw new Error(`Live stream HTTP ${response.status}`)
 
       await consumeEventStream(response, signal)
       await waitForReconnect(signal)
@@ -204,9 +204,9 @@ function connect() {
 }
 
 export interface LiveRefreshOptions {
-  /** Ressources reçues en plus des ressources ordinaires, par exemple `github`. */
+  /** Resources received in addition to the ordinary ones, for example `github`. */
   include?: readonly LiveResource[]
-  /** Ne reçoit que ces ressources (et les resynchronisations). */
+  /** Only receives these resources (and the resyncs). */
   only?: readonly LiveResource[]
 }
 
@@ -218,7 +218,7 @@ function wanted(event: LiveUpdateEvent, options: LiveRefreshOptions) {
   )
 }
 
-/** Abonne un écran à l’invalidation sans ouvrir une seconde connexion SSE. */
+/** Subscribes a screen to invalidations without opening a second SSE connection. */
 export function useLiveRefresh(
   callback: (event: LiveUpdateEvent) => void,
   options: LiveRefreshOptions = {},
@@ -241,7 +241,7 @@ export function useLiveRefresh(
   onBeforeUnmount(() => window.removeEventListener(LIVE_UPDATE, listener))
 }
 
-/** Une connexion fetch-SSE legacy par onglet, détenue par AppShell. */
+/** One legacy fetch-SSE connection per tab, held by AppShell. */
 export function useLiveUpdates(options: { enabled?: () => boolean } = {}) {
   provide(LIVE_CONTEXT, true)
 

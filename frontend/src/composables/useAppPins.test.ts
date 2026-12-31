@@ -27,7 +27,7 @@ describe('useAppPins', () => {
     mocks.updateAppPreferences.mockReset()
   })
 
-  it('lit les épingles du serveur une seule fois', async () => {
+  it('reads the pins of the server only once', async () => {
     mocks.appPreferences.mockResolvedValue({ version: 3, pinned: ['github', 'inconnue'] })
     const pins = useAppPins()
     useAppPins()
@@ -38,7 +38,7 @@ describe('useAppPins', () => {
     expect(pins.isPinned('github')).toBe(true)
   })
 
-  it('épingle avec la version lue puis adopte la réponse', async () => {
+  it('pins with the version it read then adopts the answer', async () => {
     mocks.appPreferences.mockResolvedValue({ version: 1, pinned: [] })
     mocks.updateAppPreferences.mockResolvedValue({ version: 2, pinned: ['github'] })
     const pins = useAppPins()
@@ -50,7 +50,7 @@ describe('useAppPins', () => {
     expect(mocks.updateAppPreferences).toHaveBeenLastCalledWith({ version: 2, pinned: [] })
   })
 
-  it('relit et rejoue le changement sur un conflit de version', async () => {
+  it('reads and applies the change again on a version conflict', async () => {
     mocks.appPreferences
       .mockResolvedValueOnce({ version: 1, pinned: [] })
       .mockResolvedValueOnce({ version: 4, pinned: ['autre'] })
@@ -67,13 +67,13 @@ describe('useAppPins', () => {
     expect(pins.pinned.value).toEqual(['autre', 'github'])
   })
 
-  it('annule l’épingle et signale l’erreur si l’enregistrement échoue', async () => {
+  it('cancels the pin and reports the error when the save fails', async () => {
     mocks.appPreferences.mockResolvedValue({ version: 1, pinned: [] })
-    mocks.updateAppPreferences.mockRejectedValue(new ApiError('Serveur indisponible', 503))
+    mocks.updateAppPreferences.mockRejectedValue(new ApiError('Server unavailable', 503))
     const pins = useAppPins()
     await flushPromises()
     await pins.toggle('github')
     expect(pins.pinned.value).toEqual([])
-    expect(pins.error.value).toBe('Serveur indisponible')
+    expect(pins.error.value).toBe('Server unavailable')
   })
 })

@@ -7,41 +7,9 @@ import Input from '@/components/ui/Input.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ApiError, api } from '@/lib/api'
 import { MIN_PASSWORD_LENGTH, rememberSignInMethod } from '@/lib/signIn'
+import { t } from '@/i18n'
 
 /** First screen of an empty instance. The code from the API log proves access to the server. */
-const TEXT = {
-  title: 'Set up Girdra',
-  description: 'Create the owner account of this new instance.',
-  code: 'Setup code',
-  codeHelp: 'Girdra wrote it in the log of the API container when it started:',
-  codeCommand: 'docker logs <api container>',
-  email: 'E-mail address',
-  password: 'Password',
-  passwordHelp: `At least ${MIN_PASSWORD_LENGTH} characters.`,
-  confirmation: 'Confirm the password',
-  address: 'Public address',
-  addressHelp: 'The address people open to use Girdra. Sign-in only works there.',
-  sampleData: 'Add example items',
-  sampleDataHelp: 'Useful to discover Girdra. You can remove them later in the settings.',
-  submit: 'Create the owner account',
-  submitting: 'Setting up…',
-  done: 'Girdra is ready. Sign in with the account you just created.',
-  signIn: 'Go to sign-in',
-  otherAddress: (address: string) =>
-    `You are using Girdra at ${address}. After the setup, you will only be able to sign in at the address above.`,
-  errors: {
-    code: 'Enter the setup code from the API log.',
-    email: 'Enter a valid e-mail address.',
-    passwordLength: `The password must have at least ${MIN_PASSWORD_LENGTH} characters.`,
-    passwordMatch: 'The two passwords are different.',
-    address: 'Enter a full address, such as https://girdra.example.com.',
-    wrongCode: 'This code is not the one in the API log. It changes each time the API starts.',
-    closed: 'Girdra is already set up. Reload the page to sign in.',
-    tooMany: 'Too many attempts. Wait 15 minutes, or restart the API and use its new code.',
-    unavailable: 'Girdra cannot be reached or cannot save the setup. Try again in a moment.',
-  },
-}
-
 const currentOrigin = window.location.origin
 const code = ref('')
 const email = ref('')
@@ -68,20 +36,21 @@ const movesAway = computed(
 )
 
 function problem(): string {
-  if (!code.value.trim()) return TEXT.errors.code
-  if (!/^[^\s@]+@[^\s@]+$/.test(email.value.trim())) return TEXT.errors.email
-  if ([...password.value].length < MIN_PASSWORD_LENGTH) return TEXT.errors.passwordLength
-  if (password.value !== confirmation.value) return TEXT.errors.passwordMatch
-  if (!publicAddress.value) return TEXT.errors.address
+  if (!code.value.trim()) return t('setup.error.code')
+  if (!/^[^\s@]+@[^\s@]+$/.test(email.value.trim())) return t('setup.error.email')
+  if ([...password.value].length < MIN_PASSWORD_LENGTH)
+    return t('setup.error.passwordLength', { length: MIN_PASSWORD_LENGTH })
+  if (password.value !== confirmation.value) return t('password.mismatch')
+  if (!publicAddress.value) return t('setup.error.address')
   return ''
 }
 
 function failure(cause: unknown): string {
-  if (!(cause instanceof ApiError)) return TEXT.errors.unavailable
-  if (cause.status === 403) return TEXT.errors.wrongCode
-  if (cause.status === 410) return TEXT.errors.closed
-  if (cause.status === 429) return TEXT.errors.tooMany
-  return cause.status === 422 ? cause.message : TEXT.errors.unavailable
+  if (!(cause instanceof ApiError)) return t('setup.error.unavailable')
+  if (cause.status === 403) return t('setup.error.wrongCode')
+  if (cause.status === 410) return t('setup.error.closed')
+  if (cause.status === 429) return t('setup.error.tooMany')
+  return cause.status === 422 ? cause.message : t('setup.error.unavailable')
 }
 
 const openSignIn = () => window.location.assign(signInAddress.value)
@@ -113,7 +82,7 @@ async function submit() {
     window.location.assign('/')
   } catch {
     // The account exists: the sign-in page is enough to go on.
-    signInAddress.value = `${publicAddress.value}/connexion`
+    signInAddress.value = `${publicAddress.value}/login`
     password.value = ''
     confirmation.value = ''
   }
@@ -121,15 +90,15 @@ async function submit() {
 </script>
 
 <template>
-  <PublicPageLayout :title="TEXT.title" :description="TEXT.description">
+  <PublicPageLayout :title="t('setup.title')" :description="t('setup.description')">
     <div v-if="signInAddress" class="grid gap-4" data-testid="setup-done">
-      <InlineAlert variant="success">{{ TEXT.done }}</InlineAlert>
-      <Button @click="openSignIn">{{ TEXT.signIn }}</Button>
+      <InlineAlert variant="success">{{ t('setup.done') }}</InlineAlert>
+      <Button @click="openSignIn">{{ t('setPassword.goToLogin') }}</Button>
     </div>
 
     <form v-else class="grid gap-4" novalidate @submit.prevent="submit">
       <div class="grid gap-1.5">
-        <label class="text-sm font-medium" for="setup-code">{{ TEXT.code }}</label>
+        <label class="text-sm font-medium" for="setup-code">{{ t('setup.code') }}</label>
         <Input
           id="setup-code"
           v-model="code"
@@ -141,12 +110,12 @@ async function submit() {
           :disabled="busy"
         />
         <p id="setup-code-help" class="text-sm text-muted-foreground">
-          {{ TEXT.codeHelp }}
-          <code class="whitespace-nowrap">{{ TEXT.codeCommand }}</code>
+          {{ t('setup.codeHelp') }}
+          <code class="whitespace-nowrap">{{ t('setup.codeCommand') }}</code>
         </p>
       </div>
       <label class="grid gap-1.5 text-sm font-medium" for="setup-email">
-        {{ TEXT.email }}
+        {{ t('setup.email') }}
         <Input
           id="setup-email"
           v-model="email"
@@ -156,7 +125,7 @@ async function submit() {
         />
       </label>
       <div class="grid gap-1.5">
-        <label class="text-sm font-medium" for="setup-password">{{ TEXT.password }}</label>
+        <label class="text-sm font-medium" for="setup-password">{{ t('password.title') }}</label>
         <Input
           id="setup-password"
           v-model="password"
@@ -166,11 +135,11 @@ async function submit() {
           :disabled="busy"
         />
         <p id="setup-password-help" class="text-sm text-muted-foreground">
-          {{ TEXT.passwordHelp }}
+          {{ t('setup.passwordHelp', { length: MIN_PASSWORD_LENGTH }) }}
         </p>
       </div>
       <label class="grid gap-1.5 text-sm font-medium" for="setup-confirmation">
-        {{ TEXT.confirmation }}
+        {{ t('setPassword.confirm') }}
         <Input
           id="setup-confirmation"
           v-model="confirmation"
@@ -180,7 +149,7 @@ async function submit() {
         />
       </label>
       <div class="grid gap-1.5">
-        <label class="text-sm font-medium" for="setup-address">{{ TEXT.address }}</label>
+        <label class="text-sm font-medium" for="setup-address">{{ t('setup.address') }}</label>
         <Input
           id="setup-address"
           v-model="address"
@@ -190,9 +159,11 @@ async function submit() {
           aria-describedby="setup-address-help"
           :disabled="busy"
         />
-        <p id="setup-address-help" class="text-sm text-muted-foreground">{{ TEXT.addressHelp }}</p>
+        <p id="setup-address-help" class="text-sm text-muted-foreground">
+          {{ t('setup.addressHelp') }}
+        </p>
         <InlineAlert v-if="movesAway" variant="warning" data-testid="setup-other-address">
-          {{ TEXT.otherAddress(currentOrigin) }}
+          {{ t('setup.otherAddress', { address: currentOrigin }) }}
         </InlineAlert>
       </div>
       <div class="flex items-start gap-3">
@@ -204,15 +175,17 @@ async function submit() {
           :disabled="busy"
         />
         <div class="grid gap-1">
-          <label class="text-sm font-medium" for="setup-sample-data">{{ TEXT.sampleData }}</label>
+          <label class="text-sm font-medium" for="setup-sample-data">{{
+            t('setup.sampleData')
+          }}</label>
           <p id="setup-sample-data-help" class="text-sm text-muted-foreground">
-            {{ TEXT.sampleDataHelp }}
+            {{ t('setup.sampleDataHelp') }}
           </p>
         </div>
       </div>
       <InlineAlert v-if="error" variant="error" data-testid="setup-error">{{ error }}</InlineAlert>
       <Button type="submit" class="w-full" :disabled="busy">
-        {{ busy ? TEXT.submitting : TEXT.submit }}
+        {{ busy ? t('setup.submitting') : t('setup.submit') }}
       </Button>
     </form>
   </PublicPageLayout>

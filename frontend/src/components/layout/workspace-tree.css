@@ -1,4 +1,4 @@
-/* Arborescence : lignes de 2 rem, retrait par niveau, actions au survol ou au focus. */
+/* Tree: 2 rem rows, indentation per level, actions on hover or focus. */
 .workspace-tree {
   padding: 0.25rem 0;
 }
@@ -30,7 +30,7 @@
   cursor: grabbing;
 }
 
-/* Glisser-déposer : la ligne saisie s'estompe, la ligne visée s'entoure de la teinte de marque. */
+/* Drag and drop: the grabbed row fades, the target row gets a frame in the brand color. */
 .workspace-tree-row[data-dragging] {
   opacity: 0.45;
 }
@@ -41,7 +41,7 @@
   box-shadow: inset 0 0 0 1.5px var(--color-border-brand);
 }
 
-/* Avant / après : trait de 2 px au bord de la ligne, comme l'indicateur de la vue Liste. */
+/* Before / after: 2 px line at the edge of the row, like the indicator of the List view. */
 .workspace-tree-row[data-drop-over='before'] {
   box-shadow: inset 0 2px 0 var(--color-border-brand);
 }
@@ -75,14 +75,14 @@
   border-radius: var(--radius-md);
 }
 
-/* Guide vertical d'un niveau : montre l'appartenance sans alourdir la ligne. */
+/* Vertical guide of a level: shows what belongs together without weighing the row down. */
 .tree-children {
   margin-left: 0.875rem;
   border-left: 1px solid var(--color-border-subtle);
   padding-left: 0.25rem;
 }
 
-/* Les actions restent visibles au toucher ; au bureau, elles apparaissent au survol et au focus. */
+/* The actions stay visible on touch screens; on a desktop, they appear on hover and focus. */
 .tree-actions {
   display: flex;
   align-items: center;

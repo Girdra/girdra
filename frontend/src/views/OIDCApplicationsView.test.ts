@@ -34,7 +34,7 @@ const mountView = () =>
     global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
   })
 
-describe('Paramètres › Applications', () => {
+describe('Settings › Applications', () => {
   beforeEach(() => {
     vi.mocked(api.listOIDCApplications)
       .mockReset()
@@ -47,11 +47,11 @@ describe('Paramètres › Applications', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
-  it('montre le client isolé et enregistre ses URI exactes', async () => {
+  it('shows the isolated client and saves its exact URIs', async () => {
     const wrapper = mountView()
     await flushPromises()
     expect(wrapper.text()).toContain('app:chores')
-    expect(wrapper.text()).toContain('clients MCP')
+    expect(wrapper.text()).toContain('MCP clients')
     await wrapper.get('input[pattern]').setValue('agenda')
     await wrapper.get('input[maxlength="120"]').setValue('Agenda')
     await wrapper.get('textarea').setValue('https://agenda.example/cb')
@@ -77,12 +77,12 @@ describe('Paramètres › Applications', () => {
     })
   })
 
-  it('modifie avec version et désactive après confirmation', async () => {
+  it('edits with a version and disables after a confirmation', async () => {
     const wrapper = mountView()
     await flushPromises()
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Modifier')
+      .find((button) => button.text() === 'Edit')
       ?.trigger('click')
     await wrapper.get('textarea').setValue('https://chores.example/new')
     await wrapper.get('input[type="number"]').setValue('1800')
@@ -111,28 +111,28 @@ describe('Paramètres › Applications', () => {
       allowedActions: ['credential.bind'],
       version: 1,
     })
-    const disable = wrapper.findAll('button').find((button) => button.text() === 'Désactiver')
+    const disable = wrapper.findAll('button').find((button) => button.text() === 'Turn off')
     await disable?.trigger('click')
     await flushPromises()
     expect(api.disableOIDCApplication).toHaveBeenCalledWith('chores', 1)
   })
 
-  it('garde le formulaire et recharge après un conflit de version', async () => {
-    vi.mocked(api.updateOIDCApplication).mockRejectedValue(new ApiError('Conflit', 409))
+  it('keeps the form and reloads after a version conflict', async () => {
+    vi.mocked(api.updateOIDCApplication).mockRejectedValue(new ApiError('Conflict', 409))
     const wrapper = mountView()
     await flushPromises()
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Modifier')
+      .find((button) => button.text() === 'Edit')
       ?.trigger('click')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(wrapper.text()).toContain('Conflit')
+    expect(wrapper.text()).toContain('Conflict')
     expect(api.listOIDCApplications).toHaveBeenCalledTimes(2)
     expect(wrapper.get('input[pattern]').element.getAttribute('disabled')).not.toBeNull()
   })
 
-  it('préremplit les paramètres et attend la confirmation explicite du propriétaire', async () => {
+  it('fills in the settings and waits for an explicit confirmation of the owner', async () => {
     const wrapper = mountView()
     await flushPromises()
     await wrapper
@@ -142,7 +142,7 @@ describe('Paramètres › Applications', () => {
       )
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Analyser et préremplir')
+      .find((button) => button.text() === 'Analyze and fill in')
       ?.trigger('click')
     await flushPromises()
 
@@ -156,7 +156,7 @@ describe('Paramètres › Applications', () => {
 
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Annuler l’import')
+      .find((button) => button.text() === 'Cancel the import')
       ?.trigger('click')
     expect(api.createOIDCApplication).not.toHaveBeenCalled()
     await wrapper.get('input[pattern]').setValue('agenda')
@@ -171,7 +171,7 @@ describe('Paramètres › Applications', () => {
     })
   })
 
-  it('ne modifie pas une application existante lors de l’import de sa clé', async () => {
+  it('does not change an existing application when its key is imported', async () => {
     const wrapper = mountView()
     await flushPromises()
     await wrapper
@@ -181,11 +181,11 @@ describe('Paramètres › Applications', () => {
       )
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Analyser et préremplir')
+      .find((button) => button.text() === 'Analyze and fill in')
       ?.trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('La clé « chores » a déjà été utilisée')
+    expect(wrapper.text()).toContain('The key “chores” has already been used')
     expect(api.createOIDCApplication).not.toHaveBeenCalled()
     expect(api.updateOIDCApplication).not.toHaveBeenCalled()
   })

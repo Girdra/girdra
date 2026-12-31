@@ -121,7 +121,7 @@ func TestGitHubManifestCallbackReportsEncryptionFailureAndArchivesConnector(t *t
 		manifestTestSessionSecret,
 		"development@local",
 		pending.ID,
-		"/apps/github/connecteur",
+		"/apps/github/connector",
 		time.Now().UTC(),
 	)
 	if err != nil {

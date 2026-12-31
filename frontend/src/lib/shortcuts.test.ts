@@ -12,26 +12,26 @@ import {
 
 const key = (init: KeyboardEventInit & { key: string }) => new KeyboardEvent('keydown', init)
 
-describe('registre des raccourcis', () => {
-  it('donne un identifiant et une combinaison uniques à chaque raccourci', () => {
+describe('registry of shortcuts', () => {
+  it('gives each shortcut a unique id and a unique combination', () => {
     const ids = SHORTCUTS.map((shortcut) => shortcut.id)
     expect(new Set(ids).size).toBe(ids.length)
     const combos = SHORTCUTS.map((shortcut) => shortcutText(shortcut.id, false))
     expect(new Set(combos).size).toBe(combos.length)
   })
 
-  it('couvre les raccourcis annoncés', () => {
+  it('covers the announced shortcuts', () => {
     const texts = SHORTCUTS.map((shortcut) => shortcutText(shortcut.id, true))
     for (const expected of [
       '⌘K',
       'N',
-      'G puis I',
+      'G then I',
       'F2',
       '⌘D',
       '⌘L',
       '⌘⇧N',
       '⌫',
-      'Échap',
+      'Esc',
       '↑',
       '↓',
       '↵',
@@ -39,7 +39,7 @@ describe('registre des raccourcis', () => {
       expect(texts, expected).toContain(expected)
   })
 
-  it('réserve les combinaisons actives en saisie à ⌘ / Ctrl', () => {
+  it('keeps the combinations active while typing for ⌘ / Ctrl', () => {
     for (const shortcut of SHORTCUTS.filter((entry) => entry.typing))
       expect(
         shortcut.chords.every((chord) => chord.mod),
@@ -50,15 +50,15 @@ describe('registre des raccourcis', () => {
 
 describe('matchesChord', () => {
   const chord = (value: Chord) => value
-  it('compare la touche sans tenir compte de la casse', () => {
-    expect(matchesChord(key({ key: 'N' }), chord({ key: 'n' }))).toBe(true) // verrouillage des majuscules
+  it('compares the key whatever its case', () => {
+    expect(matchesChord(key({ key: 'N' }), chord({ key: 'n' }))).toBe(true) // caps lock
     expect(matchesChord(key({ key: 'n' }), chord({ key: 'n' }))).toBe(true)
     expect(matchesChord(key({ key: 'N', shiftKey: true }), chord({ key: 'n', shift: true }))).toBe(
       true,
     )
   })
 
-  it('distingue ⌘ / Ctrl, Alt et la touche seule', () => {
+  it('tells ⌘ / Ctrl, Alt and the key alone apart', () => {
     expect(matchesChord(key({ key: 'k', ctrlKey: true }), chord({ key: 'k', mod: true }))).toBe(
       true,
     )
@@ -70,24 +70,24 @@ describe('matchesChord', () => {
     expect(matchesChord(key({ key: 'k', altKey: true }), chord({ key: 'k' }))).toBe(false)
   })
 
-  it('accepte « ? » avec ou sans Maj (clavier AZERTY)', () => {
+  it('accepts “?” with or without Shift (AZERTY keyboard)', () => {
     expect(matchesChord(key({ key: '?', shiftKey: true }), chord({ key: '?' }))).toBe(true)
     expect(matchesChord(key({ key: '?' }), chord({ key: '?' }))).toBe(true)
   })
 })
 
 describe('affichage', () => {
-  it('écrit ⌘ sur Mac et Ctrl ailleurs', () => {
+  it('writes ⌘ on Mac and Ctrl elsewhere', () => {
     expect(formatChord({ key: 'k', mod: true }, true)).toBe('⌘K')
     expect(formatChord({ key: 'k', mod: true }, false)).toBe('Ctrl+K')
-    expect(formatChord({ key: 'n', mod: true, shift: true }, false)).toBe('Ctrl+Maj+N')
-    expect(shortcutText('go-inbox')).toBe('G puis I')
+    expect(formatChord({ key: 'n', mod: true, shift: true }, false)).toBe('Ctrl+Shift+N')
+    expect(shortcutText('go-inbox')).toBe('G then I')
     expect(shortcutText('item.archive', false)).toBe('⌫')
   })
 })
 
 describe('contexte', () => {
-  it('reconnaît les champs de saisie', () => {
+  it('recognizes the input fields', () => {
     const input = document.createElement('input')
     const area = document.createElement('div')
     area.setAttribute('contenteditable', 'true')
@@ -99,7 +99,7 @@ describe('contexte', () => {
     expect(isTypingTarget(null)).toBe(false)
   })
 
-  it('détecte une fenêtre ouverte', () => {
+  it('detects an open dialog', () => {
     const root = document.createElement('div')
     expect(hasOpenDialog(root)).toBe(false)
     root.innerHTML = '<div role="dialog" data-state="open"></div>'
@@ -109,9 +109,9 @@ describe('contexte', () => {
   })
 })
 
-describe('séquences', () => {
+describe('sequences', () => {
   const sequences = SHORTCUTS.filter((shortcut) => shortcut.chords.length === 2)
-  it('déclenche « G » puis « I », et pas la seconde touche seule', () => {
+  it('triggers “G” then “I”, and not the second key alone', () => {
     let now = 1000
     const tracker = createSequenceTracker(() => now, 1000)
     expect(tracker.feed(key({ key: 'i' }), sequences)).toBeNull()
@@ -120,7 +120,7 @@ describe('séquences', () => {
     expect(tracker.feed(key({ key: 'i' }), sequences)).toBe('go-inbox')
   })
 
-  it('abandonne la séquence après le délai ou sur une autre touche', () => {
+  it('drops the sequence after the delay or on another key', () => {
     let now = 0
     const tracker = createSequenceTracker(() => now, 1000)
     tracker.feed(key({ key: 'g' }), sequences)
@@ -131,7 +131,7 @@ describe('séquences', () => {
     expect(tracker.feed(key({ key: 'i' }), sequences)).toBeNull()
   })
 
-  it('distingue les deux séquences en « G »', () => {
+  it('tells the two “G” sequences apart', () => {
     const tracker = createSequenceTracker(() => 0)
     tracker.feed(key({ key: 'g' }), sequences)
     expect(tracker.feed(key({ key: 'h' }), sequences)).toBe('go-home')

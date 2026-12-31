@@ -20,7 +20,7 @@ beforeEach(() => {
 })
 
 describe('useTheme', () => {
-  it('suit la préférence système quand aucun choix n’est mémorisé', () => {
+  it('follows the system preference when no choice is stored', () => {
     mockSystem(true)
     const { theme, isDark } = useTheme()
     expect(theme.value).toBe('dark')
@@ -28,7 +28,7 @@ describe('useTheme', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
 
-  it('privilégie le choix mémorisé sur la préférence système', () => {
+  it('prefers the stored choice to the system preference', () => {
     mockSystem(true)
     localStorage.setItem(THEME_STORAGE_KEY, 'light')
     const { theme } = useTheme()
@@ -36,7 +36,7 @@ describe('useTheme', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
-  it('mémorise le choix, applique la classe et met à jour theme-color', () => {
+  it('stores the choice, applies the class and updates theme-color', () => {
     mockSystem(false)
     const { toggleTheme, theme } = useTheme()
     expect(theme.value).toBe('light')
@@ -52,13 +52,13 @@ describe('useTheme', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
-  it('ignore une valeur mémorisée invalide', () => {
+  it('ignores an invalid stored value', () => {
     mockSystem(false)
     localStorage.setItem(THEME_STORAGE_KEY, 'sepia')
     expect(useTheme().theme.value).toBe('light')
   })
 
-  it('suit les changements du système tant que l’utilisateur n’a pas choisi', () => {
+  it('follows the changes of the system until the user chooses', () => {
     const changeSystem = mockSystem(false)
     const { theme, setTheme } = useTheme()
     changeSystem(true)
@@ -68,7 +68,7 @@ describe('useTheme', () => {
     expect(theme.value).toBe('light')
   })
 
-  it('partage un seul état entre les appels', () => {
+  it('shares a single state between the calls', () => {
     mockSystem(false)
     const first = useTheme()
     const second = useTheme()

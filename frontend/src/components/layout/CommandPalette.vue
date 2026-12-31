@@ -18,17 +18,18 @@ import { ArrowRight, CircleDot, Command, List, Search, Zap } from '@lucide/vue'
 import Kbd from '@/components/ds/Kbd.vue'
 import type { PaletteItem } from '@/lib/palette'
 import { matches } from '@/lib/search'
+import { t } from '@/i18n'
 
 /**
- * Palette `⌘K` : éléments, actions, listes et pages, entièrement au clavier. `⌘↵` ouvre le
- * résultat à côté (nouvel onglet) quand il a une adresse.
+ * `⌘K` palette: items, actions, lists and pages, entirely from the keyboard. `⌘↵` opens the result
+ * to the side (new tab) when it has an address.
  */
 const props = defineProps<{
   open: boolean
   navigation: PaletteItem[]
   actions: PaletteItem[]
   lists?: PaletteItem[]
-  /** Éléments des listes, filtrés ici ; absents tant que rien n'est saisi. */
+  /** Items of the lists, filtered here; absent as long as nothing is typed. */
   items?: PaletteItem[]
   loadingItems?: boolean
 }>()
@@ -48,10 +49,10 @@ const groups = computed<Group[]>(() => {
       : entries
   const found = term ? pick(props.items).slice(0, MAX_ITEMS) : []
   return [
-    { id: 'items', label: 'Éléments', icon: CircleDot, entries: found },
-    { id: 'actions', label: 'Actions', icon: Zap, entries: pick(props.actions) },
-    { id: 'lists', label: 'Listes', icon: List, entries: pick(props.lists) },
-    { id: 'pages', label: 'Pages', icon: ArrowRight, entries: pick(props.navigation) },
+    { id: 'items', label: t('common.items'), icon: CircleDot, entries: found },
+    { id: 'actions', label: t('common.actions'), icon: Zap, entries: pick(props.actions) },
+    { id: 'lists', label: t('common.lists'), icon: List, entries: pick(props.lists) },
+    { id: 'pages', label: t('palette.pages'), icon: ArrowRight, entries: pick(props.navigation) },
   ].filter((group) => group.entries.length)
 })
 const empty = computed(() => !groups.value.length)
@@ -110,10 +111,9 @@ watch(
         <DialogContent
           class="fixed top-[8vh] left-1/2 z-50 w-[min(42rem,calc(100vw-1rem))] -translate-x-1/2 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
         >
-          <DialogTitle class="sr-only">Rechercher une action</DialogTitle>
+          <DialogTitle class="sr-only">{{ t('palette.title') }}</DialogTitle>
           <DialogDescription class="sr-only">
-            Tapez pour chercher un élément, une action, une liste ou une page. Flèches pour choisir,
-            Entrée pour ouvrir, Commande ou Contrôle plus Entrée pour ouvrir à côté.
+            {{ t('palette.hint') }}
           </DialogDescription>
           <ListboxRoot ref="root" highlight-on-hover @highlight="onHighlight">
             <div class="flex items-center gap-3 border-b px-4">
@@ -121,13 +121,13 @@ watch(
               <ListboxFilter
                 v-model="query"
                 auto-focus
-                aria-label="Rechercher une action"
-                placeholder="Rechercher un élément, une action, une liste…"
+                :aria-label="t('palette.title')"
+                :placeholder="t('palette.placeholder')"
                 autocomplete="off"
                 class="ds-body h-12 min-w-0 flex-1 bg-transparent outline-none placeholder:text-fg-tertiary"
                 @keydown="onKeydown"
               />
-              <Kbd class="hidden sm:inline-flex">Échap</Kbd>
+              <Kbd class="hidden sm:inline-flex">{{ t('shortcuts.key.escape') }}</Kbd>
             </div>
             <ListboxContent class="max-h-[min(24rem,60vh)] overflow-y-auto p-2">
               <p
@@ -135,14 +135,14 @@ watch(
                 role="status"
                 class="ds-caption px-2 py-1 text-fg-tertiary"
               >
-                Recherche des éléments…
+                {{ t('palette.searching') }}
               </p>
               <p
                 v-if="empty"
                 role="status"
                 class="ds-body-sm p-8 text-center text-fg-tertiary break-words"
               >
-                Aucun résultat pour « {{ query }} ».
+                {{ t('palette.noResults', { query }) }}
               </p>
               <ListboxGroup v-for="group in groups" :key="group.id" class="mb-1">
                 <ListboxGroupLabel class="ds-overline px-2 py-1.5 text-fg-tertiary">{{
@@ -177,13 +177,17 @@ watch(
             <footer
               class="ds-caption flex flex-wrap items-center gap-x-4 gap-y-1 border-t bg-subtle px-4 py-2 text-fg-tertiary"
             >
-              <span class="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> naviguer</span>
-              <span class="flex items-center gap-1"><Kbd>↵</Kbd> ouvrir</span>
               <span class="flex items-center gap-1"
-                ><Kbd><Command class="size-3" aria-hidden="true" /></Kbd><Kbd>↵</Kbd> ouvrir à
-                côté</span
+                ><Kbd>↑</Kbd><Kbd>↓</Kbd> {{ t('palette.navigate') }}</span
               >
-              <span class="flex items-center gap-1"><Kbd>Échap</Kbd> fermer</span>
+              <span class="flex items-center gap-1"><Kbd>↵</Kbd> {{ t('palette.open') }}</span>
+              <span class="flex items-center gap-1"
+                ><Kbd><Command class="size-3" aria-hidden="true" /></Kbd><Kbd>↵</Kbd>
+                {{ t('palette.openAside') }}</span
+              >
+              <span class="flex items-center gap-1"
+                ><Kbd>{{ t('shortcuts.key.escape') }}</Kbd> {{ t('palette.close') }}</span
+              >
             </footer>
           </ListboxRoot>
         </DialogContent>

@@ -1,5 +1,6 @@
 import { api } from '@/lib/api'
 import type { GitHubSyncRun } from '@/types/api'
+import { t } from '@/i18n'
 
 const POLL_INTERVAL_MS = 2000
 const MAX_WAIT_MS = 35 * 60 * 1000
@@ -7,9 +8,9 @@ const MAX_WAIT_MS = 35 * 60 * 1000
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Suit une synchronisation GitHub lancée en arrière-plan jusqu'à sa fin. Le serveur ne
- * peut pas répondre dans le délai d'une requête : le lancement rend la main tout de
- * suite et l'avancement se lit sur le statut du connecteur.
+ * Follows a GitHub sync started in the background until it ends. The server cannot answer within
+ * the time limit of a request: starting it returns right away and the progress is read from the
+ * status of the connector.
  */
 export async function waitGitHubSync(
   connectorId: string,
@@ -26,21 +27,22 @@ export async function waitGitHubSync(
   return run
 }
 
-/** Résumé lisible d'une synchronisation terminée. */
+/** Readable summary of a finished sync. */
 export function describeGitHubSync(run: GitHubSyncRun): string {
-  if (run.status === 'running') return 'Synchronisation toujours en cours sur le serveur.'
+  if (run.status === 'running') return t('githubSync.running')
   const parts = []
-  if (run.kind !== 'issues') parts.push(`${run.pullRequests} Pull Request(s) synchronisée(s)`)
+  if (run.kind !== 'issues') parts.push(t('githubSync.pullRequests', { count: run.pullRequests }))
   parts.push(
-    `${run.issuesCreated} carte(s) créée(s)`,
-    `${run.issuesUpdated} mise(s) à jour`,
-    `${run.issuesSkipped} inchangée(s)`,
+    t('githubSync.created', { count: run.issuesCreated }),
+    t('githubSync.updated', { count: run.issuesUpdated }),
+    t('githubSync.unchanged', { count: run.issuesSkipped }),
   )
-  if (run.actionRuns) parts.push(`${run.actionRuns} exécution(s) GitHub Actions relue(s)`)
+  if (run.actionRuns) parts.push(t('githubSync.actionRuns', { count: run.actionRuns }))
   const summary = parts.join(', ') + '.'
   if (run.errors.length === 0) return summary
-  return `${summary} ${run.errors.length} erreur(s) : ${run.errors
+  const details = run.errors
     .slice(0, 3)
     .map((error) => (error.repository ? `${error.repository} · ` : '') + error.message)
-    .join(' ; ')}`
+    .join('; ')
+  return `${summary} ${t('githubSync.errors', { count: run.errors.length, details })}`
 }

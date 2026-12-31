@@ -6,10 +6,10 @@ import ItemChecklists from './ItemChecklists.vue'
 const initial = (): Checklist[] => [
   {
     id: 'c1',
-    name: 'Chaudière',
+    name: 'Boiler',
     entries: [
       { id: 'e1', text: 'Purger', checked: true },
-      { id: 'e2', text: 'Filtre', checked: false },
+      { id: 'e2', text: 'Filter', checked: false },
     ],
   },
 ]
@@ -27,66 +27,64 @@ let wrapper: ReturnType<typeof mountChecklists>
 const last = () => wrapper.emitted('update:modelValue')!.at(-1)![0] as Checklist[]
 
 describe('ItemChecklists', () => {
-  it('affiche la progression et ajoute une ligne avec Entrée', async () => {
+  it('shows the progress and adds a line with Enter', async () => {
     wrapper = mountChecklists()
     expect(wrapper.text()).toContain('1/2')
-    const input = wrapper.get('input[aria-label="Nouvelle ligne de Chaudière"]')
+    const input = wrapper.get('input[aria-label="New line in Boiler"]')
     await input.setValue('Joint')
     await input.trigger('keydown', { key: 'Enter' })
-    expect(last()[0]!.entries.map((entry) => entry.text)).toEqual(['Purger', 'Filtre', 'Joint'])
+    expect(last()[0]!.entries.map((entry) => entry.text)).toEqual(['Purger', 'Filter', 'Joint'])
     expect(last()[0]!.entries[2]!.id).not.toBe('')
     expect(wrapper.text()).toContain('1/3')
   })
 
-  it('réordonne avec Alt+↓ et les boutons', async () => {
+  it('reorders with Alt+↓ and the buttons', async () => {
     wrapper = mountChecklists()
-    await wrapper.get('input[aria-label="Ligne Purger"]').trigger('keydown', {
+    await wrapper.get('input[aria-label="Line Purger"]').trigger('keydown', {
       key: 'ArrowDown',
       altKey: true,
     })
     expect(last()[0]!.entries.map((entry) => entry.id)).toEqual(['e2', 'e1'])
-    await wrapper.get('button[aria-label="Descendre Filtre"]').trigger('click')
+    await wrapper.get('button[aria-label="Move Filter down"]').trigger('click')
     expect(last()[0]!.entries.map((entry) => entry.id)).toEqual(['e1', 'e2'])
   })
 
-  it('retire la ligne convertie uniquement après confirmation de création', async () => {
+  it('removes the converted line only after the creation is confirmed', async () => {
     const convertToSubitem = async () => true
     wrapper = mountChecklists(initial(), { convertToSubitem })
-    await wrapper.get('button[aria-label="Convertir Filtre en sous-élément"]').trigger('click')
+    await wrapper.get('button[aria-label="Convert Filter to a sub-item"]').trigger('click')
     expect(last()[0]!.entries.map((entry) => entry.id)).toEqual(['e1'])
   })
 
-  it('conserve la ligne si la création du sous-élément échoue', async () => {
+  it('keeps the line when the creation of the sub-item fails', async () => {
     const convertToSubitem = async () => false
     wrapper = mountChecklists(initial(), { convertToSubitem })
-    await wrapper.get('button[aria-label="Convertir Filtre en sous-élément"]').trigger('click')
+    await wrapper.get('button[aria-label="Convert Filter to a sub-item"]').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    expect(
-      (wrapper.get('input[aria-label="Ligne Filtre"]').element as HTMLInputElement).value,
-    ).toBe('Filtre')
+    expect((wrapper.get('input[aria-label="Line Filter"]').element as HTMLInputElement).value).toBe(
+      'Filter',
+    )
   })
 
-  it('ajoute une checklist nommée', async () => {
+  it('adds a named checklist', async () => {
     wrapper = mountChecklists([])
     await wrapper.get('button').trigger('click')
     expect(last()).toHaveLength(1)
     expect(last()[0]!.name).toBe('Checklist')
   })
 
-  it('reste en lecture seule sans contrôle d’édition', () => {
+  it('stays read-only without editing controls', () => {
     wrapper = mountChecklists(initial(), { readonly: true })
-    expect(wrapper.find('input[aria-label="Nouvelle ligne de Chaudière"]').exists()).toBe(false)
-    expect(wrapper.find('button[aria-label="Supprimer Purger"]').exists()).toBe(false)
+    expect(wrapper.find('input[aria-label="New line in Boiler"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Delete Purger"]').exists()).toBe(false)
   })
 
-  it('ne propose ni case ni conversion dans un modèle', () => {
+  it('offers neither a box nor a conversion in a template', () => {
     wrapper = mountChecklists(initial(), {
       template: true,
       convertToSubitem: async () => true,
     })
-    expect(wrapper.find('[aria-label="Cocher Purger"]').exists()).toBe(false)
-    expect(wrapper.find('button[aria-label="Convertir Purger en sous-élément"]').exists()).toBe(
-      false,
-    )
+    expect(wrapper.find('[aria-label="Check Purger"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Convert Purger to a sub-item"]').exists()).toBe(false)
   })
 })

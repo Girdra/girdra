@@ -13,8 +13,9 @@ import { useTaskTypes } from '@/composables/useTaskTypes'
 import type { ItemTemplate, ItemTemplateInput } from '@/lib/api'
 import { provenanceLabel } from '@/lib/itemTemplates'
 import { typeChoices } from '@/lib/taskTypes'
+import { t } from '@/i18n'
 
-/** Paramètres › Modèles d'items : créer, modifier (nouvelle version), dupliquer, archiver. */
+/** Settings › Item templates: create, change (new version), duplicate, archive. */
 const templates = useItemTemplates()
 const taskTypes = useTaskTypes()
 const editing = ref<ItemTemplate | null>(null)
@@ -51,9 +52,8 @@ async function submit(input: ItemTemplateInput) {
 const summary = (template: ItemTemplate) =>
   [
     template.itemType,
-    template.defaultStatus && `statut ${template.defaultStatus}`,
-    template.fields.length &&
-      `${template.fields.length} champ${template.fields.length > 1 ? 's' : ''}`,
+    template.defaultStatus && t('itemType.statusSummary', { status: template.defaultStatus }),
+    template.fields.length && t('field.count', { count: template.fields.length }),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -64,25 +64,28 @@ const summary = (template: ItemTemplate) =>
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div class="min-w-0">
         <RouterLink
-          to="/parametres"
+          to="/settings"
           class="ds-caption inline-flex min-h-11 items-center text-fg-secondary hover:underline"
-          >← Paramètres</RouterLink
+          >{{ t('common.backToSettings') }}</RouterLink
         >
-        <h2 class="ds-title-md mt-1">Modèles d’items</h2>
+        <h2 class="ds-title-md mt-1">{{ t('settings.itemTemplates.title') }}</h2>
         <p class="ds-body-sm max-w-xl text-fg-secondary">
-          Des points de départ pour créer un élément : type, statut, description et champs attendus.
-          Modifier un modèle ne change jamais les éléments déjà créés.
+          {{ t('itemTemplate.pageHint') }}
         </p>
       </div>
-      <Button @click="openCreate"><Plus class="size-4" aria-hidden="true" />Nouveau modèle</Button>
+      <Button @click="openCreate"
+        ><Plus class="size-4" aria-hidden="true" />{{ t('itemTemplate.new') }}</Button
+      >
     </header>
 
     <WorkspaceScopeSelect />
 
-    <InlineAlert v-if="templates.error.value" variant="error" title="Chargement impossible">
+    <InlineAlert v-if="templates.error.value" variant="error" :title="t('common.loadFailed')">
       {{ templates.error.value }}
       <template #action>
-        <Button size="sm" variant="outline" @click="templates.load(true)">Réessayer</Button>
+        <Button size="sm" variant="outline" @click="templates.load(true)">{{
+          t('common.retry')
+        }}</Button>
       </template>
     </InlineAlert>
     <InlineAlert v-if="templates.notice.value && !dialogOpen" variant="warning" dismissible>
@@ -93,13 +96,13 @@ const summary = (template: ItemTemplate) =>
     <EmptyState
       v-else-if="templates.loaded.value && !templates.active.value.length"
       kind="first-use"
-      title="Aucun modèle"
-      description="Créez un modèle ici, ou depuis le menu d’un élément (« Enregistrer comme modèle »)."
+      :title="t('itemTemplate.empty')"
+      :description="t('itemTemplate.emptyHint')"
     >
-      <Button @click="openCreate">Créer un modèle</Button>
+      <Button @click="openCreate">{{ t('itemTemplate.createAction') }}</Button>
     </EmptyState>
 
-    <ul v-else class="grid gap-2" aria-label="Modèles d’items">
+    <ul v-else class="grid gap-2" :aria-label="t('settings.itemTemplates.title')">
       <li
         v-for="template in templates.active.value"
         :key="template.id"
@@ -108,9 +111,12 @@ const summary = (template: ItemTemplate) =>
         <div class="min-w-0 flex-1 basis-56">
           <p class="ds-body-sm-strong break-words">
             {{ template.name }}
-            <span class="ds-caption font-normal text-fg-tertiary"
-              >· version {{ template.version }} · {{ provenanceLabel(template) }}</span
-            >
+            <span class="ds-caption font-normal text-fg-tertiary">{{
+              t('itemTemplate.rowDetails', {
+                version: template.version,
+                origin: provenanceLabel(template),
+              })
+            }}</span>
           </p>
           <p class="ds-caption break-words text-fg-tertiary">
             {{ template.description || summary(template) }}
@@ -121,7 +127,7 @@ const summary = (template: ItemTemplate) =>
             variant="ghost"
             size="icon"
             class="size-8"
-            :aria-label="`Modifier ${template.name}`"
+            :aria-label="t('common.editNamed', { name: template.name })"
             @click="openEdit(template)"
           >
             <Pencil class="size-4" aria-hidden="true" />
@@ -130,7 +136,7 @@ const summary = (template: ItemTemplate) =>
             variant="ghost"
             size="icon"
             class="size-8"
-            :aria-label="`Dupliquer ${template.name}`"
+            :aria-label="t('itemMenu.duplicateNamed', { name: template.name })"
             @click="templates.duplicate(template)"
           >
             <Copy class="size-4" aria-hidden="true" />
@@ -139,7 +145,7 @@ const summary = (template: ItemTemplate) =>
             variant="ghost"
             size="icon"
             class="size-8"
-            :aria-label="`Archiver ${template.name}`"
+            :aria-label="t('common.archiveNamed', { name: template.name })"
             @click="templates.archive(template)"
           >
             <Archive class="size-4" aria-hidden="true" />
@@ -148,16 +154,22 @@ const summary = (template: ItemTemplate) =>
       </li>
     </ul>
 
-    <section v-if="templates.archived.value.length" aria-label="Modèles archivés" class="space-y-2">
+    <section
+      v-if="templates.archived.value.length"
+      :aria-label="t('itemTemplate.archivedTitle')"
+      class="space-y-2"
+    >
       <button
         type="button"
         class="ds-body-sm font-medium text-fg-secondary hover:underline"
         :aria-expanded="showArchived"
         @click="showArchived = !showArchived"
       >
-        {{ showArchived ? 'Masquer' : 'Afficher' }} les modèles archivés ({{
-          templates.archived.value.length
-        }})
+        {{
+          showArchived
+            ? t('itemTemplate.hideArchived', { number: templates.archived.value.length })
+            : t('itemTemplate.showArchived', { number: templates.archived.value.length })
+        }}
       </button>
       <ul v-if="showArchived" class="grid gap-2">
         <li
@@ -171,10 +183,10 @@ const summary = (template: ItemTemplate) =>
           <Button
             variant="outline"
             size="sm"
-            :aria-label="`Restaurer ${template.name}`"
+            :aria-label="t('archive.restoreNamed', { name: template.name })"
             @click="templates.restore(template)"
           >
-            <ArchiveRestore class="size-3.5" aria-hidden="true" />Restaurer
+            <ArchiveRestore class="size-3.5" aria-hidden="true" />{{ t('common.restore') }}
           </Button>
         </li>
       </ul>

@@ -11,6 +11,7 @@ import {
   type WorkflowDefinition,
   type WorkflowValue,
 } from '@/lib/api'
+import { t } from '@/i18n'
 
 const lists = ref<OrganizationList[]>([])
 const spaces = ref<OrganizationSpace[]>([])
@@ -79,7 +80,7 @@ async function load() {
       api.listWorkflows(workspaceId.value),
     ])
   } catch {
-    error.value = 'Impossible de charger les automatisations.'
+    error.value = t('automation.loadFailed')
   } finally {
     loading.value = false
   }
@@ -100,18 +101,18 @@ async function create() {
   error.value = ''
   success.value = ''
   if (!workspaceId.value || !form.name.trim() || !form.listId || !form.status || form.days < 1) {
-    error.value = 'Renseignez le nom, la liste, le statut et un délai d’au moins un jour.'
+    error.value = t('automation.required')
     return
   }
   if (form.action === 'status' && !form.nextStatus) {
-    error.value = 'Choisissez le statut à appliquer.'
+    error.value = t('automation.statusRequired')
     return
   }
   if (
     form.action === 'notification' &&
     (!form.notificationTitle.trim() || !form.notificationBody.trim())
   ) {
-    error.value = 'Renseignez le titre et le contenu de la notification.'
+    error.value = t('automation.notificationRequired')
     return
   }
 
@@ -162,14 +163,14 @@ async function create() {
     })
     const active = await api.setWorkflowActive(created, true)
     workflows.value = [active, ...workflows.value]
-    success.value = 'L’automatisation est activée.'
+    success.value = t('automation.created')
     form.name = ''
     form.conditionField = ''
     form.conditionEquals = ''
     form.notificationTitle = ''
     form.notificationBody = ''
   } catch {
-    error.value = 'Impossible de créer ou d’activer cette automatisation.'
+    error.value = t('automation.createFailed')
     await load()
   } finally {
     saving.value = false
@@ -183,7 +184,7 @@ async function toggle(value: WorkflowDefinition) {
     const updated = await api.setWorkflowActive(value, !value.active)
     workflows.value = workflows.value.map((item) => (item.id === value.id ? updated : item))
   } catch {
-    error.value = 'Impossible de modifier cette automatisation. Rechargez la page puis réessayez.'
+    error.value = t('automation.updateFailed')
   }
 }
 </script>
@@ -191,104 +192,106 @@ async function toggle(value: WorkflowDefinition) {
 <template>
   <div class="mx-auto grid w-full max-w-5xl gap-6 p-4 sm:p-6">
     <header class="grid gap-1">
-      <h2 class="text-2xl font-semibold">Automatisations</h2>
+      <h2 class="text-2xl font-semibold">{{ t('automation.title') }}</h2>
       <p class="text-sm text-muted-foreground">
-        Déclenchez une action quand un item reste plusieurs jours dans un statut.
+        {{ t('automation.hint') }}
       </p>
     </header>
 
-    <InlineAlert v-if="error" variant="error" title="Action impossible">{{ error }}</InlineAlert>
-    <InlineAlert v-if="success" variant="success" title="Automatisation enregistrée">
+    <InlineAlert v-if="error" variant="error" :title="t('common.actionFailedTitle')">{{
+      error
+    }}</InlineAlert>
+    <InlineAlert v-if="success" variant="success" :title="t('automation.saved')">
       {{ success }}
     </InlineAlert>
 
     <label class="grid max-w-sm gap-1 text-sm">
-      Espace
+      {{ t('common.space') }}
       <SelectField
         v-model="selectedWorkspaceId"
-        aria-label="Espace de travail"
+        :aria-label="t('hierarchy.space.placeholder')"
         :options="spaces.map((space) => ({ value: space.id, label: space.name }))"
         @update:model-value="load"
       />
     </label>
 
     <section class="grid gap-4 rounded-xl border p-4 sm:p-5">
-      <h2 class="text-lg font-semibold">Nouvelle règle</h2>
+      <h2 class="text-lg font-semibold">{{ t('automation.new') }}</h2>
       <label class="grid gap-1 text-sm">
-        Nom
+        {{ t('common.name') }}
         <input v-model="form.name" class="input" maxlength="120" required />
       </label>
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="grid gap-1 text-sm">
-          Liste
+          {{ t('common.list') }}
           <SelectField
             v-model="form.listId"
-            aria-label="Liste"
+            :aria-label="t('common.list')"
             :options="[
-              { value: '', label: 'Choisir une liste', disabled: true },
+              { value: '', label: t('automation.chooseList'), disabled: true },
               ...availableLists.map((list) => ({ value: list.id, label: list.name })),
             ]"
           />
         </label>
         <label class="grid gap-1 text-sm">
-          Statut surveillé
+          {{ t('automation.watchedStatus') }}
           <SelectField
             v-model="form.status"
-            aria-label="Statut surveillé"
+            :aria-label="t('automation.watchedStatus')"
             :options="[
-              { value: '', label: 'Choisir un statut', disabled: true },
+              { value: '', label: t('githubMapping.chooseStatus'), disabled: true },
               ...statuses.map((status) => ({ value: status.name, label: status.name })),
             ]"
           />
         </label>
       </div>
       <label class="grid max-w-xs gap-1 text-sm">
-        Déclencher après (jours)
+        {{ t('automation.delay') }}
         <input v-model.number="form.days" class="input" type="number" min="1" max="3650" required />
       </label>
 
       <fieldset class="grid gap-3 rounded-lg border p-3">
-        <legend class="px-1 text-sm font-medium">Condition facultative</legend>
+        <legend class="px-1 text-sm font-medium">{{ t('automation.condition') }}</legend>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1 text-sm">
-            Identifiant de champ (ou `title`, `type`, `owner`)
+            {{ t('automation.conditionField') }}
             <input v-model="form.conditionField" class="input" />
           </label>
           <label class="grid gap-1 text-sm">
-            Égal à
+            {{ t('automation.conditionValue') }}
             <input v-model="form.conditionEquals" class="input" />
           </label>
         </div>
       </fieldset>
 
       <fieldset class="grid gap-3 rounded-lg border p-3">
-        <legend class="px-1 text-sm font-medium">Action</legend>
+        <legend class="px-1 text-sm font-medium">{{ t('common.action') }}</legend>
         <label class="grid max-w-sm gap-1 text-sm">
-          Type d’action
+          {{ t('automation.actionType') }}
           <SelectField
             v-model="form.action"
             class="input"
             :options="[
-              { value: 'status', label: 'Changer le statut' },
-              { value: 'notification', label: 'Envoyer une notification' },
+              { value: 'status', label: t('automation.changeStatus') },
+              { value: 'notification', label: t('automation.sendNotification') },
             ]"
           />
         </label>
         <label v-if="form.action === 'status'" class="grid max-w-sm gap-1 text-sm">
-          Nouveau statut
+          {{ t('bulk.newStatus') }}
           <SelectField
             v-model="form.nextStatus"
-            aria-label="Nouveau statut"
+            :aria-label="t('bulk.newStatus')"
             :options="statuses.map((status) => ({ value: status.name, label: status.name }))"
           />
         </label>
         <template v-else>
           <label class="grid gap-1 text-sm">
-            Titre de notification
+            {{ t('automation.notificationTitle') }}
             <input v-model="form.notificationTitle" class="input" maxlength="120" />
           </label>
           <label class="grid gap-1 text-sm">
-            Contenu
+            {{ t('automation.notificationBody') }}
             <textarea v-model="form.notificationBody" class="input min-h-24" maxlength="1000" />
           </label>
         </template>
@@ -296,19 +299,21 @@ async function toggle(value: WorkflowDefinition) {
 
       <div class="flex justify-end">
         <Button :disabled="saving || loading || !availableLists.length" @click="create">
-          {{ saving ? 'Enregistrement…' : 'Créer et activer' }}
+          {{ saving ? t('common.saving') : t('automation.submit') }}
         </Button>
       </div>
       <p v-if="!loading && !availableLists.length" class="text-sm text-muted-foreground">
-        Aucune liste disponible dans cet espace.
+        {{ t('automation.noLists') }}
       </p>
     </section>
 
     <section class="grid gap-3">
-      <h2 class="text-lg font-semibold">Règles de cet espace</h2>
-      <p v-if="loading" role="status" class="text-sm text-muted-foreground">Chargement…</p>
+      <h2 class="text-lg font-semibold">{{ t('automation.rules') }}</h2>
+      <p v-if="loading" role="status" class="text-sm text-muted-foreground">
+        {{ t('common.loading') }}
+      </p>
       <p v-else-if="!workflows.length" class="text-sm text-muted-foreground">
-        Aucune automatisation configurée.
+        {{ t('automation.empty') }}
       </p>
       <article
         v-for="value in workflows"
@@ -318,12 +323,16 @@ async function toggle(value: WorkflowDefinition) {
         <div>
           <h3 class="font-medium">{{ value.name }}</h3>
           <p class="text-sm text-muted-foreground">
-            {{ value.triggers.find((trigger) => trigger.kind === 'status_age')?.days }} jours ·
-            {{ value.active ? 'Activée' : 'En pause' }}
+            {{
+              t('automation.summary', {
+                count: value.triggers.find((trigger) => trigger.kind === 'status_age')?.days,
+                state: value.active ? t('automation.on') : t('recurrence.state.paused'),
+              })
+            }}
           </p>
         </div>
         <Button variant="outline" @click="toggle(value)">
-          {{ value.active ? 'Mettre en pause' : 'Activer' }}
+          {{ value.active ? t('recurrence.pause') : t('common.enable') }}
         </Button>
       </article>
     </section>

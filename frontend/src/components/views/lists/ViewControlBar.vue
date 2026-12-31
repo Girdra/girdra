@@ -31,11 +31,11 @@ import ViewDisplayPanel from './ViewDisplayPanel.vue'
 import ViewFilterPanel from './ViewFilterPanel.vue'
 import ViewSaveControls from './ViewSaveControls.vue'
 import ViewSortPanel from './ViewSortPanel.vue'
+import { t } from '@/i18n'
 
 /**
- * Barre de contrôle d'une vue : recherche, filtres, regroupement, tri multiple, colonnes, densité
- * et enregistrement. Sous 768 px elle défile et regroupe colonnes et densité dans « Plus » au lieu
- * de déborder.
+ * Control bar of a view: search, filters, grouping, multiple sort, columns, density and saving.
+ * Below 768 px it scrolls and gathers columns and density in “More” instead of overflowing.
  */
 const props = defineProps<{
   state: ViewState
@@ -46,13 +46,15 @@ const props = defineProps<{
   fields?: OrganizationField[]
   dirty: boolean
   canSave: boolean
-  /** Utilisateur non administrateur : filtre et trie pour lui-même, sans enregistrer la vue. */
+  /**
+   * Member who is not an administrator: filters and sorts for themselves, without saving the view.
+   */
   readonly?: boolean
   isProtected: boolean
   autosave: boolean
   autosaveStatus?: AutosaveStatus
   busy?: boolean
-  /** Statuts de la liste dans l'ordre du workflow : colonnes proposées par le Board. */
+  /** Statuses of the list in workflow order: columns offered by the Board. */
   listStatuses?: string[]
 }>()
 const emit = defineEmits<{
@@ -85,27 +87,30 @@ const groupLabel = computed(
 )
 const activeFilters = computed(() => props.state.filters.filter(isCompleteFilter).length)
 const columnCount = computed(() => props.state.columns.length)
-/** Seuls les réglages qui ont un effet dans ce type de vue sont proposés. */
+/** Only the settings that have an effect in this type of view are offered. */
 const controls = computed(() => viewControls(props.state.kind))
 const badge = 'ds-caption rounded-full bg-brand px-1.5 text-fg-on-brand tabular-nums'
-/** Boutons de la barre d'outils : sans bordure, comme les icônes d'outils de ClickUp. */
+/** Toolbar buttons: without a border. */
 const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hover:text-foreground'
 </script>
 
 <template>
   <div class="space-y-2 py-1.5">
-    <div class="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Contrôles de la vue">
+    <div class="flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t('viewBar.label')">
       <Popover
         v-if="controls.group"
-        label="Grouper"
-        :trigger-label="state.groupBy ? `Grouper : ${groupLabel}` : undefined"
+        :label="t('viewBar.group')"
+        :trigger-label="state.groupBy ? t('viewBar.groupValue', { name: groupLabel }) : undefined"
         trigger-class="h-6 rounded-full border-transparent bg-tag-brand px-2.5 text-tag-brand-fg hover:bg-tag-brand max-sm:size-11 max-sm:justify-center max-sm:gap-0.5 max-sm:px-0"
       >
         <template #trigger>
-          <Layers class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">Grouper</span
-          ><span v-if="state.groupBy" class="max-sm:hidden">{{ ` : ${groupLabel}` }}</span>
+          <Layers class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
+            state.groupBy ? t('viewBar.groupValue', { name: groupLabel }) : t('viewBar.group')
+          }}</span>
         </template>
-        <p id="group-by-label" class="ds-caption mb-1 font-medium text-fg-secondary">Grouper par</p>
+        <p id="group-by-label" class="ds-caption mb-1 font-medium text-fg-secondary">
+          {{ t('viewBar.groupBy') }}
+        </p>
         <RadioGroup
           class="gap-0.5"
           aria-labelledby="group-by-label"
@@ -125,7 +130,7 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
       <slot name="leading" />
       <div class="hidden flex-1 sm:block" />
       <label class="relative min-w-28 flex-1 basis-28 md:max-w-48">
-        <span class="sr-only">Rechercher dans la vue</span>
+        <span class="sr-only">{{ t('viewBar.search') }}</span>
         <Search
           class="pointer-events-none absolute top-[0.9rem] left-2 size-3.5 text-ic-secondary md:top-1.5 md:left-2.5"
           aria-hidden="true"
@@ -133,7 +138,7 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
         <input
           :value="search"
           type="search"
-          placeholder="Rechercher"
+          :placeholder="t('common.searchAction')"
           class="ds-body-sm h-11 w-full rounded-md border border-transparent bg-transparent pr-1 pl-7 hover:bg-hover focus:border-line-input focus:bg-surface focus-visible:shadow-focus md:pr-2 md:pl-8 focus-visible:outline-none md:h-7"
           @input="emit('update:search', ($event.target as HTMLInputElement).value)"
         />
@@ -149,20 +154,23 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
         ]"
         @click="toggleMine"
       >
-        <UserRoundCheck class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only"
-          >Assigné à moi</span
-        >
+        <UserRoundCheck class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
+          t('viewBar.assignedToMe')
+        }}</span>
       </button>
 
       <Popover
-        label="Filtrer"
-        :trigger-label="activeFilters ? `Filtrer ${activeFilters}` : undefined"
+        :label="t('viewBar.filter')"
+        :trigger-label="
+          activeFilters ? t('viewBar.filterCount', { number: activeFilters }) : undefined
+        "
         panel-class="w-[min(26rem,calc(100vw-1rem))]"
         :trigger-class="`${ghost} max-sm:size-11 max-sm:justify-center max-sm:gap-0.5 max-sm:px-0`"
       >
         <template #trigger>
-          <ListFilter class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only"
-            >Filtrer</span
+          <ListFilter class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
+            t('viewBar.filter')
+          }}</span
           ><span v-if="activeFilters" :class="badge">{{ ` ${activeFilters}` }}</span>
         </template>
         <ViewFilterPanel
@@ -175,14 +183,17 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
       </Popover>
 
       <Popover
-        label="Trier"
-        :trigger-label="state.sorts.length ? `Trier ${state.sorts.length}` : undefined"
+        :label="t('viewBar.sort')"
+        :trigger-label="
+          state.sorts.length ? t('viewBar.sortCount', { number: state.sorts.length }) : undefined
+        "
         panel-class="w-[min(28rem,calc(100vw-1rem))]"
         :trigger-class="`${ghost} max-sm:size-11 max-sm:justify-center max-sm:gap-0.5 max-sm:px-0`"
       >
         <template #trigger>
-          <ArrowUpDown class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only"
-            >Trier</span
+          <ArrowUpDown class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
+            t('viewBar.sort')
+          }}</span
           ><span v-if="state.sorts.length" :class="badge">{{ ` ${state.sorts.length}` }}</span>
         </template>
         <ViewSortPanel
@@ -193,14 +204,13 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
       </Popover>
 
       <Popover
-        label="Colonnes"
-        :trigger-label="`Colonnes ${columnCount}`"
+        :label="t('viewBar.columns')"
+        :trigger-label="t('viewBar.columnCount', { number: columnCount })"
         :trigger-class="`${ghost} hidden md:inline-flex`"
       >
         <template #trigger>
-          <Columns3 class="size-3.5" aria-hidden="true" />Colonnes<span class="text-fg-secondary">{{
-            ` ${columnCount}`
-          }}</span>
+          <Columns3 class="size-3.5" aria-hidden="true" />{{ t('viewBar.columns')
+          }}<span class="text-fg-secondary">{{ ` ${columnCount}` }}</span>
         </template>
         <ViewColumnsPanel
           :columns="state.columns"
@@ -210,9 +220,9 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
         />
       </Popover>
 
-      <Popover label="Personnaliser" :trigger-class="`${ghost} hidden md:inline-flex`">
+      <Popover :label="t('viewBar.customize')" :trigger-class="`${ghost} hidden md:inline-flex`">
         <template #trigger>
-          <SlidersHorizontal class="size-3.5" aria-hidden="true" />Personnaliser
+          <SlidersHorizontal class="size-3.5" aria-hidden="true" />{{ t('viewBar.customize') }}
         </template>
         <ViewDisplayPanel
           name="display"
@@ -232,14 +242,14 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
       </Popover>
 
       <Popover
-        label="Plus"
+        :label="t('viewBar.more')"
         panel-class="w-[min(20rem,calc(100vw-1rem))]"
         :trigger-class="`${ghost} md:hidden max-sm:size-11 max-sm:justify-center max-sm:gap-0.5 max-sm:px-0`"
       >
         <template #trigger
-          ><Ellipsis class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only"
-            >Plus</span
-          ></template
+          ><Ellipsis class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
+            t('viewBar.more')
+          }}</span></template
         >
         <div class="grid gap-4">
           <ViewColumnsPanel

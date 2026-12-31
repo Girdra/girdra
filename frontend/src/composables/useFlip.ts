@@ -1,14 +1,14 @@
 import { onBeforeUpdate, onUpdated, type Ref } from 'vue'
 
 type Options = {
-  /** Éléments suivis : par défaut tout ce qui porte `data-dnd-id` (lignes et cartes). */
+  /** Tracked elements: by default everything that has `data-dnd-id` (rows and cards). */
   selector?: string
-  /** Attribut qui identifie un élément d'un rendu à l'autre. */
+  /** Attribute that identifies an element from one render to the next. */
   idAttribute?: string
   duration?: number
 }
 
-/** Au-delà, mesurer coûterait plus que l'animation n'apporte. */
+/** Beyond this, measuring would cost more than the animation brings. */
 const MAX_TRACKED = 400
 const MOVE_THRESHOLD = 1
 const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)'
@@ -16,13 +16,12 @@ const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)'
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Anime les éléments d'un conteneur qui changent de place entre deux rendus (technique FLIP) :
- * une carte déposée dans une autre colonne, une ligne remontée, des lignes qui s'écartent devant
- * le repère de dépôt glissent vers leur nouvelle position au lieu de sauter. Un élément qui
- * apparaît dans une vue déjà remplie entre en fondu ; au premier remplissage rien ne bouge.
- *
- * Les positions sont mesurées juste avant et juste après chaque mise à jour du composant qui
- * l'appelle : aucune dépendance au gabarit, qui peut mêler `v-for`, menus contextuels et repères.
+ * Animates the elements of a container that change place between two renders (FLIP technique): a
+ * card dropped in another column, a row moved up, rows that make room for the drop marker slide to
+ * their new position instead of jumping. An element that appears in a view that already has content
+ * fades in; on the first fill nothing moves. Positions are measured right before and right after
+ * each update of the calling component: there is no dependency on the template, which can mix
+ * `v-for`, context menus and markers.
  */
 export function useFlip(container: Ref<HTMLElement | null | undefined>, options: Options = {}) {
   const selector = options.selector ?? '[data-dnd-id]'
@@ -39,7 +38,7 @@ export function useFlip(container: Ref<HTMLElement | null | undefined>, options:
     for (const element of elements) {
       const id = element.getAttribute(idAttribute)
       const rect = element.getBoundingClientRect()
-      // Un élément masqué (groupe replié) n'a pas de position à retrouver.
+      // A hidden element (folded group) has no position to find again.
       if (id && (rect.width || rect.height)) found.set(id, rect)
     }
     return found

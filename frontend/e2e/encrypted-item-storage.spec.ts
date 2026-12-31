@@ -131,7 +131,7 @@ test('decrypts a workspace-sized cache on a throttled client', async ({ page }) 
         type: 'task',
         title: `Item ${index}`,
         description: 'private description '.repeat(24),
-        status: 'À faire',
+        status: 'To do',
         order: index,
         version: 1,
         fields: { private: { type: 'text', text: `field-${index}` } },

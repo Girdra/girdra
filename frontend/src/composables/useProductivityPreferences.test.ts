@@ -6,12 +6,12 @@ describe('useProductivityPreferences server migration', () => {
     localStorage.clear()
   })
 
-  it('migre une vue localStorage legacy vers le serveur puis lit la vue persistée', async () => {
+  it('migrates a legacy localStorage view to the server then reads the persisted view', async () => {
     localStorage.setItem(
       'girdra-productivity-preferences',
       JSON.stringify({
         savedViews: {
-          purchases: [{ name: 'Mes achats', state: '{"status":"todo"}' }],
+          purchases: [{ name: 'My purchases', state: '{"status":"todo"}' }],
         },
       }),
     )
@@ -23,7 +23,7 @@ describe('useProductivityPreferences server migration', () => {
               {
                 id: 'view-1',
                 ownerId: 'owner-1',
-                name: 'Vue serveur',
+                name: 'Server view',
                 domain: 'purchases',
                 filters: {},
                 sort: 'name',
@@ -45,7 +45,7 @@ describe('useProductivityPreferences server migration', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(useProductivityPreferences().savedViews('purchases')).toEqual([
-      { name: 'Vue serveur', state: expect.stringContaining('"id":"view-1"') },
+      { name: 'Server view', state: expect.stringContaining('"id":"view-1"') },
     ])
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/saved-views',
@@ -57,7 +57,7 @@ describe('useProductivityPreferences server migration', () => {
     )
   })
 
-  it('partage et conserve globalement le choix d’affichage de l’activité', async () => {
+  it('shares and keeps the choice of the activity display globally', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('[]', { status: 200 })))
     const { useProductivityPreferences } = await import('./useProductivityPreferences')
     await new Promise((resolve) => setTimeout(resolve, 0))

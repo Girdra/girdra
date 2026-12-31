@@ -30,15 +30,15 @@ const item = (id: string, publicId: string): OrganizationItem =>
     publicId,
     listId: 'list-1',
     type: 'task',
-    title: 'Carte',
+    title: 'Card',
     description: '',
-    status: 'Non commencé',
+    status: 'Not started',
     order: 1024,
     version: 1,
   }) as OrganizationItem
 
 describe('useListEnrichment', () => {
-  it('relit les badges après une invalidation GitHub sans effacer les valeurs pendant la lecture', async () => {
+  it('reads the badges again after a GitHub invalidation without clearing the values meanwhile', async () => {
     vi.useFakeTimers()
     const value = item('item-1', 'HS-1')
     const pull = { number: 7, state: 'open' } as NonNullable<
@@ -75,7 +75,7 @@ describe('useListEnrichment', () => {
     scope.stop()
     vi.useRealTimers()
   })
-  it('limite les projections à la liste active et ignore une réponse de PR périmée', async () => {
+  it('limits the projections to the active list and ignores an outdated PR answer', async () => {
     let resolveOld!: (value: { publicId: string; pullRequests: [] }[]) => void
     calls.listItemPullRequestsByPublicIDs
       .mockImplementationOnce(() => new Promise((resolve) => (resolveOld = resolve)))
@@ -124,7 +124,7 @@ describe('useListEnrichment', () => {
     scope.stop()
   })
 
-  it('ne demande pas les badges réservés à l’administration pour un membre', async () => {
+  it('does not ask for the admin badges for a member', async () => {
     const value = item('item-1', 'HS-1')
     const scope = effectScope()
     const enrichment = scope.run(() =>
@@ -149,7 +149,7 @@ describe('useListEnrichment', () => {
     scope.stop()
   })
 
-  describe('éléments montés', () => {
+  describe('mounted items', () => {
     const many = Array.from({ length: 2000 }, (_, index) => item(`item-${index}`, `HS-${index}`))
     const setup = (rendered: () => ReadonlySet<string>, source = () => many) => {
       calls.listItemPullRequestsByPublicIDs.mockResolvedValue([])
@@ -175,7 +175,7 @@ describe('useListEnrichment', () => {
     const first = (count: number, offset = 0) =>
       new Set(many.slice(offset, offset + count).map((entry) => entry.id))
 
-    it('ne demande badges, liens et pièces jointes que pour les éléments montés', async () => {
+    it('only asks for the badges, links and attachments', async () => {
       const { scope } = setup(() => first(100))
       await nextTick()
 
@@ -188,7 +188,7 @@ describe('useListEnrichment', () => {
       scope.stop()
     })
 
-    it('ne lit que les nouveaux éléments quand la fenêtre grandit', async () => {
+    it('only reads the new items when the window grows', async () => {
       const shown = ref(first(100))
       const { scope } = setup(() => shown.value)
       await nextTick()
@@ -205,7 +205,7 @@ describe('useListEnrichment', () => {
       scope.stop()
     })
 
-    it('regroupe la relecture des badges de liens après un changement de statut', async () => {
+    it('groups the refresh of the link badges after a status change', async () => {
       vi.useFakeTimers()
       const source = ref(many.slice(0, 100))
       const { scope } = setup(
@@ -216,10 +216,10 @@ describe('useListEnrichment', () => {
       expect(calls.listItemLinkBadges).toHaveBeenCalledTimes(1)
 
       source.value = source.value.map((entry, index) =>
-        index === 3 ? { ...entry, version: 2, status: 'Clôturé' } : entry,
+        index === 3 ? { ...entry, version: 2, status: 'Closed' } : entry,
       )
       source.value = source.value.map((entry, index) =>
-        index === 4 ? { ...entry, version: 2, status: 'Clôturé' } : entry,
+        index === 4 ? { ...entry, version: 2, status: 'Closed' } : entry,
       )
       await vi.advanceTimersByTimeAsync(100)
       expect(calls.listItemLinkBadges).toHaveBeenCalledTimes(1)

@@ -17,9 +17,9 @@ const item = (id: string, dueAt?: string): OrganizationItem => ({
   id,
   listId: 'l',
   type: 'task',
-  title: `Tâche ${id}`,
+  title: `Task ${id}`,
   description: '',
-  status: 'À faire',
+  status: 'To do',
   order: 1,
   version: 1,
   ...(dueAt ? { dueAt } : {}),
@@ -27,7 +27,7 @@ const item = (id: string, dueAt?: string): OrganizationItem => ({
 
 function mountCalendar(items: OrganizationItem[], open = vi.fn()) {
   const context = {
-    statuses: computed(() => [{ id: '1', name: 'À faire', group: 'active' as const }]),
+    statuses: computed(() => [{ id: '1', name: 'To do', group: 'active' as const }]),
     fields: computed(() => []),
     selectedItemId: ref(''),
     open,
@@ -41,89 +41,89 @@ function mountCalendar(items: OrganizationItem[], open = vi.fn()) {
 }
 
 describe('ListCalendar', () => {
-  it('ouvre sur le mois courant avec aujourd’hui repéré', () => {
+  it('opens on the current month with today marked', () => {
     const wrapper = mountCalendar([])
-    expect(wrapper.get('h3').text()).toBe('novembre 2026')
-    expect(wrapper.get('[role="grid"]').attributes('aria-label')).toBe('Calendrier novembre 2026')
+    expect(wrapper.get('h3').text()).toBe('November 2026')
+    expect(wrapper.get('[role="grid"]').attributes('aria-label')).toBe('Calendar November 2026')
     const todayCell = wrapper.get('[role="gridcell"][data-today="true"]')
     expect(todayCell.text()).toContain('15')
-    // le nom du jour est lu par les lecteurs d'écran, le chiffre seul est affiché
-    expect(todayCell.get('.sr-only').text()).toContain('Aujourd’hui')
+    // the name of the day is read by screen readers, only the number is shown
+    expect(todayCell.get('.sr-only').text()).toContain('Today')
   })
 
-  it('place chaque élément à son jour et l’ouvre au clic', async () => {
+  it('places each item on its day and opens it on click', async () => {
     const open = vi.fn()
     const wrapper = mountCalendar([item('a', '2026-11-02T00:00:00Z')], open)
     const cell = wrapper
       .findAll('[role="gridcell"]')
-      .find((entry) => entry.text().includes('Tâche a'))!
+      .find((entry) => entry.text().includes('Task a'))!
     expect(cell.text()).toContain('2')
     await cell.get('button').trigger('click')
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }))
   })
 
-  it('limite à trois éléments par jour puis déplie le reste', async () => {
+  it('shows up to three items per day, then unfolds the rest', async () => {
     const many = ['a', 'b', 'c', 'd', 'e'].map((id) => item(id, '2026-11-10T00:00:00Z'))
     const wrapper = mountCalendar(many)
     const cell = () =>
-      wrapper.findAll('[role="gridcell"]').find((entry) => entry.text().includes('Tâche a'))!
+      wrapper.findAll('[role="gridcell"]').find((entry) => entry.text().includes('Task a'))!
     expect(
       cell()
         .findAll('li')
-        .filter((li) => li.text().includes('Tâche')),
+        .filter((li) => li.text().includes('Task')),
     ).toHaveLength(3)
     const more = cell()
       .findAll('button')
-      .find((button) => button.text().includes('+2 autres'))!
+      .find((button) => button.text().includes('+2 more'))!
     await more.trigger('click')
     expect(
       cell()
         .findAll('li')
-        .filter((li) => li.text().includes('Tâche')),
+        .filter((li) => li.text().includes('Task')),
     ).toHaveLength(5)
   })
 
-  it('change de mois et le dit à l’écran', async () => {
+  it('changes the month and says it on screen', async () => {
     const wrapper = mountCalendar([
       item('n', '2026-11-20T00:00:00Z'),
       item('a', '2026-12-24T00:00:00Z'),
     ])
-    expect(wrapper.text()).toContain('1 autre jour avec échéance dans d’autres mois')
-    await wrapper.get('button[aria-label="Mois suivant"]').trigger('click')
-    expect(wrapper.get('h3').text()).toBe('décembre 2026')
-    expect(wrapper.text()).toContain('Tâche a')
-    await wrapper.get('button[aria-label="Mois précédent"]').trigger('click')
-    await wrapper.get('button[aria-label="Mois précédent"]').trigger('click')
-    expect(wrapper.get('h3').text()).toBe('octobre 2026')
+    expect(wrapper.text()).toContain('1 other day with due dates in other months')
+    await wrapper.get('button[aria-label="Next month"]').trigger('click')
+    expect(wrapper.get('h3').text()).toBe('December 2026')
+    expect(wrapper.text()).toContain('Task a')
+    await wrapper.get('button[aria-label="Previous month"]').trigger('click')
+    await wrapper.get('button[aria-label="Previous month"]').trigger('click')
+    expect(wrapper.get('h3').text()).toBe('October 2026')
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Aujourd’hui')!
+      .find((button) => button.text() === 'Today')!
       .trigger('click')
-    expect(wrapper.get('h3').text()).toBe('novembre 2026')
+    expect(wrapper.get('h3').text()).toBe('November 2026')
   })
 
-  it('s’ouvre sur le mois le plus proche qui a une échéance', () => {
+  it('opens on the nearest month that has a due date', () => {
     const wrapper = mountCalendar([
       item('a', '2027-01-12T00:00:00Z'),
       item('b', '2026-03-01T00:00:00Z'),
     ])
-    // aujourd'hui : 15 novembre 2026 ; janvier 2027 est plus proche que mars 2026
-    expect(wrapper.get('h3').text()).toBe('janvier 2027')
+    // today: November 15, 2026; January 2027 is closer than March 2026
+    expect(wrapper.get('h3').text()).toBe('January 2027')
   })
 
-  it('garde les éléments sans échéance dans une section à part', async () => {
+  it('keeps the items without a due date in a separate section', async () => {
     const open = vi.fn()
     const wrapper = mountCalendar([item('x')], open)
-    const section = wrapper.get('section[aria-label="Éléments sans échéance"]')
-    expect(section.text()).toContain('Tâche x')
+    const section = wrapper.get('section[aria-label="Items without a due date"]')
+    expect(section.text()).toContain('Task x')
     await section.get('button').trigger('click')
     expect(open).toHaveBeenCalledOnce()
   })
 
-  it('propose un agenda par jour pour les écrans étroits', () => {
+  it('offers a daily agenda for narrow screens', () => {
     const wrapper = mountCalendar([item('a', '2026-11-16T00:00:00Z')])
     const agenda = wrapper.get('div.sm\\:hidden')
-    expect(agenda.text()).toContain('Demain')
-    expect(agenda.text()).toContain('Tâche a')
+    expect(agenda.text()).toContain('Tomorrow')
+    expect(agenda.text()).toContain('Task a')
   })
 })

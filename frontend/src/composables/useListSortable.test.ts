@@ -9,14 +9,14 @@ const item = (id: string, extra: Partial<OrganizationItem> = {}): OrganizationIt
   id,
   listId: 'l',
   type: 'task',
-  title: `Tâche ${id}`,
+  title: `Task ${id}`,
   description: '',
-  status: 'À faire',
+  status: 'To do',
   order: 1,
   version: 1,
   ...extra,
 })
-// a ─ b ─ c (petit-enfant) ; d racine ; e importé d'une source externe
+// a ─ b ─ c (grandchild); d root; e imported from an external source
 const items = [
   item('a'),
   item('b', { parentId: 'a' }),
@@ -55,39 +55,39 @@ afterEach(() => {
 })
 
 describe('useListSortable', () => {
-  it('permet de glisser en lignes séparées et en racine seule (positions et liens)', () => {
+  it('lets rows be dragged as separate rows and as roots only (positions and links)', () => {
     for (const children of ['separate', 'roots'] as const) {
       const { sortable, wrapper } = setup({ children })
-      expect(sortable.itemProps('d', 'z')['aria-roledescription']).toBe('élément déplaçable')
+      expect(sortable.itemProps('d', 'z')['aria-roledescription']).toBe('draggable item')
       wrapper.unmount()
     }
   })
 
-  it('permet de glisser en arbre et en lignes groupées, pour le lien parent/enfant seulement', () => {
+  it('lets rows be dragged as a tree and in groups, for the parent/child link only', () => {
     for (const children of ['tree', 'grouped'] as const) {
       const { sortable, wrapper } = setup({ children })
-      expect(sortable.itemProps('d', 'z')['aria-roledescription']).toBe('élément déplaçable')
+      expect(sortable.itemProps('d', 'z')['aria-roledescription']).toBe('draggable item')
       expect(sortable.itemProps('e', 'z')['aria-roledescription']).toBeUndefined()
       wrapper.unmount()
     }
   })
 
-  it('ne rend rien déplaçable en arbre sans action « parent » (lecture seule)', () => {
+  it('lets nothing be dragged as a tree without the “parent” action (read-only)', () => {
     const { sortable, wrapper } = setup({ children: 'tree' }, false)
     expect(sortable.itemProps('d', 'z')['aria-roledescription']).toBeUndefined()
     wrapper.unmount()
   })
 
-  it('en arbre, Maj+→ rattache à la ligne précédente et Maj+← remonte au grand-parent', async () => {
+  it('as a tree, Shift+→ links to the previous row and Shift+← goes up to the grandparent', async () => {
     const { sortable, setParent, wrapper } = setup({ children: 'tree' })
     const host = mount(
       defineComponent({
         render: () =>
           h(
             'div',
-            { ...sortable.zoneProps('status:À faire') },
+            { ...sortable.zoneProps('status:To do') },
             ['a', 'b', 'c', 'd'].map((id) =>
-              h('div', { key: id, ...sortable.itemProps(id, 'status:À faire') }),
+              h('div', { key: id, ...sortable.itemProps(id, 'status:To do') }),
             ),
           ),
       }),
@@ -101,10 +101,10 @@ describe('useListSortable', () => {
     }
     await press('d', 'ArrowRight')
     expect(setParent).toHaveBeenLastCalledWith([expect.objectContaining({ id: 'd' })], 'c')
-    // « c » est le petit-enfant de « b », lui-même enfant de « a » : il remonte sous « a ».
+    // “c” is the grandchild: child of “b”, itself a child of “a”; it moves up below “a”.
     await press('c', 'ArrowLeft')
     expect(setParent).toHaveBeenLastCalledWith([expect.objectContaining({ id: 'c' })], 'a')
-    // « b » remonte au premier niveau.
+    // “b” moves up to the first level.
     await press('b', 'ArrowLeft')
     expect(setParent).toHaveBeenLastCalledWith([expect.objectContaining({ id: 'b' })], '')
     host.unmount()

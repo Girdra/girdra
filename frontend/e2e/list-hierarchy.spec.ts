@@ -5,106 +5,103 @@ const item = (id: string, title: string, extra: Partial<Item> = {}): Item => ({
   ...baseItem,
   id,
   title,
-  status: 'À faire',
+  status: 'To do',
   order: 1024,
   version: 1,
   ...extra,
 })
 const tree = [
-  item('p', 'Rénover la cuisine', { isParent: true }),
-  item('c', 'Choisir les meubles', { parentId: 'p', depth: 1, order: 2048 }),
-  item('o', 'Appeler le plombier', { order: 3072 }),
+  item('p', 'Renovate the kitchen', { isParent: true }),
+  item('c', 'Choose the furniture', { parentId: 'p', depth: 1, order: 2048 }),
+  item('o', 'Call the plumber', { order: 3072 }),
 ]
 
-/** Sur téléphone, colonnes et affichage sont dans « Plus » ; ailleurs dans « Personnaliser ». */
+/** On a phone, columns and display are in “More”; elsewhere in “Customize”. */
 async function openDisplayOptions(page: Page) {
-  const customize = page.getByRole('button', { name: 'Personnaliser' })
+  const customize = page.getByRole('button', { name: 'Customize' })
   const button = (await customize.isVisible())
     ? customize
-    : page.getByRole('button', { name: 'Plus' })
+    : page.getByRole('button', { name: 'More' })
   await button.click()
 }
 
-test.describe('vue Liste', () => {
-  test('affiche la hiérarchie en arbre repliable et en lignes séparées', async ({ page }) => {
+test.describe('List view', () => {
+  test('shows the hierarchy as a tree that folds and as separate rows', async ({ page }) => {
     await mockApp(page, tree)
-    await page.goto('/listes?listId=list-1')
-    // lignes séparées par défaut : l'enfant nomme son parent
-    await expect(page.getByText('↳ Rénover la cuisine')).toBeVisible()
-    await expect(page.getByLabel('1 sous-élément', { exact: true })).toBeVisible()
+    await page.goto('/lists?listId=list-1')
+    // separate rows by default: the child names its parent
+    await expect(page.getByText('↳ Renovate the kitchen')).toBeVisible()
+    await expect(page.getByLabel('1 sub-item', { exact: true })).toBeVisible()
 
     await openDisplayOptions(page)
-    await page.getByLabel('Arbre repliable').check()
+    await page.getByLabel('Collapsible tree').check()
     await page.keyboard.press('Escape')
     const fold = page.getByRole('button', {
-      name: 'Replier les sous-éléments de Rénover la cuisine',
+      name: 'Collapse the sub-items',
     })
     await expect(fold).toBeVisible()
     await expect(
-      page.getByLabel('Titre de Choisir les meubles : Choisir les meubles. Modifier'),
+      page.getByLabel('Title of Choose the furniture: Choose the furniture. Edit'),
     ).toBeVisible()
     await fold.click()
     await expect(
-      page.getByLabel('Titre de Choisir les meubles : Choisir les meubles. Modifier'),
+      page.getByLabel('Title of Choose the furniture: Choose the furniture. Edit'),
     ).toBeHidden()
-    await expect(
-      page.getByRole('button', { name: 'Déplier les sous-éléments de Rénover la cuisine' }),
-    ).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('button', { name: 'Expand the sub-items' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
 
     await openDisplayOptions(page)
-    await page.getByLabel('Éléments racine seuls').check()
+    await page.getByLabel('Top-level items only').check()
     await page.keyboard.press('Escape')
     await expect(
-      page.getByLabel('Titre de Choisir les meubles : Choisir les meubles. Modifier'),
+      page.getByLabel('Title of Choose the furniture: Choose the furniture. Edit'),
     ).toBeHidden()
-    await expect(page.getByText('Vue modifiée')).toBeVisible()
+    await expect(page.getByText('View changed')).toBeVisible()
   })
 
-  test('sélectionne plusieurs éléments et les archive ensemble', async ({ page }) => {
+  test('selects several items and archives them together', async ({ page }) => {
     const requests = await mockApp(page, tree)
-    await page.goto('/listes?listId=list-1')
-    await page.getByLabel('Sélectionner Appeler le plombier').check()
-    // Maj + clic : toute la plage entre le dernier élément coché et celui-ci
+    await page.goto('/lists?listId=list-1')
+    await page.getByLabel('Select Call the plumber').check()
+    // Shift + click: the whole range between the last checked item and this one
     await page.keyboard.down('Shift')
-    await page.getByLabel('Sélectionner Rénover la cuisine').click()
+    await page.getByLabel('Select Renovate the kitchen').click()
     await page.keyboard.up('Shift')
-    const bar = page.getByRole('region', { name: 'Actions groupées' })
-    await expect(bar).toContainText('3 éléments sélectionnés')
-    await bar.getByRole('button', { name: 'Archiver' }).click()
+    const bar = page.getByRole('region', { name: 'Bulk actions' })
+    await expect(bar).toContainText('3 items selected')
+    await bar.getByRole('button', { name: 'Archive' }).click()
     await expect.poll(() => requests.filter((r) => r.path.endsWith('/archive')).length).toBe(3)
-    await expect(page.getByText('3 éléments archivés.')).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Actions groupées' })).toBeHidden()
+    await expect(page.getByText('3 archived items.')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Bulk actions' })).toBeHidden()
   })
 
-  test('ajoute un élément en ligne dans un groupe, replie un groupe', async ({ page }) => {
+  test('adds an item inline in a group, folds a group', async ({ page }) => {
     const requests = await mockApp(page, tree)
-    await page.goto('/listes?listId=list-1')
-    await page.getByRole('button', { name: 'Ajouter dans À faire' }).click()
-    const input = page.getByLabel('Titre du nouvel élément dans À faire')
+    await page.goto('/lists?listId=list-1')
+    await page.getByRole('button', { name: 'Add to To do' }).click()
+    const input = page.getByLabel('Title of the new item in To do')
     await expect(input).toBeFocused()
-    await input.fill('Commander le plan de travail')
+    await input.fill('Order the worktop')
     await page.keyboard.press('Enter')
     await expect(
-      page.getByLabel(
-        'Titre de Commander le plan de travail : Commander le plan de travail. Modifier',
-      ),
+      page.getByLabel('Title of Order the worktop: Order the worktop. Edit'),
     ).toBeVisible()
-    expect(
-      requests.some((r) => r.method === 'POST' && r.body?.title === 'Commander le plan de travail'),
-    ).toBe(true)
+    expect(requests.some((r) => r.method === 'POST' && r.body?.title === 'Order the worktop')).toBe(
+      true,
+    )
 
     await page
-      .getByRole('button', { name: /^À faire/ })
+      .getByRole('button', { name: /^To do/ })
       .first()
       .click()
-    await expect(
-      page.getByLabel('Titre de Appeler le plombier : Appeler le plombier. Modifier'),
-    ).toBeHidden()
+    await expect(page.getByLabel('Title of Call the plumber: Call the plumber. Edit')).toBeHidden()
   })
 
-  test('affiche un état vide guidé pour une liste sans élément', async ({ page }) => {
+  test('shows a guided empty state for a list without items', async ({ page }) => {
     await mockApp(page, [])
-    await page.goto('/listes?listId=list-1')
-    await expect(page.getByText('Cette liste est vide')).toBeVisible()
+    await page.goto('/lists?listId=list-1')
+    await expect(page.getByText('This list is empty')).toBeVisible()
   })
 })

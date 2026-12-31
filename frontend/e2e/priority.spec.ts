@@ -6,7 +6,7 @@ const priority = {
   id: 'standard:priority:list-1',
   listId: 'list-1',
   ownerId: 'e2e@girdra.test',
-  name: 'Priorité',
+  name: 'Priority',
   type: 'select',
   provenance: 'standard:priority',
   order: 0,
@@ -14,18 +14,19 @@ const priority = {
 }
 
 for (const options of [
+  // Options are user data: existing databases keep their own labels.
   ['Urgente', 'Haute', 'Normale', 'Basse'],
   ['Urgent', 'High', 'Normal', 'Low'],
 ])
-  test(`la priorité standard « ${options[0]} » se modifie dans le panneau et persiste via la route item`, async ({
+  test(`the standard priority “${options[0]}” can be changed in the panel and persists through the item route`, async ({
     page,
   }) => {
     const requests = await mockApp(page, [
       {
         ...baseItem,
         id: 'priority-item',
-        title: 'Réparer la fuite',
-        status: 'À faire',
+        title: 'Fix the leak',
+        status: 'To do',
         order: 1024,
         version: 1,
       },
@@ -37,11 +38,11 @@ for (const options of [
       }),
     )
 
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
     await page.locator('[data-dnd-id="priority-item"]').click({ position: { x: 4, y: 4 } })
-    const panel = page.getByRole('dialog', { name: 'Détail de l’élément' })
-    await expect(panel.getByLabel('Priorité')).toBeVisible()
-    await selectDropdown(panel.getByLabel('Priorité'), options[0]!)
+    const panel = page.getByRole('dialog', { name: 'Item details' })
+    await expect(panel.getByLabel('Priority')).toBeVisible()
+    await selectDropdown(panel.getByLabel('Priority'), options[0]!)
     await expect
       .poll(() =>
         requests.some(

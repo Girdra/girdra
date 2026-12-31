@@ -4,7 +4,7 @@ import TypeChip from '@/components/ds/TypeChip.vue'
 import { useTaskTypes } from '@/composables/useTaskTypes'
 import { typeStyle } from '@/lib/taskTypes'
 
-/** Puce du type d'un élément : nom, icône et couleur viennent de la configuration des types. */
+/** Chip of the type of an item: name, icon and color come from the configuration of the types. */
 const props = defineProps<{ name: string; compact?: boolean }>()
 const { all } = useTaskTypes()
 const style = computed(() => typeStyle(all.value, props.name))

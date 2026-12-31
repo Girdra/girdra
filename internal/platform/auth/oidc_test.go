@@ -158,8 +158,8 @@ func TestOIDCSignInWithAnotherProvider(t *testing.T) {
 		"owner":            {testOwner, true, "/", 1},
 		"member":           {testMember, true, "/", 1},
 		"stranger":         {"stranger@example.com", true, notInvitedPath, 0},
-		"unverified owner": {testOwner, false, "/connexion?erreur=email-non-verifie", 0},
-		"no verification":  {testOwner, nil, "/connexion?erreur=email-non-verifie", 0},
+		"unverified owner": {testOwner, false, "/login?error=email-not-verified", 0},
+		"no verification":  {testOwner, nil, "/login?error=email-not-verified", 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newSignInFixture(t, nil)
@@ -202,7 +202,7 @@ func TestRefusedOIDCAddressKeepsTheReturnForAnotherMethod(t *testing.T) {
 	}
 
 	target := f.redirect("/api/auth/callback?code=c&state=" + authorize.Query().Get("state"))
-	if target.Query().Get("erreur") != errorNotInvited || target.Query().Get("returnTo") != returnTo {
+	if target.Query().Get("error") != errorNotInvited || target.Query().Get("returnTo") != returnTo {
 		t.Fatalf("target = %s", target)
 	}
 }
@@ -213,12 +213,12 @@ func TestSignInWithoutProviderGoesToTheLoginPage(t *testing.T) {
 		t.Error("the authorization continued")
 	})
 
-	if target := f.redirect("/api/auth/login"); target.String() != "/connexion" {
+	if target := f.redirect("/api/auth/login"); target.String() != "/login" {
 		t.Fatalf("target = %s", target)
 	}
 
 	target := f.redirect("/oauth/authorize?client_id=x")
-	if target.Path != "/connexion" || target.Query().Get("returnTo") != "/oauth/authorize?client_id=x" {
+	if target.Path != "/login" || target.Query().Get("returnTo") != "/oauth/authorize?client_id=x" {
 		t.Fatalf("target = %s", target)
 	}
 }
@@ -244,7 +244,7 @@ func TestProviderOutageKeepsTheOtherMethods(t *testing.T) {
 
 	for range 3 {
 		target := f.redirect("/api/auth/login?returnTo=%2Foauth%2Fauthorize")
-		if target.Query().Get("erreur") != errorOIDCUnavailable ||
+		if target.Query().Get("error") != errorOIDCUnavailable ||
 			target.Query().Get("returnTo") != "/oauth/authorize" {
 			t.Fatalf("target = %s", target)
 		}

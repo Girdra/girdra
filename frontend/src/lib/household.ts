@@ -1,46 +1,48 @@
 import type { HouseholdMember, HouseholdRole } from '@/types/api'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
 export type InvitableRole = Exclude<HouseholdRole, 'owner'>
 
-/** Rôles proposés à l'invitation, avec ce qu'ils permettent. */
+/** Roles offered for an invitation, with what they allow. */
 export const INVITABLE_ROLES: { value: InvitableRole; label: string; description: string }[] = [
   {
     value: 'admin',
-    label: 'Administrateur',
-    description: 'Gère les utilisateurs, les workspaces et leurs accès.',
+    label: t('members.role.admin'),
+    description: t('members.role.adminHint'),
   },
   {
     value: 'member',
-    label: 'Membre',
-    description: 'Voit et modifie ce qui lui est partagé.',
+    label: t('common.member'),
+    description: t('members.role.memberHint'),
   },
   {
     value: 'reader',
-    label: 'Lecture seule',
-    description: 'Consulte ce qui lui est partagé, sans rien modifier.',
+    label: t('common.readOnly'),
+    description: t('members.role.readerHint'),
   },
 ]
 
 const ROLE_LABELS: Record<HouseholdRole, string> = {
-  owner: 'Propriétaire',
-  admin: 'Administrateur',
-  member: 'Membre',
-  reader: 'Lecture seule',
+  owner: t('members.role.owner'),
+  admin: t('members.role.admin'),
+  member: t('common.member'),
+  reader: t('common.readOnly'),
 }
 
 export const roleLabel = (role: HouseholdRole) => ROLE_LABELS[role]
 
-/** État d'un membre en français : révoqué, invité (jamais connecté) ou actif. */
-export function memberState(member: HouseholdMember): 'Accès retiré' | 'Invité' | 'Actif' {
-  if (member.archivedAt) return 'Accès retiré'
-  return member.status === 'invited' ? 'Invité' : 'Actif'
+/** State of a member: removed, invited (never signed in) or active. */
+export function memberState(member: HouseholdMember): string {
+  if (member.archivedAt) return t('members.state.removed')
+  return member.status === 'invited' ? t('members.state.invited') : t('statuses.group.active')
 }
 
-/** Ordre d'affichage : propriétaire, membres actifs, invitations, accès retirés. */
+/** Display order: owner, active members, invitations, removed access. */
 export function sortMembers(members: readonly HouseholdMember[]): HouseholdMember[] {
   const rank = (member: HouseholdMember) =>
     member.role === 'owner' ? 0 : member.archivedAt ? 3 : member.status === 'invited' ? 2 : 1
   return [...members].sort(
-    (left, right) => rank(left) - rank(right) || left.name.localeCompare(right.name, 'fr'),
+    (left, right) => rank(left) - rank(right) || compareText(left.name, right.name),
   )
 }

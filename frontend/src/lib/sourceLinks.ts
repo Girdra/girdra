@@ -1,38 +1,39 @@
 import type { OrganizationItem } from '@/lib/api'
+import { t } from '@/i18n'
 
-/** Destination générique d’une source liée encore en scope. */
+/** Generic destination of a linked source still in scope. */
 export function sourcePath(item: OrganizationItem) {
   const ref = item.sourceRef
   if (!ref || !item.source?.available || item.source.archived) return undefined
   if (ref.domain === 'item')
     return {
-      path: '/listes',
+      path: '/lists',
       query: {
         ...(item.source.listId ? { listId: item.source.listId } : {}),
         item: item.source.itemId ?? ref.id,
       },
     }
-  if (ref.domain === 'follow_up_list') return { path: '/listes', query: { listId: ref.id } }
+  if (ref.domain === 'follow_up_list') return { path: '/lists', query: { listId: ref.id } }
   return undefined
 }
 
-/** Destination d’une relation générique résolue. */
+/** Destination of a resolved generic relation. */
 export function relationPath(relation: { domain: string; id: string }) {
-  if (relation.domain === 'item') return { path: '/listes', query: { item: relation.id } }
+  if (relation.domain === 'item') return { path: '/lists', query: { item: relation.id } }
   if (relation.domain === 'follow_up_list')
-    return { path: '/listes', query: { listId: relation.id } }
+    return { path: '/lists', query: { listId: relation.id } }
   return undefined
 }
 
 export function sourceUnavailableLabel(item: OrganizationItem) {
-  if (item.source?.archived) return 'Source archivée'
-  if (!item.source?.available) return 'Source indisponible'
-  return 'Source liée disponible en lecture seule.'
+  if (item.source?.archived) return t('item.source.archived')
+  if (!item.source?.available) return t('item.source.unavailable')
+  return t('item.source.readOnly')
 }
 
 export function sourceActionLabel(_item: OrganizationItem) {
-  return 'Ouvrir l’élément lié'
+  return t('item.source.open')
 }
 
-/** Message générique d’une liste vide. */
-export const emptyListMessage = () => 'Aucun élément.'
+/** Generic message of an empty list. */
+export const emptyListMessage = () => t('item.source.empty')

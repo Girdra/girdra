@@ -5,6 +5,7 @@ import { LIVE_UPDATE, type LiveResource } from '@/composables/useLiveUpdates'
 import { SyncEngine, type JournalEvent, type JournalPage, type SyncState } from '@/lib/sync/engine'
 import { IndexedDbItemStorage } from '@/lib/sync/indexed-db-storage'
 import { isSyncReplicaEnabled } from '@/lib/sync/feature'
+import { t } from '@/i18n'
 
 type SyncSnapshot = {
   workspaceId: string
@@ -159,7 +160,7 @@ class WorkspaceReplica {
       void this.runCatchUpLoop()
       void this.runLeadershipLoop()
     } catch {
-      this.error.value = 'La réplique locale est temporairement indisponible.'
+      this.error.value = t('sync.replicaUnavailable')
       this.state.value = navigator.onLine ? 'degraded' : 'offline'
       this.publish()
     }
@@ -251,7 +252,7 @@ class WorkspaceReplica {
         await delay(SNAPSHOT_INTERVAL_MS, this.abort.signal)
       } catch {
         if (this.abort.signal.aborted) return
-        this.error.value = 'Le snapshot de synchronisation n’a pas pu être rechargé.'
+        this.error.value = t('sync.snapshotReloadFailed')
         this.state.value = navigator.onLine ? 'degraded' : 'offline'
         this.publish()
         await delay(5_000, this.abort.signal)
@@ -292,7 +293,7 @@ class WorkspaceReplica {
         force = true
         continue
       }
-      if (!response.ok) throw new ApiError('Le snapshot est indisponible.', response.status)
+      if (!response.ok) throw new ApiError('The snapshot is unavailable.', response.status)
 
       const snapshot = (await response.json()) as SyncSnapshot
       if (
@@ -301,7 +302,7 @@ class WorkspaceReplica {
         snapshot.cursor < 0 ||
         !Array.isArray(snapshot.items)
       ) {
-        throw new Error('Réponse de snapshot invalide.')
+        throw new Error('Invalid snapshot response.')
       }
 
       await this.exclusive(async () => {
@@ -356,13 +357,13 @@ class WorkspaceReplica {
           await this.refreshSnapshot(true)
           await this.catchUpFromSnapshot()
         } catch {
-          this.error.value = 'Le rechargement du snapshot après expiration a échoué.'
+          this.error.value = t('sync.expiredReloadFailed')
           this.state.value = navigator.onLine ? 'degraded' : 'offline'
           this.publish()
         }
         return
       }
-      this.error.value = 'Le rattrapage de synchronisation a échoué.'
+      this.error.value = t('sync.catchUpFailed')
       this.state.value = navigator.onLine ? 'degraded' : 'offline'
       this.publish()
     }
@@ -423,7 +424,7 @@ class WorkspaceReplica {
           { headers },
         )
         if (!response.ok)
-          throw new ApiError('Le flux de synchronisation est indisponible.', response.status)
+          throw new ApiError('The synchronization stream is unavailable.', response.status)
         this.state.value = 'online'
         if (this.engine) this.engine.state = 'online'
         this.publish()
@@ -442,7 +443,7 @@ class WorkspaceReplica {
   }
 
   private async consumeEventStream(response: Response): Promise<void> {
-    if (!response.body) throw new Error('Le flux SSE n’a pas de corps.')
+    if (!response.body) throw new Error('The SSE stream has no body.')
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
@@ -508,8 +509,7 @@ class WorkspaceReplica {
   private async authenticatedFetch(path: string, init: RequestInit): Promise<Response> {
     const send = async (retried = false): Promise<Response> => {
       let token = getAccessToken()
-      if (!token && !(await refreshAccessToken()))
-        throw new ApiError('Votre session a expiré.', 401)
+      if (!token && !(await refreshAccessToken())) throw new ApiError(t('sync.sessionExpired'), 401)
       token = getAccessToken()
       const headers = new Headers(init.headers)
       if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -532,7 +532,7 @@ class WorkspaceReplica {
     this.persistTimer = setTimeout(() => {
       this.persistTimer = undefined
       void this.engine?.persistCache().catch(() => {
-        this.error.value = 'Le cache local chiffré n’a pas pu être enregistré.'
+        this.error.value = t('sync.cacheFailed')
         this.publish()
       })
     }, 250)

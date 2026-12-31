@@ -1,16 +1,16 @@
 import { ref } from 'vue'
 
-/** Lignes montées d'emblée dans un groupe, une colonne ou un tableau. */
+/** Rows mounted right away in a group, a column or a table. */
 export const RENDER_PAGE = 100
-/** Lignes ajoutées à chaque « Afficher plus ». */
+/** Rows added by each “Show more”. */
 export const RENDER_STEP = 200
 
 export type WindowedRow<T> = { row: T; index: number }
 
 /**
- * Les `limit` premières lignes, plus celles que `pinned` impose plus loin (élément ouvert ou
- * sélectionné, titre en cours d'édition). `index` est le rang dans la liste complète : le
- * glisser-déposer et les repères de dépôt gardent leurs positions.
+ * The first `limit` rows, plus those that `pinned` requires further down (open or selected item,
+ * title being edited). `index` is the rank in the full list: drag and drop and the drop markers
+ * keep their positions.
  */
 export function renderWindow<T>(
   rows: readonly T[],
@@ -25,7 +25,7 @@ export function renderWindow<T>(
   return shown
 }
 
-/** Limites de rendu par clé (groupe, colonne) : chacune grandit par « Afficher plus ». */
+/** Render limits by key (group, column): each one grows with “Show more”. */
 export function useRenderLimits(page = RENDER_PAGE, step = RENDER_STEP) {
   const limits = ref<Record<string, number>>({})
   const limitOf = (key: string) => limits.value[key] ?? page

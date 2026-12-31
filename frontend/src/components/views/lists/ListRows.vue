@@ -39,16 +39,18 @@ import { SOFT_TONE, toneOf } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { euros } from '@/lib/utils'
 import { groupZone } from '@/lib/zones'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
 /**
- * Vue Liste : une ligne par élément, groupée (statut, type…), repliable, avec la hiérarchie
- * (lignes séparées, groupées sous le parent ou arbre repliable), la sélection multiple, l'ajout
- * en ligne, le glisser-déposer et son alternative au clavier.
+ * List view: one row per item, grouped (status, type…), foldable, with the hierarchy (separate
+ * rows, grouped below the parent or foldable tree), multiple selection, inline addition, drag and
+ * drop and its keyboard alternative.
  */
 const props = defineProps<{
   groups: ItemGroup[]
   attachmentCounts?: Record<string, number>
-  /** Tous les éléments de la liste : sert à compter les enfants et à nommer les parents. */
+  /** All the items of the list: used to count the children and name the parents. */
   all: OrganizationItem[]
   sortable: ReturnType<typeof useSortable>
   columnIds: string[]
@@ -59,7 +61,7 @@ const props = defineProps<{
   tagField?: OrganizationField
   emptyMessage: string
   selected: ReadonlySet<string>
-  /** Peut-on ajouter un élément en ligne dans un groupe ? Faux pour une liste de projection. */
+  /** Can an item be added inline in a group? False for a projection list. */
   canAdd: boolean
   amountColumnIds?: string[]
   totals?: Record<string, { sumCents: number; averageCents: number; count: number }>
@@ -71,7 +73,7 @@ const props = defineProps<{
 const attachmentCountFor = (id: string) => props.attachmentCounts?.[id] ?? 0
 const attachmentCountLabel = (id: string) => {
   const count = attachmentCountFor(id)
-  return `${count} pièce${count > 1 ? 's' : ''} jointe${count > 1 ? 's' : ''}`
+  return t('board.attachments', { count })
 }
 const emit = defineEmits<{
   select: [id: string, range: boolean]
@@ -105,7 +107,7 @@ const adding = ref('')
 const draft = ref('')
 
 const { limitOf, showMore } = useRenderLimits()
-/** Groupes en train de se replier : leurs lignes restent montées le temps de l'animation. */
+/** Groups that are folding: their rows stay mounted during the animation. */
 const closing = ref<Set<string>>(new Set())
 const CLOSE_ANIMATION_MS = 260
 const closeTimers = new Set<ReturnType<typeof setTimeout>>()
@@ -113,8 +115,8 @@ onScopeDispose(() => closeTimers.forEach(clearTimeout))
 const sections = computed(() =>
   props.groups.map((group) => {
     const rows = arrangeRows(group.items, props.all, props.childrenMode, collapsedItems.value)
-    // Un groupe replié ne monte aucune ligne ; un long groupe n'en monte qu'une fenêtre. L'élément
-    // ouvert, sélectionné ou en cours de renommage reste monté où qu'il soit.
+    // A folded group mounts no row; a long group only mounts a window of them. The item that is
+    // open, selected or being renamed stays mounted wherever it is.
     const open = group.items.length
       ? !collapsedGroups.value.has(group.key)
       : expandedEmptyGroups.value.has(group.key)
@@ -132,10 +134,9 @@ const sections = computed(() =>
                 props.selected.has(row.item.id),
             )
           : [],
-      // Les groupes sans élément restent accessibles par leur en-tête, mais leur
-      // message et leur bouton d'ajout ne poussent pas les données sous la ligne
-      // de flottaison. Une ouverture explicite reste possible pour ajouter dans
-      // un groupe vide.
+      // Groups without items stay reachable through their header, but their message and their add
+      // button do not push the data below the fold. They can still be opened explicitly to add to
+      // an empty group.
       open,
     }
   }),
@@ -147,13 +148,13 @@ const compact = computed(() => props.density === 'compact')
 const customColumns = computed(() => props.fieldColumns.filter((field) => field.type !== 'tags'))
 const tagsField = computed(() => props.tagField)
 const anySelected = computed(() => props.selected.size > 0)
-// Les indicateurs avant/après n'ont de sens que lorsque les lignes suivent l'ordre de la liste ;
-// dans les autres modes (arbre, enfants sous leur parent) la ligne entière reste une cible « enfant ».
+// The before/after indicators only make sense when the rows follow the order of the list; in the
+// other modes (tree, children below their parent) the whole row stays a “child” target.
 const reorderable = computed(
   () => props.childrenMode === 'separate' || props.childrenMode === 'roots',
 )
 
-/** Survol d'un parent replié pendant un glissement : il se déplie après ce délai (ms). */
+/** Hovering a folded parent during a drag: it unfolds after this delay (ms). */
 const EXPAND_ON_HOVER_MS = 500
 let expandTimer: ReturnType<typeof setTimeout> | undefined
 watch(
@@ -170,7 +171,7 @@ watch(
 )
 onBeforeUnmount(() => clearTimeout(expandTimer))
 
-/** Retrait (px) du futur enfant : sous le titre de la ligne cible, un niveau plus bas. */
+/** Indentation (px) of the future child: below the title of the target row, one level down. */
 const childIndent = (depth: number) => 40 + (depth + 1) * 20
 
 function toggle(set: Set<string>, key: string) {
@@ -201,7 +202,7 @@ const kindOf = (item: OrganizationItem) => statusKind(statuses.value, item.statu
 const toneFor = (item: OrganizationItem) =>
   toneOf(statuses.value.find((status) => status.name === item.status)?.color)
 
-/** En-tête de groupe façon ClickUp : pastille teintée du statut (ou neutre pour un autre regroupement). */
+/** Group header: tinted pill of the status (or neutral for another grouping). */
 const groupStatus = (label: string) =>
   props.groupBy === 'status' ? statuses.value.find((status) => status.name === label) : undefined
 const groupPill = (label: string) => SOFT_TONE[toneOf(groupStatus(label)?.color) ?? 'slate']
@@ -265,17 +266,21 @@ function submitAdd(key: string) {
           }}</span>
         </button>
       </h4>
-      <!-- En-têtes de colonnes, alignés sur les cellules des lignes (bureau). -->
+      <!-- Column headers, aligned with the cells of the rows (desktop). -->
       <div
         v-show="section.open && section.rows.length"
         aria-hidden="true"
         class="ds-caption hidden items-center gap-x-2 border-b border-line-subtle px-2 pb-1 text-fg-tertiary sm:flex"
       >
         <span class="size-4 shrink-0" />
-        <span class="min-w-0 flex-1">Nom</span>
-        <span v-if="columnIds.includes('type')" class="w-28 shrink-0">Type</span>
-        <span v-if="columnIds.includes('status')" class="w-36 shrink-0">Statut</span>
-        <span v-if="columnIds.includes('dueAt')" class="w-32 shrink-0">Échéance</span>
+        <span class="min-w-0 flex-1">{{ t('common.name') }}</span>
+        <span v-if="columnIds.includes('type')" class="w-28 shrink-0">{{ t('common.type') }}</span>
+        <span v-if="columnIds.includes('status')" class="w-36 shrink-0">{{
+          t('common.status')
+        }}</span>
+        <span v-if="columnIds.includes('dueAt')" class="w-32 shrink-0">{{
+          t('item.dueDate')
+        }}</span>
         <span
           v-for="field in fieldColumns"
           :key="field.id"
@@ -294,7 +299,7 @@ function submitAdd(key: string) {
             />
             <ItemContextMenu
               :entries="menuFor(row.item)"
-              :label="`Actions de ${itemTitle(row.item)}`"
+              :label="t('item.actionsOf', { title: itemTitle(row.item) })"
               @select="(id) => runMenu(row.item, id)"
             >
               <li
@@ -322,7 +327,7 @@ function submitAdd(key: string) {
                 >
                   <span
                     class="ds-caption absolute right-0 bottom-0.5 rounded bg-brand px-1.5 text-fg-on-brand"
-                    >↳ Sous-élément</span
+                    >{{ t('rows.subitem') }}</span
                   >
                 </span>
                 <input
@@ -330,7 +335,7 @@ function submitAdd(key: string) {
                   type="checkbox"
                   data-no-drag
                   :checked="selected.has(row.item.id)"
-                  :aria-label="`Sélectionner ${itemTitle(row.item)}`"
+                  :aria-label="t('rows.select', { title: itemTitle(row.item) })"
                   :class="
                     cn(
                       'size-4 shrink-0 cursor-pointer',
@@ -352,7 +357,11 @@ function submitAdd(key: string) {
                     data-no-drag
                     class="grid size-11 shrink-0 place-items-center rounded text-ic-secondary hover:bg-pressed focus-visible:shadow-focus focus-visible:outline-none sm:size-5"
                     :aria-expanded="row.expanded"
-                    :aria-label="`${row.expanded ? 'Replier' : 'Déplier'} les sous-éléments de ${itemTitle(row.item)}`"
+                    :aria-label="
+                      row.expanded
+                        ? t('rows.collapseSubitems', { title: itemTitle(row.item) })
+                        : t('rows.expandSubitems', { title: itemTitle(row.item) })
+                    "
                     @click.stop="collapsedItems = toggle(collapsedItems, row.item.id)"
                   >
                     <component
@@ -382,7 +391,7 @@ function submitAdd(key: string) {
                       <InlineText
                         v-else
                         :model-value="itemTitle(row.item)"
-                        :label="`Titre de ${itemTitle(row.item)}`"
+                        :label="t('item.titleOf', { title: itemTitle(row.item) })"
                         :readonly="!editable(row.item)"
                         :start="renamingId === row.item.id"
                         @done="endEdit"
@@ -401,7 +410,7 @@ function submitAdd(key: string) {
                     <span
                       v-if="row.parentTitle"
                       class="ds-caption block truncate text-fg-tertiary"
-                      :title="`Sous-élément de ${row.parentTitle}`"
+                      :title="t('rows.subitemOf', { title: row.parentTitle })"
                       >↳ {{ row.parentTitle }}</span
                     >
                     <TagChips
@@ -411,14 +420,14 @@ function submitAdd(key: string) {
                           ? row.item.fields[tagsField.id]?.options
                           : []
                       "
-                      :label="`Tags de ${itemTitle(row.item)}`"
+                      :label="t('item.tagsOf', { title: itemTitle(row.item) })"
                     />
                   </div>
                   <CountBadge
                     v-if="row.childCount"
                     :count="row.childCount"
-                    :aria-label="`${row.childCount} sous-élément${row.childCount > 1 ? 's' : ''}`"
-                    :title="`${row.childCount} sous-élément${row.childCount > 1 ? 's' : ''}`"
+                    :aria-label="t('rows.subitemCount', { count: row.childCount })"
+                    :title="t('rows.subitemCount', { count: row.childCount })"
                   />
                   <span
                     v-if="attachmentCountFor(row.item.id)"
@@ -448,12 +457,12 @@ function submitAdd(key: string) {
                     v-if="editable(row.item)"
                     :model-value="row.item.status"
                     :statuses="statuses"
-                    :label="`Statut de ${itemTitle(row.item)}`"
+                    :label="t('item.statusOf', { title: itemTitle(row.item) })"
                     class="max-sm:order-2"
                     @change="(status) => setStatus(row.item, status)"
                   />
                   <span v-else class="ds-caption text-fg-tertiary">{{
-                    itemStatus(row.item) || 'Sans statut'
+                    itemStatus(row.item) || t('status.none')
                   }}</span>
                 </span>
                 <span
@@ -462,7 +471,7 @@ function submitAdd(key: string) {
                 >
                   <InlineDate
                     :model-value="itemDueAt(row.item)"
-                    :label="`Échéance de ${itemTitle(row.item)}`"
+                    :label="t('item.dueDateOf', { title: itemTitle(row.item) })"
                     :readonly="!editable(row.item)"
                     :start="pickingDueId === row.item.id"
                     @done="endEdit"
@@ -474,7 +483,7 @@ function submitAdd(key: string) {
                   :key="field.id"
                   class="hidden w-40 min-w-0 shrink-0 items-center gap-1 text-xs text-fg-tertiary md:flex"
                 >
-                  <span class="sr-only">{{ field.name }} :</span>
+                  <span class="sr-only">{{ field.name }}:</span>
                   <FieldCell
                     :field="field"
                     :value="row.item.fields?.[field.id]"
@@ -485,7 +494,7 @@ function submitAdd(key: string) {
                   />
                 </span>
                 <ItemActionsMenu
-                  :label="`Actions de ${itemTitle(row.item)}`"
+                  :label="t('item.actionsOf', { title: itemTitle(row.item) })"
                   :entries="menuFor(row.item)"
                   class="ml-auto shrink-0 sm:ml-0"
                   @select="(id) => runMenu(row.item, id)"
@@ -514,13 +523,13 @@ function submitAdd(key: string) {
           <li v-if="canAdd" class="px-1 pt-0.5">
             <form
               v-if="adding === section.key"
-              :aria-label="`Ajouter dans ${section.label || 'la liste'}`"
+              :aria-label="t('tree.addIn', { name: section.label || t('hierarchy.theList') })"
               @submit.prevent="submitAdd(section.key)"
             >
               <input
                 v-model="draft"
-                :aria-label="`Titre du nouvel élément dans ${section.label || 'la liste'}`"
-                placeholder="Titre, puis Entrée"
+                :aria-label="t('board.newTitle', { name: section.label || t('hierarchy.theList') })"
+                :placeholder="t('board.newPlaceholder')"
                 data-add-input
                 class="ds-body-sm h-8 w-full rounded-md border border-line-input bg-surface px-2 focus-visible:shadow-focus focus-visible:outline-none"
                 @keydown.esc.stop.prevent="adding = ''"
@@ -531,11 +540,10 @@ function submitAdd(key: string) {
               v-else
               type="button"
               class="ds-body-sm flex items-center gap-1.5 rounded-md px-2 py-1 text-fg-tertiary hover:bg-hover hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none"
+              :aria-label="t('tree.addIn', { name: section.label || t('hierarchy.theList') })"
               @click="openAdd(section.key)"
             >
-              <Plus class="size-4" aria-hidden="true" />Ajouter<span class="sr-only">
-                dans {{ section.label || 'la liste' }}</span
-              >
+              <Plus class="size-4" aria-hidden="true" />{{ t('common.add') }}
             </button>
           </li>
         </ul>
@@ -544,29 +552,37 @@ function submitAdd(key: string) {
     <footer
       v-if="amountColumnIds?.length && totals"
       class="rounded-lg border border-line-subtle bg-subtle px-3 py-2"
-      aria-label="Totaux financiers de la vue"
+      :aria-label="t('rows.financialTotals')"
     >
-      <p class="ds-body-sm-strong">Totaux de la vue</p>
+      <p class="ds-body-sm-strong">{{ t('rows.totals') }}</p>
       <div class="mt-1 flex flex-wrap gap-x-6 gap-y-1">
         <span v-for="column in amountColumnIds" :key="column" class="tabular-nums">
-          {{ fieldLabel(fieldColumns.find((field) => `field:${field.id}` === column)!) }} :
-          {{ euros(totals[column]?.sumCents ?? 0) }}
+          {{
+            t('common.labelValue', {
+              label: fieldLabel(fieldColumns.find((field) => `field:${field.id}` === column)!),
+              value: euros(totals[column]?.sumCents ?? 0),
+            })
+          }}
           <span class="text-fg-tertiary">
-            (moy. {{ euros(totals[column]?.averageCents ?? 0) }})
+            {{ t('rows.averageShort', { amount: euros(totals[column]?.averageCents ?? 0) }) }}
           </span>
         </span>
       </div>
       <div
         v-for="[group, values] in Object.entries(groupTotals ?? {}).sort(([left], [right]) =>
-          left.localeCompare(right, 'fr'),
+          compareText(left, right),
         )"
         :key="group"
         class="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-sm text-fg-secondary"
       >
         <span v-for="column in amountColumnIds" :key="column" class="tabular-nums">
-          {{ group }} ·
-          {{ fieldLabel(fieldColumns.find((field) => `field:${field.id}` === column)!) }}:
-          {{ euros(values[column]?.sumCents ?? 0) }}
+          {{
+            t('rows.groupAmount', {
+              group,
+              label: fieldLabel(fieldColumns.find((field) => `field:${field.id}` === column)!),
+              amount: euros(values[column]?.sumCents ?? 0),
+            })
+          }}
         </span>
       </div>
     </footer>

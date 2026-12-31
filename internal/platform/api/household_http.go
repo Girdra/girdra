@@ -195,7 +195,7 @@ func (h *Handler) inviteHouseholdMember(
 
 	result, err := h.household.Invite(ctx, household.InviteInput{
 		Email: input.Body.Email, Role: actor.Role(input.Body.Role),
-		Link: origin + "/connexion", Origin: origin,
+		Link: origin + "/login", Origin: origin,
 	})
 	if err != nil {
 		return nil, problem(err)

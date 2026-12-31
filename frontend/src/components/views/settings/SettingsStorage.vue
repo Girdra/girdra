@@ -14,8 +14,10 @@ import {
   useInjectedViewContext,
 } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
+import { t } from '@/i18n'
 
 const localBindings = {
+  t,
   dateTime,
   euros,
   money,
@@ -49,10 +51,9 @@ export default defineComponent({
 <template>
   <Card class="grid gap-4 p-4 sm:p-6">
     <div>
-      <h3 class="font-semibold">Stockage des documents</h3>
+      <h3 class="font-semibold">{{ t('settings.storage.title') }}</h3>
       <p class="text-sm text-muted-foreground">
-        Par défaut, les fichiers sont enregistrés sur le disque du serveur. Incluez ce dossier dans
-        vos sauvegardes.
+        {{ t('settings.storage.hint') }}
       </p>
     </div>
     <p
@@ -60,61 +61,72 @@ export default defineComponent({
       role="alert"
       class="text-sm text-fg-danger"
     >
-      Le dossier des fichiers n’est pas accessible en écriture : l’ajout de documents échouera.
-      Vérifiez le volume et ses droits, ou utilisez un stockage S3.
+      {{ t('settings.storage.notWritable') }}
     </p>
     <label class="flex items-center gap-3 rounded-lg border p-3 text-sm"
-      ><input v-model="form.objectStorageEnabled" type="checkbox" />Utiliser un stockage objet
-      compatible S3</label
+      ><input v-model="form.objectStorageEnabled" type="checkbox" />{{
+        t('settings.storage.enable')
+      }}</label
     >
     <p class="text-sm text-muted-foreground">
-      Ce choix concerne les nouveaux fichiers. Les anciens restent lisibles là où ils se trouvent, à
-      condition de conserver les réglages S3 s’ils y sont enregistrés.
+      {{ t('settings.storage.scopeHint') }}
     </p>
     <template v-if="form.objectStorageEnabled">
       <div class="grid gap-4 md:grid-cols-2">
         <label class="grid gap-1.5 text-sm font-medium"
-          >Endpoint S3<Input
+          >{{ t('settings.storage.endpoint')
+          }}<Input
             v-model="form.objectStorageEndpoint"
             required
             type="url"
             placeholder="https://s3.example.com"
         /></label>
         <label class="grid gap-1.5 text-sm font-medium"
-          >Région S3<Input v-model="form.objectStorageRegion" required placeholder="us-east-1"
+          >{{ t('settings.storage.region')
+          }}<Input v-model="form.objectStorageRegion" required placeholder="us-east-1"
         /></label>
         <label class="grid gap-1.5 text-sm font-medium"
-          >Bucket<Input v-model="form.objectStorageBucket" required
+          >{{ t('settings.storage.bucket') }}<Input v-model="form.objectStorageBucket" required
         /></label>
         <label class="grid gap-1.5 text-sm font-medium"
-          >Préfixe des objets<Input v-model="form.objectStoragePrefix" placeholder="girdra"
+          >{{ t('settings.storage.prefix')
+          }}<Input v-model="form.objectStoragePrefix" placeholder="girdra"
         /></label>
         <label class="grid gap-1.5 text-sm font-medium"
-          >Clé d’accès<Input v-model="form.objectStorageAccessKeyId" required autocomplete="off"
+          >{{ t('settings.storage.accessKey')
+          }}<Input v-model="form.objectStorageAccessKeyId" required autocomplete="off"
         /></label>
       </div>
       <label class="flex items-center gap-3 rounded-lg border p-3 text-sm"
-        ><input v-model="form.objectStorageUsePathStyle" type="checkbox" />Utiliser l’adressage par
-        chemin (requis par certains fournisseurs)</label
+        ><input v-model="form.objectStorageUsePathStyle" type="checkbox" />{{
+          t('settings.storage.pathStyle')
+        }}</label
       >
       <fieldset class="grid gap-2">
-        <legend class="text-sm font-medium">Clé secrète S3</legend>
+        <legend class="text-sm font-medium">{{ t('settings.storage.secretKey') }}</legend>
         <p class="text-sm text-muted-foreground">
-          Clé actuellement configurée :
-          {{ current.objectStorageSecretConfigured ? 'oui' : 'non' }}.
+          {{
+            t('settings.storage.keyState', {
+              state: current.objectStorageSecretConfigured
+                ? t('common.yes').toLowerCase()
+                : t('common.no').toLowerCase(),
+            })
+          }}
         </p>
         <label class="flex gap-2 text-sm"
-          ><input v-model="objectStorageSecret.mode" type="radio" value="keep" />Conserver la clé
-          configurée</label
+          ><input v-model="objectStorageSecret.mode" type="radio" value="keep" />{{
+            t('settings.storage.keepKey')
+          }}</label
         ><label class="flex gap-2 text-sm"
-          ><input v-model="objectStorageSecret.mode" type="radio" value="replace" />Remplacer la
-          clé</label
+          ><input v-model="objectStorageSecret.mode" type="radio" value="replace" />{{
+            t('settings.storage.replaceKey')
+          }}</label
         ><Input
           v-if="objectStorageSecret.mode === 'replace'"
           v-model="objectStorageSecret.value"
           type="password"
           autocomplete="new-password"
-          aria-label="Nouvelle clé secrète S3"
+          :aria-label="t('settings.storage.newSecretKey')"
         />
       </fieldset>
     </template>

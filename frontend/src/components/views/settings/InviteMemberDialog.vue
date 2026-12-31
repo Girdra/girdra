@@ -7,8 +7,9 @@ import Input from '@/components/ui/Input.vue'
 import Modal from '@/components/ui/Modal.vue'
 import { INVITABLE_ROLES } from '@/lib/household'
 import type { HouseholdInviteInput } from '@/types/api'
+import { t } from '@/i18n'
 
-/** Invitation d'un utilisateur : adresse e-mail et rôle. */
+/** Invitation of a member: email address and role. */
 const props = defineProps<{ open: boolean; busy?: boolean; error?: string }>()
 const emit = defineEmits<{ close: []; submit: [input: HouseholdInviteInput] }>()
 
@@ -36,18 +37,20 @@ function submit() {
 <template>
   <Modal
     :open="open"
-    title="Inviter un utilisateur"
-    description="La personne reçoit un lien personnel pour choisir son mot de passe."
+    :title="t('invite.title')"
+    :description="t('invite.hint')"
     @close="emit('close')"
   >
     <form class="space-y-4" novalidate @submit.prevent="submit">
       <div class="space-y-1.5">
-        <label for="invite-email" class="ds-body-sm font-medium">Adresse e-mail</label>
+        <label for="invite-email" class="ds-body-sm font-medium">{{
+          t('common.emailAddress')
+        }}</label>
         <Input
           id="invite-email"
           v-model="form.email"
           type="email"
-          placeholder="prenom@example.com"
+          :placeholder="t('invite.emailPlaceholder')"
           required
           :aria-invalid="touched && !validEmail(form.email)"
         />
@@ -56,17 +59,17 @@ function submit() {
           class="ds-caption text-destructive"
           role="alert"
         >
-          Saisissez une adresse e-mail valide.
+          {{ t('invite.emailInvalid') }}
         </p>
       </div>
 
       <div class="space-y-1.5">
-        <label for="invite-role" class="ds-body-sm font-medium">Rôle</label>
+        <label for="invite-role" class="ds-body-sm font-medium">{{ t('common.role') }}</label>
         <SelectField
           id="invite-role"
           :model-value="form.role"
           :options="INVITABLE_ROLES.map(({ value, label }) => ({ value, label }))"
-          aria-label="Rôle"
+          :aria-label="t('common.role')"
           @update:model-value="form.role = $event as HouseholdInviteInput['role']"
         />
         <p class="ds-caption text-fg-secondary">
@@ -77,8 +80,10 @@ function submit() {
       <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
 
       <div class="flex justify-end gap-2">
-        <Button type="button" variant="outline" @click="emit('close')">Annuler</Button>
-        <Button type="submit" :disabled="busy">Inviter</Button>
+        <Button type="button" variant="outline" @click="emit('close')">{{
+          t('common.cancel')
+        }}</Button>
+        <Button type="submit" :disabled="busy">{{ t('invite.submit') }}</Button>
       </div>
     </form>
   </Modal>

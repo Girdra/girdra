@@ -1,16 +1,16 @@
 import { expect, test } from '@playwright/test'
 
-test('compose un tableau de bord de liste et affiche ses indicateurs serveur', async ({ page }) => {
+test('builds a list dashboard and shows its server indicators', async ({ page }) => {
   const saved = {
     id: 'dashboard-e2e',
     ownerId: 'e2e@girdra.test',
-    name: 'Mon tableau de bord',
+    name: 'My dashboard',
     listIds: ['list-1'],
     widgets: [
-      { id: 'count', title: 'Comptage', kind: 'count' },
-      { id: 'progress', title: 'Progression', kind: 'progress' },
-      { id: 'deadline', title: 'Prochaine échéance', kind: 'deadline' },
-      { id: 'distribution', title: 'Répartition', kind: 'distribution', field: 'status' },
+      { id: 'count', title: 'Count', kind: 'count' },
+      { id: 'progress', title: 'Progress', kind: 'progress' },
+      { id: 'deadline', title: 'Next due date', kind: 'deadline' },
+      { id: 'distribution', title: 'Distribution', kind: 'distribution', field: 'status' },
     ],
     version: 1,
   }
@@ -30,7 +30,7 @@ test('compose un tableau de bord de liste et affiche ses indicateurs serveur', a
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify([
-        { id: 'list-1', name: 'Tâches', domain: 'tasks', visibility: 'private' },
+        { id: 'list-1', name: 'Tasks', domain: 'tasks', visibility: 'private' },
       ]),
     }),
   )
@@ -59,34 +59,34 @@ test('compose un tableau de bord de liste et affiche ses indicateurs serveur', a
       body: JSON.stringify({
         dashboard: saved,
         widgets: [
-          { id: 'count', title: 'Éléments à suivre', kind: 'count', count: 5 },
-          { id: 'progress', title: 'Progression', kind: 'progress', progress: 40 },
+          { id: 'count', title: 'Items to follow', kind: 'count', count: 5 },
+          { id: 'progress', title: 'Progress', kind: 'progress', progress: 40 },
           {
             id: 'deadline',
-            title: 'Prochaine échéance',
+            title: 'Next due date',
             kind: 'deadline',
             dueAt: '2026-09-12T00:00:00Z',
           },
           {
             id: 'distribution',
-            title: 'Répartition',
+            title: 'Distribution',
             kind: 'distribution',
-            byValue: { terminé: 2 },
+            byValue: { done: 2 },
           },
         ],
       }),
     }),
   )
 
-  await page.goto('/tableaux-de-bord')
-  await expect(page.getByRole('heading', { name: 'Tableau de bord configurable' })).toBeVisible()
-  await page.getByRole('checkbox', { name: 'Répartition' }).check()
-  await page.getByRole('button', { name: 'Créer le tableau de bord' }).click()
+  await page.goto('/dashboards')
+  await expect(page.getByRole('heading', { name: 'Configurable dashboard' })).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Distribution' }).check()
+  await page.getByRole('button', { name: 'Create the dashboard' }).click()
   await expect
     .poll(() => submitted?.widgets)
     .toContainEqual(expect.objectContaining({ kind: 'distribution', field: 'status' }))
-  await expect(page.getByText('5 éléments')).toBeVisible()
-  await expect(page.getByText('40 %')).toBeVisible()
-  await expect(page.getByText('12/09/2026')).toBeVisible()
-  await expect(page.getByText('terminé : 2')).toBeVisible()
+  await expect(page.getByText('5 items')).toBeVisible()
+  await expect(page.getByText('40%')).toBeVisible()
+  await expect(page.getByText('Sep 12, 2026')).toBeVisible()
+  await expect(page.getByText('done: 2')).toBeVisible()
 })

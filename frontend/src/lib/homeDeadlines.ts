@@ -1,4 +1,5 @@
 import { dueAtFromInputValue, dueAtInputValue } from './itemDueAt'
+import { formatDate } from '@/i18n/format'
 
 export type HomeDeadlineBucket = 'overdue' | 'today' | 'week' | 'later'
 
@@ -72,8 +73,8 @@ export function formatHomeDeadlineDate(
   const day = localDeadlineDay(dueAt, timeZone)
   if (!day) return ''
 
-  return new Intl.DateTimeFormat('fr-FR', {
+  return formatDate(`${day}T00:00:00.000Z`, {
     dateStyle: 'medium',
     timeZone: 'UTC',
-  }).format(new Date(`${day}T00:00:00.000Z`))
+  })
 }

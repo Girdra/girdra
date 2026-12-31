@@ -4,7 +4,7 @@ import { Tag } from '@lucide/vue'
 import { cn } from '@/lib/utils'
 import { SOFT_TONE, type Tone } from '@/lib/tones'
 
-/** Type d'item : icône, nom et teinte viennent de la configuration du type. */
+/** Item type: icon, name and tone come from the configuration of the type. */
 const props = defineProps<{ name: string; icon?: Component; tone?: Tone; compact?: boolean }>()
 </script>
 

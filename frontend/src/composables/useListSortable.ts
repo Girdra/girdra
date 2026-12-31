@@ -3,8 +3,11 @@ import { useSortable } from '@/composables/useSortable'
 import type { OrganizationItem } from '@/lib/api'
 import { itemTitle, type ItemGroup, type ViewState } from '@/lib/listViews'
 import { groupZone } from '@/lib/zones'
+import { t } from '@/i18n'
 
-/** Glisser-déposer des lignes de la vue Liste, avec son alternative au clavier (voir `useSortable`). */
+/**
+ * Drag and drop of the rows of the List view, with its keyboard alternative (see `useSortable`).
+ */
 export function useListSortable(deps: {
   groups: ComputedRef<ItemGroup[]>
   listItems: ComputedRef<OrganizationItem[]>
@@ -13,8 +16,8 @@ export function useListSortable(deps: {
   editable: (item: OrganizationItem) => boolean
   dragIds?: (id: string) => string[]
   /**
-   * Rattache les éléments à un parent, ou les remet au premier niveau avec une chaîne vide
-   * (profondeur, droits et cycles sont revalidés côté serveur).
+   * Attaches the items to a parent, or puts them back at the first level with an empty string
+   * (depth, rights and cycles are checked again by the server).
    */
   setParent?: (items: OrganizationItem[], parentId: string) => void
   move: (
@@ -27,7 +30,7 @@ export function useListSortable(deps: {
   const { groups: groupedItems, listItems, viewState, manualOrder, editable } = deps
   const moveItems = deps.move
   const byId = (id: string) => listItems.value.find((entry) => entry.id === id)
-  /** Vrai si `id` est `ancestorId` ou l'un de ses descendants (garde-fou contre les cycles). */
+  /** True if `id` is `ancestorId` or one of its descendants (safeguard against cycles). */
   const isWithin = (id: string, ancestorId: string) => {
     const seen = new Set<string>()
     for (
@@ -41,9 +44,9 @@ export function useListSortable(deps: {
     return false
   }
   /**
-   * Les positions n'ont de sens que si les lignes suivent l'ordre de la liste (lignes séparées ou
-   * racines seules), groupées par un critère qui sait les accueillir. Sinon (arbre, enfants sous
-   * leur parent, autre regroupement) il ne reste que le lien parent/enfant.
+   * Positions only make sense if the rows follow the order of the list (separate rows or roots
+   * only), grouped by a criterion that can receive them. Otherwise (tree, children below their
+   * parent, other grouping) only the parent/child link remains.
    */
   const positional = (id: string) => {
     const item = byId(id)
@@ -67,13 +70,13 @@ export function useListSortable(deps: {
       return Boolean(deps.setParent && item && !item.sourceRef && editable(item))
     },
     nestOnly: (id) => !positional(id),
-    // Maj+← : le grand-parent devient le parent (chaîne vide : premier niveau).
+    // Shift+←: the grandparent becomes the parent (empty string: first level).
     outdent: (id) => {
       const item = byId(id)
       if (!item?.parentId) return null
       return byId(item.parentId)?.parentId ?? ''
     },
-    // Lien parent/enfant : seulement sur le centre d'une ligne, jamais pour un dépôt « en dessous ».
+    // Parent/child link: only on the center of a row, never for a drop “below”.
     nestable: (id, targetId) => {
       const item = byId(id)
       const target = byId(targetId)
@@ -90,10 +93,12 @@ export function useListSortable(deps: {
     dragIds: (id) => deps.dragIds?.(id) ?? [id],
     label: (id) => {
       const item = listItems.value.find((entry) => entry.id === id)
-      return item ? `Ligne « ${itemTitle(item)} »` : 'Ligne'
+      return item ? t('rows.named', { title: itemTitle(item) }) : t('rows.one')
     },
     zoneLabel: (zone) =>
-      `groupe ${groupedItems.value.find((group) => groupZone(group.key) === zone)?.label ?? ''}`,
+      t('rows.groupZone', {
+        group: groupedItems.value.find((group) => groupZone(group.key) === zone)?.label ?? '',
+      }),
     onDrop: (drop) => {
       if (drop.parentId !== undefined) {
         const ids = new Set(drop.ids ?? [drop.id])

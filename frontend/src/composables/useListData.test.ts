@@ -6,18 +6,18 @@ import { useListData } from './useListData'
 
 const list = {
   id: 'l1',
-  name: 'Maison',
+  name: 'Home',
   domain: 'tasks',
   statuses: [
-    { id: '1', name: 'À faire', group: 'active' },
-    { id: '2', name: 'Terminé', group: 'done' },
+    { id: '1', name: 'To do', group: 'active' },
+    { id: '2', name: 'Done', group: 'done' },
   ],
 } as unknown as OrganizationList
 const item = (id: string, status: string, type = 'task'): OrganizationItem => ({
   id,
   listId: 'l1',
   type,
-  title: `Titre ${id}`,
+  title: `Title ${id}`,
   description: '',
   status,
   order: 1,
@@ -38,7 +38,7 @@ function setup(viewState = state()) {
   const selectedListId = ref('l1')
   const selectedItemId = ref('b')
   const search = ref('')
-  const items = ref({ l1: [item('a', 'À faire'), item('b', 'Terminé', 'bug')] })
+  const items = ref({ l1: [item('a', 'To do'), item('b', 'Done', 'bug')] })
   const viewStateRef = ref(viewState)
   const fields = ref<OrganizationField[]>([
     { id: 'f1', listId: 'l1', name: 'Budget', type: 'amount', version: 1 },
@@ -56,7 +56,7 @@ function setup(viewState = state()) {
 }
 
 describe('useListData', () => {
-  it('conserve la fiche sélectionnée quand la recherche ou les filtres masquent sa ligne', () => {
+  it('keeps the selected item when the search or the filters hide its row', () => {
     expect(setup().selectedItem.value?.id).toBe('b')
     const data = setup()
     data.search.value = 'introuvable'
@@ -64,7 +64,7 @@ describe('useListData', () => {
     expect(data.selectedItem.value?.id).toBe('b')
     data.search.value = ''
     data.viewState.value = state({
-      filters: [{ field: 'status', operator: 'in', values: ['À faire'] }],
+      filters: [{ field: 'status', operator: 'in', values: ['To do'] }],
     })
     expect(data.activeItems.value.map((entry) => entry.id)).toEqual(['a'])
     expect(data.selectedItem.value?.id).toBe('b')
@@ -72,32 +72,32 @@ describe('useListData', () => {
     expect(data.selectedItem.value?.id).toBe('b')
   })
 
-  it('efface la fiche si l’item est archivé ou si la liste change', () => {
+  it('clears the item when it is archived or when the list changes', () => {
     const data = setup()
-    data.items.value = { l1: [item('a', 'À faire'), item('b', 'Terminé', 'bug')] }
+    data.items.value = { l1: [item('a', 'To do'), item('b', 'Done', 'bug')] }
     data.items.value.l1 = data.items.value.l1.filter((entry) => entry.id !== 'b')
     expect(data.selectedItem.value).toBeUndefined()
-    data.items.value = { l1: [item('b', 'Terminé', 'bug')] }
+    data.items.value = { l1: [item('b', 'Done', 'bug')] }
     data.selectedListId.value = 'l2'
     expect(data.selectedItem.value).toBeUndefined()
   })
 
-  it('groupe par statut, avec les statuts vides de la liste', () => {
+  it('groups by status, with the empty statuses of the list', () => {
     const groups = setup().groupedItems.value
-    expect(groups.map((group) => group.label)).toEqual(['À faire', 'Terminé'])
+    expect(groups.map((group) => group.label)).toEqual(['To do', 'Done'])
   })
 
-  it('ignore une colonne de champ archivé depuis l’enregistrement de la vue', () => {
+  it('ignores a column of a field archived since the view was saved', () => {
     expect(setup().visibleColumns.value).toEqual(['title', 'status'])
   })
 
-  it('propose les statuts et types présents dans la liste', () => {
+  it('offers the statuses and types present in the list', () => {
     const data = setup()
-    expect(data.statusChoices.value).toEqual(['À faire', 'Terminé'])
+    expect(data.statusChoices.value).toEqual(['To do', 'Done'])
     expect(data.typeChoices.value).toEqual(['bug', 'task'])
   })
 
-  it('fonde la lecture seule sur la capacité, pas sur la présence de statuts', () => {
+  it('bases read-only on the capability, not on the presence of statuses', () => {
     expect(setup().readonlyList.value).toBe(false)
     const projection = useListData({
       list: () => ({ ...list, capability: 'projected', statuses: [] }) as OrganizationList,
@@ -121,7 +121,7 @@ describe('useListData', () => {
     expect(managedWithoutStatuses.readonlyList.value).toBe(false)
   })
 
-  it('un tri personnalisé désactive l’ordre manuel', () => {
+  it('a custom sort disables the manual order', () => {
     expect(setup().manualOrder.value).toBe(true)
     expect(
       setup(state({ sorts: [{ field: 'title', direction: 'asc' }] as never })).manualOrder.value,

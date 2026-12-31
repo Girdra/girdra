@@ -1219,7 +1219,7 @@ func TestGitHubReconnectionKeepsInstallationRepositoriesAndMappings(t *testing.T
 
 	state, encoded, err := github.NewOAuthState(
 		"a secret long enough for secure session cookies",
-		"development@local", fixture.connectorID, "", "/parametres/connecteurs", time.Now().UTC(),
+		"development@local", fixture.connectorID, "", "/settings/connectors", time.Now().UTC(),
 	)
 	if err != nil {
 		t.Fatal(err)

@@ -13,8 +13,10 @@ import {
   useInjectedViewContext,
 } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
+import { t } from '@/i18n'
 
 const localBindings = {
+  t,
   dateTime,
   euros,
   money,
@@ -46,41 +48,39 @@ export default defineComponent({
 <template>
   <Card class="grid gap-4 p-4 sm:p-6">
     <div>
-      <h3 class="font-semibold">Alertes d’échec de migration</h3>
+      <h3 class="font-semibold">{{ t('settings.alerts.title') }}</h3>
       <p class="text-sm text-muted-foreground">
-        Les messages sont envoyés en arrière-plan. Les secrets SMTP ne sont jamais affichés.
+        {{ t('settings.alerts.hint') }}
       </p>
     </div>
     <label class="flex items-center gap-3 rounded-lg border p-3 text-sm"
-      ><input v-model="form.migrationAlertsEnabled" type="checkbox" />Activer les alertes par
-      e-mail</label
+      ><input v-model="form.migrationAlertsEnabled" type="checkbox" />{{
+        t('settings.alerts.enable')
+      }}</label
     >
     <template v-if="form.migrationAlertsEnabled">
       <div class="grid gap-4 md:grid-cols-2">
         <label class="grid gap-1.5 text-sm font-medium"
-          >Hôte SMTP<Input v-model="form.smtpHost" required
+          >{{ t('settings.alerts.host') }}<Input v-model="form.smtpHost" required
         /></label>
         <label class="grid gap-1.5 text-sm font-medium"
-          >Port SMTP<Input
-            v-model.number="form.smtpPort"
-            type="number"
-            min="1"
-            max="65535"
-            required
+          >{{ t('settings.alerts.port')
+          }}<Input v-model.number="form.smtpPort" type="number" min="1" max="65535" required
         /></label>
         <label class="grid gap-1.5 text-sm font-medium"
-          >Utilisateur SMTP<Input v-model="form.smtpUsername"
+          >{{ t('settings.alerts.user') }}<Input v-model="form.smtpUsername"
         /></label>
         <label class="grid gap-1.5 text-sm font-medium"
-          >Expéditeur<Input
+          >{{ t('settings.alerts.sender')
+          }}<Input
             v-model="form.smtpFrom"
             type="text"
             required
             placeholder="Girdra <noreply@girdra.example>"
           />
-          <span class="font-normal text-muted-foreground"
-            >Format accepté : Nom affiché &lt;adresse@domaine&gt;.</span
-          ></label
+          <span class="font-normal text-muted-foreground">{{
+            t('settings.alerts.senderHint')
+          }}</span></label
         >
       </div>
       <div class="flex gap-4 text-sm">
@@ -88,12 +88,13 @@ export default defineComponent({
           ><input v-model="form.smtpUseStartTls" type="checkbox" :disabled="form.smtpUseTls" />
           STARTTLS</label
         ><label
-          ><input v-model="form.smtpUseTls" type="checkbox" :disabled="form.smtpUseStartTls" /> TLS
-          implicite</label
+          ><input v-model="form.smtpUseTls" type="checkbox" :disabled="form.smtpUseStartTls" />
+          {{ t('settings.alerts.implicitTls') }}</label
         >
       </div>
       <label class="grid gap-1.5 text-sm font-medium"
-        >Destinataires, un par ligne<textarea
+        >{{ t('settings.alerts.recipients')
+        }}<textarea
           v-model="form.migrationAlertRecipients"
           rows="2"
           required
@@ -102,18 +103,28 @@ export default defineComponent({
       </label>
       <fieldset class="grid gap-2">
         <legend class="text-sm font-medium">
-          Mot de passe SMTP (configuré : {{ current.smtpPasswordConfigured ? 'oui' : 'non' }})
+          {{
+            t('settings.alerts.password', {
+              state: current.smtpPasswordConfigured
+                ? t('common.yes').toLowerCase()
+                : t('common.no').toLowerCase(),
+            })
+          }}
         </legend>
         <label class="flex gap-2 text-sm"
-          ><input v-model="smtpSecret.mode" type="radio" value="keep" />Conserver</label
+          ><input v-model="smtpSecret.mode" type="radio" value="keep" />{{
+            t('common.keep')
+          }}</label
         ><label class="flex gap-2 text-sm"
-          ><input v-model="smtpSecret.mode" type="radio" value="replace" />Remplacer</label
+          ><input v-model="smtpSecret.mode" type="radio" value="replace" />{{
+            t('common.replace')
+          }}</label
         ><Input
           v-if="smtpSecret.mode === 'replace'"
           v-model="smtpSecret.value"
           type="password"
           autocomplete="new-password"
-          aria-label="Nouveau mot de passe SMTP"
+          :aria-label="t('settings.alerts.newPassword')"
         />
       </fieldset>
     </template>

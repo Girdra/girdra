@@ -11,11 +11,11 @@ async function mountView(hash: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/mot-de-passe', component: page },
-      { path: '/connexion', component: page },
+      { path: '/set-password', component: page },
+      { path: '/login', component: page },
     ],
   })
-  await router.push(`/mot-de-passe${hash}`)
+  await router.push(`/set-password${hash}`)
   const wrapper = mount(SetPasswordView, { global: { plugins: [router] } })
   await flushPromises()
   return { wrapper, router }
@@ -40,14 +40,14 @@ describe('SetPasswordView', () => {
     })
   })
 
-  it('lit le jeton, l’efface de l’adresse, puis connecte', async () => {
+  it('reads the token, removes it from the address, then signs in', async () => {
     const redeem = vi.spyOn(api, 'redeemPasswordLink').mockResolvedValue(undefined)
     const login = vi.spyOn(api, 'passwordLogin').mockResolvedValue({ authenticated: true })
     const { wrapper, router } = await mountView('#token')
 
     expect(api.inspectPasswordLink).toHaveBeenCalledWith('token')
-    expect(router.currentRoute.value.fullPath).toBe('/mot-de-passe')
-    expect(wrapper.text()).toContain('Vous êtes invité')
+    expect(router.currentRoute.value.fullPath).toBe('/set-password')
+    expect(wrapper.text()).toContain('You are invited')
     expect(wrapper.get<HTMLInputElement>('#account-email').element.value).toBe(
       'camille@girdra.test',
     )
@@ -61,44 +61,44 @@ describe('SetPasswordView', () => {
     expect(assign).toHaveBeenCalledWith('/')
   })
 
-  it('vérifie le mot de passe avant l’envoi', async () => {
+  it('checks the password before sending it', async () => {
     const redeem = vi.spyOn(api, 'redeemPasswordLink')
     const { wrapper } = await mountView('#token')
     await choose(wrapper, 'court')
-    expect(wrapper.get('[role="alert"]').text()).toContain('au moins 12 caractères')
+    expect(wrapper.get('[role="alert"]').text()).toContain('at least 12 characters')
 
     await wrapper.get('#new-password').setValue('a long enough password')
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.get('[role="alert"]').text()).toContain('sont différents')
+    expect(wrapper.get('[role="alert"]').text()).toContain('are different')
     expect(redeem).not.toHaveBeenCalled()
   })
 
-  it('va à la connexion quand elle n’est pas possible aussitôt', async () => {
+  it('goes to the sign-in page when it is not possible at once', async () => {
     vi.spyOn(api, 'redeemPasswordLink').mockResolvedValue(undefined)
-    vi.spyOn(api, 'passwordLogin').mockRejectedValue(new ApiError('Limite', 429))
+    vi.spyOn(api, 'passwordLogin').mockRejectedValue(new ApiError('Limit', 429))
     const { wrapper, router } = await mountView('#token')
     await choose(wrapper, 'a long enough password')
-    expect(router.currentRoute.value.fullPath).toBe('/connexion?info=mot-de-passe-enregistre')
+    expect(router.currentRoute.value.fullPath).toBe('/login?info=password-saved')
   })
 
-  it('explique un lien absent, expiré ou déjà utilisé', async () => {
+  it('explains a link that is missing, expired or already used', async () => {
     const missing = await mountView('')
     expect(missing.wrapper.find('[data-testid="password-link-invalid"]').exists()).toBe(true)
     expect(api.inspectPasswordLink).not.toHaveBeenCalled()
 
-    vi.spyOn(api, 'redeemPasswordLink').mockRejectedValue(new ApiError('Introuvable', 404))
+    vi.spyOn(api, 'redeemPasswordLink').mockRejectedValue(new ApiError('Not found', 404))
     const used = await mountView('#token')
     await choose(used.wrapper, 'a long enough password')
     expect(used.wrapper.find('[data-testid="password-link-invalid"]').exists()).toBe(true)
 
-    vi.mocked(api.inspectPasswordLink).mockRejectedValue(new ApiError('Introuvable', 404))
+    vi.mocked(api.inspectPasswordLink).mockRejectedValue(new ApiError('Not found', 404))
     const expired = await mountView('#token')
     expect(expired.wrapper.find('[data-testid="password-link-invalid"]').exists()).toBe(true)
   })
 
-  it('ouvre un autre lien collé dans le même onglet', async () => {
+  it('opens another link pasted in the same tab', async () => {
     const { router } = await mountView('#first')
-    await router.push('/mot-de-passe#second')
+    await router.push('/set-password#second')
     await flushPromises()
     expect(api.inspectPasswordLink).toHaveBeenLastCalledWith('second')
   })

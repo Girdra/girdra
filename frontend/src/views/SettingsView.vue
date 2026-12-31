@@ -147,7 +147,7 @@ function fill(value: RuntimeSettings) {
 }
 async function handleError(cause: unknown, fallback: string) {
   if (cause instanceof ApiError && cause.status === 401) {
-    await router.replace('/connexion')
+    await router.replace('/login')
     return
   }
   error.value = cause instanceof Error ? cause.message : fallback
@@ -159,7 +159,7 @@ async function load() {
   try {
     fill(await api.runtimeSettings())
   } catch (cause) {
-    await handleError(cause, 'Chargement impossible.')
+    await handleError(cause, t('inbox.loadFailed'))
   } finally {
     loading.value = false
   }
@@ -167,7 +167,7 @@ async function load() {
 async function save() {
   if (!current.value || saving.value) return
   if (smtpSecret.mode === 'replace' && !smtpSecret.value) {
-    error.value = 'Saisissez le mot de passe SMTP.'
+    error.value = t('settings.required.smtpPassword')
     return
   }
   if (
@@ -176,15 +176,15 @@ async function save() {
       ? !googleSecret.value
       : !current.value.googleClientSecretConfigured)
   ) {
-    error.value = 'Saisissez le secret client du fournisseur OIDC.'
+    error.value = t('settings.required.oidcSecret')
     return
   }
   if (sessionSecret.mode === 'replace' && !sessionSecret.value) {
-    error.value = 'Saisissez le nouveau secret de session.'
+    error.value = t('settings.required.sessionSecret')
     return
   }
   if (objectStorageSecret.mode === 'replace' && !objectStorageSecret.value) {
-    error.value = 'Saisissez la nouvelle clé secrète du stockage objet.'
+    error.value = t('settings.required.newStorageSecret')
     return
   }
   if (
@@ -192,37 +192,37 @@ async function save() {
     !current.value.objectStorageSecretConfigured &&
     objectStorageSecret.mode !== 'replace'
   ) {
-    error.value = 'Saisissez la clé secrète du stockage objet.'
+    error.value = t('settings.required.storageSecret')
     return
   }
   if (connectorEncryptionSecret.mode === 'replace') {
     if (!connectorEncryptionSecret.value) {
-      error.value = 'Saisissez la clé maître des connecteurs.'
+      error.value = t('settings.required.connectorKey')
       return
     }
     if (connectorEncryptionSecret.value.trim().length < 32) {
-      error.value = 'La clé maître des connecteurs doit contenir au moins 32 caractères.'
+      error.value = t('settings.required.connectorKeyLength')
       return
     }
   }
 
   if (webPushSecret.mode === 'replace' && !webPushSecret.value) {
-    error.value = 'Saisissez la nouvelle clé privée VAPID.'
+    error.value = t('settings.required.newVapidPrivate')
     return
   }
   if (form.mcpEnabled && !form.mcpAllowedOrigins.trim()) {
-    error.value = 'Saisissez au moins une origine cliente MCP autorisée.'
+    error.value = t('settings.required.mcpOrigin')
     return
   }
   if (
     form.migrationAlertsEnabled &&
     (!form.smtpHost || !form.smtpFrom || !form.migrationAlertRecipients.trim())
   ) {
-    error.value = 'Saisissez le serveur SMTP, l’expéditeur et au moins un destinataire.'
+    error.value = t('settings.required.smtp')
     return
   }
   if (form.webPushEnabled && (!form.webPushSubject || !form.webPushPublicKey)) {
-    error.value = 'Saisissez le sujet et la clé publique VAPID pour activer Web Push.'
+    error.value = t('settings.required.vapidPublic')
     return
   }
   if (
@@ -230,24 +230,19 @@ async function save() {
     !current.value.webPushPrivateKeyConfigured &&
     webPushSecret.mode !== 'replace'
   ) {
-    error.value = 'Saisissez la clé privée VAPID pour activer Web Push.'
+    error.value = t('settings.required.vapidPrivate')
     return
   }
-  if (
-    sessionSecret.mode === 'replace' &&
-    !window.confirm(
-      'La rotation du secret de session déconnectera immédiatement toutes les sessions. Continuer ?',
-    )
-  )
+  if (sessionSecret.mode === 'replace' && !window.confirm(t('settings.confirmSessionRotation')))
     return
-  if (!window.confirm('Appliquer ces paramètres immédiatement ?')) return
+  if (!window.confirm(t('settings.confirmApply'))) return
   saving.value = true
   error.value = ''
   success.value = ''
   try {
     const rotateConnectorKey = connectorEncryptionSecret.mode === 'replace'
     const { oidcEnabled, mcpAllowedOrigins, migrationAlertRecipients, ...values } = form
-    // Sans fournisseur, des champs vides : l’API oublie alors aussi son secret.
+    // Without a provider, empty fields: the API then also forgets its secret.
     const provider = oidcEnabled
       ? {}
       : { oidcIssuer: '', googleClientId: '', googleRedirectUrl: '' }
@@ -300,12 +295,12 @@ async function save() {
     if (rotateConnectorKey) {
       await api.reencryptConnectors()
     }
-    success.value = 'Paramètres appliqués.'
+    success.value = t('settings.applied')
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 409) {
       await load()
-      error.value = 'La configuration a changé. Les valeurs actives ont été rechargées.'
-    } else await handleError(cause, 'Enregistrement impossible.')
+      error.value = t('settings.conflict')
+    } else await handleError(cause, t('githubMapping.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -330,6 +325,7 @@ import SettingsSessions from '@/components/views/settings/SettingsSessions.vue'
 import SettingsSubmit from '@/components/views/settings/SettingsSubmit.vue'
 import { provideViewContext } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
+import { t } from '@/i18n'
 provideViewContext(settingsViewKey, {
   router,
   current,
@@ -356,14 +352,19 @@ provideViewContext(settingsViewKey, {
   <div class="mx-auto w-full max-w-6xl">
     <SettingsHeader />
     <div class="mb-4 flex justify-end">
-      <Button variant="outline" @click="router.push('/parametres/automatisations')">
-        Automatisations
+      <Button variant="outline" @click="router.push('/settings/automations')">
+        {{ t('automation.title') }}
       </Button>
     </div>
-    <InlineAlert v-if="remoteChanged" class="mb-4" variant="conflict" title="Modification distante">
-      <p>Les paramètres ont changé ailleurs. Votre formulaire est conservé.</p>
+    <InlineAlert
+      v-if="remoteChanged"
+      class="mb-4"
+      variant="conflict"
+      :title="t('settings.remoteChange')"
+    >
+      <p>{{ t('settings.remoteChangeHint') }}</p>
       <template #action>
-        <Button size="sm" variant="outline" @click="load">Recharger les paramètres</Button>
+        <Button size="sm" variant="outline" @click="load">{{ t('settings.reload') }}</Button>
       </template>
     </InlineAlert>
     <form
@@ -378,10 +379,9 @@ provideViewContext(settingsViewKey, {
       <section class="grid min-w-0 gap-4 rounded-xl border p-4 sm:p-5">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 class="text-lg font-semibold">Chiffrement des connecteurs</h2>
+            <h2 class="text-lg font-semibold">{{ t('settings.encryption.title') }}</h2>
             <p class="text-sm text-muted-foreground">
-              Cette clé maître est globale à Girdra. Les paramètres et credentials des providers
-              sont configurés dans leurs connecteurs.
+              {{ t('settings.encryption.hint') }}
             </p>
           </div>
           <span
@@ -393,7 +393,11 @@ provideViewContext(settingsViewKey, {
                 : 'rounded-full bg-warning-subtle px-2.5 py-1 text-xs font-medium text-fg-warning'
             "
           >
-            {{ current?.connectorEncryptionSecretConfigured ? 'Configurée' : 'À configurer' }}
+            {{
+              current?.connectorEncryptionSecretConfigured
+                ? t('settings.encryption.configured')
+                : t('settings.encryption.toConfigure')
+            }}
           </span>
         </div>
         <p
@@ -404,15 +408,16 @@ provideViewContext(settingsViewKey, {
         >
           {{
             current?.connectorEncryptionSecretConfigured
-              ? 'La clé est enregistrée et validée par l’API. Sa valeur reste masquée.'
-              : 'Aucune clé maître n’est enregistrée : les secrets des connecteurs ne pourront pas être chiffrés.'
+              ? t('settings.encryption.configuredHint')
+              : t('settings.encryption.missingHint')
           }}
         </p>
         <label
-          >Clé maître des connecteurs<textarea
+          >{{ t('settings.encryption.key')
+          }}<textarea
             v-model="connectorEncryptionSecret.value"
             class="input min-h-20"
-            placeholder="Clé aléatoire d’au moins 32 caractères"
+            :placeholder="t('settings.encryption.keyPlaceholder')"
           />
         </label>
       </section>

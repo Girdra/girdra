@@ -27,8 +27,8 @@ async function openSettings(page: Page, items: number) {
     }
     return route.fulfill({ json: { items: left } })
   })
-  await page.goto('/parametres')
-  await expect(page.getByRole('heading', { name: 'Application et propriétaire' })).toBeVisible()
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { name: 'Application and owner' })).toBeVisible()
 }
 
 test('removes the sample data from the settings', async ({ page }) => {
@@ -44,10 +44,10 @@ test('removes the sample data from the settings', async ({ page }) => {
 
   page.once('dialog', (dialog) => void dialog.accept())
   await card.getByRole('button', { name: 'Remove sample data' }).click()
-  await expect(card.getByRole('status')).toContainText('4 sample items moved to the archives.')
+  await expect(card.getByRole('status')).toContainText('4 sample items moved to the archive.')
   await expect(card.getByRole('status')).toContainText('1 sample item kept')
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Application et propriétaire' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Application and owner' })).toBeVisible()
   await expect(card).toHaveCount(0)
 })

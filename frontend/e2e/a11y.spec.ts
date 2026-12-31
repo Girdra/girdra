@@ -7,8 +7,8 @@ const items: Item[] = [
   {
     ...baseItem,
     id: 'p',
-    title: 'Rénover la cuisine',
-    status: 'À faire',
+    title: 'Renovate the kitchen',
+    status: 'To do',
     order: 1024,
     version: 1,
     isParent: true,
@@ -16,8 +16,8 @@ const items: Item[] = [
   {
     ...baseItem,
     id: 'c',
-    title: 'Choisir les meubles',
-    status: 'En cours',
+    title: 'Choose the furniture',
+    status: 'In progress',
     order: 2048,
     version: 1,
     parentId: 'p',
@@ -26,14 +26,14 @@ const items: Item[] = [
   {
     ...baseItem,
     id: 'o',
-    title: 'Appeler le plombier',
-    status: 'Terminé',
+    title: 'Call the plumber',
+    status: 'Done',
     order: 3072,
     version: 1,
   },
 ]
 
-/** Violations critiques ou graves : c'est le seuil de l'acceptation (#298). */
+/** Critical or serious violations: this is the acceptance threshold. */
 async function violations(page: Page, skip: string[] = []) {
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -64,79 +64,79 @@ const SCREENS: Array<{
   skip?: string[]
   open?: (page: Page) => Promise<void>
 }> = [
-  { name: 'liste', path: '/listes?listId=list-1', ready: 'Rénover la cuisine' },
+  { name: 'list', path: '/lists?listId=list-1', ready: 'Renovate the kitchen' },
   {
-    name: 'panneau d’un élément',
-    path: '/listes?listId=list-1',
-    ready: 'Rénover la cuisine',
+    name: 'item panel',
+    path: '/lists?listId=list-1',
+    ready: 'Renovate the kitchen',
     open: async (page) => {
       await page.locator('[data-dnd-id="p"]').click({ position: { x: 4, y: 4 } })
-      await page.getByRole('dialog', { name: 'Détail de l’élément' }).waitFor()
+      await page.getByRole('dialog', { name: 'Item details' }).waitFor()
     },
   },
   ...['board', 'table'].map((kind) => ({
-    name: `vue ${kind}`,
-    path: `/listes?listId=list-1&view=builtin:${kind}:list-1`,
-    ready: 'Rénover la cuisine',
+    name: `${kind} view`,
+    path: `/lists?listId=list-1&view=builtin:${kind}:list-1`,
+    ready: 'Renovate the kitchen',
   })),
   ...['calendar', 'cards'].map((kind) => ({
-    name: `vue ${kind}`,
-    path: `/listes?listId=list-1&view=saved-${kind}`,
-    ready: kind === 'calendar' ? 'Sans échéance' : 'Rénover la cuisine',
+    name: `${kind} view`,
+    path: `/lists?listId=list-1&view=saved-${kind}`,
+    ready: 'Renovate the kitchen',
   })),
   {
-    name: 'création d’un élément',
-    path: '/listes?listId=list-1',
-    ready: 'Rénover la cuisine',
+    name: 'item creation',
+    path: '/lists?listId=list-1',
+    ready: 'Renovate the kitchen',
     open: async (page) => {
       await page
-        .getByRole('button', { name: /Nouvel élément/ })
+        .getByRole('button', { name: /New item/ })
         .first()
         .click()
-      await page.getByRole('dialog', { name: 'Nouvel élément' }).waitFor()
+      await page.getByRole('dialog', { name: 'New item' }).waitFor()
     },
   },
   {
-    name: 'choix du parent',
-    path: '/listes?listId=list-1',
-    ready: 'Rénover la cuisine',
+    name: 'choice of the parent',
+    path: '/lists?listId=list-1',
+    ready: 'Renovate the kitchen',
     open: async (page) => {
-      await page.getByRole('button', { name: 'Actions de Appeler le plombier' }).click()
-      await page.getByRole('menuitem', { name: 'Définir le parent…' }).click()
-      await page.getByRole('dialog', { name: /Parent de/ }).waitFor()
+      await page.getByRole('button', { name: 'Actions for Call the plumber' }).click()
+      await page.getByRole('menuitem', { name: 'Set the parent…' }).click()
+      await page.getByRole('dialog', { name: /Parent of/ }).waitFor()
     },
   },
   {
-    name: 'menu d’actions',
-    // reka-ui masque le reste de la page (aria-hidden) et piège le focus tant que le menu est ouvert
+    name: 'actions menu',
+    // reka-ui hides the rest of the page (aria-hidden) and traps the focus while the menu is open
     skip: ['aria-hidden-focus'],
-    path: '/listes?listId=list-1',
-    ready: 'Rénover la cuisine',
+    path: '/lists?listId=list-1',
+    ready: 'Renovate the kitchen',
     open: async (page) => {
-      await page.getByRole('button', { name: 'Actions de Appeler le plombier' }).click()
+      await page.getByRole('button', { name: 'Actions for Call the plumber' }).click()
       await page.getByRole('menu').waitFor()
     },
   },
   {
-    name: 'éditeur de récurrence',
-    path: '/listes?listId=list-1',
-    ready: 'Rénover la cuisine',
+    name: 'recurrence editor',
+    path: '/lists?listId=list-1',
+    ready: 'Renovate the kitchen',
     open: async (page) => {
       await page.locator('[data-dnd-id="p"]').click({ position: { x: 4, y: 4 } })
-      await page.getByRole('button', { name: 'Répéter' }).click()
-      await page.getByRole('dialog', { name: 'Répéter cet élément' }).waitFor()
+      await page.getByRole('button', { name: 'Repeat' }).click()
+      await page.getByRole('dialog', { name: 'Repeat this item' }).waitFor()
     },
   },
-  { name: 'types de tâches', path: '/parametres/types', ready: 'Types de tâches' },
-  { name: 'modèles d’items', path: '/parametres/modeles', ready: 'Modèles d’items' },
-  { name: 'Inbox', path: '/notifications', ready: 'non lue' },
-  { name: 'dépôts GitHub', path: '/apps/github/connecteur', ready: 'acme/mobile' },
+  { name: 'item types', path: '/settings/types', ready: 'Item types' },
+  { name: 'item templates', path: '/settings/templates', ready: 'Item templates' },
+  { name: 'Inbox', path: '/notifications', ready: 'unread' },
+  { name: 'GitHub repositories', path: '/apps/github/connector', ready: 'acme/mobile' },
   {
-    name: 'automatismes d’un dépôt GitHub',
-    path: '/apps/github/connecteur',
+    name: 'automations of a GitHub repository',
+    path: '/apps/github/connector',
     ready: 'acme/mobile',
     open: async (page) => {
-      await page.getByRole('button', { name: 'Modifier acme/mobile' }).click()
+      await page.getByRole('button', { name: 'Edit acme/mobile' }).click()
       await page.getByRole('dialog', { name: 'acme/mobile' }).waitFor()
     },
   },
@@ -145,17 +145,17 @@ const SCREENS: Array<{
 for (const scheme of ['light', 'dark'] as const) {
   for (const screen of SCREENS) {
     test(
-      `accessibilité : ${screen.name} (${scheme})`,
-      { tag: scheme === 'dark' ? '@bureau' : [] },
+      `accessibility: ${screen.name} (${scheme})`,
+      { tag: scheme === 'dark' ? '@desktop' : [] },
       async ({ page }) => {
-        // le thème sombre ne change pas la structure : on ne le rejoue pas sur téléphone (CI lente)
+        // the dark theme does not change the structure: it is not replayed on a phone, to save time
         await page.emulateMedia({ colorScheme: scheme })
         await mockApp(
           page,
           items.map((entry) => ({ ...entry })),
         )
         if (screen.path.startsWith('/apps/github')) await mockGitHub(page)
-        // vues enregistrées Calendrier et Cartes : elles n'existent pas parmi les vues natives
+        // saved Calendar and Cards views: they are not among the built-in views
         await page.route('**/api/v1/saved-views', (route) =>
           route.fulfill({
             json: ['calendar', 'cards'].map((kind) => ({
@@ -177,7 +177,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.goto(screen.path)
         await expect(page.getByText(screen.ready, { exact: false }).first()).toBeVisible()
         await screen.open?.(page)
-        // chargements et transitions de couleur terminés : axe lit des états stables
+        // loading and color transitions are over: axe reads stable states
         await page.waitForLoadState('networkidle')
         await page.waitForTimeout(400)
         const found = await violations(page, screen.skip)

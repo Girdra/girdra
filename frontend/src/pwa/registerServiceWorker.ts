@@ -4,7 +4,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
   try {
     return await navigator.serviceWorker.register('/sw.js', { scope: '/' })
   } catch (error) {
-    console.error('Impossible d’enregistrer le service worker.', error)
+    console.error('Could not register the service worker.', error)
     return null
   }
 }

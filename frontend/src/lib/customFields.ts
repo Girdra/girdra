@@ -1,4 +1,6 @@
 import type { CustomValue, OrganizationField, OrganizationItem } from '@/lib/api'
+import { t } from '@/i18n'
+import { compareText, formatDay, formatAmount, formatNumber, parseNumber } from '@/i18n/format'
 
 export const FIELD_PREFIX = 'field:'
 
@@ -8,28 +10,29 @@ export const fieldIdOf = (column: string) => column.slice(FIELD_PREFIX.length)
 
 /** Types a person can add from a view; multi-select and relations come with their own editors. */
 export const FIELD_TYPES: Array<{ type: string; label: string; hint: string }> = [
-  { type: 'text', label: 'Texte', hint: 'Une note courte, un nom, une référence.' },
-  { type: 'number', label: 'Nombre', hint: 'Une quantité, une surface, une note.' },
-  { type: 'amount', label: 'Montant', hint: 'Un montant en euros.' },
-  { type: 'date', label: 'Date', hint: 'Un jour précis.' },
-  { type: 'checkbox', label: 'Case à cocher', hint: 'Oui ou non.' },
-  { type: 'select', label: 'Choix', hint: 'Une valeur parmi une liste.' },
-  { type: 'multi-select', label: 'Choix multiples', hint: 'Plusieurs valeurs parmi une liste.' },
-  { type: 'relation', label: 'Relation', hint: 'Lier un autre élément.' },
+  { type: 'text', label: t('fieldType.text'), hint: t('fieldType.textHint') },
+  { type: 'number', label: t('fieldType.number'), hint: t('fieldType.numberHint') },
+  { type: 'amount', label: t('fieldType.amount'), hint: t('fieldType.amountHint') },
+  { type: 'date', label: t('fieldType.date'), hint: t('fieldType.dateHint') },
+  { type: 'checkbox', label: t('fieldType.checkbox'), hint: t('fieldType.checkboxHint') },
+  { type: 'select', label: t('fieldType.select'), hint: t('fieldType.selectHint') },
+  { type: 'multi-select', label: t('fieldType.multiSelect'), hint: t('fieldType.multiSelectHint') },
+  { type: 'relation', label: t('fieldType.relation'), hint: t('fieldType.relationHint') },
   {
     type: 'pull-request',
     label: 'Pull request',
-    hint: 'Référence optionnelle vers une Pull Request GitHub.',
+    hint: t('fieldType.pullRequestHint'),
   },
 ]
 
 export const fieldTypeLabel = (type: string) =>
-  FIELD_TYPES.find((entry) => entry.type === type)?.label ?? (type === 'tags' ? 'Tags' : type)
+  FIELD_TYPES.find((entry) => entry.type === type)?.label ??
+  (type === 'tags' ? t('fieldType.tags') : type)
 
 /** Amount columns state their display unit; their stored values remain integer cents. */
 export const fieldLabel = (field: Pick<OrganizationField, 'name' | 'type'>) => {
   if (field.type !== 'amount') return field.name
-  if (field.name === 'amountCents') return 'Montant (€)'
+  if (field.name === 'amountCents') return t('fieldType.amountEuros')
   return field.name.includes('€') ? field.name : `${field.name} (€)`
 }
 
@@ -41,8 +44,6 @@ export const liveFields = (fields: OrganizationField[]) =>
   fields
     .filter((field) => !field.archivedAt && isEditableField(field))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id.localeCompare(b.id))
-
-const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 
 const day = (value?: string) => {
   const parsed = value ? new Date(value) : undefined
@@ -57,23 +58,23 @@ export function fieldDisplay(value: CustomValue | undefined): string {
     case 'pull-request':
       return value.text ?? ''
     case 'number':
-      return value.number === undefined ? '' : String(value.number).replace('.', ',')
+      return value.number === undefined
+        ? ''
+        : formatNumber(value.number, { maximumFractionDigits: 20, useGrouping: false })
     case 'amount':
-      return value.amount === undefined ? '' : euros.format(value.amount / 100)
+      return value.amount === undefined ? '' : formatAmount(value.amount)
     case 'date': {
       const iso = day(value.date)
-      return iso
-        ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' })
-        : ''
+      return iso ? formatDay(iso) : ''
     }
     case 'checkbox':
-      return value.checkbox ? 'Oui' : ''
+      return value.checkbox ? t('common.yes') : ''
     case 'select':
       return value.option ?? ''
     case 'multi-select':
       return value.options?.join(', ') ?? ''
     case 'tags':
-      return [...(value.options ?? [])].sort((a, b) => a.localeCompare(b, 'fr')).join(', ')
+      return [...(value.options ?? [])].sort(compareText).join(', ')
     case 'relation':
       return value.relation?.label ?? value.option ?? value.relation?.id ?? ''
     default:
@@ -123,11 +124,11 @@ export function fieldValueFrom(
     case 'pull-request':
       return { type: 'pull-request', text }
     case 'number': {
-      const number = Number(text.replace(',', '.'))
+      const number = parseNumber(text)
       return Number.isFinite(number) ? { type: 'number', number } : undefined
     }
     case 'amount': {
-      const amount = Number(text.replace(/\s/g, '').replace(',', '.'))
+      const amount = parseNumber(text)
       return Number.isFinite(amount)
         ? { type: 'amount', amount: Math.round(amount * 100) }
         : undefined
@@ -156,7 +157,7 @@ export function fieldValueFrom(
         ),
       ]
       return options.every((tag) => (field.options ?? []).includes(tag))
-        ? { type: 'tags', options: options.sort((a, b) => a.localeCompare(b, 'fr')) }
+        ? { type: 'tags', options: options.sort(compareText) }
         : undefined
     }
     default:

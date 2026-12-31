@@ -8,15 +8,16 @@ import ItemChecklists from '@/components/views/lists/ItemChecklists.vue'
 import type { Checklist, ItemTemplate, ItemTemplateField, ItemTemplateInput } from '@/lib/api'
 import { FIELD_TYPES } from '@/lib/customFields'
 import { provenanceLabel } from '@/lib/itemTemplates'
+import { t } from '@/i18n'
 
 /**
- * Création ou modification d'un modèle d'item : type, description, statut proposé et définitions
- * des champs. Chaque enregistrement crée une nouvelle version ; les items déjà créés ne changent pas.
+ * Creation or change of an item template: type, description, suggested status and field
+ * definitions. Each save creates a new version; items already created do not change.
  */
 const props = defineProps<{
   open: boolean
   template: ItemTemplate | null
-  /** Types proposés (noms) ; sans eux, le type se saisit librement. */
+  /** Types on offer (names); without them, the type is free text. */
   types: string[]
   busy?: boolean
   error?: string
@@ -99,8 +100,8 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
 <template>
   <Modal
     :open="open"
-    :title="template ? `Modifier le modèle « ${template.name} »` : 'Nouveau modèle'"
-    description="Un modèle préremplit un nouvel élément ; tout reste modifiable avant la création."
+    :title="template ? t('itemTemplate.edit', { name: template.name }) : t('itemTemplate.new')"
+    :description="t('itemTemplate.hint')"
     @close="emit('close')"
   >
     <form class="space-y-4" @submit.prevent="submit">
@@ -108,36 +109,41 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
         v-if="template"
         class="ds-caption rounded-md bg-subtle px-3 py-2 break-words text-fg-secondary"
       >
-        Version {{ template.version }} · {{ provenanceLabel(template) }}. Enregistrer crée la
-        version {{ template.version + 1 }} ; les éléments déjà créés ne sont pas modifiés.
+        {{
+          t('itemTemplate.versionHint', {
+            version: template.version,
+            origin: provenanceLabel(template),
+            next: template.version + 1,
+          })
+        }}
       </p>
       <label class="grid gap-1 text-sm">
-        Nom du modèle
+        {{ t('view.template.name') }}
         <input v-model="name" autofocus required maxlength="120" :class="input" />
       </label>
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="grid min-w-0 gap-1 text-sm">
-          Type
+          {{ t('common.type') }}
           <SelectField
             v-if="typeOptions.length"
             v-model="itemType"
-            aria-label="Type d’élément"
+            :aria-label="t('item.type')"
             :options="typeOptions.map((option) => ({ value: option, label: option }))"
           />
           <input v-else v-model="itemType" required maxlength="60" :class="input" />
         </label>
         <label class="grid min-w-0 gap-1 text-sm">
-          Statut proposé
+          {{ t('itemTemplate.suggestedStatus') }}
           <input
             v-model="defaultStatus"
             maxlength="60"
-            placeholder="Premier statut de la liste"
+            :placeholder="t('itemTemplate.firstStatus')"
             :class="input"
           />
         </label>
       </div>
       <label class="grid gap-1 text-sm">
-        Description
+        {{ t('common.description') }}
         <textarea
           v-model="description"
           rows="3"
@@ -147,27 +153,27 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
       </label>
 
       <fieldset class="grid gap-2 rounded-lg border border-line-subtle p-3">
-        <legend class="px-1 text-sm">Récurrence proposée</legend>
+        <legend class="px-1 text-sm">{{ t('itemTemplate.suggestedRecurrence') }}</legend>
         <p class="ds-caption text-fg-tertiary">
-          Facultative. L’assistant logement crée une règle générique à partir de ces valeurs.
+          {{ t('itemTemplate.recurrenceHint') }}
         </p>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1 text-sm">
-            Fréquence
+            {{ t('itemTemplate.frequency') }}
             <SelectField
               v-model="recurrenceFrequency"
               :class="input"
               :options="[
-                { value: '', label: 'Aucune' },
-                { value: 'daily', label: 'Quotidienne' },
-                { value: 'weekly', label: 'Hebdomadaire' },
-                { value: 'monthly', label: 'Mensuelle' },
-                { value: 'yearly', label: 'Annuelle' },
+                { value: '', label: t('common.noneOption') },
+                { value: 'daily', label: t('itemTemplate.daily') },
+                { value: 'weekly', label: t('itemTemplate.weekly') },
+                { value: 'monthly', label: t('itemTemplate.monthly') },
+                { value: 'yearly', label: t('itemTemplate.yearly') },
               ]"
             />
           </label>
           <label v-if="recurrenceFrequency" class="grid gap-1 text-sm">
-            Intervalle
+            {{ t('recurrenceDialog.interval') }}
             <input
               v-model.number="recurrenceInterval"
               type="number"
@@ -181,9 +187,9 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
       </fieldset>
       <ItemChecklists v-model="checklists" template />
       <fieldset class="grid gap-2">
-        <legend class="mb-1 text-sm">Champs attendus</legend>
+        <legend class="mb-1 text-sm">{{ t('itemTemplate.expectedFields') }}</legend>
         <p v-if="!rows.length" class="ds-caption text-fg-tertiary">
-          Aucun champ : le modèle ne prévoit que le type, le statut et la description.
+          {{ t('itemTemplate.noFields') }}
         </p>
         <div
           v-for="(row, index) in rows"
@@ -193,13 +199,13 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
           <input
             v-model="row.name"
             maxlength="60"
-            :aria-label="`Nom du champ ${index + 1}`"
-            placeholder="Nom du champ"
+            :aria-label="t('itemTemplate.fieldName', { number: index + 1 })"
+            :placeholder="t('field.name')"
             :class="input"
           />
           <SelectField
             v-model="row.type"
-            :aria-label="`Type du champ ${index + 1}`"
+            :aria-label="t('itemTemplate.fieldType', { number: index + 1 })"
             class="max-sm:col-span-2 max-sm:row-start-2"
             :options="FIELD_TYPES.map((entry) => ({ value: entry.type, label: entry.label }))"
           />
@@ -207,7 +213,7 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
             variant="ghost"
             size="icon"
             class="size-10"
-            :aria-label="`Retirer le champ ${row.name || index + 1}`"
+            :aria-label="t('itemTemplate.removeField', { name: row.name || index + 1 })"
             @click="rows = rows.filter((entry) => entry.key !== row.key)"
           >
             <Trash2 class="size-4" aria-hidden="true" />
@@ -215,8 +221,8 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
           <input
             v-if="withChoices(row.type)"
             v-model="row.options"
-            :aria-label="`Choix du champ ${index + 1}`"
-            placeholder="Choix séparés par des virgules"
+            :aria-label="t('itemTemplate.fieldOptions', { number: index + 1 })"
+            :placeholder="t('itemTemplate.optionsPlaceholder')"
             :class="[input, 'col-span-full']"
           />
         </div>
@@ -226,15 +232,15 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
           class="justify-self-start"
           @click="rows = [...rows, rowOf()]"
         >
-          <Plus class="size-3.5" aria-hidden="true" />Ajouter un champ
+          <Plus class="size-3.5" aria-hidden="true" />{{ t('field.add') }}
         </Button>
       </fieldset>
 
       <p v-if="error" role="alert" class="text-sm break-words text-fg-danger">{{ error }}</p>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="emit('close')">Annuler</Button>
+        <Button variant="outline" @click="emit('close')">{{ t('common.cancel') }}</Button>
         <Button type="submit" :disabled="busy || !trimmed">
-          {{ busy ? 'Enregistrement…' : template ? 'Enregistrer' : 'Créer le modèle' }}
+          {{ busy ? t('common.saving') : template ? t('common.save') : t('itemTemplate.create') }}
         </Button>
       </div>
     </form>

@@ -1,7 +1,9 @@
+import { t } from '@/i18n'
+
 /**
- * Registre central des raccourcis clavier : une seule source pour les écouter, les afficher
- * dans l'aide (`?`) et les indiquer dans les menus. Aucune action n'est réservée au clavier :
- * chaque raccourci double une commande déjà accessible à la souris.
+ * Central registry of the keyboard shortcuts: a single source to listen to them, show them in the
+ * help (`?`) and display them in the menus. No action is reserved for the keyboard: each shortcut
+ * doubles a command that can already be reached with the mouse.
  */
 export type ShortcutId =
   | 'palette'
@@ -20,83 +22,118 @@ export type ShortcutId =
   | 'item.archive'
 
 export type Chord = {
-  /** Valeur de `KeyboardEvent.key`, comparée sans tenir compte de la casse. */
+  /** Value of `KeyboardEvent.key`, compared without regard to case. */
   key: string
-  /** Commande (⌘) ou Contrôle. */
+  /** Command (⌘) or Control. */
   mod?: boolean
   shift?: boolean
   alt?: boolean
 }
 
-export type ShortcutGroup = 'Général' | 'Navigation' | 'Création' | 'Éléments'
+export type ShortcutGroup = 'general' | 'navigation' | 'creation' | 'items'
 
 export type Shortcut = {
   id: ShortcutId
   label: string
   group: ShortcutGroup
-  /** Un accord, ou une séquence (« G » puis « I »). */
+  /** A chord, or a sequence (“G” then “I”). */
   chords: Chord[]
-  /** Reste actif dans un champ de saisie : réservé aux combinaisons avec ⌘ / Ctrl. */
+  /** Stays active in an input field: reserved for combinations with ⌘ / Ctrl. */
   typing?: boolean
 }
 
 export const SHORTCUTS: Shortcut[] = [
   {
     id: 'palette',
-    label: 'Ouvrir la palette de commandes',
-    group: 'Général',
+    label: t('shortcuts.openPalette'),
+    group: 'general',
     chords: [{ key: 'k', mod: true }],
     typing: true,
   },
-  { id: 'help', label: 'Afficher les raccourcis', group: 'Général', chords: [{ key: '?' }] },
-  { id: 'close', label: 'Fermer une fenêtre', group: 'Général', chords: [{ key: 'Escape' }] },
-  { id: 'new-item', label: 'Nouvel élément', group: 'Création', chords: [{ key: 'n' }] },
+  {
+    id: 'help',
+    label: t('shortcuts.showHelp'),
+    group: 'general',
+    chords: [{ key: '?' }],
+  },
+  {
+    id: 'close',
+    label: t('shortcuts.closeWindow'),
+    group: 'general',
+    chords: [{ key: 'Escape' }],
+  },
+  {
+    id: 'new-item',
+    label: t('nav.newItem.title'),
+    group: 'creation',
+    chords: [{ key: 'n' }],
+  },
   {
     id: 'new-item-anywhere',
-    label: 'Nouvel élément, même depuis un champ',
-    group: 'Création',
+    label: t('shortcuts.newItem'),
+    group: 'creation',
     chords: [{ key: 'n', mod: true, shift: true }],
     typing: true,
   },
   {
     id: 'go-inbox',
-    label: 'Aller à l’Inbox',
-    group: 'Navigation',
+    label: t('shortcuts.goInbox'),
+    group: 'navigation',
     chords: [{ key: 'g' }, { key: 'i' }],
   },
   {
     id: 'go-home',
-    label: 'Aller à l’accueil',
-    group: 'Navigation',
+    label: t('shortcuts.goHome'),
+    group: 'navigation',
     chords: [{ key: 'g' }, { key: 'h' }],
   },
-  { id: 'item.next', label: 'Élément suivant', group: 'Éléments', chords: [{ key: 'ArrowDown' }] },
+  {
+    id: 'item.next',
+    label: t('panel.next'),
+    group: 'items',
+    chords: [{ key: 'ArrowDown' }],
+  },
   {
     id: 'item.previous',
-    label: 'Élément précédent',
-    group: 'Éléments',
+    label: t('panel.previous'),
+    group: 'items',
     chords: [{ key: 'ArrowUp' }],
   },
-  { id: 'item.open', label: 'Ouvrir l’élément', group: 'Éléments', chords: [{ key: 'Enter' }] },
-  { id: 'item.rename', label: 'Renommer', group: 'Éléments', chords: [{ key: 'F2' }] },
+  {
+    id: 'item.open',
+    label: t('inbox.pane.open'),
+    group: 'items',
+    chords: [{ key: 'Enter' }],
+  },
+  {
+    id: 'item.rename',
+    label: t('common.rename'),
+    group: 'items',
+    chords: [{ key: 'F2' }],
+  },
   {
     id: 'item.duplicate',
-    label: 'Dupliquer',
-    group: 'Éléments',
+    label: t('common.duplicate'),
+    group: 'items',
     chords: [{ key: 'd', mod: true }],
   },
   {
     id: 'item.copy-link',
-    label: 'Copier le lien',
-    group: 'Éléments',
+    label: t('topbar.copyLink'),
+    group: 'items',
     chords: [{ key: 'l', mod: true }],
   },
-  { id: 'item.archive', label: 'Archiver', group: 'Éléments', chords: [{ key: 'Backspace' }] },
+  {
+    id: 'item.archive',
+    label: t('common.archive'),
+    group: 'items',
+    chords: [{ key: 'Backspace' }],
+  },
 ]
 
 export const shortcutById = (id: ShortcutId): Shortcut => SHORTCUTS.find((s) => s.id === id)!
 
-/** Durée pendant laquelle la seconde touche d'une séquence est attendue. */
+/** How long the second key of a sequence is awaited. */
 export const SEQUENCE_TIMEOUT_MS = 1200
 
 export function isMac(platform: string = globalThis.navigator?.platform ?? ''): boolean {
@@ -105,7 +142,7 @@ export function isMac(platform: string = globalThis.navigator?.platform ?? ''): 
 
 const isLetterOrDigit = (key: string) => /^[a-z0-9]$/i.test(key)
 
-/** L'événement correspond-il à cet accord ? Les symboles (« ? ») ignorent l'état de Maj. */
+/** Does the event match this chord? Symbols (“?”) ignore the state of Shift. */
 export function matchesChord(event: KeyboardEvent, chord: Chord): boolean {
   if (event.key.toLowerCase() !== chord.key.toLowerCase()) return false
   if (Boolean(chord.mod) !== (event.ctrlKey || event.metaKey)) return false
@@ -118,7 +155,7 @@ export function matchesChord(event: KeyboardEvent, chord: Chord): boolean {
 const KEY_LABEL: Record<string, string> = {
   Backspace: '⌫',
   Enter: '↵',
-  Escape: 'Échap',
+  Escape: t('shortcuts.key.escape'),
   ArrowUp: '↑',
   ArrowDown: '↓',
   ArrowLeft: '←',
@@ -130,20 +167,20 @@ export function formatChord(chord: Chord, mac: boolean = isMac()): string {
   const parts = [
     chord.mod ? (mac ? '⌘' : 'Ctrl') : '',
     chord.alt ? (mac ? '⌥' : 'Alt') : '',
-    chord.shift ? (mac ? '⇧' : 'Maj') : '',
+    chord.shift ? (mac ? '⇧' : t('shortcuts.key.shift')) : '',
     key,
   ].filter(Boolean)
   return mac ? parts.join('') : parts.join('+')
 }
 
-/** Texte affiché pour un raccourci : « ⌘K », « Ctrl+K », « G puis I ». */
+/** Text shown for a shortcut: “⌘K”, “Ctrl+K”, “G then I”. */
 export function shortcutText(id: ShortcutId, mac: boolean = isMac()): string {
   return shortcutById(id)
     .chords.map((chord) => formatChord(chord, mac))
-    .join(' puis ')
+    .reduce((first, second) => t('shortcuts.sequence', { first, second }))
 }
 
-/** Vrai quand les touches saisies vont dans un champ de texte : les raccourcis simples s'abstiennent. */
+/** True when the typed keys go to a text field: simple shortcuts hold back. */
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   if (target.isContentEditable) return true
@@ -152,7 +189,10 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return role === 'textbox' || role === 'combobox' || role === 'searchbox'
 }
 
-/** Touches que les boutons, liens et options gèrent eux-mêmes : un raccourci simple ne les détourne pas. */
+/**
+ * Keys that buttons, links and options handle themselves: a simple shortcut does not take them
+ * over.
+ */
 const WIDGET_KEYS = new Set([
   'enter',
   ' ',
@@ -176,7 +216,7 @@ export function isInteractiveTarget(target: EventTarget | null): boolean {
   )
 }
 
-/** Une fenêtre modale est ouverte : les raccourcis simples lui laissent le clavier. */
+/** A modal dialog is open: simple shortcuts leave the keyboard to it. */
 export function hasOpenDialog(root: ParentNode = document): boolean {
   return Boolean(
     root.querySelector(
@@ -185,13 +225,13 @@ export function hasOpenDialog(root: ParentNode = document): boolean {
   )
 }
 
-/** Raccourcis dont la combinaison ne demande ni ⌘/Ctrl ni Alt : sensibles à la saisie de texte. */
+/** Shortcuts whose combination requires neither ⌘/Ctrl nor Alt: sensitive to text input. */
 export const isPlain = (shortcut: Shortcut) =>
   !shortcut.chords.some((chord) => chord.mod || chord.alt)
 
 /**
- * Suit les séquences à deux touches (« G » puis « I ») : renvoie l'identifiant à déclencher quand
- * l'événement complète une séquence, `pending` quand il en ouvre une, sinon `null`.
+ * Follows two-key sequences (“G” then “I”): returns the id to trigger when the event completes a
+ * sequence, `pending` when it starts one, otherwise `null`.
  */
 export function createSequenceTracker(
   now: () => number = () => Date.now(),

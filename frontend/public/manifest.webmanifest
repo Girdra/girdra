@@ -1,6 +1,8 @@
 {
   "name": "Girdra",
   "short_name": "Girdra",
+  "description": "Tasks and workspaces: spaces, folders, lists and items",
+  "lang": "en",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#FAFAFC",

@@ -26,7 +26,7 @@ const events = [
     repository: 'acme/girdra',
     status: 'failed',
     attempts: 3,
-    lastError: 'Item Girdra HS-771 introuvable.',
+    lastError: 'Girdra item HS-771 was not found.',
     receivedAt: '2026-12-05T10:00:00Z',
   },
 ]
@@ -34,13 +34,13 @@ const syncErrors = [
   {
     id: 'sync-error-1',
     repository: 'acme/girdra',
-    message: 'Item Girdra HS-771 introuvable pour la transition du workflow.',
+    message: 'Girdra item HS-771 was not found for the workflow transition.',
     occurredAt: '2026-12-05T11:00:00Z',
   },
 ]
 
 describe('GitHubWebhookJournalView', () => {
-  it('affiche les callbacks et erreurs de synchronisation puis filtre leur statut', async () => {
+  it('shows the callbacks and synchronization errors then filters their status', async () => {
     mocks.connectors.mockResolvedValue([{ id: 'github-1', provider: 'github' }])
     mocks.githubWebhookEvents.mockImplementation(async (_connectorId: string, status: string) =>
       status ? events.filter((event) => event.status === status) : events,
@@ -52,9 +52,9 @@ describe('GitHubWebhookJournalView', () => {
 
     expect(mocks.githubWebhookEvents).toHaveBeenCalledWith('github-1', '')
     expect(mocks.githubSyncErrors).toHaveBeenCalledWith('github-1')
-    expect(wrapper.text()).toContain('Accepté')
-    expect(wrapper.text()).toContain('Erreur')
-    expect(wrapper.text()).toContain('Item Girdra HS-771 introuvable.')
+    expect(wrapper.text()).toContain('Accepted')
+    expect(wrapper.text()).toContain('Error')
+    expect(wrapper.text()).toContain('Girdra item HS-771 was not found.')
 
     const filter = wrapper.findComponent(SelectField)
     filter.vm.$emit('update:modelValue', 'failed')
@@ -62,7 +62,7 @@ describe('GitHubWebhookJournalView', () => {
 
     expect(mocks.githubWebhookEvents).toHaveBeenLastCalledWith('github-1', 'failed')
     expect(mocks.githubSyncErrors).toHaveBeenLastCalledWith('github-1')
-    expect(wrapper.text()).toContain('Item Girdra HS-771 introuvable.')
+    expect(wrapper.text()).toContain('Girdra item HS-771 was not found.')
     expect(wrapper.text()).not.toContain('pull_request')
 
     filter.vm.$emit('update:modelValue', 'processed')
@@ -70,6 +70,6 @@ describe('GitHubWebhookJournalView', () => {
 
     expect(mocks.githubWebhookEvents).toHaveBeenLastCalledWith('github-1', 'processed')
     expect(wrapper.text()).toContain('pull_request')
-    expect(wrapper.text()).not.toContain('Item Girdra HS-771 introuvable.')
+    expect(wrapper.text()).not.toContain('Girdra item HS-771 was not found.')
   })
 })

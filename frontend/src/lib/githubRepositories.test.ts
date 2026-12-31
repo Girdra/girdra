@@ -5,17 +5,17 @@ import { describeAutomations, matchesSearch, repositoryRow, sortRows } from './g
 const now = Date.parse('2026-12-31T12:00:00Z')
 const list: GitHubListChoice = {
   id: 'dev',
-  name: 'Développement',
+  name: 'Development',
   statuses: [
-    { id: 'todo', name: 'À faire', group: 'active' },
-    { id: 'doing', name: 'En cours', group: 'active' },
-    { id: 'done', name: 'Terminé', group: 'done' },
+    { id: 'todo', name: 'To do', group: 'active' },
+    { id: 'doing', name: 'In progress', group: 'active' },
+    { id: 'done', name: 'Done', group: 'done' },
   ],
 }
 const mapping = (extra: Partial<GitHubListMapping> = {}): GitHubListMapping => ({
   repository: 'acme/api',
   listId: 'dev',
-  listName: 'Développement',
+  listName: 'Development',
   openStatusId: 'todo',
   closedStatusId: 'done',
   workflows: [
@@ -26,20 +26,20 @@ const mapping = (extra: Partial<GitHubListMapping> = {}): GitHubListMapping => (
   lastEvent: { event: 'push', status: 'processed', receivedAt: '2026-12-30T12:00:00Z' },
   ...extra,
 })
-/** Les espaces insécables gênent la lecture des attentes. */
+/** Non-breaking spaces make the expectations hard to read. */
 const sentences = (value: GitHubListMapping, lists = [list]) =>
   describeAutomations(value, lists).map((entry) => entry.text.replaceAll('\u00a0', ' '))
 
-describe('automatismes d’un dépôt', () => {
-  it('décrit chaque automatisme par une phrase', () => {
+describe('automations of a repository', () => {
+  it('describes each automation with a sentence', () => {
     expect(sentences(mapping())).toEqual([
-      'Quand une issue est ouverte, une carte est créée dans « Développement » au statut « À faire ».',
-      'Quand une issue est fermée, sa carte passe à « Terminé » ; si elle est rouverte, la carte revient à « À faire ».',
-      'Quand une pull request contenant « Closes » et le numéro d’une carte est fusionnée, la carte passe à « Terminé ».',
+      'When an issue is opened, an item is created in “Development” with the status “To do”.',
+      'When an issue is closed, its item moves to “Done”; if the issue is reopened, the item returns to “To do”.',
+      'When a pull request that contains “Closes” and the number of an item is merged, the item moves to “Done”.',
     ])
   })
 
-  it('remplace la clôture à la fusion par les règles de workflow', () => {
+  it('replaces the closing on merge by the workflow rules', () => {
     const rules = [
       {
         workflowIds: [1, 2],
@@ -51,11 +51,11 @@ describe('automatismes d’un dépôt', () => {
     const texts = sentences(mapping({ workflowRules: rules }))
     expect(texts).toHaveLength(3)
     expect(texts[2]).toBe(
-      'Quand « CI » et « Production » réussissent sur la branche « main », les cartes citées par les pull requests fusionnées passent de « À faire » ou « En cours » à « Terminé ».',
+      'When “CI” and “Production” succeed on the branch “main”, the items mentioned by the merged pull requests move from “To do” or “In progress” to “Done”.',
     )
   })
 
-  it('signale une règle en pause sans rétablir la clôture à la fusion', () => {
+  it('reports a paused rule without restoring the closing on merge', () => {
     const rules = [
       { workflowIds: [1], sourceStatusIds: ['doing'], targetStatusId: 'done', paused: true },
       { workflowIds: [2], sourceStatusIds: ['doing'], targetStatusId: 'done' },
@@ -65,58 +65,58 @@ describe('automatismes d’un dépôt', () => {
     expect(automations.slice(2).map((entry) => entry.paused)).toEqual([true, false])
   })
 
-  it('suit le statut de fusion choisi pour la liste', () => {
+  it('follows the merge status chosen for the list', () => {
     const custom = { ...list, pullRequestClosingStatusId: 'doing' }
-    expect(sentences(mapping(), [custom])[2]).toContain('la carte passe à « En cours »')
+    expect(sentences(mapping(), [custom])[2]).toContain('the item moves to “In progress”')
   })
 
-  it('montre un choix supprimé au lieu de le cacher', () => {
+  it('shows a deleted choice instead of hiding it', () => {
     const rules = [{ workflowIds: [9], sourceStatusIds: ['old'], targetStatusId: 'old' }]
     expect(sentences(mapping({ workflowRules: rules }))[2]).toBe(
-      'Quand un workflow supprimé réussit, les cartes citées par les pull requests fusionnées passent d’un statut supprimé à un statut supprimé.',
+      'When a deleted workflow succeeds, the items mentioned by the merged pull requests move from a deleted status to a deleted status.',
     )
   })
 
-  it('ne promet rien sans liste disponible', () => {
+  it('promises nothing without an available list', () => {
     expect(sentences(mapping({ listId: '' }))).toEqual([])
     expect(sentences(mapping(), [])).toEqual([])
   })
 })
 
-describe('état d’un dépôt', () => {
+describe('state of a repository', () => {
   const health = (
     value: GitHubListMapping,
     errors = [] as { repository?: string; message: string }[],
   ) => repositoryRow(value, [list], errors, now).health
 
-  it('distingue actif, silencieux, sans liste et à corriger', () => {
+  it('tells active, silent, without a list and to fix apart', () => {
     expect(health(mapping())).toBe('ok')
     const old = { event: 'push', status: 'processed', receivedAt: '2026-11-01T12:00:00Z' }
     expect(health(mapping({ lastEvent: old }))).toBe('quiet')
     const { lastEvent: _none, ...silent } = mapping()
     expect(health(silent)).toBe('quiet')
     expect(health(mapping({ listId: '' }))).toBe('unlinked')
-    expect(health(mapping({ workflowRuleError: 'règle invalide' }))).toBe('error')
-    expect(health(mapping({ lastEvent: { ...old, status: 'failed', error: 'refusé' } }))).toBe(
+    expect(health(mapping({ workflowRuleError: 'invalid rule' }))).toBe('error')
+    expect(health(mapping({ lastEvent: { ...old, status: 'failed', error: 'refused' } }))).toBe(
       'error',
     )
-    expect(health(mapping(), [{ repository: 'Acme/API', message: 'refusé' }])).toBe('error')
-    expect(health(mapping(), [{ repository: 'acme/other', message: 'refusé' }])).toBe('ok')
+    expect(health(mapping(), [{ repository: 'Acme/API', message: 'refused' }])).toBe('error')
+    expect(health(mapping(), [{ repository: 'acme/other', message: 'refused' }])).toBe('ok')
   })
 
-  it('place les dépôts à corriger en tête et ceux sans liste à la fin', () => {
+  it('puts the repositories to fix first and the ones without a list last', () => {
     const rows = [
       mapping({ repository: 'a', listId: '' }),
       mapping({ repository: 'c' }),
       mapping({ repository: 'b' }),
-      mapping({ repository: 'z', statusMappingError: 'liste archivée' }),
+      mapping({ repository: 'z', statusMappingError: 'archived list' }),
     ].map((value) => repositoryRow(value, [list], [], now))
     expect(sortRows(rows).map((row) => row.mapping.repository)).toEqual(['z', 'b', 'c', 'a'])
   })
 
-  it('cherche dans le dépôt et la liste, sans accents ni casse', () => {
+  it('searches in the repository and the list, whatever the accents and the case', () => {
     const row = repositoryRow(mapping(), [list], [], now)
-    expect(matchesSearch(row, 'API developpement')).toBe(true)
+    expect(matchesSearch(row, 'API development')).toBe(true)
     expect(matchesSearch(row, '')).toBe(true)
     expect(matchesSearch(row, 'web')).toBe(false)
   })

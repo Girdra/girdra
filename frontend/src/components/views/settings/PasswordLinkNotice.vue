@@ -5,8 +5,9 @@ import InlineAlert from '@/components/ds/InlineAlert.vue'
 import Button from '@/components/ui/Button.vue'
 import { dateTime } from '@/lib/utils'
 import type { HouseholdInviteResult } from '@/types/api'
+import { t } from '@/i18n'
 
-/** Lien personnel que le propriétaire transmet lui-même, faute d'e-mail envoyé. */
+/** Personal link that the owner passes on, when no email was sent. */
 const props = defineProps<{ result: HouseholdInviteResult }>()
 const emit = defineEmits<{ dismiss: [] }>()
 
@@ -36,25 +37,26 @@ async function copy() {
 <template>
   <InlineAlert
     variant="warning"
-    :title="active ? 'Lien de mot de passe à transmettre' : 'Lien d’invitation à transmettre'"
+    :title="active ? t('passwordLink.passwordTitle') : t('passwordLink.invitationTitle')"
     dismissible
     data-testid="password-link"
     @dismiss="emit('dismiss')"
   >
     <p>
-      {{ result.mailDetail }} Envoyez vous-même ce lien personnel à {{ result.member.email }} pour
-      choisir son mot de passe.
+      {{ t('passwordLink.hint', { detail: result.mailDetail, email: result.member.email }) }}
       <template v-if="result.linkExpiresAt">
-        Il fonctionne une seule fois, jusqu’au {{ dateTime(result.linkExpiresAt) }}.
+        {{ t('passwordLink.expiry', { date: dateTime(result.linkExpiresAt) }) }}
       </template>
     </p>
     <code class="mt-2 block break-all select-all">{{ result.link }}</code>
     <p v-if="copyFailed" role="alert" class="mt-2">
-      Copie impossible : sélectionnez le lien ci-dessus.
+      {{ t('passwordLink.copyFailed') }}
     </p>
     <Button type="button" variant="outline" size="sm" class="mt-3" @click="copy">
       <component :is="copied ? Check : Copy" class="size-4" aria-hidden="true" />
-      <span aria-live="polite">{{ copied ? 'Lien copié' : 'Copier le lien' }}</span>
+      <span aria-live="polite">{{
+        copied ? t('common.linkCopiedShort') : t('topbar.copyLink')
+      }}</span>
     </Button>
   </InlineAlert>
 </template>

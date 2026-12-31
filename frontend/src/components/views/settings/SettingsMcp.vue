@@ -15,8 +15,10 @@ import {
   useInjectedViewContext,
 } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
+import { t } from '@/i18n'
 
 const localBindings = {
+  t,
   dateTime,
   euros,
   money,
@@ -50,7 +52,7 @@ export default defineComponent({
         clients.value = (await api.listAuthorizedMcpClients()).clients
         clientError.value = ''
       } catch {
-        clientError.value = 'Impossible de charger les clients MCP autorisés.'
+        clientError.value = t('settings.mcp.loadFailed')
       }
     }
     const revokeClient = async (id: string) => {
@@ -59,7 +61,7 @@ export default defineComponent({
         await api.revokeAuthorizedMcpClient(id)
         await loadClients()
       } catch {
-        clientError.value = 'Impossible de révoquer ce client MCP.'
+        clientError.value = t('settings.mcp.revokeFailed')
       } finally {
         revokingClient.value = ''
       }
@@ -80,25 +82,27 @@ export default defineComponent({
 <template>
   <Card class="grid gap-4 p-4 sm:p-6">
     <div>
-      <h3 class="font-semibold">Serveur MCP</h3>
+      <h3 class="font-semibold">{{ t('settings.mcp.title') }}</h3>
       <p class="text-sm text-muted-foreground">
-        Accès distant aux outils Girdra. Les origines sont comparées à l’identique, sans joker.
+        {{ t('settings.mcp.hint') }}
       </p>
     </div>
     <label class="flex items-center gap-3 rounded-lg border p-3 text-sm"
-      ><input v-model="form.mcpEnabled" type="checkbox" />Activer le serveur MCP</label
+      ><input v-model="form.mcpEnabled" type="checkbox" />{{ t('settings.mcp.enable') }}</label
     >
     <label class="grid gap-1.5 text-sm font-medium"
-      >URL publique de base<Input
+      >{{ t('settings.mcp.publicUrl')
+      }}<Input
         v-model="form.mcpPublicBaseUrl"
         type="url"
         placeholder="https://girdra.example"
-      /><span class="font-normal text-muted-foreground"
-        >Dérivée du domaine applicatif si elle reste vide.</span
-      ></label
+      /><span class="font-normal text-muted-foreground">{{
+        t('settings.mcp.publicUrlHint')
+      }}</span></label
     >
     <label class="grid gap-1.5 text-sm font-medium"
-      >Origines clientes autorisées, une par ligne<textarea
+      >{{ t('settings.mcp.origins')
+      }}<textarea
         v-model="form.mcpAllowedOrigins"
         rows="3"
         class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -107,15 +111,12 @@ export default defineComponent({
     </label>
     <div class="grid gap-4 md:grid-cols-2">
       <label class="grid gap-1.5 text-sm font-medium"
-        >Durée du code (secondes)<Input
-          v-model.number="form.mcpCodeTtlSeconds"
-          type="number"
-          min="60"
-          max="900"
-          required
+        >{{ t('settings.mcp.codeLifetime')
+        }}<Input v-model.number="form.mcpCodeTtlSeconds" type="number" min="60" max="900" required
       /></label>
       <label class="grid gap-1.5 text-sm font-medium"
-        >Durée du jeton d’accès (secondes)<Input
+        >{{ t('settings.mcp.accessLifetime')
+        }}<Input
           v-model.number="form.mcpAccessTokenTtlSeconds"
           type="number"
           min="300"
@@ -123,7 +124,8 @@ export default defineComponent({
           required
       /></label>
       <label class="grid gap-1.5 text-sm font-medium"
-        >Durée du jeton de renouvellement (secondes)<Input
+        >{{ t('settings.mcp.refreshLifetime')
+        }}<Input
           v-model.number="form.mcpRefreshTokenTtlSeconds"
           type="number"
           min="3600"
@@ -131,7 +133,8 @@ export default defineComponent({
           required
       /></label>
       <label class="grid gap-1.5 text-sm font-medium"
-        >Session de connexion MCP (secondes)<Input
+        >{{ t('settings.mcp.sessionLifetime')
+        }}<Input
           v-model.number="form.mcpSessionTimeoutSeconds"
           type="number"
           min="60"
@@ -140,20 +143,19 @@ export default defineComponent({
       /></label>
     </div>
     <p class="text-sm text-muted-foreground">
-      Le code doit expirer avant le jeton d’accès, lui-même avant le jeton de renouvellement.
+      {{ t('settings.mcp.lifetimeHint') }}
     </p>
   </Card>
   <Card class="grid gap-4 p-4 sm:p-6">
     <div>
-      <h3 class="font-semibold">Clients MCP autorisés</h3>
+      <h3 class="font-semibold">{{ t('settings.mcp.clients') }}</h3>
       <p class="text-sm text-muted-foreground">
-        Les jetons et secrets ne sont jamais affichés. La révocation coupe les accès actifs du
-        client.
+        {{ t('settings.mcp.clientsHint') }}
       </p>
     </div>
     <p v-if="clientError" role="alert" class="text-sm text-destructive">{{ clientError }}</p>
     <p v-else-if="clients.length === 0" class="text-sm text-muted-foreground">
-      Aucun client MCP autorisé.
+      {{ t('settings.mcp.noClients') }}
     </p>
     <ul v-else class="grid gap-3">
       <li
@@ -163,7 +165,9 @@ export default defineComponent({
       >
         <div>
           <p class="font-medium">{{ client.name }}</p>
-          <p class="text-sm text-muted-foreground">Scopes : {{ client.scopes.join(', ') }}</p>
+          <p class="text-sm text-muted-foreground">
+            {{ t('settings.mcp.scopes', { scopes: client.scopes.join(', ') }) }}
+          </p>
         </div>
         <Button
           type="button"
@@ -171,10 +175,12 @@ export default defineComponent({
           :disabled="revokingClient === client.id"
           @click="revokeClient(client.id)"
         >
-          {{ revokingClient === client.id ? 'Révocation…' : 'Révoquer' }}
+          {{ revokingClient === client.id ? t('common.revoking') : t('common.revoke') }}
         </Button>
       </li>
     </ul>
-    <Button type="button" variant="ghost" class="w-fit" @click="loadClients">Actualiser</Button>
+    <Button type="button" variant="ghost" class="w-fit" @click="loadClients">{{
+      t('common.refresh')
+    }}</Button>
   </Card>
 </template>

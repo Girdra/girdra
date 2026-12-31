@@ -42,34 +42,34 @@ beforeEach(() => {
 })
 
 describe('useItemTemplates', () => {
-  it('charge une seule fois et sépare actifs et archivés', async () => {
+  it('loads only once and separates active and archived ones', async () => {
     mocks.listItemTemplates.mockResolvedValue([
       template('B'),
       template('A'),
-      template('Vieux', { archivedAt: 'x' }),
+      template('Old', { archivedAt: 'x' }),
     ])
     const templates = useItemTemplates()
     await Promise.all([templates.load(), templates.load()])
     expect(mocks.listItemTemplates).toHaveBeenCalledTimes(1)
     expect(templates.active.value.map((entry) => entry.name)).toEqual(['A', 'B'])
-    expect(templates.archived.value.map((entry) => entry.name)).toEqual(['Vieux'])
+    expect(templates.archived.value.map((entry) => entry.name)).toEqual(['Old'])
   })
 
-  it('duplique en créant une copie distincte sans toucher l’original', async () => {
+  it('duplicates by creating a separate copy without touching the original', async () => {
     mocks.listItemTemplates.mockResolvedValue([template('Visite', { description: 'Plan' })])
     mocks.createItemTemplate.mockImplementation(async (input) => template(input.name))
     const templates = useItemTemplates()
     await templates.load()
     const copy = await templates.duplicate(templates.active.value[0]!)
     expect(mocks.createItemTemplate).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Visite (copie)', description: 'Plan' }),
+      expect.objectContaining({ name: 'Visite (copy)', description: 'Plan' }),
     )
-    expect(copy?.name).toBe('Visite (copie)')
+    expect(copy?.name).toBe('Visite (copy)')
     expect(templates.all.value).toHaveLength(2)
     expect(mocks.saveItemTemplate).not.toHaveBeenCalled()
   })
 
-  it('enregistre, archive et restaure en mettant à jour l’état', async () => {
+  it('saves, archives and restores while updating the state', async () => {
     mocks.listItemTemplates.mockResolvedValue([template('Visite')])
     const templates = useItemTemplates()
     await templates.load()
@@ -85,15 +85,15 @@ describe('useItemTemplates', () => {
     expect(templates.active.value).toHaveLength(1)
   })
 
-  it('un conflit relit la liste et le dit sans écraser', async () => {
+  it('a conflict reads the list again and says so without overwriting', async () => {
     mocks.listItemTemplates.mockResolvedValue([template('Visite')])
     const templates = useItemTemplates()
     await templates.load()
     mocks.saveItemTemplate.mockRejectedValue(new ApiError('conflit', 409))
     mocks.listItemTemplates.mockResolvedValue([template('Visite', { version: 5 })])
-    const saved = await templates.save(templates.active.value[0]!, { name: 'Autre' })
+    const saved = await templates.save(templates.active.value[0]!, { name: 'Other' })
     expect(saved).toBeUndefined()
-    expect(templates.notice.value).toContain('modifié ailleurs')
+    expect(templates.notice.value).toContain('changed elsewhere')
     expect(templates.all.value[0]!.version).toBe(5)
   })
 })

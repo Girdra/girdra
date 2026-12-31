@@ -1,9 +1,9 @@
-/** Texte sans accents ni majuscules : sert à comparer une saisie et des libellés. */
+/** Text without accents or capitals: used to compare typed text and labels. */
 export function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr')
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
-/** Vrai quand tous les mots de `query` apparaissent dans `text`, dans n'importe quel ordre. */
+/** True when all the words of `query` appear in `text`, in any order. */
 export function matches(text: string, query: string): boolean {
   const haystack = fold(text)
   return fold(query)

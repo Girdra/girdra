@@ -22,37 +22,37 @@ vi.mock('@/composables/useToast', () => ({ useToast: () => mocks }))
 describe('ArchivedWorkspaceView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.listOrganizationLists.mockResolvedValue([{ id: 'l', name: 'Maison', version: 1 }])
+    mocks.listOrganizationLists.mockResolvedValue([{ id: 'l', name: 'Home', version: 1 }])
     mocks.listArchivedOrganizationLists.mockResolvedValue([])
-    mocks.listOrganizationItems.mockResolvedValue([{ id: 'i', title: 'Tâche', version: 4 }])
+    mocks.listOrganizationItems.mockResolvedValue([{ id: 'i', title: 'Task', version: 4 }])
     mocks.restoreOrganizationItem.mockResolvedValue({})
   })
 
-  it('ne rend pas de second repère main dans celui de la coque', () => {
+  it('renders no second main landmark inside the one of the shell', () => {
     expect(mount(ArchivedWorkspaceView).find('main').exists()).toBe(false)
   })
 
-  it('charge les éléments archivés et restaure avec leur version observée', async () => {
+  it('loads the archived items and restores with the version it saw', async () => {
     const wrapper = mount(ArchivedWorkspaceView)
     await flushPromises()
     expect(mocks.listOrganizationItems).toHaveBeenCalledWith('l', true)
-    expect(wrapper.text()).toContain('Tâche')
-    await wrapper.get('button[aria-label="Restaurer Tâche"]').trigger('click')
+    expect(wrapper.text()).toContain('Task')
+    await wrapper.get('button[aria-label="Restore Task"]').trigger('click')
     await flushPromises()
     expect(mocks.restoreOrganizationItem).toHaveBeenCalledWith({
       id: 'i',
-      title: 'Tâche',
+      title: 'Task',
       version: 4,
     })
-    expect(mocks.success).toHaveBeenCalledWith('Élément restauré.')
+    expect(mocks.success).toHaveBeenCalledWith('Item restored.')
   })
 
-  it('affiche un message explicite en cas de conflit à la restauration', async () => {
-    mocks.restoreOrganizationItem.mockRejectedValueOnce(new Error('Version obsolète'))
+  it('shows an explicit message for a conflict during the restoration', async () => {
+    mocks.restoreOrganizationItem.mockRejectedValueOnce(new Error('Outdated version'))
     const wrapper = mount(ArchivedWorkspaceView)
     await flushPromises()
-    await wrapper.get('button[aria-label="Restaurer Tâche"]').trigger('click')
+    await wrapper.get('button[aria-label="Restore Task"]').trigger('click')
     await flushPromises()
-    expect(mocks.error).toHaveBeenCalledWith('Version obsolète')
+    expect(mocks.error).toHaveBeenCalledWith('Outdated version')
   })
 })

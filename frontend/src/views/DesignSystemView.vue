@@ -16,33 +16,36 @@ import TypeChip from '@/components/ds/TypeChip.vue'
 import { useToast } from '@/composables/useToast'
 import { STATUS_KIND_LABEL, type StatusKind } from '@/lib/statusKind'
 import { TONES } from '@/lib/tones'
+import { t } from '@/i18n'
 
-/** Planche des composants du design system, disponible en développement uniquement. */
+/** Showcase of the design system components, only available in development. */
 const kinds = Object.keys(STATUS_KIND_LABEL) as StatusKind[]
-const LONG = 'Préparer le dossier de demande de subvention pour la rénovation énergétique du toit'
+const LONG = 'Prepare the grant application for the energy renovation of the roof'
 const people = ['Ada Lovelace', 'Alan Turing', 'Grace Hopper', 'Linus Torvalds'].map((name) => ({
   name,
 }))
 const toast = useToast()
 const editing = ref(false)
-const title = ref('Isolation des combles')
+const title = ref('Attic insulation')
 </script>
 
 <template>
   <div class="mx-auto grid max-w-4xl gap-8 p-6">
     <header>
       <h2 class="ds-title-lg">Design system</h2>
-      <p class="ds-body text-fg-secondary">Composants métier — clair et sombre via le thème.</p>
+      <p class="ds-body text-fg-secondary">
+        Business components — light and dark through the theme.
+      </p>
     </header>
 
     <section class="grid gap-3" aria-labelledby="ds-types">
-      <h2 id="ds-types" class="ds-heading">Types et statuts</h2>
+      <h2 id="ds-types" class="ds-heading">Types and statuses</h2>
       <div class="flex flex-wrap gap-2">
-        <TypeChip name="Tâche" :icon="ListTodo" tone="blue" />
+        <TypeChip name="Task" :icon="ListTodo" tone="blue" />
         <TypeChip name="Bug" :icon="Bug" tone="red" />
-        <TypeChip name="Jalon" :icon="Rocket" tone="brand" />
+        <TypeChip name="Milestone" :icon="Rocket" tone="brand" />
         <TypeChip :name="LONG" :icon="ListTodo" tone="green" />
-        <TypeChip name="Tâche" :icon="ListTodo" tone="blue" compact />
+        <TypeChip name="Task" :icon="ListTodo" tone="blue" compact />
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <span v-for="kind in kinds" :key="kind" class="flex items-center gap-1.5">
@@ -54,19 +57,19 @@ const title = ref('Isolation des combles')
       </div>
       <div class="flex flex-wrap gap-2">
         <StatusPill :label="LONG" kind="review" tone="amber" />
-        <StatusPill label="Terminé" kind="done" tone="green" variant="dot" />
-        <StatusPill label="Bloqué" kind="blocked" tone="red" variant="dot" />
+        <StatusPill :label="t('common.done')" kind="done" tone="green" variant="dot" />
+        <StatusPill :label="t('status.kind.blocked')" kind="blocked" tone="red" variant="dot" />
       </div>
     </section>
 
     <section class="grid gap-3" aria-labelledby="ds-small">
-      <h2 id="ds-small" class="ds-heading">Priorité, personnes, compteurs, touches</h2>
+      <h2 id="ds-small" class="ds-heading">Priority, people, counters, keys</h2>
       <div class="flex flex-wrap items-center gap-4">
-        <PriorityFlag label="Urgente" level="urgent" />
-        <PriorityFlag label="Haute" level="high" />
-        <PriorityFlag label="Normale" level="normal" />
-        <PriorityFlag label="Basse" level="low" />
-        <PriorityFlag label="Haute" level="high" compact />
+        <PriorityFlag label="Urgent" level="urgent" />
+        <PriorityFlag label="High" level="high" />
+        <PriorityFlag label="Normal" level="normal" />
+        <PriorityFlag label="Low" level="low" />
+        <PriorityFlag label="High" level="high" compact />
         <AvatarStack :people="people" />
         <CountBadge :count="4" tone="brand" />
         <CountBadge :count="240" />
@@ -75,41 +78,45 @@ const title = ref('Isolation des combles')
     </section>
 
     <section class="grid gap-3" aria-labelledby="ds-props">
-      <h2 id="ds-props" class="ds-heading">Propriétés</h2>
+      <h2 id="ds-props" class="ds-heading">{{ t('panel.properties') }}</h2>
       <div class="grid max-w-md gap-1 rounded-lg border p-3">
-        <PropertyRow v-model:editing="editing" label="Titre">
+        <PropertyRow v-model:editing="editing" :label="t('common.title')">
           {{ title }}
           <template #editor="{ cancel }">
             <input
               v-model="title"
-              aria-label="Titre"
+              :aria-label="t('common.title')"
               class="h-8 w-full rounded-md border border-line-input bg-surface px-2"
               @keydown.enter="editing = false"
               @keydown.esc="cancel"
             />
           </template>
         </PropertyRow>
-        <PropertyRow label="Échéance" empty placeholder="Aucune échéance" />
-        <PropertyRow label="Montant" error="Montant invalide">abc</PropertyRow>
+        <PropertyRow :label="t('item.dueDate')" empty placeholder="No due date" />
+        <PropertyRow :label="t('fieldType.amount')" error="Invalid amount">abc</PropertyRow>
         <PropertyRow :label="LONG" readonly>{{ LONG }}</PropertyRow>
       </div>
     </section>
 
     <section class="grid gap-3" aria-labelledby="ds-alerts">
-      <h2 id="ds-alerts" class="ds-heading">Messages et notifications</h2>
-      <InlineAlert variant="info" title="Information">Les modèles sont partagés.</InlineAlert>
-      <InlineAlert variant="success" title="Enregistré">Vos changements sont à jour.</InlineAlert>
-      <InlineAlert variant="warning" title="Attention">Cette liste n’a pas de statut.</InlineAlert>
-      <InlineAlert variant="error" title="Erreur">Impossible d’enregistrer.</InlineAlert>
-      <InlineAlert variant="conflict" title="Conflit de version">
-        Cet élément a été modifié ailleurs.
-        <template #action><Button size="sm" variant="outline">Recharger</Button></template>
+      <h2 id="ds-alerts" class="ds-heading">Messages and notifications</h2>
+      <InlineAlert variant="info" title="Information">Templates are shared.</InlineAlert>
+      <InlineAlert variant="success" :title="t('common.saved')"
+        >Your changes are up to date.</InlineAlert
+      >
+      <InlineAlert variant="warning" title="Warning">This list has no statuses.</InlineAlert>
+      <InlineAlert variant="error" :title="t('common.error')">Could not save.</InlineAlert>
+      <InlineAlert variant="conflict" title="Version conflict">
+        This item was changed elsewhere.
+        <template #action
+          ><Button size="sm" variant="outline">{{ t('common.reload') }}</Button></template
+        >
       </InlineAlert>
       <div class="flex flex-wrap gap-2">
         <Button
           variant="outline"
           @click="toast.trackSave(new Promise((resolve) => setTimeout(resolve, 800)))"
-          >Enregistrement réussi</Button
+          >Saved</Button
         >
         <Button
           variant="outline"
@@ -118,36 +125,36 @@ const title = ref('Isolation des combles')
               new Promise((_, reject) => setTimeout(() => reject(new Error('x')), 800)),
             )
           "
-          >Enregistrement en échec</Button
+          >Saving failed</Button
         >
       </div>
     </section>
 
     <section class="grid gap-3" aria-labelledby="ds-states">
-      <h2 id="ds-states" class="ds-heading">États vides et chargement</h2>
+      <h2 id="ds-states" class="ds-heading">Empty states and loading</h2>
       <EmptyState
         kind="first-use"
-        title="Créez votre première liste"
-        description="Une liste regroupe des éléments."
+        title="Create your first list"
+        description="A list groups items."
       >
-        <Button size="sm">Nouvelle liste</Button>
+        <Button size="sm">{{ t('hierarchy.list.new') }}</Button>
       </EmptyState>
       <EmptyState
         kind="empty"
-        title="Aucun élément"
-        description="Rien à afficher pour ce filtre."
+        :title="t('common.noItems')"
+        description="Nothing to show for this filter."
       />
       <EmptyState
         kind="error"
-        title="Chargement impossible"
-        description="Vérifiez la connexion puis réessayez."
+        :title="t('common.loadFailed')"
+        description="Check the connection, then try again."
       >
-        <Button size="sm" variant="outline">Réessayer</Button>
+        <Button size="sm" variant="outline">{{ t('common.retry') }}</Button>
       </EmptyState>
       <EmptyState
         kind="source-missing"
-        title="Source introuvable"
-        description="La ressource d’origine a été archivée ou supprimée."
+        title="Source not found"
+        description="The original resource was archived or deleted."
       />
       <SkeletonRow :count="3" />
     </section>

@@ -24,28 +24,28 @@ export type Mapping = {
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
 
 export const githubLists = [
-  { id: 'dev', name: 'Développement' },
+  { id: 'dev', name: 'Development' },
   { id: 'web', name: 'Site public' },
 ].map((list) => ({
   ...list,
   statuses: [
-    { id: 'todo', name: 'À faire', group: 'active' },
-    { id: 'doing', name: 'En cours', group: 'active' },
-    { id: 'testing', name: 'À tester', group: 'active' },
-    { id: 'done', name: 'Terminé', group: 'done' },
+    { id: 'todo', name: 'To do', group: 'active' },
+    { id: 'doing', name: 'In progress', group: 'active' },
+    { id: 'testing', name: 'To test', group: 'active' },
+    { id: 'done', name: 'Done', group: 'done' },
   ],
 }))
 
 const workflows = [
   { id: 10, name: 'CI', state: 'active' },
-  { id: 11, name: 'Mise en production', state: 'active' },
+  { id: 11, name: 'Production release', state: 'active' },
 ]
 
 export function linkedRepository(repository: string, extra: Partial<Mapping> = {}): Mapping {
   return {
     repository,
     listId: 'dev',
-    listName: 'Développement',
+    listName: 'Development',
     openStatusId: 'todo',
     closedStatusId: 'done',
     workflows,
@@ -74,7 +74,7 @@ export function sampleRepositories(): Mapping[] {
     }),
     linkedRepository('acme/mobile', {
       workflowRules: [{ ...productionRule, workflowIds: [99] }],
-      workflowRuleError: 'un workflow sélectionné n’est plus disponible',
+      workflowRuleError: 'a selected workflow is no longer available',
     }),
     { repository: 'acme/sandbox', workflows, workflowRules: [] },
     linkedRepository('acme/website', { listId: 'web', listName: 'Site public' }),
@@ -161,7 +161,7 @@ export async function mockGitHub(
     if (path.endsWith('/github/list-mappings') && method === 'GET') {
       const status = failures.shift()
       return status
-        ? json(route, { detail: 'L’autorisation GitHub a expiré.', status }, status)
+        ? json(route, { detail: 'The GitHub authorization has expired.', status }, status)
         : json(route, state())
     }
     if (path.endsWith('/github/list-mappings')) {

@@ -10,11 +10,11 @@ import { initials } from '@/lib/people'
 import { useAuth } from '@/composables/useAuth'
 import { useHouseholdMembers } from '@/composables/useHouseholdMembers'
 import type { HouseholdMember } from '@/types/api'
+import { t } from '@/i18n'
 
 /**
- * « Assigné à » : les membres qui voient l'élément se choisissent directement. Un membre qui ne le
- * voit pas encore est proposé à part ; un administrateur peut lui partager l'élément et l'assigner
- * d'un geste.
+ * “Assigned to”: members who can see the item are chosen directly. A member who cannot see it yet
+ * is offered separately; an administrator can share the item with them and assign it in one step.
  */
 const props = defineProps<{ itemId: string; itemTitle: string; disabled?: boolean }>()
 const assignees = defineModel<string[]>({ default: () => [] })
@@ -41,7 +41,7 @@ const withoutAccess = computed(() =>
     : [],
 )
 const summary = computed(() =>
-  people.value.length ? people.value.map((person) => person.name).join(', ') : 'Personne',
+  people.value.length ? people.value.map((person) => person.name).join(', ') : t('assignee.nobody'),
 )
 
 watch(open, async (value) => {
@@ -52,7 +52,7 @@ watch(open, async (value) => {
     candidates.value = await api.assigneeCandidates(props.itemId)
   } catch {
     candidates.value = []
-    error.value = 'Impossible de savoir qui voit cet élément.'
+    error.value = t('assignee.loadFailed')
   }
 })
 
@@ -60,7 +60,7 @@ function toggle(member: HouseholdMember) {
   assignees.value = toggleAssignee(assignees.value, member.id)
 }
 
-/** Partage l'élément (en lecture pour un membre en lecture seule), puis l'assigne. */
+/** Shares the item (as read only for a read-only member), then assigns it. */
 async function shareAndAssign(member: HouseholdMember) {
   busy.value = member.id
   error.value = ''
@@ -77,7 +77,7 @@ async function shareAndAssign(member: HouseholdMember) {
     ]
     assignees.value = toggleAssignee(assignees.value, member.id)
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Partage impossible.'
+    error.value = cause instanceof Error ? cause.message : t('assignee.shareFailed')
   } finally {
     busy.value = ''
   }
@@ -92,8 +92,8 @@ async function shareAndAssign(member: HouseholdMember) {
   <Popover
     v-else
     v-model:open="open"
-    :label="`Assigner « ${itemTitle} »`"
-    :trigger-label="`Assigné à : ${summary}`"
+    :label="t('assignee.assign', { title: itemTitle })"
+    :trigger-label="t('assignee.assignedTo', { names: summary })"
     trigger-class="h-auto min-h-8 w-full justify-start border-transparent bg-transparent px-1 font-normal hover:border-line-input"
     panel-class="w-72"
   >
@@ -104,7 +104,7 @@ async function shareAndAssign(member: HouseholdMember) {
       }}</span>
     </template>
     <div class="grid gap-1" data-testid="assignee-picker">
-      <p class="ds-caption px-1 text-fg-tertiary">Membres qui voient l’élément</p>
+      <p class="ds-caption px-1 text-fg-tertiary">{{ t('assignee.withAccess') }}</p>
       <button
         v-for="member in withAccess"
         :key="member.id"
@@ -128,7 +128,7 @@ async function shareAndAssign(member: HouseholdMember) {
         />
       </button>
       <template v-if="withoutAccess.length">
-        <p class="ds-caption mt-2 px-1 text-fg-tertiary">Sans accès à l’élément</p>
+        <p class="ds-caption mt-2 px-1 text-fg-tertiary">{{ t('assignee.withoutAccess') }}</p>
         <div
           v-for="member in withoutAccess"
           :key="member.id"
@@ -142,9 +142,9 @@ async function shareAndAssign(member: HouseholdMember) {
             :disabled="busy === member.id"
             @click="shareAndAssign(member)"
           >
-            <UserPlus class="size-3.5" aria-hidden="true" />Partager l’élément et assigner
+            <UserPlus class="size-3.5" aria-hidden="true" />{{ t('assignee.shareAndAssign') }}
           </button>
-          <span v-else class="ds-caption text-fg-tertiary">À partager par un administrateur</span>
+          <span v-else class="ds-caption text-fg-tertiary">{{ t('assignee.askAdmin') }}</span>
         </div>
       </template>
       <p v-if="error" role="alert" class="ds-caption px-1 text-danger">{{ error }}</p>

@@ -4,7 +4,7 @@ export type Theme = 'light' | 'dark'
 
 export const THEME_STORAGE_KEY = 'theme'
 const DARK_QUERY = '(prefers-color-scheme: dark)'
-// Valeurs de repli de --color-bg-app (clair / sombre) quand les feuilles de style ne sont pas chargées.
+// Fallback values of --color-bg-app (light / dark) when the style sheets are not loaded.
 const FALLBACK_THEME_COLOR: Record<Theme, string> = { light: '#FAFAFC', dark: '#0D1016' }
 
 let state: Ref<Theme> | null = null
@@ -27,7 +27,8 @@ function apply(theme: Theme) {
   root.classList.toggle('dark', theme === 'dark')
   const color = getComputedStyle(root).getPropertyValue('--color-bg-app').trim()
   const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
-  // Une seule balise reste active : celle des préférences système ne doit pas contredire le choix manuel.
+  // A single tag stays active: that of the system preferences must not contradict the manual
+  // choice.
   metas.forEach((meta, index) => {
     if (index === 0) {
       meta.removeAttribute('media')
@@ -42,7 +43,7 @@ function ensureState(): Ref<Theme> {
   apply(state.value)
   if (typeof matchMedia === 'function') {
     matchMedia(DARK_QUERY).addEventListener?.('change', (event: MediaQueryListEvent) => {
-      // Sans choix manuel, le thème suit le système.
+      // Without a manual choice, the theme follows the system.
       if (storedTheme() || !state) return
       state.value = event.matches ? 'dark' : 'light'
       apply(state.value)
@@ -51,12 +52,12 @@ function ensureState(): Ref<Theme> {
   return state
 }
 
-/** Applique le thème au chargement ; à appeler avant le montage de l'application. */
+/** Applies the theme on load; to call before the application is mounted. */
 export function initTheme() {
   ensureState()
 }
 
-/** Thème clair / sombre : choix mémorisé dans `localStorage`, à défaut préférence système. */
+/** Light / dark theme: choice stored in `localStorage`, otherwise the system preference. */
 export function useTheme() {
   const theme = ensureState()
   const isDark = computed(() => theme.value === 'dark')
@@ -66,7 +67,7 @@ export function useTheme() {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next)
     } catch {
-      // stockage indisponible : le choix vaut pour la session
+      // storage unavailable: the choice lasts for the session
     }
     apply(next)
   }
@@ -79,7 +80,7 @@ export function useTheme() {
   }
 }
 
-/** Réinitialise l'état partagé (tests uniquement). */
+/** Resets the shared state (tests only). */
 export function resetThemeForTests() {
   state = null
 }

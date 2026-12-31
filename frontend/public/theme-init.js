@@ -1,5 +1,5 @@
-// Applique le thème avant le premier rendu pour éviter un flash clair ; useTheme prend le relais.
-// Servi en fichier same-origin : la CSP `script-src 'self'` interdit les scripts inline.
+// Applies the theme before the first render to avoid a light flash; useTheme takes over. Served as
+// a same-origin file: the CSP `script-src 'self'` forbids inline scripts.
 try {
   var stored = localStorage.getItem('theme')
   if (

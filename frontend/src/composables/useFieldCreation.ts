@@ -8,8 +8,9 @@ import {
 } from '@/lib/api'
 import { fieldColumn } from '@/lib/customFields'
 import type { ViewState } from '@/lib/listViews'
+import { t } from '@/i18n'
 
-/** Ajout d'un champ personnalisé depuis la barre de contrôle ou le tableau. */
+/** Adds a custom field from the control bar or the table. */
 export function useFieldCreation(deps: {
   list: () => OrganizationList
   fields: Ref<OrganizationField[]>
@@ -34,8 +35,7 @@ export function useFieldCreation(deps: {
       }
       newFieldOpen.value = false
     } catch (cause) {
-      newFieldError.value =
-        cause instanceof ApiError ? cause.message : 'Impossible de créer ce champ. Réessayez.'
+      newFieldError.value = cause instanceof ApiError ? cause.message : t('field.createFailed')
     } finally {
       newFieldBusy.value = false
     }

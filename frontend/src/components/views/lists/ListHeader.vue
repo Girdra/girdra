@@ -6,16 +6,17 @@ import ViewsBar from '@/components/views/lists/ViewsBar.vue'
 import type { useListViews } from '@/composables/useListViews'
 import { useAuth } from '@/composables/useAuth'
 import type { OrganizationField, OrganizationList, OrganizationListCommand } from '@/lib/api'
+import { t } from '@/i18n'
 
 /**
- * En-tête d'une liste, sur le modèle ClickUp : une ligne d'onglets de vues (avec, à droite, les
- * commandes et réglages de la liste), puis la barre d'outils de la vue.
+ * Header of a list: a row of view tabs (with the commands and settings of the list on the right),
+ * then the toolbar of the view.
  */
 const props = defineProps<{
   list: OrganizationList
   views: ReturnType<typeof useListViews>
   statuses: string[]
-  /** Statuts de la liste dans l'ordre du workflow (colonnes du Board). */
+  /** Statuses of the list in workflow order (columns of the Board). */
   listStatuses?: string[]
   types: string[]
   fields: OrganizationField[]
@@ -33,7 +34,7 @@ const emit = defineEmits<{
   command: [command: OrganizationListCommand]
 }>()
 const views = props.views
-// Un membre consulte et filtre ; seuls les administrateurs organisent la liste et ses vues.
+// A member reads and filters; only administrators organize the list and its views.
 const { isAdmin } = useAuth()
 const ghost =
   'ds-body-sm inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-fg-secondary hover:bg-hover hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50 max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center'
@@ -95,14 +96,14 @@ const {
           {{ command.label }}
         </button>
         <button v-if="isAdmin" type="button" :class="ghost" @click="emit('editList')">
-          <Pencil class="size-3.5" aria-hidden="true" /><span class="max-lg:sr-only"
-            >Modifier la liste</span
-          >
+          <Pencil class="size-3.5" aria-hidden="true" /><span class="max-lg:sr-only">{{
+            t('hierarchy.list.edit')
+          }}</span>
         </button>
         <button v-if="isAdmin" type="button" :class="ghost" @click="emit('settings')">
-          <Settings2 class="size-3.5" aria-hidden="true" /><span class="max-lg:sr-only"
-            >Réglages</span
-          >
+          <Settings2 class="size-3.5" aria-hidden="true" /><span class="max-lg:sr-only">{{
+            t('common.settings')
+          }}</span>
         </button>
       </div>
     </div>
@@ -132,7 +133,10 @@ const {
         <GitHubActionsPanel v-if="isAdmin" :list-id="list.id" compact />
       </template>
     </ViewControlBar>
-    <!-- Message transitoire (il s'efface seul) : superposé, il ne décale pas la liste. -->
+    <!--
+      Short-lived message (it goes away by itself): laid over the content, it does not shift the
+      list.
+    -->
     <div class="relative h-0">
       <p
         v-if="viewNotice"

@@ -8,8 +8,9 @@ import { useListSettings } from '@/composables/useListSettings'
 import { api, ApiError, createItemPrefix, listItemPrefixes } from '@/lib/api'
 import type { ItemOpenMode, OrganizationField, OrganizationItem, OrganizationList } from '@/lib/api'
 import type { SavedView } from '@/types/api'
+import { t } from '@/i18n'
 
-/** Réglages d'une liste : mode d'ouverture des éléments, statuts, commandes et raccourcis. */
+/** Settings of a list: how items open, statuses, commands and shortcuts. */
 const props = defineProps<{
   open: boolean
   list: OrganizationList | undefined
@@ -43,7 +44,7 @@ async function addPrefix() {
     prefixes.value = await createItemPrefix(prefixDraft.value.trim().toUpperCase())
     prefixDraft.value = ''
   } catch (error) {
-    prefixError.value = error instanceof ApiError ? error.message : 'Préfixe non enregistré.'
+    prefixError.value = error instanceof ApiError ? error.message : t('listSettings.prefixFailed')
   } finally {
     prefixBusy.value = false
   }
@@ -58,7 +59,7 @@ async function savePrefix(prefix: string) {
     })
     lists.value = lists.value.map((list) => (list.id === saved.id ? saved : list))
   } catch (error) {
-    prefixError.value = error instanceof ApiError ? error.message : 'Préfixe non enregistré.'
+    prefixError.value = error instanceof ApiError ? error.message : t('listSettings.prefixFailed')
     if (error instanceof ApiError && error.status === 409) await props.reload(true)
   } finally {
     prefixBusy.value = false
@@ -100,57 +101,56 @@ const {
 <template>
   <Modal
     :open="open"
-    title="Réglages de la liste"
+    :title="t('listSettings.title')"
     :description="list?.name"
     size="wide"
     @close="emit('close')"
   >
     <div v-if="list" class="space-y-6">
       <section class="space-y-2">
-        <h3 class="font-semibold">Ouverture des éléments</h3>
+        <h3 class="font-semibold">{{ t('listSettings.openMode') }}</h3>
         <SelectField
           :model-value="list.itemOpenMode ?? 'panel'"
-          aria-label="Mode d’ouverture des éléments"
+          :aria-label="t('hierarchy.openMode')"
           :options="[
-            { value: 'panel', label: 'Panneau latéral' },
-            { value: 'modal', label: 'Fenêtre modale' },
-            { value: 'fullscreen', label: 'Plein écran' },
+            { value: 'panel', label: t('hierarchy.openMode.panel') },
+            { value: 'modal', label: t('hierarchy.openMode.modal') },
+            { value: 'fullscreen', label: t('hierarchy.openMode.fullscreen') },
           ]"
           @update:model-value="emit('openMode', $event as ItemOpenMode)"
         />
       </section>
       <section v-if="!readonly" class="space-y-2">
-        <h3 class="font-semibold">Préfixes des éléments</h3>
+        <h3 class="font-semibold">{{ t('listSettings.prefixes') }}</h3>
         <p class="text-sm text-muted-foreground">
-          Un préfixe partagé entre plusieurs listes utilise le même compteur. Changer ce réglage ne
-          modifie pas les numéros déjà attribués.
+          {{ t('listSettings.prefixesHint') }}
         </p>
         <SelectField
           :model-value="list.itemPrefix ?? ''"
           :disabled="prefixBusy"
-          aria-label="Préfixe par défaut de la liste"
+          :aria-label="t('listSettings.defaultPrefix')"
           :options="prefixes.map((prefix) => ({ value: prefix, label: prefix }))"
           @update:model-value="savePrefix"
         />
         <form class="flex gap-2" @submit.prevent="addPrefix">
           <input
             v-model="prefixDraft"
-            aria-label="Nouveau préfixe"
-            placeholder="JWT"
-            class="w-full rounded-md border bg-background px-3 py-2"
+            :aria-label="t('listSettings.newPrefix')"
+            :placeholder="t('listSettings.prefixExample')"
+            class="w-full min-w-0 rounded-md border bg-background px-3 py-2"
           />
           <button
             type="submit"
             :disabled="prefixBusy || !prefixDraft.trim()"
-            class="rounded-md bg-primary px-3 py-2 text-primary-foreground"
+            class="shrink-0 rounded-md bg-primary px-3 py-2 text-primary-foreground"
           >
-            Créer
+            {{ t('common.create') }}
           </button>
         </form>
         <p v-if="prefixError" role="alert" class="text-sm text-destructive">{{ prefixError }}</p>
       </section>
       <section v-if="!readonly" class="space-y-2">
-        <h3 class="font-semibold">Statuts</h3>
+        <h3 class="font-semibold">{{ t('common.statuses') }}</h3>
         <StatusesEditor
           :statuses="statuses"
           :status-sets="list.statusSets"
@@ -161,18 +161,16 @@ const {
         />
       </section>
       <section v-if="!readonly" class="space-y-2">
-        <h3 class="font-semibold">Clôture des Pull Requests GitHub</h3>
+        <h3 class="font-semibold">{{ t('listSettings.pullRequestClose') }}</h3>
         <p class="text-sm text-muted-foreground">
-          Si aucun workflow Actions n’est configuré pour le dépôt et cette liste, le premier «
-          Closes TASK-12 » d’une Pull Request fusionnée applique ce statut. Vide : premier statut «
-          terminé », sinon premier statut « clôturé ».
+          {{ t('listSettings.pullRequestCloseHint') }}
         </p>
         <SelectField
           :model-value="list.pullRequestClosingStatusId ?? ''"
           :disabled="closingStatusBusy"
-          aria-label="Statut après clôture d’une PR"
+          :aria-label="t('listSettings.pullRequestCloseStatus')"
           :options="[
-            { value: '', label: 'Par défaut (statut terminé, sinon clôturé)' },
+            { value: '', label: t('listSettings.pullRequestCloseDefault') },
             ...statuses.map((status) => ({ value: status.id, label: status.name })),
           ]"
           @update:model-value="saveClosingStatus"
@@ -184,9 +182,9 @@ const {
       <FieldsManager v-model:fields="fields" :list-id="list.id" :readonly="readonly" />
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="font-semibold">Commandes et raccourcis</h3>
+          <h3 class="font-semibold">{{ t('listSettings.commands') }}</h3>
           <p class="mt-1 text-sm text-muted-foreground">
-            Choisissez les actions disponibles dans la palette pour « {{ list.name }} ».
+            {{ t('listSettings.commandsHint', { name: list.name }) }}
           </p>
         </div>
         <button
@@ -194,7 +192,7 @@ const {
           class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
           @click="beginCommandEdit()"
         >
-          Ajouter une commande
+          {{ t('listSettings.addCommand') }}
         </button>
       </div>
       <p v-if="commandError" role="alert" class="text-sm text-destructive" aria-live="assertive">
@@ -211,7 +209,7 @@ const {
             <p class="text-sm text-muted-foreground">
               {{ commandKindLabel(command.kind) }}
               <span v-if="command.shortcut"> · {{ command.shortcut }}</span>
-              <span v-if="command.archived"> · Désactivée</span>
+              <span v-if="command.archived"> {{ t('listSettings.commandDisabled') }}</span>
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -221,7 +219,7 @@ const {
               :disabled="savingCommands"
               @click="beginCommandEdit(command)"
             >
-              Modifier
+              {{ t('common.edit') }}
             </button>
             <button
               type="button"
@@ -229,7 +227,7 @@ const {
               :disabled="savingCommands"
               @click="toggleCommand(command)"
             >
-              {{ command.archived ? 'Activer' : 'Désactiver' }}
+              {{ command.archived ? t('common.enable') : t('common.disable') }}
             </button>
             <button
               v-if="!command.archived"
@@ -238,7 +236,7 @@ const {
               :disabled="savingCommands"
               @click="removeCommand(command)"
             >
-              Supprimer
+              {{ t('common.delete') }}
             </button>
           </div>
         </li>
@@ -246,17 +244,17 @@ const {
           v-if="!visibleCommands.length"
           class="rounded-md border border-dashed p-4 text-sm text-muted-foreground"
         >
-          Aucune commande configurée pour cette liste.
+          {{ t('listSettings.noCommands') }}
         </li>
       </ul>
       <form
         v-if="commandFormOpen"
         class="grid gap-3 rounded-lg border bg-muted/20 p-4 sm:grid-cols-2"
-        aria-label="Configurer une commande"
+        :aria-label="t('listSettings.configureCommand')"
         @submit.prevent="saveCommand"
       >
         <label class="grid gap-1 text-sm">
-          Nom de la commande
+          {{ t('listSettings.commandName') }}
           <input
             v-model="commandDraft.label"
             required
@@ -264,51 +262,51 @@ const {
           />
         </label>
         <label class="grid gap-1 text-sm">
-          Action autorisée
+          {{ t('listSettings.allowedAction') }}
           <SelectField
             v-model="commandDraft.kind"
-            aria-label="Action autorisée"
+            :aria-label="t('listSettings.allowedAction')"
             :options="[
-              { value: 'open-list', label: 'Ouvrir cette liste' },
-              { value: 'create-item', label: 'Créer un élément typé' },
-              { value: 'apply-view', label: 'Appliquer une vue enregistrée' },
-              { value: 'open-dashboard', label: 'Ouvrir un tableau de bord' },
+              { value: 'open-list', label: t('listSettings.action.openList') },
+              { value: 'create-item', label: t('listSettings.action.createItem') },
+              { value: 'apply-view', label: t('listSettings.action.applyView') },
+              { value: 'open-dashboard', label: t('listSettings.action.openDashboard') },
             ]"
           />
         </label>
         <label v-if="commandDraft.kind === 'create-item'" class="grid gap-1 text-sm">
-          Type d’élément
+          {{ t('item.type') }}
           <input
             v-model="commandDraft.itemType"
             required
-            placeholder="ex. tâche"
+            :placeholder="t('listSettings.typePlaceholder')"
             class="min-w-0 rounded-md border bg-background px-3 py-2"
           />
         </label>
         <label v-else-if="commandDraft.kind === 'apply-view'" class="grid gap-1 text-sm">
-          Vue enregistrée
+          {{ t('listSettings.savedView') }}
           <SelectField
             v-model="commandDraft.targetId"
-            aria-label="Vue enregistrée"
+            :aria-label="t('listSettings.savedView')"
             :options="[
-              { value: '', label: 'Choisir une vue' },
+              { value: '', label: t('listSettings.chooseView') },
               ...savedViews.map((view) => ({ value: view.id, label: view.name })),
             ]"
           />
         </label>
         <label v-else-if="commandDraft.kind === 'open-dashboard'" class="grid gap-1 text-sm">
-          Tableau de bord
+          {{ t('listSettings.dashboard') }}
           <SelectField
             v-model="commandDraft.targetId"
-            aria-label="Tableau de bord"
+            :aria-label="t('listSettings.dashboard')"
             :options="[
-              { value: '', label: 'Choisir un tableau de bord' },
+              { value: '', label: t('listSettings.chooseDashboard') },
               ...dashboards.map((dashboard) => ({ value: dashboard.id, label: dashboard.name })),
             ]"
           />
         </label>
         <label class="grid gap-1 text-sm">
-          Raccourci (facultatif)
+          {{ t('listSettings.shortcut') }}
           <input
             v-model="commandDraft.shortcut"
             aria-describedby="command-shortcut-help command-shortcut-error"
@@ -316,7 +314,7 @@ const {
             class="min-w-0 rounded-md border bg-background px-3 py-2"
           />
           <span id="command-shortcut-help" class="text-xs text-muted-foreground">
-            Exemple : Alt+N ou Ctrl+Maj+P. Les raccourcis sont ignorés dans les champs de saisie.
+            {{ t('listSettings.shortcutHint') }}
           </span>
           <span
             v-if="commandShortcutError"
@@ -336,14 +334,14 @@ const {
             :disabled="savingCommands || !!commandShortcutError"
             class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            {{ savingCommands ? 'Enregistrement…' : 'Enregistrer la commande' }}
+            {{ savingCommands ? t('common.saving') : t('listSettings.saveCommand') }}
           </button>
           <button
             type="button"
             class="rounded-md border px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
             @click="commandFormOpen = false"
           >
-            Annuler
+            {{ t('common.cancel') }}
           </button>
         </div>
       </form>

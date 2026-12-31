@@ -25,8 +25,8 @@ const Harness = defineComponent({
       outdent: () => props.outdentTo,
       dragIds: (id) => (props.bulkIds.includes(id) ? props.bulkIds : [id]),
       onDrop: (drop) => onDrop(drop),
-      label: (id) => `Carte ${id}`,
-      zoneLabel: (zone) => `colonne ${zone}`,
+      label: (id) => `Card ${id}`,
+      zoneLabel: (zone) => `column ${zone}`,
     })
     return () =>
       h(
@@ -103,7 +103,7 @@ describe('useSortable', () => {
   })
 
   describe('clavier', () => {
-    it('saisit une carte avec Espace et annonce comment la déplacer', async () => {
+    it('grabs a card with Space and announces how to move it', async () => {
       await press('b', ' ')
       expect(sortable.grabbed.value).toMatchObject({
         id: 'b',
@@ -111,11 +111,11 @@ describe('useSortable', () => {
         zone: 'todo',
         index: 1,
       })
-      expect(sortable.announcement.value).toContain('Carte b saisi, position 2 dans colonne todo')
-      expect(sortable.announcement.value).toContain('Échap pour annuler')
+      expect(sortable.announcement.value).toContain('Card b picked up, position 2 in column todo')
+      expect(sortable.announcement.value).toContain('Escape to cancel')
     })
 
-    it('soulève la carte saisie et la penche du côté de la dernière flèche horizontale', async () => {
+    it('lifts the grabbed card and tilts it to the side of the last horizontal arrow', async () => {
       await press('c', ' ')
       expect(item('c').dataset.dndGrabbed).toBe('keyboard')
       expect(item('c').style.getPropertyValue('--dnd-tilt')).toBe('')
@@ -127,7 +127,7 @@ describe('useSortable', () => {
       expect(item('c').dataset.dndGrabbed).toBeUndefined()
     })
 
-    it('marque la colonne visée pour qu’elle s’éclaire', async () => {
+    it('marks the column aimed at so that it lights up', async () => {
       const zone = (name: string) => document.body.querySelector(`[data-testid="zone-${name}"]`)!
       await press('c', ' ')
       expect(zone('todo').getAttribute('data-dnd-over')).toBe('true')
@@ -136,7 +136,7 @@ describe('useSortable', () => {
       expect(zone('doing').getAttribute('data-dnd-over')).toBe('true')
     })
 
-    it('déplace vers le bas et le haut dans la colonne puis dépose', async () => {
+    it('moves down and up in the column then drops', async () => {
       await press('a', 'Enter')
       await press('a', 'ArrowDown')
       await press('a', 'ArrowDown')
@@ -149,7 +149,7 @@ describe('useSortable', () => {
       expect(sortable.grabbed.value).toBeNull()
     })
 
-    it('déplace ensemble la sélection avec le clavier', async () => {
+    it('moves the selection together with the keyboard', async () => {
       await wrapper.setProps({ bulkIds: ['a', 'b'] })
       await press('a', ' ')
       await press('a', 'ArrowRight')
@@ -163,14 +163,14 @@ describe('useSortable', () => {
       })
     })
 
-    it('ne remonte pas au-dessus de la première position', async () => {
+    it('does not go above the first position', async () => {
       await press('b', ' ')
       await press('b', 'ArrowUp')
       await press('b', 'ArrowUp')
       expect(sortable.grabbed.value?.index).toBe(0)
     })
 
-    it('passe à la colonne voisine avec les flèches gauche et droite', async () => {
+    it('goes to the next column with the left and right arrows', async () => {
       await press('c', ' ')
       await press('c', 'ArrowRight')
       expect(sortable.grabbed.value).toMatchObject({ zone: 'doing', index: 1 })
@@ -184,16 +184,16 @@ describe('useSortable', () => {
       expect(onDrop).toHaveBeenCalledWith({ id: 'c', from: 'todo', to: 'doing', index: 0 })
     })
 
-    it('annule avec Échap sans rien déposer', async () => {
+    it('cancels with Escape without dropping anything', async () => {
       await press('a', ' ')
       await press('a', 'ArrowDown')
       await press('a', 'Escape')
       expect(sortable.grabbed.value).toBeNull()
       expect(onDrop).not.toHaveBeenCalled()
-      expect(sortable.announcement.value).toContain('annulé')
+      expect(sortable.announcement.value).toContain('canceled')
     })
 
-    it('ignore les touches venant d’un contrôle à l’intérieur de la carte', async () => {
+    it('ignores the keys that come from a control inside the card', async () => {
       const button = document.body.querySelector<HTMLElement>('[data-testid="button-a"]')!
       button.dispatchEvent(
         new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
@@ -201,14 +201,14 @@ describe('useSortable', () => {
       expect(sortable.grabbed.value).toBeNull()
     })
 
-    it('ne saisit pas une carte verrouillée', async () => {
+    it('does not grab a locked card', async () => {
       await wrapper.setProps({ locked: ['a'] })
       await press('a', ' ')
       expect(sortable.grabbed.value).toBeNull()
       expect(item('a').getAttribute('tabindex')).toBeNull()
     })
 
-    it('expose l’indicateur de dépôt à la position visée', async () => {
+    it('exposes the drop indicator at the position aimed at', async () => {
       await press('a', ' ')
       await press('a', 'ArrowDown')
       expect(sortable.indicatorAt('todo', 1)).toBe(true)
@@ -217,7 +217,7 @@ describe('useSortable', () => {
     })
   })
 
-  describe('souris', () => {
+  describe('mouse', () => {
     const stubTarget = (zone: string | null) => {
       document.elementFromPoint = vi.fn(() =>
         zone
@@ -228,7 +228,7 @@ describe('useSortable', () => {
       )
     }
 
-    it('ne démarre le glissement qu’après un seuil de déplacement', () => {
+    it('starts dragging only after a movement threshold', () => {
       stubTarget('todo')
       pointer(item('a'), 'pointerdown', { x: 10, y: 10 })
       pointer(document, 'pointermove', { x: 12, y: 11 })
@@ -238,7 +238,7 @@ describe('useSortable', () => {
       pointer(document, 'pointerup', { x: 40, y: 60 })
     })
 
-    it('dépose dans une autre colonne à la position calculée et retire l’aperçu', async () => {
+    it('drops in another column at the computed position and removes the preview', async () => {
       stubTarget('todo')
       pointer(item('d'), 'pointerdown', { x: 10, y: 10 })
       pointer(document, 'pointermove', { x: 30, y: 30 })
@@ -255,8 +255,8 @@ describe('useSortable', () => {
       expect(sortable.grabbed.value).toBeNull()
     })
 
-    describe('lien parent/enfant', () => {
-      it('annonce la ligne visée pendant le glissement (aria-live)', async () => {
+    describe('parent/child link', () => {
+      it('announces the row aimed at while dragging (aria-live)', async () => {
         await wrapper.setProps({ nest: true })
         layout()
         document.elementFromPoint = vi.fn(() => item('b'))
@@ -265,18 +265,18 @@ describe('useSortable', () => {
         pointer(document, 'pointermove', { x: 30, y: 70 })
         await nextFrame()
         await nextTick()
-        expect(sortable.announcement.value).toBe('Carte d deviendra un sous-élément de Carte b.')
+        expect(sortable.announcement.value).toBe('Card d will become a sub-item of Card b.')
         pointer(document, 'pointerup', { x: 30, y: 70 })
         await nextTick()
       })
 
-      describe('en mode sans position (arbre)', () => {
+      describe('in the mode without positions (tree)', () => {
         beforeEach(async () => {
           await wrapper.setProps({ nest: true, nestOnly: true })
           layout()
         })
 
-        it('fait toute la ligne une zone « enfant », même près du bord', async () => {
+        it('makes the whole row a “child” zone, even near the edge', async () => {
           document.elementFromPoint = vi.fn(() => item('b'))
           pointer(item('d'), 'pointerdown', { x: 10, y: 10 })
           pointer(document, 'pointermove', { x: 30, y: 30 })
@@ -289,7 +289,7 @@ describe('useSortable', () => {
           expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ id: 'd', parentId: 'b' }))
         })
 
-        it('n’applique pas un dépôt qui ne change pas de parent', async () => {
+        it('does not apply a drop that does not change the parent', async () => {
           document.elementFromPoint = vi.fn(() => item('c'))
           pointer(item('d'), 'pointerdown', { x: 10, y: 10 })
           pointer(document, 'pointermove', { x: 30, y: 30 })
@@ -298,12 +298,12 @@ describe('useSortable', () => {
           pointer(document, 'pointerup', { x: 30, y: 120 })
           await nextTick()
           expect(onDrop).not.toHaveBeenCalled()
-          expect(sortable.announcement.value).toContain('aucun changement')
+          expect(sortable.announcement.value).toContain('nothing changed')
         })
       })
     })
 
-    describe('lien parent/enfant : zones et positions', () => {
+    describe('parent/child link: zones and positions', () => {
       const over = (id: string) => {
         document.elementFromPoint = vi.fn(() => item(id))
       }
@@ -319,7 +319,7 @@ describe('useSortable', () => {
         return state
       }
 
-      it('fait un enfant d’un dépôt au centre de la ligne, sans position', async () => {
+      it('turns a drop in the middle of the row into a child, without a position', async () => {
         await wrapper.setProps({ nest: true })
         layout()
         const state = await dropOn('b', 70)
@@ -333,17 +333,17 @@ describe('useSortable', () => {
         })
       })
 
-      it('ne crée pas de lien près du bas de la ligne : simple repositionnement', async () => {
+      it('creates no link near the bottom of the row: plain repositioning', async () => {
         await wrapper.setProps({ nest: true })
         layout()
-        // ligne « b » : 50 à 90 ; 84 est dans les 30 % du bas
+        // row “b”: 50 to 90; 84 is in the bottom 30%
         const state = await dropOn('b', 84)
         expect(state).toMatchObject({ intent: 'after' })
         expect(state?.target).toBeUndefined()
         expect(onDrop).toHaveBeenCalledWith({ id: 'd', from: 'doing', to: 'todo', index: 2 })
       })
 
-      it('ne propose jamais le lien sur une ligne refusée ou sans option nestable', async () => {
+      it('never offers the link on a refused row or without the nestable option', async () => {
         await wrapper.setProps({ nest: true })
         layout()
         expect((await dropOn('c', 120))?.target).toBeUndefined()
@@ -355,7 +355,7 @@ describe('useSortable', () => {
         expect(onDrop.mock.calls[0]?.[0]).not.toHaveProperty('parentId')
       })
 
-      it('retire l’indicateur de position pendant qu’une ligne est la cible du lien', async () => {
+      it('removes the position indicator while a row is the target of the link', async () => {
         await wrapper.setProps({ nest: true })
         layout()
         over('b')
@@ -374,7 +374,7 @@ describe('useSortable', () => {
       })
     })
 
-    it('déplace toute la sélection saisie à la souris', async () => {
+    it('moves the whole grabbed selection with the mouse', async () => {
       const selectedIds = ['a', 'b']
       await wrapper.setProps({ bulkIds: selectedIds })
       stubTarget('todo')
@@ -382,19 +382,19 @@ describe('useSortable', () => {
       pointer(document, 'pointermove', { x: 30, y: 30 })
       await nextFrame()
       const preview = document.body.querySelector<HTMLElement>('li[style*="position: fixed"]')!
-      expect(preview.textContent).toContain('2 éléments')
+      expect(preview.textContent).toContain('2 items')
       expect(item('b').style.opacity).toBe('0.4')
       pointer(document, 'pointerup', { x: 30, y: 80 })
       await nextTick()
       expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ id: 'a', ids: selectedIds }))
     })
 
-    it('garde le double sous le point saisi au lieu de le recentrer sur le pointeur', async () => {
+    it('keeps the preview under the grabbed point instead of centering it on the pointer', async () => {
       stubTarget('todo')
       pointer(item('b'), 'pointerdown', { x: 10, y: 60 })
       pointer(document, 'pointermove', { x: 30, y: 70 })
       const preview = document.body.querySelector<HTMLElement>('li[style*="position: fixed"]')!
-      // « b » est à (0, 50) : le point saisi est à (30, 20) dans la carte.
+      // “b” is at (0, 50): the grabbed point is at (30, 20) in the card.
       expect(preview.style.left).toBe('0px')
       expect(preview.style.top).toBe('50px')
       pointer(document, 'pointermove', { x: 130, y: 90 })
@@ -404,7 +404,7 @@ describe('useSortable', () => {
       pointer(document, 'pointerup', { x: 130, y: 90 })
     })
 
-    it('dépose en tête quand le pointeur est au-dessus de toutes les cartes', async () => {
+    it('drops at the top when the pointer is above all the cards', async () => {
       stubTarget('todo')
       pointer(item('d'), 'pointerdown', { x: 10, y: 10 })
       pointer(document, 'pointermove', { x: 30, y: 30 })
@@ -414,17 +414,17 @@ describe('useSortable', () => {
       expect(onDrop).toHaveBeenCalledWith({ id: 'd', from: 'doing', to: 'todo', index: 0 })
     })
 
-    it('ne dépose rien hors d’une colonne', async () => {
+    it('drops nothing outside a column', async () => {
       stubTarget(null)
       pointer(item('a'), 'pointerdown', { x: 10, y: 10 })
       pointer(document, 'pointermove', { x: 30, y: 30 })
       pointer(document, 'pointerup', { x: 30, y: 30 })
       await nextTick()
       expect(onDrop).not.toHaveBeenCalled()
-      expect(sortable.announcement.value).toContain('aucun changement')
+      expect(sortable.announcement.value).toContain('nothing changed')
     })
 
-    it('avale le clic qui suit un glissement pour ne pas ouvrir la carte', async () => {
+    it('swallows the click that follows a drag so that the card does not open', async () => {
       stubTarget('todo')
       const click = vi.fn()
       item('a').addEventListener('click', click)
@@ -436,7 +436,7 @@ describe('useSortable', () => {
       expect(click).not.toHaveBeenCalled()
     })
 
-    it('laisse passer un clic simple sans glissement', () => {
+    it('lets a plain click without a drag go through', () => {
       stubTarget('todo')
       const click = vi.fn()
       item('a').addEventListener('click', click)
@@ -446,7 +446,7 @@ describe('useSortable', () => {
       expect(click).toHaveBeenCalledTimes(1)
     })
 
-    it('ignore un bouton ou un contrôle à l’intérieur de la carte, et le bouton droit', () => {
+    it('ignores a button or a control inside the card, and the right button', () => {
       stubTarget('todo')
       pointer(document.body.querySelector('[data-testid="button-a"]')!, 'pointerdown', {
         x: 10,
@@ -459,7 +459,7 @@ describe('useSortable', () => {
       expect(sortable.grabbed.value).toBeNull()
     })
 
-    it('ne saisit pas une carte verrouillée', async () => {
+    it('does not grab a locked card', async () => {
       stubTarget('todo')
       await wrapper.setProps({ locked: ['a'] })
       pointer(item('a'), 'pointerdown', { x: 10, y: 10 })
@@ -468,8 +468,8 @@ describe('useSortable', () => {
     })
   })
 
-  describe('défilement automatique', () => {
-    it('fait défiler le board quand le pointeur reste près du bord, puis recalcule la cible', () => {
+  describe('automatic scrolling', () => {
+    it('scrolls the board while the pointer stays near the edge, then computes the target again', () => {
       const frames: FrameRequestCallback[] = []
       vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
         frames.push(callback),
@@ -506,11 +506,11 @@ describe('useSortable', () => {
     })
   })
 
-  describe('clavier : lien parent/enfant', () => {
-    it('Maj+→ prépare le lien avec la ligne précédente, Espace le confirme', async () => {
+  describe('keyboard: parent/child link', () => {
+    it('Shift+→ prepares the link with the previous row, Space confirms it', async () => {
       await wrapper.setProps({ nest: true })
       await press('b', ' ')
-      expect(sortable.announcement.value).toContain('Maj+flèche droite')
+      expect(sortable.announcement.value).toContain('Shift+Right')
       item('b').dispatchEvent(
         new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }),
       )
@@ -519,11 +519,11 @@ describe('useSortable', () => {
       expect(sortable.isChildTarget('a')).toBe(true)
       expect(sortable.indicatorAt('todo', 1)).toBe(false)
       expect(sortable.announcement.value).toBe(
-        'Carte b deviendra un sous-élément de Carte a. Espace pour confirmer, Échap pour annuler.',
+        'Card b will become a sub-item of Card a. Space to confirm, Escape to cancel.',
       )
       await press('b', ' ')
       expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ id: 'b', parentId: 'a' }))
-      expect(sortable.announcement.value).toBe('Carte b devient un sous-élément de Carte a.')
+      expect(sortable.announcement.value).toBe('Card b is now a sub-item of Card a.')
     })
 
     const shiftPress = async (id: string, key: string) => {
@@ -533,7 +533,7 @@ describe('useSortable', () => {
       await nextTick()
     }
 
-    it('une flèche simple annule le lien préparé', async () => {
+    it('a plain arrow cancels the prepared link', async () => {
       await wrapper.setProps({ nest: true })
       await press('b', ' ')
       await shiftPress('b', 'ArrowRight')
@@ -542,30 +542,28 @@ describe('useSortable', () => {
       expect(sortable.indicatorAt('todo', 2)).toBe(true)
     })
 
-    it('refuse sans ligne précédente ou quand la ligne n’accepte pas le lien', async () => {
+    it('refuses without a previous row or when the row does not accept the link', async () => {
       await wrapper.setProps({ nest: true })
       await press('a', ' ')
       await shiftPress('a', 'ArrowRight')
       expect(sortable.grabbed.value?.target).toBeUndefined()
-      expect(sortable.announcement.value).toContain('n’a pas de ligne précédente')
+      expect(sortable.announcement.value).toContain('has no previous row')
       await press('a', 'Escape')
-      // « c » refuse le lien : on y place « d » juste après.
+      // “c” refuses the link: “d” is placed right after it.
       await press('d', ' ')
       await press('d', 'ArrowLeft')
       for (let step = 0; step < 3; step++) await press('d', 'ArrowDown')
       await shiftPress('d', 'ArrowRight')
       expect(sortable.grabbed.value?.target).toBeUndefined()
-      expect(sortable.announcement.value).toContain(
-        'ne peut pas devenir un sous-élément de Carte c',
-      )
+      expect(sortable.announcement.value).toContain('cannot become a sub-item of')
     })
 
-    it('Maj+← remonte d’un niveau, ou au premier niveau', async () => {
+    it('Shift+← goes up one level, or to the first level', async () => {
       await wrapper.setProps({ nest: true, outdentTo: 'g' })
       await press('b', ' ')
       await shiftPress('b', 'ArrowLeft')
       expect(sortable.grabbed.value).toMatchObject({ target: 'g' })
-      expect(sortable.announcement.value).toContain('remontera d’un niveau : sous-élément de')
+      expect(sortable.announcement.value).toContain('will move up one level')
       await wrapper.setProps({ outdentTo: '' })
       await shiftPress('b', 'ArrowLeft')
       expect(sortable.grabbed.value).toMatchObject({ detach: true })
@@ -573,18 +571,18 @@ describe('useSortable', () => {
       expect(sortable.indicatorAt('todo', 1)).toBe(false)
       await press('b', ' ')
       expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ id: 'b', parentId: '' }))
-      expect(sortable.announcement.value).toBe('Carte b devient un élément de premier niveau.')
+      expect(sortable.announcement.value).toBe('Card b is now at the top level.')
     })
 
-    it('Maj+← signale un élément sans parent', async () => {
+    it('Shift+← reports an item without a parent', async () => {
       await wrapper.setProps({ nest: true, outdentTo: null })
       await press('b', ' ')
       await shiftPress('b', 'ArrowLeft')
-      expect(sortable.announcement.value).toContain('n’a pas de parent à quitter')
+      expect(sortable.announcement.value).toContain('has no parent to leave')
       expect(sortable.grabbed.value?.detach).toBeUndefined()
     })
 
-    it('sans saisie préalable, Maj+→ et Maj+← appliquent directement le lien', async () => {
+    it('without grabbing first, Shift+→ and Shift+← apply the link directly', async () => {
       await wrapper.setProps({ nest: true })
       await shiftPress('b', 'ArrowRight')
       expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ id: 'b', parentId: 'a' }))
@@ -595,18 +593,18 @@ describe('useSortable', () => {
       expect(sortable.grabbed.value).toBeNull()
     })
 
-    it('en mode sans position, Espace sans lien préparé n’applique rien', async () => {
+    it('in the mode without positions, Space without a prepared link applies nothing', async () => {
       await wrapper.setProps({ nest: true, nestOnly: true })
       await press('b', ' ')
       await press('b', 'ArrowDown')
       await press('b', ' ')
       expect(onDrop).not.toHaveBeenCalled()
-      expect(sortable.announcement.value).toContain('aucun changement')
+      expect(sortable.announcement.value).toContain('nothing changed')
     })
   })
 
   describe('tactile', () => {
-    it('exige un appui long avant de saisir, pour ne pas bloquer le défilement', () => {
+    it('requires a long press before grabbing, so that scrolling still works', () => {
       vi.useFakeTimers()
       document.elementFromPoint = vi.fn(() =>
         document.body.querySelector('[data-testid="zone-todo"]'),
@@ -619,7 +617,7 @@ describe('useSortable', () => {
       pointer(document, 'pointerup', { x: 10, y: 10, pointerType: 'touch' })
     })
 
-    it('abandonne si le doigt bouge avant la fin de l’appui long : c’est un défilement', () => {
+    it('gives up when the finger moves before the end of the long press: it is a scroll', () => {
       vi.useFakeTimers()
       pointer(item('a'), 'pointerdown', { x: 10, y: 10, pointerType: 'touch' })
       pointer(document, 'pointermove', { x: 10, y: 80, pointerType: 'touch' })

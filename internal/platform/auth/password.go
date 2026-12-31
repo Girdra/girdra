@@ -645,7 +645,7 @@ func (m *Manager) notifyPasswordChange(ctx context.Context, email string) {
 		UserID: email, Type: "security.password", Severity: notification.SeverityWarning,
 		Title: "Mot de passe modifié",
 		Body:  "Le mot de passe de votre compte Girdra a été modifié et les autres sessions sont fermées.",
-		Route: "/parametres/compte",
+		Route: "/settings/account",
 	}, true)
 }
 

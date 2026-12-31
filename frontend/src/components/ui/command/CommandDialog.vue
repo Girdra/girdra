@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import Command from './Command.vue'
+import { t } from '@/i18n'
 
 const props = withDefaults(
   defineProps<
@@ -18,8 +19,8 @@ const props = withDefaults(
     }
   >(),
   {
-    title: 'Command Palette',
-    description: 'Search for a command to run...',
+    title: t('ui.commandPalette'),
+    description: t('ui.commandPaletteHint'),
   },
 )
 const emits = defineEmits<DialogRootEmits>()

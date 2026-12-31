@@ -6,17 +6,21 @@ import type {
 } from '@/lib/api'
 import { fold } from '@/lib/search'
 import { copyChecklists } from '@/lib/checklists'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
-/** Modèle écrit par l'utilisateur (le serveur ne connaît pas encore d'autre origine). */
+/** Template written by the member (the server does not know any other origin yet). */
 export const isPersonalTemplate = (template: ItemTemplate) =>
   !template.provenance || template.provenance === 'personal'
 
 export const provenanceLabel = (template: ItemTemplate) =>
-  isPersonalTemplate(template) ? 'Personnel' : 'Fourni'
+  isPersonalTemplate(template)
+    ? t('itemTemplate.origin.personal')
+    : t('itemTemplate.origin.builtin')
 
 /**
- * Modèle tiré d'un item : type, description, statut et définitions des champs qu'il renseigne.
- * Les valeurs des champs ne sont pas copiées, seulement leur définition.
+ * Template made from an item: type, description, status and definitions of the fields it fills in.
+ * The values of the fields are not copied, only their definition.
  */
 export function templateFromItem(
   item: OrganizationItem,
@@ -24,7 +28,7 @@ export function templateFromItem(
 ): ItemTemplateInput {
   const used = fields.filter((field) => !field.archivedAt && item.fields?.[field.id])
   return {
-    name: item.title.trim() || 'Modèle',
+    name: item.title.trim() || t('newItem.template'),
     itemType: item.type || 'task',
     description: item.description,
     defaultStatus: item.status,
@@ -38,10 +42,10 @@ export function templateFromItem(
   }
 }
 
-/** Copie d'un modèle : même contenu, nom distinct, version 1 et provenance personnelle. */
+/** Copy of a template: same content, separate name, version 1 and personal origin. */
 export function duplicateOf(template: ItemTemplate): ItemTemplateInput {
   return {
-    name: `${template.name} (copie)`,
+    name: t('itemActions.copyName', { title: template.name }),
     itemType: template.itemType,
     description: template.description,
     body: template.body,
@@ -55,15 +59,17 @@ export function duplicateOf(template: ItemTemplate): ItemTemplateInput {
 export type TemplatePreview = {
   type: string
   description: string
-  /** Statut qui sera appliqué, ou `undefined` quand la liste ne connaît pas celui du modèle. */
+  /**
+   * Status that will be applied, or `undefined` when the list does not know that of the template.
+   */
   status?: string
   statusIgnored?: string
   fields: Array<{ name: string; present: boolean }>
 }
 
 /**
- * Ce que donnera la création d'un item depuis `template` dans une liste : le statut du modèle
- * n'est appliqué que si la liste le connaît, et chaque champ dit s'il existe déjà dans la liste.
+ * What creating an item from `template` in a list will give: the status of the template is only
+ * applied if the list knows it, and each field tells whether it already exists in the list.
  */
 export function previewTemplate(
   template: ItemTemplate,
@@ -83,8 +89,6 @@ export function previewTemplate(
   }
 }
 
-/** Modèles utilisables à la création : actifs, par ordre alphabétique. */
+/** Templates that can be used for a creation: active, in alphabetical order. */
 export const usableTemplates = (templates: ItemTemplate[]) =>
-  templates
-    .filter((template) => !template.archivedAt)
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  templates.filter((template) => !template.archivedAt).sort((a, b) => compareText(a.name, b.name))

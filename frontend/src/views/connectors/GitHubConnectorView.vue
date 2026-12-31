@@ -22,6 +22,7 @@ import {
 } from '@/lib/connectorCatalog'
 import { externalUrl } from '@/lib/externalUrl'
 import type { Connector } from '@/types/api'
+import { t } from '@/i18n'
 
 const route = useRoute()
 const connectors = ref<Connector[]>([])
@@ -30,17 +31,17 @@ const loaded = ref(false)
 const connecting = ref(false)
 const error = ref('')
 const success = ref('')
-/** Formulaire de l'application : `null` pour un nouveau connecteur, `undefined` s'il est fermé. */
+/** Form of the application: `null` for a new connector, `undefined` if it is closed. */
 const editedApplication = ref<Connector | null>()
 const pickedConnector = ref<Connector | null>(null)
 
 const menu = (value: Connector): ActionMenuItem[] => [
-  { id: 'edit', label: 'Modifier l’application', icon: Pencil },
+  { id: 'edit', label: t('oidcApps.edit'), icon: Pencil },
   ...(value.config.appSettingsUrl
-    ? [{ id: 'settings', label: 'Ouvrir les réglages GitHub', icon: ExternalLink }]
+    ? [{ id: 'settings', label: t('githubConnector.openGitHubSettings'), icon: ExternalLink }]
     : []),
-  { id: 'verify', label: 'Vérifier les secrets', icon: ShieldCheck },
-  { id: 'archive', label: 'Archiver', icon: Archive, danger: true },
+  { id: 'verify', label: t('githubConnector.checkSecrets'), icon: ShieldCheck },
+  { id: 'archive', label: t('common.archive'), icon: Archive, danger: true },
 ]
 
 const authorized = (value: Connector) => value.credentialsConfigured.includes('accessToken')
@@ -48,15 +49,19 @@ const draftApplication = (value: Connector) => value.config.manifestPending === 
 
 function title(value: Connector) {
   if (value.config.accountLogin) return value.config.accountLogin
-  return value.config.appId ? `Application ${value.config.appId}` : 'Application GitHub'
+  return value.config.appId
+    ? t('githubConnector.application', { id: value.config.appId })
+    : t('githubConnector.githubApplication')
 }
 
 function subtitle(value: Connector) {
   const parts = [
-    value.scope === 'workspace' ? `Espace ${value.workspaceId}` : 'Connecteur personnel',
+    value.scope === 'workspace'
+      ? t('githubConnector.space', { id: value.workspaceId })
+      : t('githubConnector.personal'),
   ]
   if (value.config.accountLogin && value.config.appId)
-    parts.push(`application ${value.config.appId}`)
+    parts.push(t('githubConnector.application', { id: value.config.appId }))
   return parts.join(' · ')
 }
 
@@ -67,7 +72,7 @@ async function load() {
     connectors.value = (await api.connectors()).filter((value) => value.provider === 'github')
     loaded.value = true
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Chargement impossible.'
+    error.value = cause instanceof Error ? cause.message : t('inbox.loadFailed')
   } finally {
     loading.value = false
   }
@@ -96,7 +101,7 @@ async function connect(value: Connector) {
     const result = await api.authorizeGitHubConnector(value.id, GITHUB_CONNECTOR_PATH)
     window.location.assign(result.url)
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Connexion GitHub impossible.'
+    error.value = cause instanceof Error ? cause.message : t('githubConnector.connectFailed')
   } finally {
     connecting.value = false
   }
@@ -112,17 +117,17 @@ async function archive(value: Connector) {
     await api.archiveConnector(value.id, value.version)
     await load()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Archivage impossible.'
+    error.value = cause instanceof Error ? cause.message : t('githubConnector.archiveFailed')
   }
 }
 
 async function verify(value: Connector) {
   try {
     await api.verifyConnector(value.id)
-    success.value = 'Les secrets du connecteur sont lisibles et valides localement.'
+    success.value = t('githubConnector.secretsValid')
     error.value = ''
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Vérification impossible.'
+    error.value = cause instanceof Error ? cause.message : t('githubConnector.checkFailed')
   }
 }
 
@@ -130,35 +135,26 @@ onMounted(async () => {
   await load()
 
   if (route.query.github === 'manifest-created') {
-    success.value =
-      'App GitHub créée et réglages enregistrés. Installez-la pour terminer la connexion.'
+    success.value = t('githubConnector.appCreated')
     return
   }
   if (route.query.github === 'manifest-installed' && typeof route.query.githubValue === 'string') {
-    success.value = 'App GitHub installée. Connectez-la à Girdra pour choisir les dépôts.'
+    success.value = t('githubConnector.appInstalled')
     return
   }
   if (route.query.github === 'manifest-error') {
     const app = typeof route.query.githubApp === 'string' ? route.query.githubApp : ''
-    const orphan = app
-      ? ` L’App « ${app} » a été créée sur GitHub sans que Girdra puisse garder ses secrets : supprimez-la dans GitHub (Settings → Developer settings → GitHub Apps) avant de relancer la création.`
-      : ''
+    const orphan = app ? ' ' + t('githubConnector.orphanApp', { app }) : ''
     const errors: Record<string, string> = {
-      cancelled: 'La création de l’App GitHub a été annulée.',
-      connector: 'Le connecteur temporaire est introuvable ou n’est plus disponible.',
-      exchange: 'GitHub n’a pas pu terminer la création de l’App. Relancez le manifeste.',
-      configuration: 'Le domaine public de Girdra est invalide.',
-      encryption:
-        'Les identifiants reçus de GitHub n’ont pas pu être enregistrés : aucune clé de chiffrement des connecteurs n’est configurée (Paramètres, section « Chiffrement des connecteurs »).' +
-        orphan,
-      conflict:
-        'Les identifiants reçus de GitHub n’ont pas pu être enregistrés : le connecteur a été modifié pendant la création.' +
-        orphan,
-      save:
-        'Les identifiants reçus de GitHub n’ont pas pu être enregistrés (cause détaillée dans les journaux du serveur).' +
-        orphan,
+      cancelled: t('githubConnector.manifest.cancelled'),
+      connector: t('githubConnector.manifest.missing'),
+      exchange: t('githubConnector.manifest.failed'),
+      configuration: t('githubConnector.manifest.domain'),
+      encryption: t('githubConnector.manifest.noKey') + orphan,
+      conflict: t('githubConnector.manifest.conflict') + orphan,
+      save: t('githubConnector.manifest.saveFailed') + orphan,
     }
-    error.value = errors[String(route.query.githubValue)] ?? 'Création de l’App GitHub impossible.'
+    error.value = errors[String(route.query.githubValue)] ?? t('githubConnector.createAppFailed')
     return
   }
 
@@ -166,8 +162,7 @@ onMounted(async () => {
   if (oauthError) error.value = oauthError
 
   if (route.query.github === 'reconnected') {
-    success.value =
-      'Connecteur GitHub reconnecté : installation, dépôts et listes liées sont conservés.'
+    success.value = t('githubConnector.reconnected')
     return
   }
 
@@ -184,9 +179,9 @@ onMounted(async () => {
   <div class="mx-auto grid w-full max-w-6xl gap-4">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
-        <h2 class="text-lg font-semibold">Connecteur</h2>
+        <h2 class="text-lg font-semibold">{{ t('apps.github.connector') }}</h2>
         <p class="text-sm text-muted-foreground">
-          Vos dépôts GitHub, la liste reliée à chacun et ce qu’ils déclenchent automatiquement.
+          {{ t('githubConnector.pageHint') }}
         </p>
       </div>
       <Button
@@ -195,20 +190,22 @@ onMounted(async () => {
         size="sm"
         @click="editedApplication = null"
       >
-        Nouveau connecteur
+        {{ t('githubConnector.new') }}
       </Button>
     </header>
 
-    <InlineAlert v-if="error" variant="error" title="Erreur">
+    <InlineAlert v-if="error" variant="error" :title="t('common.error')">
       {{ error }}
       <template v-if="!loaded" #action>
-        <Button size="sm" variant="outline" :disabled="loading" @click="load">Réessayer</Button>
+        <Button size="sm" variant="outline" :disabled="loading" @click="load">{{
+          t('common.retry')
+        }}</Button>
       </template>
     </InlineAlert>
     <InlineAlert
       v-if="success"
       variant="success"
-      title="Connecteur"
+      :title="t('apps.github.connector')"
       dismissible
       @dismiss="success = ''"
     >
@@ -219,17 +216,17 @@ onMounted(async () => {
     <EmptyState
       v-else-if="loaded && connectors.length === 0"
       kind="first-use"
-      title="Aucun connecteur GitHub"
-      description="Reliez vos dépôts à vos listes : les issues deviennent des cartes, et vos pull requests et workflows les font avancer."
+      :title="t('githubConnector.noneTitle')"
+      :description="t('githubConnector.noneHint')"
     >
-      <Button @click="editedApplication = null">Configurer GitHub</Button>
+      <Button @click="editedApplication = null">{{ t('githubConnector.configure') }}</Button>
     </EmptyState>
 
     <section
       v-for="value in connectors"
       :key="value.id"
       class="grid min-w-0 gap-3"
-      :aria-label="`Connecteur ${title(value)}`"
+      :aria-label="t('githubConnector.connectorNamed', { name: title(value) })"
     >
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div class="min-w-0 flex-1 basis-56">
@@ -251,7 +248,7 @@ onMounted(async () => {
             :variant="value.status === 'active' ? 'outline' : 'default'"
             @click="pickedConnector = value"
           >
-            Choisir les dépôts
+            {{ t('githubConnector.chooseRepositories') }}
           </Button>
           <Button
             v-if="value.config.installUrl && !authorized(value)"
@@ -259,7 +256,7 @@ onMounted(async () => {
             size="sm"
             @click="installGitHubApp(value)"
           >
-            Installer sur GitHub
+            {{ t('githubConnector.install') }}
           </Button>
           <Button
             v-if="value.status !== 'active' && !draftApplication(value)"
@@ -268,20 +265,20 @@ onMounted(async () => {
             :disabled="connecting"
             @click="connect(value)"
           >
-            {{ authorized(value) ? 'Se reconnecter' : 'Connecter GitHub' }}
+            {{ authorized(value) ? t('githubConnector.reconnect') : t('githubConnector.connect') }}
           </Button>
           <Button
             v-else-if="authorized(value)"
             variant="outline"
             size="sm"
             :disabled="connecting"
-            title="Renouvelle l’autorisation GitHub en gardant l’installation, les dépôts et les listes reliées."
+            :title="t('githubConnector.reconnectHint')"
             @click="connect(value)"
           >
-            Se reconnecter
+            {{ t('githubConnector.reconnect') }}
           </Button>
           <ActionMenu
-            :label="`Autres actions de ${title(value)}`"
+            :label="t('githubConnector.moreActionsFor', { name: title(value) })"
             :items="menu(value)"
             @select="select($event, value)"
           />
@@ -289,22 +286,20 @@ onMounted(async () => {
       </div>
 
       <p v-if="draftApplication(value)" class="ds-body-sm text-fg-secondary">
-        Création inachevée. Archivez ce brouillon puis relancez la création depuis Girdra.
+        {{ t('githubConnector.unfinished') }}
       </p>
       <p
         v-else-if="value.config.installUrl && !authorized(value)"
         class="ds-body-sm text-fg-secondary"
       >
-        Une fois l’App installée sur GitHub, cliquez sur « Connecter GitHub » pour autoriser Girdra
-        et choisir les dépôts.
+        {{ t('githubConnector.afterInstall') }}
       </p>
       <InlineAlert
         v-if="value.status === 'error' || value.status === 'revoked'"
         variant="error"
-        title="GitHub n’est plus accessible"
+        :title="t('githubConnector.unreachable')"
       >
-        Les automatismes sont arrêtés. Reconnectez-vous pour les reprendre : les dépôts et les
-        listes reliées sont conservés.
+        {{ t('githubConnector.unreachableHint') }}
       </InlineAlert>
 
       <GitHubAppGrantNotice
@@ -318,10 +313,12 @@ onMounted(async () => {
       />
       <EmptyState
         v-else-if="authorized(value) && (value.status === 'active' || value.status === 'pending')"
-        title="Aucun dépôt choisi"
-        description="Choisissez les dépôts que Girdra peut utiliser. Vous les relierez ensuite à vos listes."
+        :title="t('githubConnector.noRepository')"
+        :description="t('githubConnector.noRepositoryHint')"
       >
-        <Button size="sm" @click="pickedConnector = value">Choisir les dépôts</Button>
+        <Button size="sm" @click="pickedConnector = value">{{
+          t('githubConnector.chooseRepositories')
+        }}</Button>
       </EmptyState>
     </section>
 
@@ -335,7 +332,7 @@ onMounted(async () => {
       v-if="pickedConnector"
       :connector="pickedConnector"
       @close="pickedConnector = null"
-      @saved="completed('Dépôts GitHub enregistrés.')"
+      @saved="completed(t('githubConnector.repositoriesSaved'))"
     />
   </div>
 </template>

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('crée et active une automatisation de durée dans un statut', async ({ page }) => {
+test('creates and enables an automation on the time spent in a status', async ({ page }) => {
   await page.route('**/api/auth/refresh', (route) =>
     route.fulfill({
       status: 200,
@@ -19,7 +19,7 @@ test('crée et active une automatisation de durée dans un statut', async ({ pag
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify([{ id: 'space-1', name: 'Maison' }]),
+      body: JSON.stringify([{ id: 'space-1', name: 'Home' }]),
     }),
   )
   await page.route('**/api/v1/folders**', (route) =>
@@ -33,11 +33,11 @@ test('crée et active une automatisation de durée dans un statut', async ({ pag
         {
           id: 'list-1',
           ownerId: 'e2e@girdra.test',
-          name: 'Travaux',
+          name: 'Works',
           spaceId: 'space-1',
           statuses: [
-            { id: 'doing', name: 'En cours', group: 'active' },
-            { id: 'done', name: 'Terminé', group: 'done' },
+            { id: 'doing', name: 'In progress', group: 'active' },
+            { id: 'done', name: 'Done', group: 'done' },
           ],
           version: 1,
         },
@@ -72,14 +72,14 @@ test('crée et active une automatisation de durée dans un statut', async ({ pag
         id: 'workflow-1',
         ownerId: 'e2e@girdra.test',
         workspaceId: 'space-1',
-        name: 'Relancer les travaux',
+        name: 'Follow up on the works',
         version: 2,
         active: true,
         triggers: [
           {
             kind: 'status_age',
             days: 3,
-            status: 'En cours',
+            status: 'In progress',
             locationId: 'list-1',
           },
         ],
@@ -90,15 +90,13 @@ test('crée et active une automatisation de durée dans un statut', async ({ pag
     }),
   )
 
-  await page.goto('/parametres/automatisations')
-  await expect(page.getByRole('heading', { name: 'Automatisations', level: 1 })).toBeVisible()
-  await page.getByLabel('Nom').fill('Relancer les travaux')
-  await page.getByLabel('Déclencher après (jours)').fill('3')
-  await page.getByRole('button', { name: 'Créer et activer' }).click()
+  await page.goto('/settings/automations')
+  await expect(page.getByRole('heading', { name: 'Automations', level: 1 })).toBeVisible()
+  await page.getByLabel('Name').fill('Follow up on the works')
+  await page.getByLabel('Start after (days)').fill('3')
+  await page.getByRole('button', { name: 'Create and turn on' }).click()
 
-  await expect(
-    page.getByRole('status').filter({ hasText: 'L’automatisation est activée.' }),
-  ).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Relancer les travaux' })).toBeVisible()
-  await expect(page.getByText('3 jours · Activée')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'The automation is on.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Follow up on the works' })).toBeVisible()
+  await expect(page.getByText('3 days · On')).toBeVisible()
 })

@@ -9,7 +9,7 @@ beforeEach(() => {
 })
 
 describe('useAppVersions', () => {
-  it('lit la version de l’API annoncée par /health', async () => {
+  it('reads the version of the API announced by /health', async () => {
     mocks.health.mockResolvedValue({ status: 'ok', service: 'girdra-api', version: ' 1a2b3c4 ' })
     const versions = useAppVersions()
     await versions.load()
@@ -19,7 +19,7 @@ describe('useAppVersions', () => {
     expect(versions.mismatch.value).toBe(false)
   })
 
-  it('reste indisponible si l’API ne publie pas de version', async () => {
+  it('stays unavailable when the API does not publish a version', async () => {
     mocks.health.mockResolvedValue({ status: 'ok', service: 'girdra-api' })
     const versions = useAppVersions()
     await versions.load()
@@ -27,8 +27,8 @@ describe('useAppVersions', () => {
     expect(versions.state.value).toBe('unavailable')
   })
 
-  it('reste indisponible si l’API est injoignable', async () => {
-    mocks.health.mockRejectedValue(new Error('réseau'))
+  it('stays unavailable when the API cannot be reached', async () => {
+    mocks.health.mockRejectedValue(new Error('network'))
     const versions = useAppVersions()
     await versions.load()
     expect(versions.api.value).toBeNull()

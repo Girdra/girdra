@@ -1,9 +1,10 @@
 import { computed, ref } from 'vue'
 import { workspaceCollection } from '@/composables/workspaceCollection'
 import { api, ApiError, type TaskType, type TaskTypeInput } from '@/lib/api'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
-const byOrder = (a: TaskType, b: TaskType) =>
-  a.order - b.order || a.name.localeCompare(b.name, 'fr')
+const byOrder = (a: TaskType, b: TaskType) => a.order - b.order || compareText(a.name, b.name)
 
 const normalizeTaskType = (type: TaskType): TaskType => ({
   ...type,
@@ -14,16 +15,16 @@ const normalizeTaskType = (type: TaskType): TaskType => ({
 const collection = workspaceCollection<TaskType>(async () => {
   const values = await api.listTaskTypes()
   return Array.isArray(values) ? values.map(normalizeTaskType) : []
-}, 'Impossible de charger les types de tâches.')
+}, t('itemType.loadFailed'))
 const { all, loaded, loading, error, load } = collection
 const notice = ref('')
 
 /**
- * Types de tâches configurables, partagés par tous les écrans : un seul chargement, les mutations
- * mettent à jour l'état local. Un conflit de version relit la liste au lieu d'écraser.
+ * Configurable item types, shared by all screens: a single load, mutations update the local state.
+ * A version conflict reads the list again instead of overwriting.
  */
 export function useTaskTypes() {
-  /** Types utilisables : ni archivés ni désactivés. */
+  /** Types that can be used: neither archived nor turned off. */
   const active = computed(() =>
     all.value.filter((type) => type.active && !type.archivedAt).sort(byOrder),
   )
@@ -44,7 +45,7 @@ export function useTaskTypes() {
       return await work()
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
-        notice.value = 'Ces types ont été modifiés ailleurs. La liste a été rechargée.'
+        notice.value = t('itemType.conflict')
         await load(true)
       } else if (cause instanceof ApiError && cause.status === 422) {
         notice.value = cause.message || failure
@@ -58,58 +59,58 @@ export function useTaskTypes() {
       const created = await api.createTaskType({ order: all.value.length + 1, ...input })
       upsert(created)
       return created
-    }, 'Impossible de créer ce type.')
+    }, t('itemType.createFailed'))
 
   const save = (type: TaskType, changes: Partial<TaskTypeInput>) =>
     run(async () => {
       const saved = await api.saveTaskType(type, changes)
       upsert(saved)
       return saved
-    }, 'Impossible d’enregistrer ce type.')
+    }, t('itemType.saveFailed'))
 
   const archive = (type: TaskType) =>
     run(async () => {
       const saved = await api.archiveTaskType(type)
       upsert(saved)
       return saved
-    }, 'Impossible d’archiver ce type.')
+    }, t('itemType.archiveFailed'))
 
   const retire = (type: TaskType, targetTypeId: string) =>
     run(async () => {
       const saved = await api.retireTaskType(type, targetTypeId)
       await load(true)
       return saved
-    }, 'Impossible de transférer ce type de tâche.')
+    }, t('itemType.transferFailed'))
 
   const replaceBaseTaskType = (targetTypeId: string) =>
     run(async () => {
       const target = active.value.find((type) => type.id === targetTypeId)
-      if (!target) throw new Error('Type de remplacement indisponible.')
+      if (!target) throw new Error('Replacement type unavailable.')
       const saved = await api.replaceBaseTaskType(target)
       await load(true)
       return saved
-    }, 'Impossible de transférer le type de base.')
+    }, t('itemType.baseTransferFailed'))
 
   const restore = (type: TaskType) =>
     run(async () => {
       const saved = await api.restoreTaskType(type)
       upsert(saved)
       return saved
-    }, 'Impossible de restaurer ce type.')
+    }, t('itemType.restoreFailed'))
 
-  /** Échange l'ordre de deux types voisins : l'alternative au clavier à « déplacer ». */
+  /** Swaps the order of two neighbor types: the keyboard alternative to moving them. */
   async function move(type: TaskType, direction: -1 | 1) {
     const list = configured.value
     const index = list.findIndex((entry) => entry.id === type.id)
     const other = list[index + direction]
     if (index < 0 || !other) return
     await run(async () => {
-      // deux écritures : si la seconde échoue, la première reste valable (ordre toujours cohérent)
+      // two writes: if the second one fails, the first stays valid (the order is always consistent)
       const first = await api.saveTaskType(type, { order: other.order })
       upsert(first)
       const second = await api.saveTaskType(other, { order: type.order })
       upsert(second)
-    }, 'Impossible de réordonner ces types.')
+    }, t('itemType.reorderFailed'))
   }
 
   return {
@@ -132,7 +133,7 @@ export function useTaskTypes() {
   }
 }
 
-/** Remet l'état partagé à zéro (tests uniquement). */
+/** Resets the shared state (tests only). */
 export function resetTaskTypesForTests() {
   collection.reset()
   notice.value = ''

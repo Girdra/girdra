@@ -19,15 +19,16 @@ import { describeGitHubSync, waitGitHubSync } from '@/lib/githubSync'
 import type { Connector, GitHubListMappings, GitHubSyncRun } from '@/types/api'
 import GitHubRepositoryEditor from './GitHubRepositoryEditor.vue'
 import GitHubRepositoryRow from './GitHubRepositoryRow.vue'
+import { t } from '@/i18n'
 
 /**
- * Tous les dépôts d'un connecteur : leur état, leur liste et ce qu'ils déclenchent. La
- * modification se fait dans un panneau, un dépôt à la fois.
+ * All the repositories of a connector: their state, their list and what they trigger. Changes are
+ * made in a panel, one repository at a time.
  */
 const props = defineProps<{ connector: Connector }>()
 const emit = defineEmits<{ updated: [] }>()
 
-/** Jusqu'à ce nombre, tout tient à l'écran : phrases dépliées, ni recherche ni filtre. */
+/** Up to this number, everything fits on the screen: sentences unfolded, no search or filter. */
 const SHORT_LIST = 5
 type Filter = 'all' | RepositoryHealth
 
@@ -38,7 +39,7 @@ const loading = ref(false)
 const error = ref('')
 const search = ref('')
 const filter = ref<Filter>('all')
-/** Dépôts dont l'utilisateur a changé l'affichage par défaut. */
+/** Repositories whose default display was changed by the person. */
 const toggled = ref(new Set<string>())
 const allExpanded = ref<boolean | null>(null)
 const editing = ref('')
@@ -59,7 +60,7 @@ const filters = computed(() => {
   const count = (health: RepositoryHealth) =>
     rows.value.filter((row) => row.health === health).length
   return [
-    { value: 'all' as Filter, label: 'Tous', count: rows.value.length },
+    { value: 'all' as Filter, label: t('common.all'), count: rows.value.length },
     ...(['error', 'quiet', 'unlinked', 'ok'] as const).map((health) => ({
       value: health as Filter,
       label: HEALTH_DISPLAY[health].filter,
@@ -95,7 +96,7 @@ function toggleAll() {
 }
 
 function setFilter(value: unknown) {
-  // Un second clic sur le filtre actif revient à tous les dépôts.
+  // A second click on the active filter comes back to all repositories.
   filter.value = (value as Filter | undefined) || 'all'
 }
 
@@ -117,7 +118,7 @@ async function load() {
     syncErrors.value = errors
     syncUnknown.value = unknown
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Chargement des dépôts impossible.'
+    error.value = cause instanceof Error ? cause.message : t('githubRepositories.loadFailed')
   } finally {
     loading.value = false
   }
@@ -144,18 +145,21 @@ async function syncIssues(repository: string) {
       props.connector.id,
       await api.syncGitHubIssues(props.connector.id, repository),
     )
-    const message = `${repository} : ${describeGitHubSync(run)}`
+    const message = `${repository}: ${describeGitHubSync(run)}`
     if (run.errors.length) syncFailure.value = message
     else syncMessage.value = message
     if (run.status !== 'running') {
-      // Le serveur ne garde que la dernière synchronisation : les erreurs des autres dépôts restent.
+      // The server only keeps the last sync: the errors of the other repositories remain.
       const others = syncErrors.value.filter(
         (entry) => entry.repository?.toLowerCase() !== repository.toLowerCase(),
       )
       syncErrors.value = [...others, ...run.errors]
     }
   } catch (cause) {
-    syncFailure.value = `${repository} : ${cause instanceof Error ? cause.message : 'synchronisation impossible.'}`
+    syncFailure.value = t('common.labelValue', {
+      label: repository,
+      value: cause instanceof Error ? cause.message : t('githubRepositories.syncImpossible'),
+    })
   } finally {
     syncing.value = ''
   }
@@ -171,31 +175,32 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="grid min-w-0 gap-3" aria-label="Dépôts et automatismes">
-    <InlineAlert v-if="error" variant="error" title="Dépôts indisponibles">
-      {{ error }} Réessayez ; si le problème continue, utilisez « Se reconnecter » pour renouveler
-      l’autorisation GitHub.
+  <section class="grid min-w-0 gap-3" :aria-label="t('githubRepositories.title')">
+    <InlineAlert v-if="error" variant="error" :title="t('githubRepositories.unavailable')">
+      {{ t('githubRepositories.retryHint', { error }) }}
       <template #action>
-        <Button size="sm" variant="outline" :disabled="loading" @click="load">Réessayer</Button>
+        <Button size="sm" variant="outline" :disabled="loading" @click="load">{{
+          t('common.retry')
+        }}</Button>
       </template>
     </InlineAlert>
     <InlineAlert
       v-if="connectorErrors.length"
       variant="warning"
-      title="La dernière synchronisation a échoué"
+      :title="t('githubRepositories.syncFailed')"
     >
       {{ connectorErrors[0]!.message }}
     </InlineAlert>
     <InlineAlert
       v-if="syncMessage"
       variant="success"
-      title="Issues synchronisées"
+      :title="t('githubRepositories.issuesSynced')"
       dismissible
       @dismiss="syncMessage = ''"
     >
       {{ syncMessage }}
     </InlineAlert>
-    <InlineAlert v-if="syncFailure" variant="error" title="Synchronisation incomplète">
+    <InlineAlert v-if="syncFailure" variant="error" :title="t('githubRepositories.syncIncomplete')">
       {{ syncFailure }}
     </InlineAlert>
 
@@ -205,8 +210,8 @@ onMounted(load)
         <Input
           v-model="search"
           type="search"
-          placeholder="Rechercher un dépôt ou une liste"
-          aria-label="Rechercher un dépôt ou une liste"
+          :placeholder="t('githubRepositories.search')"
+          :aria-label="t('githubRepositories.search')"
         />
         <div class="flex flex-wrap items-center justify-between gap-2">
           <ToggleGroup
@@ -215,7 +220,7 @@ onMounted(load)
             :spacing="1"
             :model-value="filter"
             class="flex-wrap"
-            aria-label="Filtrer les dépôts par état"
+            :aria-label="t('githubRepositories.filterByState')"
             @update:model-value="setFilter"
           >
             <ToggleGroupItem
@@ -229,23 +234,25 @@ onMounted(load)
             </ToggleGroupItem>
           </ToggleGroup>
           <Button variant="ghost" size="sm" @click="toggleAll">
-            {{ expandedByDefault ? 'Masquer les automatismes' : 'Afficher les automatismes' }}
+            {{
+              expandedByDefault
+                ? t('githubRepositories.hideAutomations')
+                : t('githubRepositories.showAutomations')
+            }}
           </Button>
         </div>
         <p class="sr-only" role="status">
-          {{ visibleRows.length }} dépôt{{ visibleRows.length > 1 ? 's' : '' }} affiché{{
-            visibleRows.length > 1 ? 's' : ''
-          }}
+          {{ t('githubRepositories.shownCount', { count: visibleRows.length }) }}
         </p>
       </div>
       <p v-if="syncUnknown" class="ds-caption text-fg-secondary">
-        L’état de la dernière synchronisation n’a pas pu être lu.
+        {{ t('githubRepositories.lastSyncUnknown') }}
       </p>
 
       <ul
         v-if="visibleRows.length"
         class="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle bg-surface"
-        aria-label="Dépôts connectés"
+        :aria-label="t('githubRepositories.connected')"
       >
         <GitHubRepositoryRow
           v-for="row in visibleRows"
@@ -260,10 +267,12 @@ onMounted(load)
       </ul>
       <EmptyState
         v-else-if="rows.length"
-        title="Aucun dépôt ne correspond"
-        description="Changez la recherche ou le filtre."
+        :title="t('githubRepositories.noMatch')"
+        :description="t('githubRepositories.noMatchHint')"
       >
-        <Button size="sm" variant="outline" @click="resetFilters">Afficher tous les dépôts</Button>
+        <Button size="sm" variant="outline" @click="resetFilters">{{
+          t('githubRepositories.showAll')
+        }}</Button>
       </EmptyState>
     </template>
 

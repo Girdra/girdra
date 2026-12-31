@@ -56,37 +56,37 @@ beforeEach(() => {
   mocks.query = {}
 })
 
-// Les panneaux sont téléportés dans la page : ils se retirent avec la vue.
+// The panels are teleported into the page: they go away with the view.
 afterEach(() => wrapper.unmount())
 
 describe('GitHubConnectorView', () => {
-  it('ne montre que les connecteurs GitHub, comme section de l’app GitHub', async () => {
+  it('only shows the GitHub connectors, as a section of the GitHub app', async () => {
     mocks.api.connectors.mockResolvedValue([
       connector(),
       connector({ id: 'c2', provider: 'autre', config: { appId: '99' } }),
     ])
     await mountView()
-    // Le titre de page (h1) est celui de l'app ; l'écran du connecteur en est une section.
+    // The page title (h1) is that of the app; the connector screen is one of its sections.
     expect(wrapper.find('h1').exists()).toBe(false)
-    expect(wrapper.find('h2').text()).toBe('Connecteur')
+    expect(wrapper.find('h2').text()).toBe('Connector')
     expect(wrapper.text()).toContain('Application 42')
     expect(wrapper.text()).not.toContain('Application 99')
-    expect(wrapper.text()).toContain('À connecter')
+    expect(wrapper.text()).toContain('To connect')
   })
 
-  it('revient dans l’app GitHub après l’autorisation OAuth', async () => {
+  it('goes back to the GitHub app after the OAuth authorization', async () => {
     mocks.api.connectors.mockResolvedValue([connector()])
     mocks.api.authorizeGitHubConnector.mockRejectedValue(new Error('stop'))
     await mountView()
     await wrapper
       .findAll('button')
-      .find((b) => b.text() === 'Connecter GitHub')!
+      .find((b) => b.text() === 'Connect GitHub')!
       .trigger('click')
     await flushPromises()
-    expect(mocks.api.authorizeGitHubConnector).toHaveBeenCalledWith('c1', '/apps/github/connecteur')
+    expect(mocks.api.authorizeGitHubConnector).toHaveBeenCalledWith('c1', '/apps/github/connector')
   })
 
-  it('propose de connecter une App installée même après rechargement de la page', async () => {
+  it('offers to connect an installed App even after a reload of the page', async () => {
     mocks.api.connectors.mockResolvedValue([
       connector({
         config: {
@@ -99,27 +99,27 @@ describe('GitHubConnectorView', () => {
     ])
     await mountView()
     const labels = wrapper.findAll('button').map((b) => b.text())
-    expect(labels).toContain('Installer sur GitHub')
-    expect(labels).toContain('Connecter GitHub')
-    expect(wrapper.text()).toContain('Une fois l’App installée sur GitHub')
+    expect(labels).toContain('Install on GitHub')
+    expect(labels).toContain('Connect GitHub')
+    expect(wrapper.text()).toContain('Once the App is installed on GitHub')
   })
 
-  it('ne propose pas de connecter un manifeste inachevé', async () => {
+  it('does not offer to connect an unfinished manifest', async () => {
     mocks.api.connectors.mockResolvedValue([
       connector({ config: { appId: '42', manifestPending: 'true' } }),
     ])
     await mountView()
-    expect(wrapper.findAll('button').map((b) => b.text())).not.toContain('Connecter GitHub')
+    expect(wrapper.findAll('button').map((b) => b.text())).not.toContain('Connect GitHub')
   })
 
-  it('explique une erreur de retour OAuth', async () => {
+  it('explains an OAuth return error', async () => {
     mocks.query = { github: 'error', githubValue: 'oauth_exchange' }
     mocks.api.connectors.mockResolvedValue([connector()])
     await mountView()
-    expect(wrapper.text()).toContain('GitHub a refusé l’échange du code d’autorisation.')
+    expect(wrapper.text()).toContain('GitHub refused to exchange the authorization code.')
   })
 
-  it('explique un échec d’enregistrement du manifeste faute de clé de chiffrement', async () => {
+  it('explains that the manifest could not be saved without an encryption key', async () => {
     mocks.query = {
       github: 'manifest-error',
       githubValue: 'encryption',
@@ -127,22 +127,22 @@ describe('GitHubConnectorView', () => {
     }
     mocks.api.connectors.mockResolvedValue([])
     await mountView()
-    expect(wrapper.text()).toContain('aucune clé de chiffrement des connecteurs n’est configurée')
+    expect(wrapper.text()).toContain('no connector encryption key is configured')
     expect(wrapper.text()).toContain(
-      'L’App « girdra-projects-girdra-example » a été créée sur GitHub',
+      'The App “girdra-projects-girdra-example” was created on GitHub',
     )
   })
 
-  it('reprend le choix des dépôts au retour OAuth', async () => {
+  it('resumes the choice of the repositories after the OAuth return', async () => {
     mocks.query = { github: 'choose', githubValue: 'c1' }
     mocks.api.connectors.mockResolvedValue([connector({ credentialsConfigured: ['accessToken'] })])
     mocks.api.githubConnectorInstallations.mockResolvedValue([])
     await mountView()
     expect(mocks.api.githubConnectorInstallations).toHaveBeenCalledWith('c1')
-    expect(document.body.textContent).toContain('Choisir l’installation et les dépôts')
+    expect(document.body.textContent).toContain('Choose the installation and the repositories')
   })
 
-  it('garde cochés les dépôts déjà connectés quand on modifie la sélection', async () => {
+  it('keeps the connected repositories checked when the selection is edited', async () => {
     const value = connector({
       status: 'active',
       config: { appId: '42', installationId: '7', repositories: 'Acme/api,Acme/gone' },
@@ -161,12 +161,14 @@ describe('GitHubConnectorView', () => {
     await mountView()
     await wrapper
       .findAll('button')
-      .find((item) => item.text() === 'Choisir les dépôts')!
+      .find((item) => item.text() === 'Choose the repositories')!
       .trigger('click')
     await flushPromises()
     expect(mocks.api.githubConnectorRepositories).toHaveBeenCalledWith('c1', 7)
-    // Un dépôt devenu inaccessible est annoncé avant d'être retiré.
-    expect(document.body.textContent).toMatch(/1 dépôt\s+ne\s+sera\s+plus suivi\s+:\s+Acme\/gone/)
+    // A repository that became unreachable is announced before it is removed.
+    expect(document.body.textContent).toMatch(
+      /1 repository\s+will\s+no\s+longer\s+be\s+followed:\s+Acme\/gone/,
+    )
 
     document.body.querySelector<HTMLElement>('[role="checkbox"][aria-label="acme/new"]')!.click()
     await flushPromises()
@@ -179,19 +181,19 @@ describe('GitHubConnectorView', () => {
     })
   })
 
-  it('explique une première utilisation et ouvre la configuration', async () => {
+  it('explains a first use and opens the configuration', async () => {
     mocks.api.connectors.mockResolvedValue([])
     await mountView()
-    expect(wrapper.text()).toContain('Aucun connecteur GitHub')
+    expect(wrapper.text()).toContain('No GitHub connector')
     await wrapper
       .findAll('button')
-      .find((item) => item.text() === 'Configurer GitHub')!
+      .find((item) => item.text() === 'Set up GitHub')!
       .trigger('click')
     await flushPromises()
-    expect(document.body.textContent).toContain('Créer une App GitHub automatiquement')
+    expect(document.body.textContent).toContain('Create a GitHub App automatically')
   })
 
-  it('ne remplit jamais les secrets enregistrés en modifiant l’application', async () => {
+  it('never fills in the saved secrets when the application is edited', async () => {
     mocks.api.connectors.mockResolvedValue([
       connector({ status: 'active', credentialsConfigured: ['accessToken', 'clientSecret'] }),
     ])
@@ -202,10 +204,10 @@ describe('GitHubConnectorView', () => {
       ...document.body.querySelectorAll<HTMLInputElement>('input[type="password"], textarea'),
     ]
     expect(secrets.map((field) => field.value)).toEqual(['', '', ''])
-    expect(document.body.textContent).toContain('Laissez un secret vide')
+    expect(document.body.textContent).toContain('Leave a secret empty')
   })
 
-  it('propose de se reconnecter à un connecteur GitHub déjà configuré', async () => {
+  it('offers to reconnect to a GitHub connector already configured', async () => {
     mocks.api.connectors.mockResolvedValue([
       connector({ status: 'active', credentialsConfigured: ['accessToken', 'clientSecret'] }),
     ])
@@ -214,21 +216,21 @@ describe('GitHubConnectorView', () => {
     vi.stubGlobal('location', { ...window.location, assign })
 
     await mountView()
-    const button = wrapper.findAll('button').find((item) => item.text() === 'Se reconnecter')
+    const button = wrapper.findAll('button').find((item) => item.text() === 'Reconnect')
     expect(button).toBeDefined()
     await button!.trigger('click')
     await flushPromises()
 
-    expect(mocks.api.authorizeGitHubConnector).toHaveBeenCalledWith('c1', '/apps/github/connecteur')
+    expect(mocks.api.authorizeGitHubConnector).toHaveBeenCalledWith('c1', '/apps/github/connector')
     expect(assign).toHaveBeenCalledWith('#github')
     vi.unstubAllGlobals()
   })
 
-  it('confirme une reconnexion qui a gardé la configuration', async () => {
+  it('confirms a reconnection that kept the configuration', async () => {
     mocks.query = { github: 'reconnected', githubValue: 'c1' }
     mocks.api.connectors.mockResolvedValue([connector({ status: 'active' })])
     await mountView()
-    expect(wrapper.text()).toContain('installation, dépôts et listes liées sont conservés')
+    expect(wrapper.text()).toContain('installation, repositories and linked lists are kept')
     expect(mocks.api.githubConnectorInstallations).not.toHaveBeenCalled()
   })
 })

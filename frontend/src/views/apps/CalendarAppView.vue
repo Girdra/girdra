@@ -27,12 +27,15 @@ import {
   calendarGroups,
   subscriptionLinks,
 } from '@/lib/calendarApp'
+import { t } from '@/i18n'
+import { MessageText } from '@/i18n/MessageText'
+import { formatDate } from '@/i18n/format'
 
 /**
- * App Calendrier : un abonnement iCal global aux échéances Girdra. On y choisit les listes
- * incluses et les rappels, puis on publie une adresse privée, révocable, que l'agenda
- * (Apple, Google, Outlook) interroge lui-même. Girdra ne garde que l'empreinte du jeton :
- * l'adresse complète n'est affichée qu'à sa création.
+ * Calendar app: a global iCal subscription to the due dates of Girdra. The included lists and the
+ * reminders are chosen here, then a private address that can be revoked is published, and the
+ * calendar (Apple, Google, Outlook) queries it by itself. Girdra only keeps the hash of the token:
+ * the full address is only shown when it is created.
  */
 const app = findApp('calendrier')!
 const pins = useAppPins()
@@ -50,7 +53,7 @@ const selected = ref<string[]>([])
 const allDayReminder = ref<CalendarAllDayReminder>('day-before-9h')
 const timedReminder = ref<CalendarTimedReminder>('30m')
 
-/** Adresse publiée lors de cette visite : la seule fois où elle est connue. */
+/** Address published during this visit: the only time it is known. */
 const subscriptionURL = ref('')
 const copied = ref(false)
 const confirming = ref<'rotate' | 'revoke' | null>(null)
@@ -59,7 +62,7 @@ const groups = computed(() => calendarGroups(lists.value, spaces.value, folders.
 const links = computed(() =>
   subscriptionURL.value ? subscriptionLinks(subscriptionURL.value) : null,
 )
-/** Listes enregistrées encore existantes : une liste archivée depuis ne rend pas la page « modifiée ». */
+/** Saved lists that still exist: a list archived since then does not mark the page as changed. */
 const savedSelection = ref<string[]>([])
 const dirty = computed(() => {
   const current = feed.value
@@ -81,8 +84,7 @@ function applyFeed(value: CalendarFeed) {
 }
 
 function message(cause: unknown, fallback: string) {
-  if (cause instanceof ApiError && cause.status === 409)
-    return 'Le calendrier a été modifié ailleurs : la page a été rechargée.'
+  if (cause instanceof ApiError && cause.status === 409) return t('calendarApp.conflict')
   return fallback
 }
 
@@ -101,7 +103,7 @@ async function load() {
     folders.value = loadedFolders
     applyFeed(loadedFeed)
   } catch {
-    error.value = 'Impossible de charger le calendrier.'
+    error.value = t('calendarApp.loadFailed')
   } finally {
     loading.value = false
   }
@@ -133,7 +135,7 @@ async function save() {
         allDayReminder: allDayReminder.value,
         timedReminder: timedReminder.value,
       }),
-      { success: 'Calendrier enregistré' },
+      { success: t('calendarApp.saved') },
     )
     if (updated) applyFeed(updated)
     else await load()
@@ -155,19 +157,21 @@ async function confirmToken() {
     } else {
       applyFeed(await api.revokeCalendarToken(feed.value.version))
       subscriptionURL.value = ''
-      toast.success('Adresse révoquée : les agendas abonnés ne reçoivent plus rien.')
+      toast.success(t('calendarApp.revoked'))
     }
     confirming.value = null
   } catch (cause) {
     confirming.value = null
-    toast.error(message(cause, 'L’adresse n’a pas pu être modifiée.'))
+    toast.error(message(cause, t('calendarApp.updateFailed')))
     await load()
   } finally {
     saving.value = false
   }
 }
 
-/** Une première adresse se crée sans confirmation ; remplacer une adresse active se confirme. */
+/**
+ * A first address is created without confirmation; replacing an active address must be confirmed.
+ */
 function requestRotate() {
   confirming.value = 'rotate'
   if (!feed.value?.active) void confirmToken()
@@ -178,15 +182,13 @@ async function copy() {
     await navigator.clipboard.writeText(subscriptionURL.value)
     copied.value = true
   } catch {
-    toast.error('Copie impossible : sélectionnez l’adresse pour la copier.')
+    toast.error(t('calendarApp.copyFailed'))
   }
 }
 
 const createdAt = computed(() =>
   feed.value?.tokenCreatedAt
-    ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(
-        new Date(feed.value.tokenCreatedAt),
-      )
+    ? formatDate(feed.value.tokenCreatedAt, { dateStyle: 'long', timeStyle: 'short' })
     : '',
 )
 
@@ -204,8 +206,8 @@ onMounted(load)
           <component :is="app.icon" class="size-5" />
         </span>
         <div class="min-w-0">
-          <nav aria-label="Fil d’Ariane" class="text-sm text-muted-foreground">
-            <RouterLink to="/apps" class="hover:underline">Apps</RouterLink>
+          <nav :aria-label="t('topbar.breadcrumb')" class="text-sm text-muted-foreground">
+            <RouterLink to="/apps" class="hover:underline">{{ t('nav.apps.title') }}</RouterLink>
           </nav>
           <h2 class="text-2xl font-semibold">{{ app.name }}</h2>
           <p class="text-sm text-muted-foreground">{{ app.description }}</p>
@@ -220,28 +222,29 @@ onMounted(load)
       >
         <PinOff v-if="pins.isPinned(app.id)" class="size-4" aria-hidden="true" />
         <Pin v-else class="size-4" aria-hidden="true" />
-        {{ pins.isPinned(app.id) ? 'Désépingler' : 'Épingler dans la barre' }}
+        {{ pins.isPinned(app.id) ? t('common.unpin') : t('calendarApp.pin') }}
       </Button>
     </header>
 
-    <InlineAlert v-if="error" variant="error" title="Calendrier">{{ error }}</InlineAlert>
-    <p v-if="loading" class="text-sm text-muted-foreground">Chargement…</p>
+    <InlineAlert v-if="error" variant="error" :title="t('apps.calendar.title')">{{
+      error
+    }}</InlineAlert>
+    <p v-if="loading" class="text-sm text-muted-foreground">{{ t('common.loading') }}</p>
 
     <template v-else-if="feed">
       <Card class="grid gap-3 p-4" aria-labelledby="calendar-subscription-title">
         <div>
-          <h2 id="calendar-subscription-title" class="font-semibold">Adresse d’abonnement</h2>
+          <h2 id="calendar-subscription-title" class="font-semibold">
+            {{ t('calendarApp.address') }}
+          </h2>
           <p class="text-sm text-muted-foreground">
-            Une adresse privée que votre agenda interroge lui-même. Toute personne qui la connaît
-            voit les titres et dates des échéances choisies : ne la partagez pas, et régénérez-la en
-            cas de doute.
+            {{ t('calendarApp.addressHint') }}
           </p>
         </div>
 
         <div v-if="subscriptionURL" class="grid gap-3" data-testid="calendar-url">
-          <InlineAlert variant="info" title="Copiez l’adresse maintenant">
-            Elle ne sera plus affichée : Girdra n’en garde qu’une empreinte. Pour l’ajouter à un
-            autre agenda plus tard, régénérez-la.
+          <InlineAlert variant="info" :title="t('calendarApp.copyNow')">
+            {{ t('calendarApp.copyNowHint') }}
           </InlineAlert>
           <div class="flex flex-wrap items-center gap-2">
             <code
@@ -251,31 +254,37 @@ onMounted(load)
             <Button type="button" variant="outline" size="sm" @click="copy">
               <Check v-if="copied" class="size-4" aria-hidden="true" />
               <Copy v-else class="size-4" aria-hidden="true" />
-              {{ copied ? 'Copiée' : 'Copier' }}
+              {{ copied ? t('calendarApp.copied') : t('common.copy') }}
             </Button>
           </div>
           <div v-if="links" class="flex flex-wrap gap-2 text-sm">
-            <a :href="links.webcal" class="font-medium underline">Ouvrir dans Calendrier (Apple)</a>
-            <a :href="links.google" target="_blank" rel="noopener noreferrer" class="underline"
-              >Ajouter à Google Agenda</a
-            >
-            <a :href="links.outlook" target="_blank" rel="noopener noreferrer" class="underline"
-              >Ajouter à Outlook</a
-            >
+            <a :href="links.webcal" class="font-medium underline">{{
+              t('calendarApp.openApple')
+            }}</a>
+            <a :href="links.google" target="_blank" rel="noopener noreferrer" class="underline">{{
+              t('calendarApp.addGoogle')
+            }}</a>
+            <a :href="links.outlook" target="_blank" rel="noopener noreferrer" class="underline">{{
+              t('calendarApp.addOutlook')
+            }}</a>
           </div>
         </div>
         <p v-else-if="feed.active" class="text-sm" data-testid="calendar-active">
-          Adresse active depuis le {{ createdAt }}, se terminant par
-          <code>…{{ feed.tokenHint }}.ics</code>.
+          <MessageText message="calendarApp.active">
+            <template #date>{{ createdAt }}</template>
+            <template #token
+              ><code>{{ `…${feed.tokenHint}.ics` }}</code></template
+            >
+          </MessageText>
         </p>
         <p v-else class="text-sm text-muted-foreground" data-testid="calendar-inactive">
-          Aucune adresse publiée.
+          {{ t('calendarApp.noAddress') }}
         </p>
 
         <div class="flex flex-wrap gap-2">
           <Button type="button" :disabled="saving" @click="requestRotate">
             <RefreshCw class="size-4" aria-hidden="true" />
-            {{ feed.active ? 'Régénérer l’adresse' : 'Créer l’adresse' }}
+            {{ feed.active ? t('calendarApp.regenerate') : t('calendarApp.create') }}
           </Button>
           <Button
             v-if="feed.active"
@@ -285,20 +294,23 @@ onMounted(load)
             @click="confirming = 'revoke'"
           >
             <ShieldOff class="size-4" aria-hidden="true" />
-            Révoquer
+            {{ t('common.revoke') }}
           </Button>
         </div>
       </Card>
 
       <Card class="grid gap-4 p-4" aria-labelledby="calendar-lists-title">
         <div>
-          <h2 id="calendar-lists-title" class="font-semibold">Listes incluses</h2>
+          <h2 id="calendar-lists-title" class="font-semibold">
+            {{ t('calendarApp.includedLists') }}
+          </h2>
           <p class="text-sm text-muted-foreground">
-            Les items ouverts qui ont une échéance apparaissent dans l’agenda ; un item clôturé ou
-            archivé en disparaît à l’actualisation suivante.
+            {{ t('calendarApp.includedHint') }}
           </p>
         </div>
-        <p v-if="!groups.length" class="text-sm text-muted-foreground">Aucune liste.</p>
+        <p v-if="!groups.length" class="text-sm text-muted-foreground">
+          {{ t('calendarApp.noLists') }}
+        </p>
         <fieldset v-for="group in groups" :key="group.id" class="grid gap-2">
           <legend class="flex items-center gap-2 text-sm font-medium">
             <Checkbox
@@ -309,7 +321,7 @@ onMounted(load)
                     ? 'indeterminate'
                     : false
               "
-              :aria-label="`Toutes les listes de ${group.name}`"
+              :aria-label="t('calendarApp.allListsOf', { name: group.name })"
               @update:model-value="
                 toggleGroup(
                   group.lists.map((list) => list.id),
@@ -336,32 +348,31 @@ onMounted(load)
 
       <Card class="grid gap-4 p-4" aria-labelledby="calendar-reminders-title">
         <div>
-          <h2 id="calendar-reminders-title" class="font-semibold">Rappels et actualisation</h2>
+          <h2 id="calendar-reminders-title" class="font-semibold">
+            {{ t('calendarApp.reminders') }}
+          </h2>
           <p class="text-sm text-muted-foreground">
-            Les rappels sont publiés dans l’abonnement (Apple Calendrier et Thunderbird les
-            affichent ; Google Agenda applique ses propres notifications). L’agenda est invité à
-            s’actualiser toutes les heures ; Google Agenda le fait à son rythme, souvent quelques
-            heures.
+            {{ t('calendarApp.remindersHint') }}
           </p>
         </div>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1 text-sm">
-            <span class="font-medium">Échéance sur une journée</span>
+            <span class="font-medium">{{ t('calendarApp.allDay') }}</span>
             <SelectField
               id="calendar-all-day-reminder"
               :model-value="allDayReminder"
               :options="ALL_DAY_REMINDER_OPTIONS"
-              aria-label="Rappel des échéances sur une journée"
+              :aria-label="t('calendarApp.allDayReminder')"
               @update:model-value="allDayReminder = $event as CalendarAllDayReminder"
             />
           </label>
           <label class="grid gap-1 text-sm">
-            <span class="font-medium">Échéance avec une heure</span>
+            <span class="font-medium">{{ t('calendarApp.timed') }}</span>
             <SelectField
               id="calendar-timed-reminder"
               :model-value="timedReminder"
               :options="TIMED_REMINDER_OPTIONS"
-              aria-label="Rappel des échéances avec une heure"
+              :aria-label="t('calendarApp.timedReminder')"
               @update:model-value="timedReminder = $event as CalendarTimedReminder"
             />
           </label>
@@ -369,24 +380,30 @@ onMounted(load)
       </Card>
 
       <div class="flex justify-end">
-        <Button type="button" :disabled="!dirty || saving" @click="save">Enregistrer</Button>
+        <Button type="button" :disabled="!dirty || saving" @click="save">{{
+          t('common.save')
+        }}</Button>
       </div>
     </template>
 
     <Modal
       :open="confirming !== null && !(confirming === 'rotate' && !feed?.active)"
-      :title="confirming === 'revoke' ? 'Révoquer l’adresse ?' : 'Régénérer l’adresse ?'"
-      :description="
+      :title="
         confirming === 'revoke'
-          ? 'Les agendas abonnés ne recevront plus aucune échéance. Vous pourrez créer une nouvelle adresse.'
-          : 'L’adresse actuelle cessera de fonctionner : il faudra réabonner chaque agenda avec la nouvelle.'
+          ? t('calendarApp.revokeConfirm')
+          : t('calendarApp.regenerateConfirm')
+      "
+      :description="
+        confirming === 'revoke' ? t('calendarApp.revokeHint') : t('calendarApp.regenerateHint')
       "
       @close="confirming = null"
     >
       <div class="flex justify-end gap-2">
-        <Button type="button" variant="outline" @click="confirming = null">Annuler</Button>
+        <Button type="button" variant="outline" @click="confirming = null">{{
+          t('common.cancel')
+        }}</Button>
         <Button type="button" :disabled="saving" @click="confirmToken">
-          {{ confirming === 'revoke' ? 'Révoquer' : 'Régénérer' }}
+          {{ confirming === 'revoke' ? t('common.revoke') : t('calendarApp.regenerateAction') }}
         </Button>
       </div>
     </Modal>

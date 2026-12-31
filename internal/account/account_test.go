@@ -156,7 +156,7 @@ func TestLinkIsSingleUseAndStoredHashed(t *testing.T) {
 		t.Fatal("the clear token is stored")
 	}
 
-	if url := issued.URL("https://girdra.example/"); url != "https://girdra.example/mot-de-passe#"+issued.Token {
+	if url := issued.URL("https://girdra.example/"); url != "https://girdra.example/set-password#"+issued.Token {
 		t.Fatalf("url = %q", url)
 	}
 

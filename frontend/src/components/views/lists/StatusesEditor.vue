@@ -5,14 +5,15 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/vue'
 import Modal from '@/components/ui/Modal.vue'
 import type { ListStatus, StatusSet } from '@/lib/api'
 import { STATUS_COLORS, statusColor } from '@/lib/board'
+import { t } from '@/i18n'
 
-/** Jeu enregistré sur une autre liste : il s'applique ici sans être recopié. */
+/** Set saved on another list: it is applied here without being copied. */
 type SharedStatusSet = { listId: string; listName: string; set: StatusSet }
 
 const props = defineProps<{
   statuses: ListStatus[]
   statusSets?: StatusSet[]
-  /** Jeux enregistrés depuis les autres listes, proposés à l'application. */
+  /** Sets saved from the other lists, available to apply. */
   otherStatusSets?: SharedStatusSet[]
   busy?: boolean
   error?: string
@@ -26,9 +27,9 @@ const emit = defineEmits<{
 }>()
 
 const GROUPS: Array<{ value: ListStatus['group']; label: string }> = [
-  { value: 'active', label: 'Actif' },
-  { value: 'done', label: 'Fini' },
-  { value: 'closed', label: 'Fermé (abandonné)' },
+  { value: 'active', label: t('statuses.group.active') },
+  { value: 'done', label: t('statuses.group.done') },
+  { value: 'closed', label: t('statuses.group.closed') },
 ]
 
 const draft = ref<ListStatus[]>([])
@@ -56,12 +57,11 @@ const selectedChoice = computed(() =>
 )
 
 const problem = computed(() => {
-  const names = draft.value.map((status) => status.name.trim().toLocaleLowerCase('fr'))
-  if (!draft.value.length) return 'Gardez au moins un statut.'
-  if (names.some((name) => !name)) return 'Chaque statut doit avoir un nom.'
-  if (new Set(names).size !== names.length) return 'Deux statuts portent le même nom.'
-  if (!draft.value.some((status) => status.group === 'active'))
-    return 'Gardez au moins un statut « Actif » pour commencer le travail.'
+  const names = draft.value.map((status) => status.name.trim().toLowerCase())
+  if (!draft.value.length) return t('statuses.keepOne')
+  if (names.some((name) => !name)) return t('statuses.nameRequired')
+  if (new Set(names).size !== names.length) return t('statuses.duplicate')
+  if (!draft.value.some((status) => status.group === 'active')) return t('statuses.keepActive')
   return ''
 })
 const changed = computed(
@@ -72,7 +72,7 @@ const changed = computed(
 function add() {
   draft.value.push({
     id: '',
-    name: `Statut ${draft.value.length + 1}`,
+    name: t('statuses.defaultName', { number: draft.value.length + 1 }),
     color: 'gray',
     group: 'active',
   })
@@ -96,7 +96,7 @@ function save() {
   let sets = [...(props.statusSets ?? [])]
   if (setName.value.trim()) {
     const existing = sets.find(
-      (set) => set.name.toLocaleLowerCase('fr') === setName.value.trim().toLocaleLowerCase('fr'),
+      (set) => set.name.toLowerCase() === setName.value.trim().toLowerCase(),
     )
     const set: StatusSet = {
       id: existing?.id ?? crypto.randomUUID(),
@@ -110,8 +110,7 @@ function save() {
 }
 function openSet(set: StatusSet | undefined) {
   if (!set) return
-  const sameName = (a: string, b: string) =>
-    a.trim().toLocaleLowerCase('fr') === b.trim().toLocaleLowerCase('fr')
+  const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
   mappingSet.value = set
   mapping.value = Object.fromEntries(
     props.statuses
@@ -140,22 +139,21 @@ function applySet() {
 </script>
 
 <template>
-  <form class="space-y-3" aria-label="Statuts de la liste" @submit.prevent="save">
+  <form class="space-y-3" :aria-label="t('statuses.title')" @submit.prevent="save">
     <p class="text-sm text-muted-foreground">
-      Les statuts forment les colonnes du Board, dans cet ordre. Renommer un statut met à jour ses
-      éléments. Un statut retiré doit être associé à un nouveau statut.
+      {{ t('statuses.hint') }}
     </p>
     <div
       v-if="choices.length"
       class="grid gap-2 rounded-md border bg-muted/20 p-3 sm:grid-cols-[1fr_auto]"
     >
       <label class="grid gap-1 text-sm">
-        Jeu de statuts enregistré
+        {{ t('statuses.savedSet') }}
         <SelectField
           v-model="selectedSet"
-          aria-label="Jeu de statuts enregistré"
+          :aria-label="t('statuses.savedSet')"
           :options="[
-            { value: '', label: 'Choisir un jeu' },
+            { value: '', label: t('statuses.chooseSet') },
             ...choices.map((choice) => ({ value: choice.key, label: choice.label })),
           ]"
         />
@@ -166,7 +164,7 @@ function applySet() {
         :disabled="!selectedSet"
         @click="openSet(selectedChoice?.set)"
       >
-        Appliquer avec mapping
+        {{ t('statuses.applyMapping') }}
       </button>
     </div>
     <ul class="space-y-2">
@@ -182,19 +180,19 @@ function applySet() {
         />
         <input
           v-model="status.name"
-          :aria-label="`Nom du statut ${index + 1}`"
+          :aria-label="t('statuses.name', { number: index + 1 })"
           maxlength="40"
           class="min-w-0 flex-1 rounded-md border bg-background px-2 py-1 text-sm"
         />
         <SelectField
           v-model="status.color"
-          :aria-label="`Couleur de ${status.name}`"
+          :aria-label="t('statuses.colorOf', { name: status.name })"
           class="w-auto"
           :options="STATUS_COLORS.map((color) => ({ value: color.name, label: color.label }))"
         />
         <SelectField
           v-model="status.group"
-          :aria-label="`Sens de ${status.name}`"
+          :aria-label="t('statuses.meaningOf', { name: status.name })"
           class="w-auto"
           :options="GROUPS"
         />
@@ -203,7 +201,7 @@ function applySet() {
             type="button"
             class="rounded p-1.5 hover:bg-muted disabled:opacity-30"
             :disabled="index === 0"
-            :aria-label="`Monter ${status.name}`"
+            :aria-label="t('common.moveUpNamed', { name: status.name })"
             @click="move(index, -1)"
           >
             <ArrowUp class="size-4" aria-hidden="true" />
@@ -212,7 +210,7 @@ function applySet() {
             type="button"
             class="rounded p-1.5 hover:bg-muted disabled:opacity-30"
             :disabled="index === draft.length - 1"
-            :aria-label="`Descendre ${status.name}`"
+            :aria-label="t('common.moveDownNamed', { name: status.name })"
             @click="move(index, 1)"
           >
             <ArrowDown class="size-4" aria-hidden="true" />
@@ -221,7 +219,7 @@ function applySet() {
             type="button"
             class="rounded p-1.5 text-destructive hover:bg-muted disabled:opacity-30"
             :disabled="draft.length <= 1"
-            :aria-label="`Supprimer ${status.name}`"
+            :aria-label="t('common.deleteNamed', { name: status.name })"
             @click="remove(index)"
           >
             <Trash2 class="size-4" aria-hidden="true" />
@@ -235,16 +233,14 @@ function applySet() {
       :disabled="draft.length >= 20"
       @click="add"
     >
-      <Plus class="size-4" aria-hidden="true" /> Ajouter un statut
+      <Plus class="size-4" aria-hidden="true" /> {{ t('statuses.add') }}
     </button>
     <div class="flex flex-wrap items-end gap-2 rounded-md border bg-muted/20 p-3">
       <label class="grid flex-1 gap-1 text-sm">
-        Nom du jeu à enregistrer (facultatif)
+        {{ t('statuses.setName') }}
         <input v-model="setName" class="rounded-md border bg-background px-2 py-1.5" />
       </label>
-      <span class="text-xs text-muted-foreground"
-        >Le jeu reprend l'ordre et les couleurs actuels.</span
-      >
+      <span class="text-xs text-muted-foreground">{{ t('statuses.setHint') }}</span>
     </div>
     <p v-if="problem || error" role="alert" class="text-sm text-destructive">
       {{ problem || error }}
@@ -254,13 +250,13 @@ function applySet() {
       :disabled="busy || !!problem || !changed"
       class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
     >
-      {{ busy ? 'Enregistrement…' : 'Enregistrer les statuts' }}
+      {{ busy ? t('common.saving') : t('statuses.save') }}
     </button>
   </form>
   <Modal
     :open="Boolean(mappingSet)"
-    title="Associer les anciens statuts"
-    description="Les tâches portant un statut retiré seront déplacées vers le statut choisi."
+    :title="t('statuses.mapTitle')"
+    :description="t('statuses.mapHint')"
     @close="mappingSet = null"
   >
     <div class="space-y-4">
@@ -269,7 +265,7 @@ function applySet() {
         <SelectField
           :model-value="mapping[status.name] ?? ''"
           @update:model-value="mapping[status.name] = $event"
-          :aria-label="`Nouveau statut pour ${status.name}`"
+          :aria-label="t('statuses.newFor', { name: status.name })"
           :options="
             (mappingSet?.statuses ?? []).map((candidate) => ({
               value: candidate.name,
@@ -284,14 +280,14 @@ function applySet() {
           class="rounded-md border px-3 py-2 text-sm"
           @click="mappingSet = null"
         >
-          Annuler
+          {{ t('common.cancel') }}
         </button>
         <button
           type="button"
           class="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
           @click="applySet"
         >
-          Appliquer le jeu
+          {{ t('statuses.applySet') }}
         </button>
       </div>
     </div>

@@ -62,7 +62,7 @@ func TestRecoveryLinkOpensTheOwnerAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, token, found := strings.Cut(strings.TrimSpace(out.String()), "https://girdra.example/mot-de-passe#")
+	_, token, found := strings.Cut(strings.TrimSpace(out.String()), "https://girdra.example/set-password#")
 	if !found {
 		t.Fatalf("output = %q", out.String())
 	}

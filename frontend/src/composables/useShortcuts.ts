@@ -14,9 +14,9 @@ import {
 export type ShortcutHandlers = Partial<Record<ShortcutId, (event: KeyboardEvent) => void>>
 
 /**
- * Écoute le clavier pour les raccourcis du registre dont `handlers` fournit l'action. Les
- * raccourcis simples (sans ⌘/Ctrl/Alt) se taisent pendant une saisie et quand une fenêtre
- * modale est ouverte ; un événement déjà traité (`defaultPrevented`) est laissé tel quel.
+ * Listens to the keyboard for the shortcuts of the registry whose action is given by `handlers`.
+ * Simple shortcuts (without ⌘/Ctrl/Alt) are silent while typing and when a modal dialog is open; an
+ * event already handled (`defaultPrevented`) is left as it is.
  */
 export function useShortcuts(
   handlers: () => ShortcutHandlers,
@@ -31,7 +31,7 @@ export function useShortcuts(
     const typing = isTypingTarget(event.target)
     const blocked = typing || hasOpenDialog()
 
-    // Les séquences sont des touches simples : elles ne s'ouvrent ni en saisie ni sous une fenêtre.
+    // Sequences are simple keys: they do not start while typing or below a dialog.
     if (!blocked) {
       const found = sequence.feed(event, candidates.filter(isPlain))
       if (found === 'pending') return
@@ -45,7 +45,7 @@ export function useShortcuts(
     for (const shortcut of candidates) {
       if (shortcut.chords.length !== 1 || !matchesChord(event, shortcut.chords[0]!)) continue
       if (isPlain(shortcut) ? blocked : typing && !shortcut.typing) continue
-      // Entrée, flèches et Retour arrière appartiennent au bouton, au lien ou à l'option focalisés.
+      // Enter, arrows and Backspace belong to the focused button, link or option.
       if (isPlain(shortcut) && ownsKey(shortcut.chords[0]!) && isInteractiveTarget(event.target))
         continue
       event.preventDefault()

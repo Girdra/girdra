@@ -11,12 +11,12 @@ import (
 )
 
 const (
-	loginPath = "/connexion"
+	loginPath = "/login"
 
 	// Error codes read by the sign-in page.
-	errorNotInvited      = "non-invite"
-	errorOIDCUnavailable = "oidc-indisponible"
-	errorUnverifiedEmail = "email-non-verifie"
+	errorNotInvited      = "not-invited"
+	errorOIDCUnavailable = "oidc-unavailable"
+	errorUnverifiedEmail = "email-not-verified"
 )
 
 // loginPage is the sign-in page that comes back to returnTo afterwards.
@@ -27,7 +27,7 @@ func loginPage(returnTo, errorCode string) string {
 	}
 
 	if errorCode != "" {
-		query.Set("erreur", errorCode)
+		query.Set("error", errorCode)
 	}
 
 	if len(query) == 0 {

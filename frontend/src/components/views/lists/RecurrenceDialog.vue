@@ -22,22 +22,24 @@ import {
   MONTH_LABEL,
   ORDINALS,
   ruleInputFromForm,
-  UNIT_LABEL,
+  unitLabel,
   WEEKDAY_LABEL,
+  WEEKDAY_SHORT_LABEL,
   WEEKDAY_ORDER,
   dayOf,
   type RecurrenceForm,
 } from '@/lib/recurrence'
+import { t } from '@/i18n'
 
 /**
- * Éditeur de récurrence d'un item. Les prochaines échéances affichées viennent du serveur (aperçu du
- * brouillon) : l'éditeur traduit des choix en règle, il ne calcule aucune date.
+ * Recurrence editor of an item. The next due dates come from the server (preview of the draft): the
+ * editor translates choices into a rule, it does not compute any date.
  */
 const props = defineProps<{
   open: boolean
   target: RecurrenceTarget
   statuses: ListStatus[]
-  /** Échéance de l'item : jour de départ proposé. */
+  /** Due date of the item: suggested start day. */
   dueAt?: string | undefined
   rule: RecurrenceRule | null
   busy?: boolean
@@ -62,7 +64,7 @@ watch(
 )
 
 const problem = computed(() => formProblem(form.value))
-// l'aperçu ne dépend pas du mode : on peut le montrer avant que le choix soit fait
+// the preview does not depend on the mode: it can be shown before the choice is made
 const previewable = computed(() => !formProblem({ ...form.value, mode: 'new' }))
 
 watch(
@@ -93,8 +95,8 @@ watch(
         occurrences.value = []
         previewError.value =
           cause instanceof ApiError && cause.status === 422
-            ? 'Cette récurrence n’est pas valide. Vérifiez les choix ci-dessus.'
-            : 'Impossible de calculer les prochaines échéances.'
+            ? t('recurrenceDialog.invalid')
+            : t('recurrenceDialog.previewFailed')
       } finally {
         if (mine === token) previewing.value = false
       }
@@ -108,12 +110,12 @@ const summary = computed(() => describeRecurrence(ruleInputFromForm(form.value))
 const monthly = computed(
   () => form.value.frequency === 'monthly' || form.value.frequency === 'yearly',
 )
-const unit = computed(() => UNIT_LABEL[form.value.frequency][form.value.interval === 1 ? 0 : 1])
+const unit = computed(() => unitLabel(form.value.frequency, form.value.interval))
 const triggerOptions = computed(() => [
-  { value: '', label: 'À la clôture (comportement standard)' },
+  { value: '', label: t('recurrenceDialog.onClose') },
   ...props.statuses.map((status) => ({
     value: status.name,
-    label: `À l’arrivée dans « ${status.name} »`,
+    label: t('recurrenceDialog.onStatus', { status: status.name }),
   })),
 ])
 
@@ -122,11 +124,11 @@ const PRESETS: Array<{
   frequency: RecurrenceFrequency
   weekdays?: RecurrenceWeekday[]
 }> = [
-  { label: 'Chaque jour', frequency: 'daily' },
-  { label: 'Chaque semaine', frequency: 'weekly' },
-  { label: 'Jours ouvrés', frequency: 'weekly', weekdays: [1, 2, 3, 4, 5] },
-  { label: 'Chaque mois', frequency: 'monthly' },
-  { label: 'Chaque année', frequency: 'yearly' },
+  { label: t('recurrenceDialog.daily'), frequency: 'daily' },
+  { label: t('recurrenceDialog.weekly'), frequency: 'weekly' },
+  { label: t('recurrenceDialog.workdays'), frequency: 'weekly', weekdays: [1, 2, 3, 4, 5] },
+  { label: t('recurrenceDialog.monthly'), frequency: 'monthly' },
+  { label: t('recurrenceDialog.yearly'), frequency: 'yearly' },
 ]
 function preset(entry: (typeof PRESETS)[number]) {
   form.value = {
@@ -156,12 +158,12 @@ const chip =
 <template>
   <Modal
     :open="open"
-    :title="rule ? 'Modifier la récurrence' : 'Répéter cet élément'"
-    description="Le serveur calcule les échéances ; les dates sont en UTC."
+    :title="rule ? t('recurrenceDialog.edit') : t('recurrenceDialog.repeat')"
+    :description="t('recurrenceDialog.hint')"
     @close="emit('close')"
   >
     <form class="space-y-4" @submit.prevent="submit">
-      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Modèles de récurrence">
+      <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t('recurrenceDialog.presets')">
         <button
           v-for="entry in PRESETS"
           :key="entry.label"
@@ -174,31 +176,31 @@ const chip =
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-sm">
-        <span>Répéter tous les</span>
+        <span>{{ t('recurrenceDialog.every') }}</span>
         <input
           v-model.number="form.interval"
           type="number"
           min="1"
           max="999"
-          aria-label="Intervalle"
+          :aria-label="t('recurrenceDialog.interval')"
           :class="[control, 'w-20']"
         />
         <SelectField
           :model-value="form.frequency"
-          aria-label="Unité"
+          :aria-label="t('recurrenceDialog.unit')"
           class="w-32"
           :options="[
-            { value: 'daily', label: form.interval === 1 ? 'jour' : 'jours' },
-            { value: 'weekly', label: form.interval === 1 ? 'semaine' : 'semaines' },
-            { value: 'monthly', label: 'mois' },
-            { value: 'yearly', label: form.interval === 1 ? 'année' : 'ans' },
+            { value: 'daily', label: unitLabel('daily', form.interval) },
+            { value: 'weekly', label: unitLabel('weekly', form.interval) },
+            { value: 'monthly', label: unitLabel('monthly', form.interval) },
+            { value: 'yearly', label: unitLabel('yearly', form.interval) },
           ]"
           @update:model-value="form.frequency = $event as typeof form.frequency"
         />
       </div>
 
       <fieldset v-if="form.frequency === 'weekly'" class="grid gap-1.5">
-        <legend class="mb-1 text-sm">Les jours suivants</legend>
+        <legend class="mb-1 text-sm">{{ t('recurrenceDialog.onDays') }}</legend>
         <div class="flex flex-wrap gap-1.5">
           <label
             v-for="day in WEEKDAY_ORDER"
@@ -211,7 +213,7 @@ const chip =
               :checked="form.weekdays.includes(day)"
               @change="toggleWeekday(day)"
             />
-            {{ WEEKDAY_LABEL[day].slice(0, 3) }}.
+            {{ WEEKDAY_SHORT_LABEL[day] }}
             <span class="sr-only">{{ WEEKDAY_LABEL[day] }}</span>
           </label>
         </div>
@@ -219,13 +221,17 @@ const chip =
 
       <fieldset v-if="monthly" class="grid gap-2">
         <legend class="mb-1 text-sm">
-          {{ form.frequency === 'yearly' ? 'Le jour de l’année' : 'Le jour du mois' }}
+          {{
+            form.frequency === 'yearly'
+              ? t('recurrenceDialog.dayOfYear')
+              : t('recurrenceDialog.dayOfMonth')
+          }}
         </legend>
         <div v-if="form.frequency === 'yearly'" class="flex items-center gap-2 text-sm">
-          <span>En</span>
+          <span>{{ t('recurrenceDialog.in') }}</span>
           <SelectField
             :model-value="String(form.month)"
-            aria-label="Mois"
+            :aria-label="t('recurrenceDialog.month')"
             class="w-40"
             :options="MONTH_LABEL.map((name, index) => ({ value: String(index + 1), label: name }))"
             @update:model-value="form.month = Number($event)"
@@ -233,23 +239,23 @@ const chip =
         </div>
         <label class="flex flex-wrap items-center gap-2 text-sm">
           <input v-model="form.by" type="radio" value="day" name="recurrence-by" />
-          Le
+          {{ t('recurrenceDialog.on') }}
           <input
             v-model.number="form.dayOfMonth"
             type="number"
             min="1"
             max="31"
-            aria-label="Jour du mois"
+            :aria-label="t('recurrenceDialog.monthDay')"
             :disabled="form.by !== 'day'"
             :class="[control, 'w-20']"
           />
         </label>
         <label class="flex flex-wrap items-center gap-2 text-sm">
           <input v-model="form.by" type="radio" value="position" name="recurrence-by" />
-          Le
+          {{ t('recurrenceDialog.on') }}
           <SelectField
             :model-value="String(form.ordinal)"
-            aria-label="Rang"
+            :aria-label="t('recurrenceDialog.rank')"
             :disabled="form.by !== 'position'"
             class="w-32"
             :options="ORDINALS.map((entry) => ({ value: String(entry.value), label: entry.label }))"
@@ -257,7 +263,7 @@ const chip =
           />
           <SelectField
             :model-value="String(form.positionWeekday)"
-            aria-label="Jour de la semaine"
+            :aria-label="t('recurrenceDialog.weekday')"
             :disabled="form.by !== 'position'"
             class="w-36"
             :options="
@@ -267,47 +273,53 @@ const chip =
           />
         </label>
         <p class="ds-caption text-fg-tertiary">
-          Si le mois est trop court, l’échéance tombe son dernier jour (31 → 28, 29 ou 30).
+          {{ t('recurrenceDialog.shortMonth') }}
         </p>
       </fieldset>
 
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="grid min-w-0 gap-1 text-sm">
-          Premier jour
+          {{ t('recurrenceDialog.start') }}
           <input v-model="form.start" type="date" :class="control" />
         </label>
         <fieldset class="grid min-w-0 gap-1 text-sm">
-          <legend class="mb-1">Fin</legend>
+          <legend class="mb-1">{{ t('recurrenceDialog.end') }}</legend>
           <label class="flex items-center gap-2">
-            <input v-model="form.end" type="radio" value="never" name="recurrence-end" />Jamais
+            <input v-model="form.end" type="radio" value="never" name="recurrence-end" />{{
+              t('recurrenceDialog.never')
+            }}
           </label>
           <label class="flex flex-wrap items-center gap-2">
-            <input v-model="form.end" type="radio" value="date" name="recurrence-end" />Le
+            <input v-model="form.end" type="radio" value="date" name="recurrence-end" />{{
+              t('recurrenceDialog.on')
+            }}
             <input
               v-model="form.endDate"
               type="date"
-              aria-label="Date de fin"
+              :aria-label="t('recurrenceDialog.endDate')"
               :disabled="form.end !== 'date'"
               :class="[control, 'w-40']"
             />
           </label>
           <label class="flex flex-wrap items-center gap-2">
-            <input v-model="form.end" type="radio" value="count" name="recurrence-end" />Après
+            <input v-model="form.end" type="radio" value="count" name="recurrence-end" />{{
+              t('recurrenceDialog.after')
+            }}
             <input
               v-model.number="form.count"
               type="number"
               min="1"
-              aria-label="Nombre d’occurrences"
+              :aria-label="t('recurrenceDialog.count')"
               :disabled="form.end !== 'count'"
               :class="[control, 'w-20']"
             />
-            fois
+            {{ t('recurrenceDialog.times') }}
           </label>
         </fieldset>
       </div>
 
       <fieldset class="grid gap-2" aria-describedby="recurrence-mode-hint">
-        <legend class="mb-1 text-sm">À chaque échéance</legend>
+        <legend class="mb-1 text-sm">{{ t('recurrenceDialog.onEach') }}</legend>
         <label
           v-for="entry in MODES"
           :key="entry.mode"
@@ -325,33 +337,33 @@ const chip =
             <span class="ds-caption block break-words text-fg-secondary">{{ entry.help }}</span>
           </span>
         </label>
-        <p id="recurrence-mode-hint" class="sr-only">Ce choix est obligatoire.</p>
+        <p id="recurrence-mode-hint" class="sr-only">{{ t('recurrenceDialog.required') }}</p>
       </fieldset>
 
       <label v-if="form.mode === 'new_task'" class="grid gap-1 text-sm">
-        Créer la tâche suivante
+        {{ t('recurrenceDialog.createNext') }}
         <SelectField
           v-model="form.triggerStatus"
-          aria-label="Statut déclencheur"
+          :aria-label="t('recurrenceDialog.trigger')"
           :class="control"
           :options="triggerOptions"
         />
         <span class="ds-caption text-fg-tertiary">
-          La tâche suivante est créée une seule fois quand cette tâche entre dans le statut choisi.
+          {{ t('recurrenceDialog.triggerHint') }}
         </span>
       </label>
 
       <section
-        aria-label="Prochaines échéances"
+        :aria-label="t('recurrence.upcoming')"
         aria-live="polite"
         class="rounded-lg border border-dashed border-line-strong p-3 text-sm"
       >
         <p class="ds-caption mb-1 text-fg-tertiary">
-          Prochaines échéances (calculées par le serveur)
+          {{ t('recurrenceDialog.upcoming') }}
         </p>
         <p class="ds-body-sm mb-1 break-words font-medium">{{ summary }}</p>
         <p v-if="previewing && !occurrences.length" class="ds-caption text-fg-tertiary">
-          Calcul en cours…
+          {{ t('recurrenceDialog.computing') }}
         </p>
         <ol v-else-if="occurrences.length" class="grid gap-0.5">
           <li v-for="at in occurrences" :key="at" class="ds-body-sm">
@@ -362,7 +374,7 @@ const chip =
           {{ previewError }}
         </p>
         <p v-else-if="previewable" class="ds-caption text-fg-warning">
-          Aucune échéance à venir avec ces choix.
+          {{ t('recurrenceDialog.noUpcoming') }}
         </p>
         <p v-else class="ds-caption text-fg-tertiary">{{ problem }}</p>
       </section>
@@ -370,9 +382,9 @@ const chip =
       <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
       <p v-if="problem && previewable" class="ds-caption text-fg-secondary">{{ problem }}</p>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="emit('close')">Annuler</Button>
+        <Button variant="outline" @click="emit('close')">{{ t('common.cancel') }}</Button>
         <Button type="submit" :disabled="busy || Boolean(problem)">
-          {{ busy ? 'Enregistrement…' : rule ? 'Enregistrer' : 'Activer la récurrence' }}
+          {{ busy ? t('common.saving') : rule ? t('common.save') : t('recurrenceDialog.enable') }}
         </Button>
       </div>
     </form>

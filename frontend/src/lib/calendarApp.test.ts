@@ -39,44 +39,44 @@ const folder = (id: string, spaceId: string, name: string, order: number) =>
     version: 1,
   }) as OrganizationFolder
 
-describe('app Calendrier', () => {
-  it('est déclarée dans le catalogue des apps', () => {
-    expect(findApp('calendrier')?.to).toBe('/apps/calendrier')
+describe('Calendar app', () => {
+  it('is declared in the catalog of apps', () => {
+    expect(findApp('calendrier')?.to).toBe('/apps/calendar')
   })
 
-  it('regroupe les listes actives par espace, dans l’ordre de la barre latérale', () => {
+  it('groups the active lists by space, in the order of the sidebar', () => {
     const groups = calendarGroups(
       [
-        list({ id: 'b', name: 'Travaux', spaceId: 'maison', folderId: 'f', order: 2 }),
-        list({ id: 'a', name: 'Courses', spaceId: 'maison', order: 1 }),
-        list({ id: 'x', name: 'Archivée', spaceId: 'maison', archivedAt: '2026-01-01' }),
+        list({ id: 'b', name: 'Works', spaceId: 'home', folderId: 'f', order: 2 }),
+        list({ id: 'a', name: 'Groceries', spaceId: 'home', order: 1 }),
+        list({ id: 'x', name: 'Archived', spaceId: 'home', archivedAt: '2026-01-01' }),
         list({ id: 'p', name: 'Girdra', spaceId: 'projets' }),
-        list({ id: 'o', name: 'Orpheline', spaceId: 'ancien' }),
+        list({ id: 'o', name: 'Orphan', spaceId: 'ancien' }),
       ],
       [
-        space('projets', 'Projets', 2),
-        space('maison', 'Maison', 1),
-        space('ancien', 'Ancien', 0, '2026-01-01'),
+        space('projets', 'Projects', 2),
+        space('home', 'Home', 1),
+        space('ancien', 'Old', 0, '2026-01-01'),
       ],
-      [folder('f', 'maison', 'Chantier', 0)],
+      [folder('f', 'home', 'Building site', 0)],
     )
 
     expect(groups.map((group) => [group.name, group.lists.map((value) => value.label)])).toEqual([
-      ['Maison', ['Courses', 'Chantier · Travaux']],
-      ['Projets', ['Girdra']],
-      ['Autres listes', ['Orpheline']],
+      ['Home', ['Groceries', 'Building site · Works']],
+      ['Projects', ['Girdra']],
+      ['Other lists', ['Orphan']],
     ])
   })
 
-  it('prépare les liens d’abonnement webcal, Google et Outlook', () => {
-    const links = subscriptionLinks('https://maison.example/api/calendar/hcal_x.ics')
-    if (!links) throw new Error('Lien de calendrier invalide')
-    expect(links.webcal).toBe('webcal://maison.example/api/calendar/hcal_x.ics')
+  it('prepares the webcal, Google and Outlook subscription links', () => {
+    const links = subscriptionLinks('https://home.example/api/calendar/hcal_x.ics')
+    if (!links) throw new Error('Invalid calendar link')
+    expect(links.webcal).toBe('webcal://home.example/api/calendar/hcal_x.ics')
     expect(links.google).toBe(
-      'https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fmaison.example%2Fapi%2Fcalendar%2Fhcal_x.ics',
+      'https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fhome.example%2Fapi%2Fcalendar%2Fhcal_x.ics',
     )
     expect(links.outlook).toContain(
-      encodeURIComponent('https://maison.example/api/calendar/hcal_x.ics'),
+      encodeURIComponent('https://home.example/api/calendar/hcal_x.ics'),
     )
   })
 })

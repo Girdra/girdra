@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('keeps an optimistic Board move visible while the replica publishes another item @bureau', async ({
+test('keeps an optimistic Board move visible while the replica publishes another item @desktop', async ({
   page,
 }) => {
   await page.context().addInitScript(() => {
@@ -10,18 +10,18 @@ test('keeps an optimistic Board move visible while the replica publishes another
   })
 
   const statuses = [
-    { id: 'todo', name: 'À faire', color: 'gray', group: 'active' },
-    { id: 'doing', name: 'En cours', color: 'blue', group: 'active' },
-    { id: 'done', name: 'Terminé', color: 'green', group: 'done' },
+    { id: 'todo', name: 'To do', color: 'gray', group: 'active' },
+    { id: 'doing', name: 'In progress', color: 'blue', group: 'active' },
+    { id: 'done', name: 'Done', color: 'green', group: 'done' },
   ]
   const initialItems = [
     {
       id: 'item-1',
       listId: 'list-1',
       type: 'task',
-      title: 'Carte déplacée',
+      title: 'Moved card',
       description: '',
-      status: 'À faire',
+      status: 'To do',
       order: 1024,
       version: 1,
     },
@@ -29,9 +29,9 @@ test('keeps an optimistic Board move visible while the replica publishes another
       id: 'item-2',
       listId: 'list-1',
       type: 'task',
-      title: 'Autre carte',
+      title: 'Other card',
       description: '',
-      status: 'À faire',
+      status: 'To do',
       order: 2048,
       version: 1,
     },
@@ -39,9 +39,9 @@ test('keeps an optimistic Board move visible while the replica publishes another
       id: 'item-3',
       listId: 'list-1',
       type: 'task',
-      title: 'Déjà en cours',
+      title: 'Already in progress',
       description: '',
-      status: 'En cours',
+      status: 'In progress',
       order: 1024,
       version: 1,
     },
@@ -102,7 +102,7 @@ test('keeps an optimistic Board move visible while the replica publishes another
       await streamGate
       eventReady = true
       serverItems = serverItems.map((item) =>
-        item.id === 'item-2' ? { ...item, title: 'Autre carte synchronisée', version: 2 } : item,
+        item.id === 'item-2' ? { ...item, title: 'Other synchronized card', version: 2 } : item,
       )
       const event = {
         workspaceId: 'space-1',
@@ -200,7 +200,7 @@ test('keeps an optimistic Board move visible while the replica publishes another
           {
             id: 'space-1',
             ownerId: 'replica-dnd@girdra.test',
-            name: 'Espace sync',
+            name: 'Space sync',
             description: '',
             icon: '',
             color: '',
@@ -219,11 +219,11 @@ test('keeps an optimistic Board move visible while the replica publishes another
   })
 
   try {
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
     await page.getByRole('tab', { name: 'Board' }).click()
-    const column = (name: string) => page.getByRole('region', { name: `Colonne ${name}` })
-    const source = column('À faire')
-    const target = column('En cours')
+    const column = (name: string) => page.getByRole('region', { name: `Column ${name}` })
+    const source = column('To do')
+    const target = column('In progress')
     await expect(source.locator('[data-dnd-id="item-1"]')).toBeVisible()
     await streamStarted
 
@@ -237,7 +237,7 @@ test('keeps an optimistic Board move visible while the replica publishes another
     await expect(target.locator('[data-dnd-id="item-1"]')).toBeVisible()
     const initialListReads = itemListReads
     releaseStream()
-    await expect(source.locator('[data-dnd-id="item-2"]')).toContainText('Autre carte synchronisée')
+    await expect(source.locator('[data-dnd-id="item-2"]')).toContainText('Other synchronized card')
     await expect(target.locator('[data-dnd-id="item-1"]')).toBeVisible()
     await expect(source.locator('[data-dnd-id="item-1"]')).toHaveCount(0)
     expect(itemListReads).toBe(initialListReads)
@@ -246,7 +246,7 @@ test('keeps an optimistic Board move visible while the replica publishes another
     await expect(target.locator('[data-dnd-id="item-1"]')).toBeVisible()
     await expect
       .poll(() => serverItems.find((item) => item.id === 'item-1')?.status)
-      .toBe('En cours')
+      .toBe('In progress')
   } finally {
     releaseStream()
     releaseBulkWrite()

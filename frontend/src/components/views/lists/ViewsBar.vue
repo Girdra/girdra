@@ -13,22 +13,23 @@ import { cn } from '@/lib/utils'
 import { dropIntent } from '@/lib/dropIntent'
 import { finalIndex } from '@/lib/treeDrop'
 import { useShareDialog } from '@/composables/useShareDialog'
+import { t } from '@/i18n'
 
 /**
- * Barre de vues d'une liste : la vue active est très marquée, l'état de chaque vue (épinglée,
- * protégée, par défaut, modifiée) se lit sur son onglet, et son menu propose toutes ses actions.
+ * View bar of a list: the active view stands out, the state of each view (pinned, protected,
+ * default, changed) can be read on its tab, and its menu offers all its actions.
  */
 const props = defineProps<{
   tabs: ViewTab[]
   activeId: string
   busy?: boolean
-  /** La vue active a des changements non enregistrés. */
+  /** The active view has unsaved changes. */
   modified?: boolean
-  /** Vues qui ont des changements non enregistrés, ouvertes ou non. */
+  /** Views that have unsaved changes, open or not. */
   modifiedIds?: string[]
-  /** Vues enregistrées automatiquement. */
+  /** Views saved automatically. */
   autosaveIds?: string[]
-  /** Utilisateur non administrateur : consulte les vues partagées sans les gérer. */
+  /** Member who is not an administrator: reads the shared views without managing them. */
   readonly?: boolean
 }>()
 const emit = defineEmits<{
@@ -41,7 +42,7 @@ const emit = defineEmits<{
   'toggle-protected': [id: string]
   duplicate: [id: string]
   'save-template': [id: string]
-  /** `delta` : nombre de places parmi les vues du même groupe (négatif vers le début). */
+  /** `delta`: number of places among the views of the same group (negative towards the start). */
   move: [id: string, delta: number]
   'move-to-start': [id: string]
   'copy-link': [id: string]
@@ -75,9 +76,9 @@ function focusTab(id: string) {
 }
 
 /**
- * Où tomberait l'onglet glissé sur `id` : avant ou après (moitié gauche / droite de l'onglet, comme
- * les moitiés haute / basse des lignes), ou en première position sur une vue intégrée. `null` quand
- * le dépôt est refusé ou ne change rien.
+ * Where the dragged tab would land on `id`: before or after (left / right half of the tab, like the
+ * top / bottom halves of the rows), or in first position on a built-in view. `null` when the drop
+ * is refused or changes nothing.
  */
 function dropPlan(event: DragEvent, id: string) {
   const source = props.tabs.findIndex((tab) => tab.id === draggedTab.value)
@@ -96,7 +97,7 @@ function dropPlan(event: DragEvent, id: string) {
     return null
   if (destination.builtin) return { dragged, start: true as const }
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  // Sans mesure, l'onglet prend la place de celui qu'il vise.
+  // Without a measure, the tab takes the place of the one it targets.
   const position =
     rect.width <= 0
       ? source < target
@@ -108,7 +109,7 @@ function dropPlan(event: DragEvent, id: string) {
   const final = finalIndex(source, target, position)
   return final === null ? null : { dragged, start: false as const, delta: final - source, position }
 }
-/** Trait de 2 px au bord de l'onglet visé : à gauche pour « avant », à droite pour « après ». */
+/** 2 px line at the edge of the target tab: on the left for “before”, on the right for “after”. */
 const dropHint = ref<{ id: string; position: 'before' | 'after' | 'start' } | null>(null)
 function overTab(event: DragEvent, id: string) {
   const plan = dropPlan(event, id)
@@ -158,7 +159,7 @@ function openDialog(kind: 'rename' | 'icon' | 'remove', tab: ViewTab) {
   dialog.value = { kind, id: tab.id }
 }
 
-/** Exécute le choix `id` du menu de la vue `tab`. */
+/** Runs the choice `id` of the menu of the view `tab`. */
 function run(tab: ViewTab, id: string) {
   switch (id) {
     case 'rename':
@@ -211,7 +212,7 @@ function confirmRemove() {
   <div class="flex min-w-0 items-center gap-1">
     <div
       role="tablist"
-      aria-label="Vues de la liste"
+      :aria-label="t('viewTabs.label')"
       class="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto overflow-y-hidden"
     >
       <template v-for="(tab, index) in tabs" :key="tab.id">
@@ -220,7 +221,7 @@ function confirmRemove() {
           v-bind="
             tab.builtin || readonly
               ? {}
-              : { entries: entriesFor(tab), label: `Actions de la vue ${tab.name}` }
+              : { entries: entriesFor(tab), label: t('viewTabs.actions', { name: tab.name }) }
           "
           @select="(id: string) => run(tab, id)"
         >
@@ -265,27 +266,34 @@ function confirmRemove() {
               <Pin
                 v-if="tab.pinned && !tab.builtin"
                 class="size-3 shrink-0 text-ic-secondary"
-                aria-label="Vue épinglée"
+                :aria-label="t('viewTabs.pinned')"
               />
-              <Lock v-if="tab.protected" class="size-3 shrink-0" aria-label="Vue protégée" />
+              <Lock
+                v-if="tab.protected"
+                class="size-3 shrink-0"
+                :aria-label="t('viewTabs.protected')"
+              />
               <Star
                 v-if="tab.isDefault"
                 class="size-3 shrink-0 text-fg-warning"
-                aria-label="Vue par défaut"
+                :aria-label="t('viewTabs.default')"
               />
               <template v-if="isModified(tab)">
                 <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-fg-warning" />
-                <span class="sr-only">(modifiée)</span>
+                <span class="sr-only">{{ t('viewTabs.changed') }}</span>
               </template>
             </button>
           </div>
         </component>
       </template>
     </div>
-    <!-- Hors de la liste d'onglets (un onglet ne contient que son bouton) : actions de la vue active ; clic droit sur un onglet pour les autres. -->
+    <!--
+      Outside the tab list (a tab only contains its button): actions of the active view; right click
+      on a tab for the others.
+    -->
     <ItemActionsMenu
       v-if="activeTab && !readonly"
-      :label="`Actions de la vue ${activeTab.name}`"
+      :label="t('viewTabs.actions', { name: activeTab.name })"
       :entries="entriesFor(activeTab)"
       class="size-8 pointer-fine:opacity-100"
       @select="(id: string) => run(activeTab!, id)"
@@ -298,24 +306,26 @@ function confirmRemove() {
       :disabled="busy"
       @click="emit('add')"
     >
-      <Plus class="size-4" aria-hidden="true" /><span class="max-sm:sr-only">Vue</span>
+      <Plus class="size-4" aria-hidden="true" /><span class="max-sm:sr-only">{{
+        t('common.view')
+      }}</span>
     </Button>
   </div>
 
-  <Modal :open="dialog?.kind === 'rename'" title="Renommer la vue" @close="dialog = null">
+  <Modal :open="dialog?.kind === 'rename'" :title="t('viewTabs.rename')" @close="dialog = null">
     <form class="space-y-4" @submit.prevent="submitRename">
       <label class="grid gap-1 text-sm">
-        Nom de la vue
+        {{ t('view.name') }}
         <Input v-model="draftName" required maxlength="80" />
       </label>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="dialog = null">Annuler</Button>
-        <Button type="submit" :disabled="!draftName.trim()">Renommer</Button>
+        <Button variant="outline" @click="dialog = null">{{ t('common.cancel') }}</Button>
+        <Button type="submit" :disabled="!draftName.trim()">{{ t('common.rename') }}</Button>
       </div>
     </form>
   </Modal>
-  <Modal :open="dialog?.kind === 'icon'" title="Icône de la vue" @close="dialog = null">
-    <div class="flex flex-wrap gap-2" role="group" aria-label="Icônes disponibles">
+  <Modal :open="dialog?.kind === 'icon'" :title="t('viewTabs.icon')" @close="dialog = null">
+    <div class="flex flex-wrap gap-2" role="group" :aria-label="t('viewTabs.icons')">
       <button
         v-for="icon in VIEW_ICONS"
         :key="icon.name"
@@ -332,19 +342,18 @@ function confirmRemove() {
         class="rounded-lg border px-3 text-sm hover:bg-accent"
         @click="chooseIcon('')"
       >
-        Icône du type
+        {{ t('viewTabs.typeIcon') }}
       </button>
     </div>
   </Modal>
-  <Modal :open="dialog?.kind === 'remove'" title="Supprimer la vue" @close="dialog = null">
+  <Modal :open="dialog?.kind === 'remove'" :title="t('viewTabs.delete')" @close="dialog = null">
     <div class="space-y-4">
       <p class="text-sm">
-        La vue « {{ dialogTab?.name }} » sera archivée. Les éléments de la liste ne sont pas
-        modifiés.
+        {{ t('viewTabs.deleteHint', { name: dialogTab?.name }) }}
       </p>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="dialog = null">Annuler</Button>
-        <Button variant="danger" @click="confirmRemove">Supprimer la vue</Button>
+        <Button variant="outline" @click="dialog = null">{{ t('common.cancel') }}</Button>
+        <Button variant="danger" @click="confirmRemove">{{ t('viewTabs.delete') }}</Button>
       </div>
     </div>
   </Modal>

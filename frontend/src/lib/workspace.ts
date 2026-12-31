@@ -1,4 +1,6 @@
 import type { OrganizationFolder, OrganizationList, OrganizationSpace } from '@/lib/api'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
 export type FolderNode = { folder: OrganizationFolder; lists: OrganizationList[] }
 export type SpaceNode = {
@@ -15,7 +17,7 @@ export type MoveDestination = { key: string; label: string; spaceId: string; fol
 export const ORPHAN_SPACE_ID = 'space:orphans'
 
 const byOrder = <T extends { order?: number; name: string }>(a: T, b: T) =>
-  (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, 'fr')
+  (a.order ?? 0) - (b.order ?? 0) || compareText(a.name, b.name)
 
 const isActive = (value: { archivedAt?: string }) => !value.archivedAt
 
@@ -67,7 +69,7 @@ export function buildWorkspaceTree(
     nodes.push({
       space: null,
       id: ORPHAN_SPACE_ID,
-      name: 'Autres listes',
+      name: t('hierarchy.otherLists'),
       folders: [],
       lists: orphans,
     })
@@ -146,33 +148,33 @@ export type PageCrumb = { label: string; to?: string }
 export type PageHeading = { title: string; crumbs: PageCrumb[] }
 
 /**
- * Titres des pages absentes de la navigation principale. Sans eux, le fil d’Ariane et l’onglet
- * du navigateur retombaient sur le titre générique « Girdra ».
+ * Titles of the pages absent from the main navigation. Without them, the breadcrumb and the browser
+ * tab fell back to the generic title “Girdra”.
  */
 export const SECONDARY_PAGE_TITLES: Record<string, string> = {
-  '/archives': 'Archives',
-  '/apps/calendrier': 'Calendrier',
-  '/apps/github/journal': 'GitHub : journal',
-  '/parametres/compte': 'Mon compte',
-  '/parametres/automatisations': 'Automatisations',
-  '/parametres/connecteurs': 'Connecteurs',
-  '/parametres/types': 'Types de tâches',
-  '/parametres/utilisateurs': 'Utilisateurs',
-  '/parametres/applications': 'Applications',
-  '/parametres/modeles': 'Modèles d’items',
+  '/archive': t('nav.archive.title'),
+  '/apps/calendar': t('apps.calendar.title'),
+  '/apps/github/log': t('nav.githubLog.title'),
+  '/settings/account': t('profile.account'),
+  '/settings/automations': t('automation.title'),
+  '/settings/connectors': t('settings.connectors.title'),
+  '/settings/types': t('settings.itemTypes.title'),
+  '/settings/members': t('members.title'),
+  '/settings/applications': t('links.applications'),
+  '/settings/templates': t('settings.itemTemplates.title'),
 }
 
-/** Page parente affichée dans le fil d’Ariane des sous-pages. */
+/** Parent page shown in the breadcrumb of the sub-pages. */
 const PARENT_PAGES: Array<{ prefix: string; path: string }> = [
-  { prefix: '/parametres/', path: '/parametres' },
+  { prefix: '/settings/', path: '/settings' },
   { prefix: '/apps/', path: '/apps' },
 ]
 
 /**
- * Title and breadcrumb of the page header. A list shows its place in the hierarchy
- * (Espace / Dossier) above its own name; any other page shows its known title, never a
- * generic fallback that hides where the user is. Le titre courant est rendu par le `h1` de
- * la barre : le fil d’Ariane ne le répète donc jamais.
+ * Title and breadcrumb of the page header. A list shows its place in the hierarchy (Space / Folder)
+ * above its own name; any other page shows its known title, never a generic fallback that hides
+ * where the user is. The current title is rendered by the `h1` of the bar: the breadcrumb therefore
+ * never repeats it.
  */
 export function pageHeading(
   path: string,
@@ -180,8 +182,8 @@ export function pageHeading(
   tree: SpaceNode[],
   titles: Record<string, string>,
 ): PageHeading {
-  const home: PageCrumb = { label: 'Accueil', to: '/' }
-  if (path === '/listes' && listId) {
+  const home: PageCrumb = { label: t('nav.home.title'), to: '/' }
+  if (path === '/lists' && listId) {
     const trail = breadcrumbForList(tree, listId)
     const list = trail.at(-1)
     if (list) {

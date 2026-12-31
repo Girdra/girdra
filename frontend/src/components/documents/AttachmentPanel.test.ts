@@ -35,7 +35,7 @@ function responseForAttachment(url: string) {
 }
 
 describe('AttachmentPanel', () => {
-  it('charge aperçu et téléchargement avec les octets authentifiés, sans navigation non authentifiée', async () => {
+  it('loads the preview and the download with the authenticated bytes, without unauthenticated navigation', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
       responseForAttachment(String(input)),
     )
@@ -58,15 +58,13 @@ describe('AttachmentPanel', () => {
     })
     await flushPromises()
 
-    document
-      .querySelector<HTMLButtonElement>('button[aria-label="Prévisualiser photo.jpg"]')
-      ?.click()
+    document.querySelector<HTMLButtonElement>('button[aria-label="Preview photo.jpg"]')?.click()
     await flushPromises()
     expect(document.querySelector('img[alt="photo.jpg"]')?.getAttribute('src')).toBe(
       'blob:attachment-preview',
     )
 
-    document.querySelector<HTMLButtonElement>('button[aria-label="Télécharger photo.jpg"]')?.click()
+    document.querySelector<HTMLButtonElement>('button[aria-label="Download photo.jpg"]')?.click()
     await flushPromises()
 
     const previewCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/preview'))
@@ -77,7 +75,7 @@ describe('AttachmentPanel', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:attachment-preview')
   })
 
-  it('laisse le navigateur mobile proposer le choix de source du fichier', async () => {
+  it('lets the mobile browser offer the source of the file', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => responseForAttachment(String(input))),

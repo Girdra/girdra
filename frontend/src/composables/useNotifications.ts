@@ -7,6 +7,7 @@ import type {
   NotificationSubscription,
   WebPushSubscriptionInput,
 } from '@/types/api'
+import { t } from '@/i18n'
 
 const notifications = ref<GirdraNotification[]>([])
 const subscriptions = ref<NotificationSubscription[]>([])
@@ -47,7 +48,7 @@ function base64UrlToBytes(value: string) {
 function subscriptionPayload(subscription: PushSubscription): WebPushSubscriptionInput {
   const json = subscription.toJSON()
   if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth)
-    throw new Error('Le navigateur a fourni une souscription Web Push incomplète.')
+    throw new Error('The browser returned an incomplete Web Push subscription.')
   return {
     channel: 'web_push',
     endpoint: json.endpoint,
@@ -69,7 +70,7 @@ export function useNotifications() {
         api.notificationSubscriptions(),
       ])
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Chargement impossible.'
+      error.value = cause instanceof Error ? cause.message : t('inbox.loadFailed')
     } finally {
       loading.value = false
     }
@@ -81,7 +82,7 @@ export function useNotifications() {
     try {
       notifications.value = await api.inboxNotifications(tab)
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Chargement impossible.'
+      error.value = cause instanceof Error ? cause.message : t('inbox.loadFailed')
     } finally {
       loading.value = false
     }
@@ -91,7 +92,7 @@ export function useNotifications() {
     try {
       subscriptions.value = await api.notificationSubscriptions()
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Chargement impossible.'
+      error.value = cause instanceof Error ? cause.message : t('inbox.loadFailed')
     }
   }
 
@@ -112,7 +113,7 @@ export function useNotifications() {
         notifications.value[index] = updated
       }
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Action impossible.'
+      error.value = cause instanceof Error ? cause.message : t('common.actionFailed')
     }
   }
 
@@ -123,7 +124,7 @@ export function useNotifications() {
         value.id === notification.id ? { ...value, snoozedUntil: until } : value,
       )
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Action impossible.'
+      error.value = cause instanceof Error ? cause.message : t('common.actionFailed')
     }
   }
 
@@ -132,7 +133,7 @@ export function useNotifications() {
       await api.archiveNotification(notification.id)
       notifications.value = notifications.value.filter((value) => value.id !== notification.id)
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Action impossible.'
+      error.value = cause instanceof Error ? cause.message : t('common.actionFailed')
     }
   }
 
@@ -141,7 +142,7 @@ export function useNotifications() {
       await api.restoreNotification(notification.id)
       notifications.value = notifications.value.filter((value) => value.id !== notification.id)
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Action impossible.'
+      error.value = cause instanceof Error ? cause.message : t('common.actionFailed')
     }
   }
 
@@ -153,7 +154,7 @@ export function useNotifications() {
       if (index >= 0)
         notifications.value[index] = { ...notification, readAt: new Date().toISOString() }
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Action impossible.'
+      error.value = cause instanceof Error ? cause.message : t('common.actionFailed')
     }
   }
 
@@ -164,7 +165,7 @@ export function useNotifications() {
       return true
     } catch (cause) {
       await load()
-      error.value = cause instanceof Error ? cause.message : 'Test impossible.'
+      error.value = cause instanceof Error ? cause.message : t('inbox.devices.testFailed')
       return false
     }
   }
@@ -179,38 +180,38 @@ export function useNotifications() {
           readAt: notification.readAt ?? new Date().toISOString(),
         }))
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Action impossible.'
+      error.value = cause instanceof Error ? cause.message : t('common.actionFailed')
     }
   }
 
   async function enablePush() {
     error.value = ''
     if (
-      !('Notification' in window) ||
+      !(t('inbox.notification') in window) ||
       !('serviceWorker' in navigator) ||
       !('PushManager' in window)
     ) {
-      error.value = 'Les notifications Web Push ne sont pas prises en charge par ce navigateur.'
+      error.value = t('inbox.devices.unsupported')
       return false
     }
     try {
       const config = await api.webPushConfiguration()
       if (!config.enabled) {
-        error.value = 'Les notifications Web Push ne sont pas activées par la configuration Girdra.'
+        error.value = t('inbox.devices.disabled')
         return false
       }
       vapidPublicKey.value = config.publicKey
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Configuration Web Push inaccessible.'
+      error.value = cause instanceof Error ? cause.message : t('inbox.devices.configFailed')
       return false
     }
     if (!vapidPublicKey.value) {
-      error.value = 'La clé publique Web Push n’est pas configurée.'
+      error.value = t('inbox.devices.noPublicKey')
       return false
     }
     const permission = await Notification.requestPermission()
     if (permission !== 'granted') {
-      error.value = 'L’autorisation des notifications a été refusée.'
+      error.value = t('inbox.devices.denied')
       return false
     }
     try {
@@ -235,8 +236,9 @@ export function useNotifications() {
       }
       return true
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 401) error.value = 'Connexion requise.'
-      else error.value = cause instanceof Error ? cause.message : 'Activation impossible.'
+      if (cause instanceof ApiError && cause.status === 401)
+        error.value = t('common.signInRequired')
+      else error.value = cause instanceof Error ? cause.message : t('inbox.devices.enableFailed')
       return false
     }
   }
@@ -246,7 +248,7 @@ export function useNotifications() {
       await api.revokeNotificationSubscription(id)
       subscriptions.value = subscriptions.value.filter((subscription) => subscription.id !== id)
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Révocation impossible.'
+      error.value = cause instanceof Error ? cause.message : t('common.revokeFailed')
     }
   }
 

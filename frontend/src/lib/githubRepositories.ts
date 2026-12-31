@@ -7,24 +7,46 @@ import type {
 } from '@/types/api'
 import type { StatusKind } from '@/lib/statusKind'
 import type { Tone } from '@/lib/tones'
+import { t } from '@/i18n'
+import { compareText, formatChoice, formatList } from '@/i18n/format'
 
-/** État d'un dépôt relié à Girdra, du plus au moins préoccupant. */
+/** State of a repository linked to Girdra, from the most to the least worrying. */
 export type RepositoryHealth = 'error' | 'quiet' | 'unlinked' | 'ok'
 
 export const HEALTH_DISPLAY: Record<
   RepositoryHealth,
   { label: string; filter: string; kind: StatusKind; tone: Tone }
 > = {
-  error: { label: 'À corriger', filter: 'À corriger', kind: 'blocked', tone: 'red' },
-  quiet: { label: 'Silencieux', filter: 'Silencieux', kind: 'review', tone: 'amber' },
-  unlinked: { label: 'Sans liste', filter: 'Sans liste', kind: 'later', tone: 'slate' },
-  ok: { label: 'Actif', filter: 'Actifs', kind: 'done', tone: 'green' },
+  error: {
+    label: t('githubRepositories.health.error'),
+    filter: t('githubRepositories.health.error'),
+    kind: 'blocked',
+    tone: 'red',
+  },
+  quiet: {
+    label: t('githubRepositories.health.quiet'),
+    filter: t('githubRepositories.health.quiet'),
+    kind: 'review',
+    tone: 'amber',
+  },
+  unlinked: {
+    label: t('githubRepositories.health.unlinked'),
+    filter: t('githubRepositories.health.unlinked'),
+    kind: 'later',
+    tone: 'slate',
+  },
+  ok: {
+    label: t('statuses.group.active'),
+    filter: t('githubRepositories.health.ok'),
+    kind: 'done',
+    tone: 'green',
+  },
 }
 
-/** Les dépôts à regarder d'abord, puis ceux qui fonctionnent, puis ceux qui ne font rien. */
+/** The repositories to look at first, then those that work, then those that do nothing. */
 const HEALTH_ORDER: RepositoryHealth[] = ['error', 'quiet', 'ok', 'unlinked']
 
-/** Au-delà, un dépôt relié qui ne reçoit plus rien mérite une vérification. */
+/** Beyond this, a linked repository that no longer receives anything deserves a check. */
 export const QUIET_AFTER_DAYS = 30
 
 export type Automation = {
@@ -36,26 +58,19 @@ export type Automation = {
 export type RepositoryRow = {
   mapping: GitHubListMapping
   health: RepositoryHealth
-  /** Ce qui ne va pas, prêt à lire ; vide pour un dépôt sain ou sans liste. */
+  /** What is wrong, ready to read; empty for a healthy repository or one without a list. */
   problems: string[]
   automations: Automation[]
 }
 
-/** Espaces insécables : un guillemet ne reste jamais seul en bout de ligne. */
-const quote = (value: string) => `«\u00a0${value}\u00a0»`
-
-/** « a », « a et b », « a, b et c ». */
-function enumerate(values: string[], word: 'et' | 'ou') {
-  if (values.length < 2) return values.join('')
-  return `${values.slice(0, -1).join(', ')} ${word} ${values.at(-1)}`
-}
+const quote = (text: string) => t('common.quoted', { text })
 
 const statusName = (list: GitHubListChoice, id: string | undefined) => {
   const status = list.statuses.find((entry) => entry.id === id)
-  return status ? quote(status.name) : 'un statut supprimé'
+  return status ? quote(status.name) : t('githubRepositories.deletedStatus')
 }
 
-/** Règle GitHub Actions en une phrase ; un choix absent ou supprimé reste visible. */
+/** GitHub Actions rule in one sentence; an absent or deleted choice stays visible. */
 export function describeWorkflowRule(
   rule: GitHubWorkflowStatusRule,
   list: GitHubListChoice,
@@ -63,23 +78,33 @@ export function describeWorkflowRule(
 ): string {
   const names = rule.workflowIds.map((id) => {
     const workflow = workflows.find((entry) => entry.id === id)
-    return workflow ? quote(workflow.name) : 'un workflow supprimé'
+    return workflow ? quote(workflow.name) : t('githubRepositories.deletedWorkflow')
   })
-  // Dans l'ordre de la liste, pas dans celui de l'enregistrement.
+  // In the order of the list, not in that of the save.
   const known = list.statuses.filter((status) => rule.sourceStatusIds.includes(status.id))
   const sources = known.map((status) => quote(status.name))
-  if (sources.length < rule.sourceStatusIds.length) sources.push('un statut supprimé')
+  if (sources.length < rule.sourceStatusIds.length)
+    sources.push(t('githubRepositories.deletedStatus'))
 
-  const event = names.length
-    ? `Quand ${enumerate(names, 'et')} ${names.length > 1 ? 'réussissent' : 'réussit'}`
-    : 'Quand un workflow à choisir réussit'
-  const branch = rule.branch?.trim() ? ` sur la branche ${quote(rule.branch.trim())}` : ''
-  const from = sources.length ? enumerate(sources, 'ou') : 'un statut à choisir'
-  const to = rule.targetStatusId ? statusName(list, rule.targetStatusId) : 'un statut à choisir'
-  return `${event}${branch}, les cartes citées par les pull requests fusionnées passent ${from.startsWith('un ') ? 'd’' : 'de '}${from} à ${to}.`
+  const count = Math.max(1, names.length)
+  const required = names.length ? formatList(names) : t('githubRepositories.rule.workflowToChoose')
+  const from = sources.length ? formatChoice(sources) : t('githubRepositories.statusToChoose')
+  const target = rule.targetStatusId
+    ? statusName(list, rule.targetStatusId)
+    : t('githubRepositories.statusToChoose')
+  const branch = rule.branch?.trim()
+  return branch
+    ? t('githubRepositories.rule.textOnBranch', {
+        count,
+        workflows: required,
+        branch: quote(branch),
+        sources: from,
+        target,
+      })
+    : t('githubRepositories.rule.text', { count, workflows: required, sources: from, target })
 }
 
-/** Statut appliqué à la fusion d'une pull request, avec le même défaut que le serveur. */
+/** Status applied when a pull request is merged, with the same default as the server. */
 function mergeStatusId(list: GitHubListChoice) {
   if (list.pullRequestClosingStatusId) return list.pullRequestClosingStatusId
   return (
@@ -88,7 +113,10 @@ function mergeStatusId(list: GitHubListChoice) {
   )?.id
 }
 
-/** Tout ce qu'un dépôt déclenche, une phrase par automatisme. */
+/** Word that GitHub and Girdra read in a pull request: never translated. */
+const CLOSING_KEYWORD = 'Closes' // i18n-ignore
+
+/** Everything a repository triggers, one sentence per automation. */
 export function describeAutomations(
   mapping: GitHubListMapping,
   lists: readonly GitHubListChoice[],
@@ -99,19 +127,25 @@ export function describeAutomations(
   const automations: Automation[] = [
     {
       kind: 'issue-open',
-      text: `Quand une issue est ouverte, une carte est créée dans ${quote(list.name)} au statut ${open}.`,
+      text: t('githubRepositories.automation.issueOpen', { list: quote(list.name), status: open }),
     },
     {
       kind: 'issue-closed',
-      text: `Quand une issue est fermée, sa carte passe à ${statusName(list, mapping.closedStatusId)}\u00a0; si elle est rouverte, la carte revient à ${open}.`,
+      text: t('githubRepositories.automation.issueClosed', {
+        closed: statusName(list, mapping.closedStatusId),
+        open,
+      }),
     },
   ]
   const merged = mergeStatusId(list)
-  // Une règle GitHub Actions remplace la clôture à la fusion, même en pause.
+  // A GitHub Actions rule replaces closing on merge, even when paused.
   if (mapping.workflowRules.length === 0 && merged)
     automations.push({
       kind: 'pull-request',
-      text: `Quand une pull request contenant ${quote('Closes')} et le numéro d’une carte est fusionnée, la carte passe à ${statusName(list, merged)}.`,
+      text: t('githubRepositories.automation.pullRequest', {
+        keyword: quote(CLOSING_KEYWORD),
+        status: statusName(list, merged),
+      }),
     })
   for (const rule of mapping.workflowRules)
     automations.push({
@@ -123,13 +157,13 @@ export function describeAutomations(
 }
 
 const EVENT_LABELS: Record<string, string> = {
-  issues: 'issue',
-  pull_request: 'pull request',
-  pull_request_review: 'revue de pull request',
-  push: 'envoi de commits',
-  workflow_run: 'exécution d’un workflow',
-  workflow_job: 'étape d’un workflow',
-  check_run: 'vérification',
+  issues: t('githubRepositories.event.issue'),
+  pull_request: t('githubRepositories.event.pullRequest'),
+  pull_request_review: t('githubRepositories.event.review'),
+  push: t('githubRepositories.event.push'),
+  workflow_run: t('githubRepositories.event.workflowRun'),
+  workflow_job: t('githubRepositories.event.workflowJob'),
+  check_run: t('githubRepositories.event.checkRun'),
 }
 
 export const eventLabel = (event: string) => EVENT_LABELS[event] ?? event
@@ -145,22 +179,26 @@ export function repositoryRow(
 ): RepositoryRow {
   const problems: string[] = []
   if (mapping.statusMappingError)
-    problems.push(`Liste ou statuts à vérifier : ${mapping.statusMappingError}`)
+    problems.push(t('githubRepositories.problem.mapping', { error: mapping.statusMappingError }))
   if (mapping.workflowRuleError && mapping.workflowRuleError !== mapping.statusMappingError)
-    problems.push(`Règle GitHub Actions à vérifier : ${mapping.workflowRuleError}`)
+    problems.push(t('githubRepositories.problem.rule', { error: mapping.workflowRuleError }))
   if (mapping.lastEvent?.status === 'failed')
     problems.push(
-      `Le dernier événement n’a pas pu être traité${mapping.lastEvent.error ? ` : ${mapping.lastEvent.error}` : '.'}`,
+      mapping.lastEvent.error
+        ? t('githubRepositories.problem.event', { error: mapping.lastEvent.error })
+        : t('githubRepositories.problem.eventUnknown'),
     )
   const failures = syncErrors.filter((entry) =>
     sameRepository(entry.repository, mapping.repository),
   )
   if (failures.length)
     problems.push(
-      `La dernière synchronisation a échoué : ${failures[0]!.message}` +
-        (failures.length > 1
-          ? ` (et ${failures.length - 1} autre(s) erreur(s) dans le journal)`
-          : ''),
+      failures.length > 1
+        ? t('githubRepositories.problem.syncMany', {
+            error: failures[0]!.message,
+            count: failures.length - 1,
+          })
+        : t('githubRepositories.problem.sync', { error: failures[0]!.message }),
     )
 
   const received = mapping.lastEvent ? Date.parse(mapping.lastEvent.receivedAt) : 0
@@ -178,7 +216,7 @@ export function sortRows(rows: readonly RepositoryRow[]): RepositoryRow[] {
   return [...rows].sort(
     (left, right) =>
       HEALTH_ORDER.indexOf(left.health) - HEALTH_ORDER.indexOf(right.health) ||
-      left.mapping.repository.localeCompare(right.mapping.repository, 'fr'),
+      compareText(left.mapping.repository, right.mapping.repository),
   )
 }
 
@@ -188,7 +226,7 @@ const fold = (value: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-/** Recherche dans le nom du dépôt et celui de sa liste, sans accents ni casse. */
+/** Search in the name of the repository and that of its list, ignoring accents and case. */
 export function matchesSearch(row: RepositoryRow, search: string) {
   const text = fold(`${row.mapping.repository} ${row.mapping.listName ?? ''}`)
   return fold(search)

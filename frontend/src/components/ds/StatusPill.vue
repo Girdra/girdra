@@ -5,8 +5,8 @@ import type { StatusKind } from '@/lib/statusKind'
 import StatusIcon from './StatusIcon.vue'
 
 /**
- * Statut d'un item. `soft` : pastille teintée avec l'icône du statut ;
- * `dot` : texte neutre précédé d'un point teinté (listes denses).
+ * Status of an item. `soft`: tinted pill with the status icon; `dot`: neutral text after a tinted
+ * dot (dense lists).
  */
 const props = withDefaults(
   defineProps<{ label: string; kind: StatusKind; tone?: Tone; variant?: 'soft' | 'dot' }>(),

@@ -5,6 +5,8 @@ import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
 import { api } from '@/lib/api'
 import type { Attachment, AttachmentOwner } from '@/types/api'
+import { t } from '@/i18n'
+import { formatNumber } from '@/i18n/format'
 
 const props = defineProps<{
   owner: AttachmentOwner
@@ -34,7 +36,7 @@ async function load() {
   try {
     attachments.value = await api.attachments(props.owner)
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Chargement des documents impossible.'
+    error.value = cause instanceof Error ? cause.message : t('attachments.loadFailed')
   } finally {
     loading.value = false
   }
@@ -59,8 +61,7 @@ async function openPreview(item: Attachment) {
     if (preview.value?.id === item.id) previewURL.value = URL.createObjectURL(content)
   } catch (cause) {
     if (preview.value?.id === item.id) {
-      previewError.value =
-        cause instanceof Error ? cause.message : 'Prévisualisation du document impossible.'
+      previewError.value = cause instanceof Error ? cause.message : t('attachments.previewFailed')
     }
   } finally {
     if (preview.value?.id === item.id) previewLoading.value = false
@@ -88,7 +89,7 @@ async function download(item: Attachment) {
     link.remove()
     window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Téléchargement impossible.'
+    error.value = cause instanceof Error ? cause.message : t('attachments.downloadFailed')
   } finally {
     downloadingId.value = ''
   }
@@ -97,13 +98,13 @@ async function download(item: Attachment) {
 async function uploadFile(file?: File) {
   if (!file || uploading.value || props.disabled) return
   if (file.size > 25 * 1024 * 1024) {
-    error.value = 'Le fichier ne doit pas dépasser 25 Mio.'
+    error.value = t('attachments.tooLarge')
     return
   }
   if (
     !['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)
   ) {
-    error.value = 'Formats autorisés : PDF, JPEG, PNG, WebP et GIF.'
+    error.value = t('attachments.formats')
     return
   }
   uploading.value = true
@@ -113,7 +114,7 @@ async function uploadFile(file?: File) {
     emit('changed')
     await load()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Téléversement impossible.'
+    error.value = cause instanceof Error ? cause.message : t('attachments.uploadFailed')
   } finally {
     uploading.value = false
   }
@@ -150,7 +151,7 @@ async function rename(item: Attachment, filename: string) {
     emit('changed')
     await load()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Renommage impossible.'
+    error.value = cause instanceof Error ? cause.message : t('attachments.renameFailed')
   }
 }
 
@@ -162,7 +163,7 @@ async function archive(item: Attachment) {
     emit('changed')
     await load()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Mise à jour du document impossible.'
+    error.value = cause instanceof Error ? cause.message : t('attachments.updateFailed')
   }
 }
 
@@ -170,12 +171,12 @@ function image(item: Attachment) {
   return item.contentType.startsWith('image/')
 }
 function formatSize(size: number) {
-  return new Intl.NumberFormat('fr-FR', {
+  return formatNumber(size / (1024 * 1024), {
     maximumFractionDigits: 1,
     style: 'unit',
     unit: 'megabyte',
     unitDisplay: 'narrow',
-  }).format(size / (1024 * 1024))
+  })
 }
 
 watch(() => JSON.stringify(props.owner), load)
@@ -184,13 +185,12 @@ onUnmounted(closePreview)
 </script>
 
 <template>
-  <section aria-label="Pièces jointes" class="grid gap-2 rounded-lg border p-3">
+  <section :aria-label="t('attachments.title')" class="grid gap-2 rounded-lg border p-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <p class="text-sm font-medium">Pièces jointes</p>
+        <p class="text-sm font-medium">{{ t('attachments.title') }}</p>
         <p class="text-xs text-muted-foreground">
-          {{ activeAttachments.length }} actif{{ activeAttachments.length > 1 ? 's' : '' }} · PDF,
-          JPEG, PNG, WebP ou GIF · 25 Mio max.
+          {{ t('attachments.summary', { count: activeAttachments.length }) }}
         </p>
       </div>
       <Button
@@ -199,14 +199,16 @@ onUnmounted(closePreview)
         variant="outline"
         :disabled="disabled || uploading"
         @click="chooseFile"
-        ><Upload class="size-3" />{{ uploading ? 'Téléversement…' : 'Joindre un fichier' }}</Button
+        ><Upload class="size-3" />{{
+          uploading ? t('attachments.uploading') : t('attachments.attach')
+        }}</Button
       >
       <input
         ref="input"
         class="sr-only"
         type="file"
         accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
-        aria-label="Choisir un fichier à joindre"
+        :aria-label="t('attachments.choose')"
         @change="onFileInput"
       />
     </div>
@@ -221,17 +223,15 @@ onUnmounted(closePreview)
       @drop.prevent="onDrop"
       @click="chooseFile"
     >
-      {{
-        uploading
-          ? 'Téléversement…'
-          : 'Déposez un fichier ici ou choisissez un fichier / prenez une photo.'
-      }}
+      {{ uploading ? t('attachments.uploading') : t('attachments.drop') }}
     </button>
     <p v-if="error" role="alert" class="rounded bg-destructive/10 p-2 text-xs text-destructive">
       {{ error }}
     </p>
-    <p v-else-if="loading" class="text-xs text-muted-foreground">Chargement…</p>
-    <p v-else-if="!attachments.length" class="text-xs text-muted-foreground">Aucun document.</p>
+    <p v-else-if="loading" class="text-xs text-muted-foreground">{{ t('common.loading') }}</p>
+    <p v-else-if="!attachments.length" class="text-xs text-muted-foreground">
+      {{ t('attachments.empty') }}
+    </p>
     <ul v-else class="grid gap-1">
       <li
         v-for="item in attachments"
@@ -246,10 +246,12 @@ onUnmounted(closePreview)
           <input
             v-model="renameValue"
             class="min-w-0 flex-1 rounded border px-2 py-1"
-            :aria-label="`Nouveau nom de ${item.originalFilename}`"
+            :aria-label="t('attachments.newName', { name: item.originalFilename })"
             @keydown.enter.prevent="saveRename(item)"
           />
-          <Button size="sm" variant="outline" @click="saveRename(item)">Enregistrer</Button>
+          <Button size="sm" variant="outline" @click="saveRename(item)">{{
+            t('common.save')
+          }}</Button>
         </template>
         <span v-else class="min-w-0 flex-1 truncate" :title="item.originalFilename">{{
           item.originalFilename
@@ -263,7 +265,7 @@ onUnmounted(closePreview)
             type="button"
             size="icon"
             variant="ghost"
-            :aria-label="`Prévisualiser ${item.originalFilename}`"
+            :aria-label="t('attachments.preview', { name: item.originalFilename })"
             @click="openPreview(item)"
             ><Eye class="size-4"
           /></Button>
@@ -272,7 +274,7 @@ onUnmounted(closePreview)
             type="button"
             size="icon"
             variant="ghost"
-            :aria-label="`Télécharger ${item.originalFilename}`"
+            :aria-label="t('attachments.download', { name: item.originalFilename })"
             :disabled="downloadingId === item.id"
             @click="download(item)"
             ><Download class="size-4"
@@ -282,7 +284,7 @@ onUnmounted(closePreview)
             type="button"
             size="icon"
             variant="ghost"
-            :aria-label="`Renommer ${item.originalFilename}`"
+            :aria-label="t('attachments.rename', { name: item.originalFilename })"
             @click="beginRename(item)"
             ><Pencil class="size-4"
           /></Button>
@@ -290,7 +292,7 @@ onUnmounted(closePreview)
             type="button"
             size="icon"
             variant="ghost"
-            :aria-label="item.archivedAt ? 'Restaurer le document' : 'Archiver le document'"
+            :aria-label="item.archivedAt ? t('attachments.restore') : t('attachments.archive')"
             @click="archive(item)"
             ><RotateCcw v-if="item.archivedAt" class="size-4" /><Archive v-else class="size-4"
           /></Button>
@@ -300,12 +302,12 @@ onUnmounted(closePreview)
     <Modal
       :open="!!preview"
       stacked
-      :title="preview?.originalFilename ?? 'Document'"
+      :title="preview?.originalFilename ?? t('attachments.document')"
       @close="closePreview"
     >
       <div v-if="preview" class="min-h-[60vh]">
         <p v-if="previewLoading" class="p-6 text-center text-sm text-muted-foreground">
-          Chargement de l’aperçu…
+          {{ t('attachments.previewLoading') }}
         </p>
         <p v-else-if="previewError" role="alert" class="p-6 text-center text-sm text-destructive">
           {{ previewError }}
@@ -327,9 +329,9 @@ onUnmounted(closePreview)
           class="grid min-h-48 place-items-center gap-3 text-center text-sm text-muted-foreground"
         >
           <FileText class="size-10" />
-          <p>Ce type de fichier ne peut pas être prévisualisé.</p>
+          <p>{{ t('attachments.previewUnsupported') }}</p>
           <Button type="button" variant="outline" @click="download(preview)">
-            Télécharger dans cet onglet
+            {{ t('attachments.downloadInTab') }}
           </Button>
         </div>
       </div>

@@ -32,21 +32,21 @@ const connector = (extra: Partial<Connector> = {}): Connector => ({
 const route = (query: Record<string, string>) => ({ query }) as unknown as RouteLocationNormalized
 
 describe('connectorCatalog', () => {
-  it('ouvre chaque connecteur sur son écran dédié', () => {
-    expect(connectorPath(github)).toBe('/apps/github/connecteur')
+  it('opens each connector on its own screen', () => {
+    expect(connectorPath(github)).toBe('/apps/github/connector')
     expect(connectorProviderBySlug('github')).toBe(github)
     expect(connectorProviderBySlug('inconnu')).toBeUndefined()
   })
 
-  it('résume un fournisseur sans connecteur', () => {
+  it('sums up a provider without a connector', () => {
     expect(summarizeConnectors(github, [])).toMatchObject({
       count: 0,
       status: 'none',
-      label: 'Non configuré',
+      label: 'Not configured',
     })
   })
 
-  it('fait remonter le statut le plus préoccupant et ignore les autres fournisseurs', () => {
+  it('shows the most worrying status first and ignores the other providers', () => {
     const summary = summarizeConnectors(github, [
       connector({ id: 'a', status: 'active' }),
       connector({ id: 'b', status: 'error' }),
@@ -54,35 +54,35 @@ describe('connectorCatalog', () => {
       connector({ id: 'd', provider: 'autre', status: 'revoked' }),
       connector({ id: 'e', status: 'revoked', archivedAt: '2026-11-20T00:00:00Z' }),
     ])
-    expect(summary).toMatchObject({ count: 3, status: 'error', label: 'En erreur', tone: 'red' })
+    expect(summary).toMatchObject({ count: 3, status: 'error', label: 'Error', tone: 'red' })
   })
 
-  it('renvoie un ancien retour OAuth vers l’écran GitHub en gardant la requête', () => {
+  it('sends an old OAuth return to the GitHub screen and keeps the query', () => {
     expect(legacyGitHubReturn(route({}))).toBe(true)
     expect(legacyGitHubReturn(route({ github: 'choose', githubValue: 'c1' }))).toEqual({
-      path: '/apps/github/connecteur',
+      path: '/apps/github/connector',
       query: { github: 'choose', githubValue: 'c1' },
       replace: true,
     })
     expect(legacyGitHubReturn(route({ github: 'reconnected', githubValue: 'c1' }))).toMatchObject({
-      path: '/apps/github/connecteur',
+      path: '/apps/github/connector',
     })
   })
 
-  it('redirige l’ancienne adresse d’un connecteur vers son écran, requête conservée', () => {
+  it('redirects the former address of a connector to its screen and keeps the query', () => {
     const legacy = (slug: string, query: Record<string, string> = {}) =>
       legacyConnectorPath({ params: { slug }, query } as unknown as RouteLocationNormalized)
     expect(legacy('github', { github: 'choose', githubValue: 'c1' })).toEqual({
-      path: '/apps/github/connecteur',
+      path: '/apps/github/connector',
       query: { github: 'choose', githubValue: 'c1' },
     })
-    expect(legacy('inconnu')).toEqual({ path: '/parametres/connecteurs' })
+    expect(legacy('inconnu')).toEqual({ path: '/settings/connectors' })
   })
 
-  it('traduit les erreurs du retour OAuth', () => {
+  it('translates the errors of the OAuth return', () => {
     expect(githubOAuthErrorMessage('choose', 'c1')).toBe('')
-    expect(githubOAuthErrorMessage('error', 'oauth_exchange')).toContain('échange du code')
-    expect(githubOAuthErrorMessage('error', 'bizarre')).toContain('erreur bizarre')
-    expect(githubOAuthErrorMessage('error', undefined)).toContain('erreur inconnue')
+    expect(githubOAuthErrorMessage('error', 'oauth_exchange')).toContain('authorization code')
+    expect(githubOAuthErrorMessage('error', 'strange')).toContain('strange')
+    expect(githubOAuthErrorMessage('error', undefined)).toContain('unknown error')
   })
 })

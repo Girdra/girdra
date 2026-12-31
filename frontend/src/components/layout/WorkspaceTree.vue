@@ -37,6 +37,7 @@ import {
   type SpaceNode,
   type MoveDestination,
 } from '@/lib/workspace'
+import { t } from '@/i18n'
 
 type Dialog =
   | {
@@ -99,8 +100,8 @@ function setOpen(id: string, open: boolean) {
 const toggle = (id: string) => setOpen(id, !isOpen(id))
 
 const { currentListId } = useListLocation()
-/** Clé des favoris et des récents d'une liste (adresse historique, conservée telle quelle). */
-const listPath = (list: OrganizationList) => `/listes?listId=${list.id}`
+/** Key of the favorites and recent lists (historical address, kept as it is). */
+const listPath = (list: OrganizationList) => `/lists?listId=${list.id}`
 const favoriteLists = computed(() => lists.value.filter((list) => isFavorite(listPath(list))))
 const recentLists = computed(() =>
   preferences.value.recent
@@ -109,13 +110,13 @@ const recentLists = computed(() =>
 )
 const destinations = computed(() => moveDestinations(tree.value))
 type DragNode = { kind: 'space' | 'folder' | 'list'; id: string }
-/** Annonce du dépôt pour les lecteurs d'écran (zone `aria-live`). */
+/** Drop announcement for screen readers (`aria-live` region). */
 const dropAnnouncement = ref('')
 const dragNode = ref<DragNode | null>(null)
 const treeEl = ref<HTMLElement | null>(null)
 let sourceRow: HTMLElement | null = null
 let overRow: HTMLElement | null = null
-/** Image portée par le curseur : la ligne sur une carte qui penche, au lieu d'un texte à plat. */
+/** Image carried by the cursor: the row on a tilted card, instead of flat text. */
 function tiltedDragImage(event: DragEvent, row: HTMLElement) {
   if (
     !event.dataTransfer?.setDragImage ||
@@ -153,7 +154,7 @@ function startDrag(event: DragEvent, node: DragNode) {
   dragNode.value = node
   const row = event.currentTarget as HTMLElement
   sourceRow = row
-  // Attribut posé après le début du glissement : le navigateur a déjà pris l'image du curseur.
+  // Attribute set after the start of the drag: the browser has already taken the cursor image.
   setTimeout(() => row.setAttribute('data-dragging', 'true'), 0)
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move'
@@ -161,7 +162,7 @@ function startDrag(event: DragEvent, node: DragNode) {
     tiltedDragImage(event, row)
   }
 }
-/** Zone de la ligne survolée : avant, après ou dedans (voir `treeDropIntent`), `null` si refusée. */
+/** Zone of the hovered row: before, after or inside (see `treeDropIntent`), `null` if refused. */
 function dropPosition(event: DragEvent, row: HTMLElement | null): TreeDrop | null {
   const source = dragNode.value
   const kind = row?.dataset.treeKind as DragNode['kind'] | undefined
@@ -170,8 +171,8 @@ function dropPosition(event: DragEvent, row: HTMLElement | null): TreeDrop | nul
   return treeDropIntent(source.kind, kind, event.clientY - rect.top, rect.height)
 }
 /**
- * La ligne survolée s'éclaire et dit où l'élément tombera : trait de 2 px au bord pour « avant » et
- * « après », cadre pour « dedans » (`data-drop-over`).
+ * The hovered row lights up and tells where the item will land: a 2 px line at the edge for
+ * “before” and “after”, a frame for “inside” (`data-drop-over`).
  */
 function markOver(event: DragEvent) {
   const row = (event.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]')
@@ -196,19 +197,13 @@ function endDrag() {
   overRow = null
   sourceRow = null
 }
-/** Autorise le dépôt seulement là où la hiérarchie l'accepte (le curseur le montre). */
+/** Allows a drop only where the hierarchy accepts it (the cursor shows it). */
 function allowDrop(event: DragEvent) {
   if (!dropPosition(event, event.currentTarget as HTMLElement)) return
   event.preventDefault()
   if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
 }
-const dropLabel = {
-  space: (name: string) => `l’espace « ${name} »`,
-  folder: (name: string) => `le dossier « ${name} »`,
-  list: (name: string) => `la liste « ${name} »`,
-}
-const kindNoun = { space: 'Espace', folder: 'Dossier', list: 'Liste' }
-/** Dépôt sur une ligne : zone visée, puis la source à ranger (la source est oubliée ensuite). */
+/** Drop on a row: target zone, then the source to move (the source is forgotten afterwards). */
 function takeDrop(event: DragEvent) {
   event.preventDefault()
   const position = dropPosition(event, event.currentTarget as HTMLElement)
@@ -233,13 +228,19 @@ async function dropOnSpace(event: DragEvent, target: SpaceNode) {
         spaceId: target.id,
         folderId: '',
       })
-      dropAnnouncement.value = `Liste « ${list.name} » déplacée dans ${dropLabel.space(target.name)}.`
+      dropAnnouncement.value = t('tree.listMovedToSpace', {
+        name: list.name,
+        target: target.name,
+      })
     }
   } else if (source.kind === 'folder') {
     const folder = workspace.folders.value.find((item) => item.id === source.id)
     if (folder && folder.spaceId !== target.id) {
       await workspace.moveFolder(folder, target.id)
-      dropAnnouncement.value = `Dossier « ${folder.name} » déplacé dans ${dropLabel.space(target.name)}.`
+      dropAnnouncement.value = t('tree.folderMovedToSpace', {
+        name: folder.name,
+        target: target.name,
+      })
     }
   }
 }
@@ -260,13 +261,16 @@ async function dropOnFolder(event: DragEvent, folder: OrganizationFolder) {
     spaceId: folder.spaceId,
     folderId: folder.id,
   })
-  dropAnnouncement.value = `Liste « ${list.name} » déplacée dans ${dropLabel.folder(folder.name)}.`
+  dropAnnouncement.value = t('tree.listMovedToFolder', {
+    name: list.name,
+    target: folder.name,
+  })
 }
 async function dropOnList(event: DragEvent, list: OrganizationList) {
   const drop = takeDrop(event)
   if (drop && drop.position !== 'inside') await dropAt('list', drop.source, list.id, drop.position)
 }
-/** Place la source avant ou après la cible parmi ses frères, par décalages successifs. */
+/** Places the source before or after the target among its siblings, step by step. */
 async function dropAt(
   kind: DragNode['kind'],
   source: DragNode,
@@ -299,9 +303,12 @@ async function dropAt(
   const entity = ordered[from]!
   for (let step = from; step !== final; step += direction)
     await workspace.shift(kind, entity, direction)
-  dropAnnouncement.value = `${kindNoun[kind]} « ${entity.name} » placé${kind === 'list' ? 'e' : ''} ${
-    position === 'before' ? 'avant' : 'après'
-  } « ${ordered[to]!.name} ».`
+  const { name } = entity
+  const target = ordered[to]!.name
+  dropAnnouncement.value =
+    position === 'before'
+      ? t('tree.placedBefore', { name, target })
+      : t('tree.placedAfter', { name, target })
 }
 
 // First visit: show every space open; afterwards the user's own open/closed state wins.
@@ -332,7 +339,8 @@ function goToList(list: OrganizationList) {
 
 const listCount = (node: SpaceNode) =>
   node.lists.length + node.folders.reduce((total, entry) => total + entry.lists.length, 0)
-// Un utilisateur non administrateur ne gère pas l'organisation : ni création, ni déplacement, ni partage.
+// A member who is not an administrator does not manage the organization: no creation, move or
+// sharing.
 const { isAdmin } = useAuth()
 const shareDialog = useShareDialog()
 const spaceMenu = (node: SpaceNode): MenuEntry[] =>
@@ -345,8 +353,8 @@ const spaceMenu = (node: SpaceNode): MenuEntry[] =>
       })
     : []
 const spaceAddMenu: ActionMenuItem[] = [
-  { id: 'folder', label: 'Nouveau dossier', icon: FolderPlus },
-  { id: 'list', label: 'Nouvelle liste', icon: ListPlus },
+  { id: 'folder', label: t('hierarchy.folder.new'), icon: FolderPlus },
+  { id: 'list', label: t('hierarchy.list.new'), icon: ListPlus },
 ]
 const folderMenu = (folder: OrganizationFolder): MenuEntry[] =>
   isAdmin.value
@@ -357,7 +365,7 @@ const folderMenu = (folder: OrganizationFolder): MenuEntry[] =>
           canMoveDown: workspace.canShift('folder', folder, 1),
           canShare: true,
         }),
-        { kind: 'action', id: 'move-folder', label: 'Déplacer vers…', icon: FolderInput },
+        { kind: 'action', id: 'move-folder', label: t('tree.moveTo'), icon: FolderInput },
       ]
     : []
 const listMenu = (list: OrganizationList): MenuEntry[] =>
@@ -376,8 +384,8 @@ const listMenu = (list: OrganizationList): MenuEntry[] =>
       })
 
 /**
- * Adresse du nœud du formulaire : début affiché devant le slug et slugs (ou identifiants) déjà
- * pris par ses frères, pour proposer un slug libre et signaler un doublon avant l'envoi.
+ * Address of the node in the form: the start shown before the slug and the slugs (or ids) already
+ * taken by its siblings, to suggest a free slug and report a duplicate before sending.
  */
 const dialogAddress = computed(() => {
   const current = dialog.value
@@ -410,7 +418,7 @@ const dialogAddress = computed(() => {
     .flatMap((entry) => (entry.slug ? [entry.slug, entry.id] : [entry.id]))
   const parents =
     current.kind === 'space' ? [] : current.kind === 'folder' || !folder ? [space] : [space, folder]
-  const prefix = `/espaces/${parents.map((entry) => (entry ? `${segmentOf(entry)}/` : '')).join('')}`
+  const prefix = `/spaces/${parents.map((entry) => (entry ? `${segmentOf(entry)}/` : '')).join('')}`
   return { taken, prefix }
 })
 
@@ -422,7 +430,7 @@ function openCreate(kind: HierarchyKind, space?: OrganizationSpace, folder?: Org
     kind,
     ...(space ? { space } : {}),
     ...(folder ? { folder } : {}),
-    ...(parent ? { context: `Dans ${parent}` } : {}),
+    ...(parent ? { context: t('tree.inParent', { parent }) } : {}),
   }
 }
 
@@ -592,15 +600,17 @@ async function confirmArchive() {
   const wasCurrent = current.kind === 'list' && current.id === currentListId.value
   if (!(await workspace.archive(current.kind, { id: current.id }))) return
   dialog.value = null
-  if (wasCurrent) void router.push({ path: '/listes' })
+  if (wasCurrent) void router.push({ path: '/lists' })
 }
 
-const archiveNoun = (kind: HierarchyKind) =>
-  ({ space: 'cet espace', folder: 'ce dossier', list: 'cette liste' })[kind]
+const archiveTitle = (kind: HierarchyKind) =>
+  ({
+    space: t('tree.archiveSpace'),
+    folder: t('tree.archiveFolder'),
+    list: t('tree.archiveList'),
+  })[kind]
 const archiveDescription = (kind: HierarchyKind) =>
-  kind === 'list'
-    ? 'Rien n’est supprimé : les données restent conservées.'
-    : 'Les éléments descendants restent actifs, mais leur contenu sera masqué de l’arborescence normale. La recherche permet de le retrouver ; restaurer le conteneur rétablit sa visibilité.'
+  kind === 'list' ? t('tree.archiveKeepsData') : t('tree.archiveHidesItems')
 
 function onTreeKeydown(event: KeyboardEvent) {
   const keys = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End']
@@ -642,13 +652,13 @@ function onTreeKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <nav class="workspace-tree" aria-label="Espaces et listes" @keydown="onTreeKeydown">
+  <nav class="workspace-tree" :aria-label="t('nav.lists.title')" @keydown="onTreeKeydown">
     <div class="flex items-center justify-between px-3 pb-2">
-      <p class="ds-overline text-fg-tertiary">Espaces</p>
+      <p class="ds-overline text-fg-tertiary">{{ t('common.spaces') }}</p>
       <button
         v-if="isAdmin"
         type="button"
-        aria-label="Nouvel espace"
+        :aria-label="t('hierarchy.space.new')"
         class="grid size-6 place-items-center rounded-md text-ic-secondary hover:bg-hover hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none"
         @click="openCreate('space')"
       >
@@ -657,12 +667,7 @@ function onTreeKeydown(event: KeyboardEvent) {
     </div>
     <p v-if="notice" role="status" class="ds-caption px-3 pb-2 text-fg-tertiary">{{ notice }}</p>
 
-    <div
-      v-if="!loaded"
-      role="status"
-      aria-label="Chargement de l’arborescence"
-      class="space-y-2 px-3"
-    >
+    <div v-if="!loaded" role="status" :aria-label="t('tree.loading')" class="space-y-2 px-3">
       <Skeleton
         v-for="width in ['w-3/4', 'w-1/2', 'w-2/3', 'w-1/2']"
         :key="width"
@@ -673,7 +678,7 @@ function onTreeKeydown(event: KeyboardEvent) {
       v-else
       ref="treeEl"
       role="tree"
-      aria-label="Espaces, dossiers et listes"
+      :aria-label="t('tree.label')"
       @dragover="markOver"
       @dragleave="leaveTree"
       @dragend="endDrag"
@@ -684,13 +689,12 @@ function onTreeKeydown(event: KeyboardEvent) {
         class="ds-caption px-3 py-1 text-fg-tertiary"
         data-testid="member-nothing-shared"
       >
-        Rien ne vous a encore été partagé. Un administrateur peut vous ouvrir un espace, une liste
-        ou un élément.
+        {{ t('tree.nothingShared') }}
       </p>
       <section v-for="node in tree" :key="node.id" class="mb-1">
         <div class="tree-line group">
           <ItemContextMenu
-            :label="`Actions de l’espace ${node.name}`"
+            :label="t('tree.spaceActions', { name: node.name })"
             :entries="node.space ? spaceMenu(node) : []"
             @select="onSpaceMenu(node, $event)"
           >
@@ -723,18 +727,18 @@ function onTreeKeydown(event: KeyboardEvent) {
           <CountBadge
             v-if="node.space"
             :count="listCount(node)"
-            :aria-label="`${listCount(node)} liste(s)`"
+            :aria-label="t('tree.listCount', { count: listCount(node) })"
             class="tree-count"
           />
           <div v-if="node.space && isAdmin" class="tree-actions">
             <ActionMenu
-              :label="`Ajouter dans ${node.name}`"
+              :label="t('tree.addIn', { name: node.name })"
               :items="spaceAddMenu"
               :trigger="Plus"
               @select="onSpaceAdd(node, $event)"
             />
             <ItemActionsMenu
-              :label="`Actions de l’espace ${node.name}`"
+              :label="t('tree.spaceActions', { name: node.name })"
               :entries="spaceMenu(node)"
               @select="onSpaceMenu(node, $event)"
             />
@@ -745,7 +749,7 @@ function onTreeKeydown(event: KeyboardEvent) {
             <div v-for="entry in node.folders" :key="entry.folder.id">
               <div class="tree-line group">
                 <ItemContextMenu
-                  :label="`Actions du dossier ${entry.folder.name}`"
+                  :label="t('tree.folderActions', { name: entry.folder.name })"
                   :entries="folderMenu(entry.folder)"
                   @select="onFolderMenu(node, entry, $event)"
                 >
@@ -778,20 +782,20 @@ function onTreeKeydown(event: KeyboardEvent) {
                 </ItemContextMenu>
                 <CountBadge
                   :count="entry.lists.length"
-                  :aria-label="`${entry.lists.length} liste(s)`"
+                  :aria-label="t('tree.listCount', { count: entry.lists.length })"
                   class="tree-count"
                 />
                 <div v-if="isAdmin" class="tree-actions">
                   <button
                     type="button"
-                    :aria-label="`Nouvelle liste dans ${entry.folder.name}`"
+                    :aria-label="t('tree.newListIn', { name: entry.folder.name })"
                     class="grid size-6 place-items-center rounded-md text-ic-secondary hover:bg-hover hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none"
                     @click="openCreate('list', node.space!, entry.folder)"
                   >
                     <Plus class="size-4" aria-hidden="true" />
                   </button>
                   <ItemActionsMenu
-                    :label="`Actions du dossier ${entry.folder.name}`"
+                    :label="t('tree.folderActions', { name: entry.folder.name })"
                     :entries="folderMenu(entry.folder)"
                     @select="onFolderMenu(node, entry, $event)"
                   />
@@ -801,7 +805,7 @@ function onTreeKeydown(event: KeyboardEvent) {
                 <div v-if="isOpen(entry.folder.id)" role="group" class="tree-children">
                   <div v-for="list in entry.lists" :key="list.id" class="tree-line group">
                     <ItemContextMenu
-                      :label="`Actions de la liste ${list.name}`"
+                      :label="t('tree.listActions', { name: list.name })"
                       :entries="listMenu(list)"
                       @select="onListMenu(list, $event)"
                     >
@@ -838,8 +842,8 @@ function onTreeKeydown(event: KeyboardEvent) {
                         class="grid size-6 place-items-center rounded-md text-ic-secondary hover:text-fg-brand focus-visible:shadow-focus focus-visible:outline-none"
                         :aria-label="
                           isFavorite(listPath(list))
-                            ? `Retirer ${list.name} des favoris`
-                            : `Ajouter ${list.name} aux favoris`
+                            ? t('tree.removeFavorite', { name: list.name })
+                            : t('tree.addFavorite', { name: list.name })
                         "
                         @click="toggleFavorite(listPath(list))"
                       >
@@ -849,21 +853,21 @@ function onTreeKeydown(event: KeyboardEvent) {
                         />
                       </button>
                       <ItemActionsMenu
-                        :label="`Actions de la liste ${list.name}`"
+                        :label="t('tree.listActions', { name: list.name })"
                         :entries="listMenu(list)"
                         @select="onListMenu(list, $event)"
                       />
                     </div>
                   </div>
                   <p v-if="!entry.lists.length" class="ds-caption px-2 py-1 text-fg-tertiary">
-                    Dossier vide
+                    {{ t('tree.emptyFolder') }}
                   </p>
                 </div>
               </Collapse>
             </div>
             <div v-for="list in node.lists" :key="list.id" class="tree-line group">
               <ItemContextMenu
-                :label="`Actions de la liste ${list.name}`"
+                :label="t('tree.listActions', { name: list.name })"
                 :entries="listMenu(list)"
                 @select="onListMenu(list, $event)"
               >
@@ -898,8 +902,8 @@ function onTreeKeydown(event: KeyboardEvent) {
                   class="grid size-6 place-items-center rounded-md text-ic-secondary hover:text-fg-brand focus-visible:shadow-focus focus-visible:outline-none"
                   :aria-label="
                     isFavorite(listPath(list))
-                      ? `Retirer ${list.name} des favoris`
-                      : `Ajouter ${list.name} aux favoris`
+                      ? t('tree.removeFavorite', { name: list.name })
+                      : t('tree.addFavorite', { name: list.name })
                   "
                   @click="toggleFavorite(listPath(list))"
                 >
@@ -909,7 +913,7 @@ function onTreeKeydown(event: KeyboardEvent) {
                   />
                 </button>
                 <ItemActionsMenu
-                  :label="`Actions de la liste ${list.name}`"
+                  :label="t('tree.listActions', { name: list.name })"
                   :entries="listMenu(list)"
                   @select="onListMenu(list, $event)"
                 />
@@ -919,7 +923,7 @@ function onTreeKeydown(event: KeyboardEvent) {
               v-if="node.space && !node.folders.length && !node.lists.length"
               class="ds-caption px-2 py-1 text-fg-tertiary"
             >
-              Espace vide
+              {{ t('tree.emptySpace') }}
             </p>
           </div>
         </Collapse>
@@ -927,7 +931,9 @@ function onTreeKeydown(event: KeyboardEvent) {
     </div>
 
     <template v-if="favoriteLists.length || recentLists.length">
-      <p v-if="favoriteLists.length" class="ds-overline px-2 pb-1 pt-4 text-fg-tertiary">Favoris</p>
+      <p v-if="favoriteLists.length" class="ds-overline px-2 pb-1 pt-4 text-fg-tertiary">
+        {{ t('common.favorites') }}
+      </p>
       <button
         v-for="list in favoriteLists"
         :key="`favorite-${list.id}`"
@@ -937,7 +943,9 @@ function onTreeKeydown(event: KeyboardEvent) {
       >
         <Star class="size-4" />{{ list.name }}
       </button>
-      <p v-if="recentLists.length" class="ds-overline px-2 pb-1 pt-4 text-fg-tertiary">Récents</p>
+      <p v-if="recentLists.length" class="ds-overline px-2 pb-1 pt-4 text-fg-tertiary">
+        {{ t('tree.recent') }}
+      </p>
       <button
         v-for="list in recentLists"
         :key="`recent-${list.id}`"
@@ -972,12 +980,16 @@ function onTreeKeydown(event: KeyboardEvent) {
     />
     <Modal
       :open="dialog?.type === 'move-folder'"
-      :title="`Déplacer ${dialog?.type === 'move-folder' ? dialog.folder.name : 'le dossier'}`"
-      description="Choisissez l’espace de destination."
+      :title="
+        t('common.moveNamed', {
+          name: dialog?.type === 'move-folder' ? dialog.folder.name : t('tree.theFolder'),
+        })
+      "
+      :description="t('tree.chooseSpace')"
       @close="dialog = null"
     >
       <form class="space-y-4" @submit.prevent="submitFolderMove">
-        <div role="radiogroup" aria-label="Espace de destination" class="grid gap-1.5">
+        <div role="radiogroup" :aria-label="t('tree.destinationSpace')" class="grid gap-1.5">
           <label
             v-for="space in tree.filter((node) => node.space)"
             :key="space.id"
@@ -993,13 +1005,13 @@ function onTreeKeydown(event: KeyboardEvent) {
               "
             />
             <span>{{ space.name }}</span>
-            <span v-if="dialog?.type === 'move-folder' && space.id === dialog.folder.spaceId"
-              >Actuel</span
-            >
+            <span v-if="dialog?.type === 'move-folder' && space.id === dialog.folder.spaceId">{{
+              t('hierarchy.move.current')
+            }}</span>
           </label>
         </div>
         <div class="flex justify-end gap-2">
-          <Button variant="outline" @click="dialog = null">Annuler</Button>
+          <Button variant="outline" @click="dialog = null">{{ t('common.cancel') }}</Button>
           <Button
             type="submit"
             :disabled="
@@ -1008,22 +1020,24 @@ function onTreeKeydown(event: KeyboardEvent) {
               (dialog?.type === 'move-folder' && folderDestination === dialog.folder.spaceId)
             "
           >
-            {{ busy ? 'Déplacement…' : 'Déplacer' }}
+            {{ busy ? t('common.moving') : t('common.move') }}
           </Button>
         </div>
       </form>
     </Modal>
     <Modal
       :open="dialog?.type === 'archive'"
-      :title="dialog?.type === 'archive' ? `Archiver ${archiveNoun(dialog.kind)}` : ''"
+      :title="dialog?.type === 'archive' ? archiveTitle(dialog.kind) : ''"
       @close="dialog = null"
     >
       <div v-if="dialog?.type === 'archive'" class="space-y-4">
-        <p class="text-sm">« {{ dialog.name }} » disparaîtra de l’arborescence.</p>
+        <p class="text-sm">{{ t('tree.archiveHint', { name: dialog.name }) }}</p>
         <p class="text-sm text-muted-foreground">{{ archiveDescription(dialog.kind) }}</p>
         <div class="flex justify-end gap-2">
-          <Button variant="outline" @click="dialog = null">Annuler</Button>
-          <Button variant="danger" :disabled="busy" @click="confirmArchive">Archiver</Button>
+          <Button variant="outline" @click="dialog = null">{{ t('common.cancel') }}</Button>
+          <Button variant="danger" :disabled="busy" @click="confirmArchive">{{
+            t('common.archive')
+          }}</Button>
         </div>
       </div>
     </Modal>

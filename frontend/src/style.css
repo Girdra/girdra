@@ -4,18 +4,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens Girdra — source : maquette Figma « Girdra — Design System »
- * (collections Primitives, Color — Light/Dark, Space, Radius, Size).
- *
- * Trois couches :
- *   1. jetons bruts `--color-*` (seul endroit où des valeurs de couleur sont écrites) ;
- *   2. alias shadcn-vue (`--background`, `--primary`…) qui pointent vers les jetons ;
- *   3. noms d'utilitaires Tailwind (`@theme inline`) : bg-surface, text-fg-secondary…
- *
- * Écarts volontaires avec la maquette, imposés par WCAG AA (voir designTokens.test.ts) :
- *   - --color-border-input (nouveau) : bordure de champ à 3:1 minimum ;
- *   - étiquettes cyan / vert / ambre : texte en teinte 800 en clair ;
- *   - sombre : fond de marque et danger plus foncés pour garder le texte blanc lisible.
+ * Girdra design tokens, organized as Primitives, Color (Light/Dark), Space, Radius and Size. Three
+ * layers: 1. raw `--color-*` tokens (the only place where color values are written); 2. shadcn-vue
+ * aliases (`--background`, `--primary`…) that point to the tokens; 3. names of Tailwind utilities
+ * (`@theme inline`): bg-surface, text-fg-secondary… Intended differences with the design file,
+ * required by WCAG AA (see designTokens.test.ts): --color-border-input is a field border of at
+ * least 3:1; cyan, green and amber labels use the 800 shade for text in light mode; in dark mode,
+ * brand and danger backgrounds are darker to keep white text readable.
  */
 :root {
   /* bg */
@@ -50,7 +45,7 @@
   --color-text-danger: #a63638;
   --color-text-success: #178054;
   --color-text-warning: #855a13;
-  /* petit icône « Lié à » des vues : jaune lisible (≥ 3:1) sur fond clair. */
+  /* small “Linked to” icon of the views: readable yellow (≥ 3:1) on a light background. */
   --color-icon-related: #b38000;
   --color-text-info: #2d58b2;
 
@@ -114,11 +109,11 @@
   --color-label-slate-fg: #4c5565;
   --color-label-slate-solid: #97a0b0;
 
-  /* ombres et mode de couleur */
+  /* shadows and color mode */
   --shadow-rgb: 13 15 23;
   color-scheme: light;
 
-  /* tailles de composants */
+  /* component sizes */
   --size-control-sm: 1.75rem;
   --size-control-md: 2rem;
   --size-control-lg: 2.5rem;
@@ -235,7 +230,7 @@
   color-scheme: dark;
 }
 
-/* Alias shadcn-vue : définis sur :root et .dark pour rester corrects dans un sous-arbre sombre. */
+/* shadcn-vue aliases: defined on :root and .dark to stay correct in a dark subtree. */
 :root,
 .dark {
   --background: var(--color-bg-app);
@@ -329,7 +324,7 @@
   --color-fg-related: var(--color-icon-related);
   --color-fg-info: var(--color-text-info);
 
-  /* bordures : border-line-subtle, border-line-input… (border-border = défaut) */
+  /* borders: border-line-subtle, border-line-input… (border-border = default) */
   --color-line-subtle: var(--color-border-subtle);
   --color-line-strong: var(--color-border-strong);
   --color-line-input: var(--color-border-input);
@@ -337,13 +332,13 @@
   --color-line-brand: var(--color-border-brand);
   --color-line-danger: var(--color-border-danger);
 
-  /* icônes : text-ic-secondary (les SVG utilisent currentColor) */
+  /* icons: text-ic-secondary (SVGs use currentColor) */
   --color-ic-primary: var(--color-icon-primary);
   --color-ic-secondary: var(--color-icon-secondary);
   --color-ic-disabled: var(--color-icon-disabled);
   --color-ic-brand: var(--color-icon-brand);
 
-  /* étiquettes de type et de statut : bg-tag-blue text-tag-blue-fg, bg-tag-blue-solid */
+  /* type and status labels: bg-tag-blue text-tag-blue-fg, bg-tag-blue-solid */
   --color-tag-brand: var(--color-label-brand-bg);
   --color-tag-brand-fg: var(--color-label-brand-fg);
   --color-tag-brand-solid: var(--color-label-brand-solid);
@@ -394,7 +389,7 @@
   --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--color-border-focus) 45%, transparent);
 }
 
-/* Styles de texte de la maquette (Display, Title, Heading, Body, Caption, Overline…). */
+/* Text styles of the design file (Display, Title, Heading, Body, Caption, Overline…). */
 @utility ds-display {
   font-size: 1.75rem;
   line-height: 2.25rem;
@@ -464,7 +459,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Dans la couche base : une règle hors couche l'emporterait sur toutes les classes border-* de Tailwind. */
+/*
+ * In the base layer: a rule outside the layers would win over all the border-* classes of Tailwind.
+ */
 @layer base {
   * {
     border-color: var(--border);
@@ -487,8 +484,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 /*
- * Dans la couche base : hors couche, `font: inherit` l'emporterait sur les styles de texte
- * (ds-body-sm…) posés sur les boutons et les champs, qui resteraient à la taille du parent.
+ * In the base layer: outside the layers, `font: inherit` would win over the text styles
+ * (ds-body-sm…) set on buttons and fields, which would keep the size of their parent.
  */
 @layer base {
   button,
@@ -503,7 +500,7 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Hors couche : sur téléphone, un champ à moins de 16 px déclenche le zoom de Safari. */
+/* Outside the layers: on a phone, a field below 16 px triggers the zoom of Safari. */
 @media (max-width: 767px) {
   input,
   select,
@@ -513,10 +510,10 @@ a {
 }
 
 /*
- * Mouvement. Deux durées (jamais plus de 200 ms : on rend le déplacement lisible sans faire
- * attendre), deux courbes : « out » pour ce qui apparaît (départ vif, arrivée douce) et « spring »
- * pour ce qui se pose (léger dépassement). Les entrées sont les seules à bouger : un écran qui
- * en remplace un autre n'attend jamais la sortie du premier.
+ * Motion. Two durations (never more than 200 ms: the movement is readable without making people
+ * wait), two curves: “out” for what appears (fast start, soft arrival) and “spring” for what
+ * settles (slight overshoot). Only entrances move: a screen that replaces another never waits for
+ * the exit of the first.
  */
 @layer base {
   :root {
@@ -527,7 +524,7 @@ a {
   }
 }
 
-/* Repère de dépôt : s'étire depuis son centre. */
+/* Drop marker: stretches from its center. */
 @keyframes motion-indicator-in {
   from {
     opacity: 0;
@@ -538,7 +535,7 @@ a {
     transform: none;
   }
 }
-/* Carte déposée : un halo de marque qui s'éteint montre où elle a atterri. */
+/* Dropped card: a brand halo that fades shows where it landed. */
 @keyframes motion-landed {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-border-brand) 70%, transparent);
@@ -559,9 +556,9 @@ a {
 }
 
 /*
- * Glisser-déposer. L'élément saisi au clavier se soulève et penche du côté de la dernière flèche
- * (`--dnd-tilt`, posé par `useSortable`) ; l'élément saisi à la souris reste en place, estompé,
- * pendant que son double suit le pointeur. La zone survolée s'éclaire pour dire où il tombera.
+ * Drag and drop. The element grabbed with the keyboard lifts and tilts towards the last arrow
+ * (`--dnd-tilt`, set by `useSortable`); the element grabbed with the mouse stays in place, faded,
+ * while its copy follows the pointer. The hovered zone lights up to tell where it will land.
  */
 [data-dnd-id] {
   transition:
@@ -591,7 +588,7 @@ a {
   border-radius: var(--radius-xl);
 }
 
-/* Respecte « réduire les animations » : tout apparaît et se déplace sans mouvement. */
+/* Respects “reduce motion”: everything appears and moves without animation. */
 @media (prefers-reduced-motion: reduce) {
   [data-state][class*='animate-'] {
     animation: none !important;
@@ -612,9 +609,9 @@ a {
 }
 
 /*
- * Cibles tactiles : au moins 44 × 44 px sur un écran tactile. Les contrôles gardent leur taille
- * à la souris ; au doigt ils s'agrandissent (un bouton icône reste carré, une case à cocher passe
- * à 28 px avec une marge de 8 px (24 px au minimum, WCAG 2.5.8)).
+ * Touch targets: at least 44 × 44 px on a touch screen. Controls keep their size with a mouse; with
+ * a finger they grow (an icon button stays square, a checkbox goes to 28 px with a margin of 8 px
+ * (at least 24 px, WCAG 2.5.8)).
  */
 @media (pointer: coarse) {
   button:not(.sr-only),
@@ -630,7 +627,7 @@ a {
   [role='tab'] {
     min-width: 44px;
   }
-  /* Une case native ignore le remplissage : elle grandit (28 px) et s'entoure d'une marge. */
+  /* A native checkbox ignores padding: it grows (28 px) and gets a margin. */
   input[type='checkbox'],
   input[type='radio'] {
     inline-size: 28px;
@@ -640,8 +637,8 @@ a {
 }
 
 /*
- * Menus « ⋯ » et menus contextuels : sur téléphone ils s'ouvrent en feuille collée au bas de
- * l'écran, à portée du pouce, au lieu de flotter près d'un bouton parfois hors d'atteinte.
+ * “⋯” menus and context menus: on a phone they open as a sheet stuck to the bottom of the screen,
+ * within reach of the thumb, instead of floating near a button that may be out of reach.
  */
 @media (max-width: 767px) {
   [data-reka-popper-content-wrapper]:has(> [role='menu']) {

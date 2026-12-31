@@ -17,8 +17,8 @@ const mocks = vi.hoisted(() => ({
   listTaskTypes: vi.fn(),
   syncOfflineOperations: vi.fn(),
   route: {
-    name: 'listes' as string | undefined,
-    path: '/listes',
+    name: 'lists' as string | undefined,
+    path: '/lists',
     params: {} as Record<string, string>,
     query: {} as Record<string, string>,
   },
@@ -57,14 +57,14 @@ vi.mock('@/lib/api', () => ({
     listOrganizationLists: vi.fn().mockResolvedValue([
       {
         id: 'l1',
-        name: 'Maison',
+        name: 'Home',
         description: '',
         domain: 'tasks',
         visibility: 'shared',
         sharedWith: ['Alan Turing'],
         version: 1,
       },
-      { id: 'l2', name: 'Projets', description: '', domain: 'tasks', version: 1 },
+      { id: 'l2', name: 'Projects', description: '', domain: 'tasks', version: 1 },
     ]),
   },
 }))
@@ -85,9 +85,9 @@ const RouterLink = {
 const mountShell = () =>
   mount(AppShell, {
     attachTo: document.body,
-    slots: { default: '<p>Contenu</p>' },
+    slots: { default: '<p>Content</p>' },
     global: {
-      stubs: { RouterLink, WorkspaceTree: { template: '<div role="tree">arbre</div>' } },
+      stubs: { RouterLink, WorkspaceTree: { template: '<div role="tree">tree</div>' } },
     },
   })
 
@@ -114,7 +114,7 @@ beforeEach(() => {
   mocks.health
     .mockReset()
     .mockResolvedValue({ status: 'ok', service: 'girdra-api', version: '1a2b3c4' })
-  mocks.route.path = '/listes'
+  mocks.route.path = '/lists'
   mocks.route.query = { listId: 'l1' }
 })
 afterEach(() => {
@@ -122,18 +122,18 @@ afterEach(() => {
 })
 
 describe('AppShell', () => {
-  it('expose la navigation principale sans doublon', async () => {
+  it('exposes the main navigation without duplicates', async () => {
     const wrapper = mountShell()
     await settle()
-    const nav = wrapper.get('aside nav[aria-label="Navigation principale"]')
+    const nav = wrapper.get('aside nav[aria-label="Main navigation"]')
     const hrefs = nav.findAll('a').map((link) => link.attributes('href'))
-    expect(hrefs).toEqual(['/', '/notifications', '/tableaux-de-bord', '/archives'])
+    expect(hrefs).toEqual(['/', '/notifications', '/dashboards', '/archive'])
     expect(new Set(hrefs).size).toBe(hrefs.length)
     expect(wrapper.get('aside').find('[role="tree"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('affiche le nombre de notifications non lues dans le raccourci Inbox', async () => {
+  it('shows the number of unread notifications', async () => {
     const wrapper = mountShell()
     await settle()
     const inbox = wrapper.get('aside a[href="/notifications"]')
@@ -142,10 +142,10 @@ describe('AppShell', () => {
     wrapper.unmount()
   })
 
-  it('mémorise l’état replié de la barre latérale', async () => {
+  it('remembers the folded state of the sidebar', async () => {
     const wrapper = mountShell()
     await settle()
-    await wrapper.get('aside button[aria-label="Replier la barre latérale"]').trigger('click')
+    await wrapper.get('aside button[aria-label="Collapse the sidebar"]').trigger('click')
     expect(
       JSON.parse(localStorage.getItem('girdra-productivity-preferences')!).sidebarCollapsed,
     ).toBe(true)
@@ -159,7 +159,7 @@ describe('AppShell', () => {
     again.unmount()
   })
 
-  it('montre le fil d’Ariane, les membres et le partage de la liste courante', async () => {
+  it('shows the breadcrumb, the members and the sharing of the current list', async () => {
     mocks.householdMembers.mockResolvedValue([
       {
         id: 'owner',
@@ -198,56 +198,56 @@ describe('AppShell', () => {
     ])
     const wrapper = mountShell()
     await settle()
-    expect(wrapper.get('h1').text()).toBe('Maison')
-    expect(wrapper.get('nav[aria-label="Fil d’Ariane"]').text()).toContain('Accueil')
+    expect(wrapper.get('h1').text()).toBe('Home')
+    expect(wrapper.get('nav[aria-label="Breadcrumb"]').text()).toContain('Home')
     const avatars = wrapper.get('[role="img"][aria-label]').attributes('aria-label')
     expect(avatars).toContain('Ada Lovelace')
     expect(avatars).toContain('Alan Turing')
     expect(avatars).not.toContain('Grace Hopper')
-    expect(wrapper.find('button[aria-label="Partager"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Share"]').exists()).toBe(true)
     expect(mocks.accessGrants).toHaveBeenCalledWith({ level: 'list', resourceId: 'l1' })
     wrapper.unmount()
   })
 
-  it('ajoute et retire la liste courante des favoris depuis la barre supérieure', async () => {
+  it('adds the current list to the favorites and removes it from the top bar', async () => {
     const wrapper = mountShell()
     await settle()
     const star = () => wrapper.get('header button[aria-pressed]')
     expect(star().attributes('aria-pressed')).toBe('false')
     await star().trigger('click')
     expect(star().attributes('aria-pressed')).toBe('true')
-    expect(star().attributes('aria-label')).toBe('Retirer la liste des favoris')
+    expect(star().attributes('aria-label')).toBe('Remove the list from favorites')
     wrapper.unmount()
   })
 
-  it('crée un élément depuis « Nouvel élément » dans la liste courante', async () => {
+  it('creates an item from “New item” in the current list', async () => {
     const wrapper = mountShell()
     await settle()
     await wrapper
       .findAll('header button')
-      .find((button) => button.text().includes('Nouvel élément'))!
+      .find((button) => button.text().includes('New item'))!
       .trigger('click')
     await settle()
     const dialog = document.body.querySelector('[role="dialog"]')!
-    const select = fieldBy(wrapper, 'Liste')
+    const select = fieldBy(wrapper, 'List')
     expect(select.props('modelValue')).toBe('l1')
-    expect(fieldOptions(wrapper, 'Liste').map((option) => option.value)).toEqual(['l1', 'l2'])
+    expect(fieldOptions(wrapper, 'List').map((option) => option.value)).toEqual(['l1', 'l2'])
     const title = dialog.querySelector('input[maxlength="200"]') as HTMLInputElement
-    title.value = 'Appeler le plombier'
+    title.value = 'Call the plumber'
     title.dispatchEvent(new Event('input', { bubbles: true }))
     ;(dialog.querySelector('form') as HTMLFormElement).dispatchEvent(
       new Event('submit', { bubbles: true, cancelable: true }),
     )
     await settle()
-    expect(mocks.createOrganizationItem).toHaveBeenCalledWith('l1', 'task', 'Appeler le plombier')
+    expect(mocks.createOrganizationItem).toHaveBeenCalledWith('l1', 'task', 'Call the plumber')
     expect(mocks.push).toHaveBeenCalledWith({
-      path: '/listes',
+      path: '/lists',
       query: { listId: 'l1', item: 'new-1' },
     })
     wrapper.unmount()
   })
 
-  it('utilise le type configuré par défaut pour une nouvelle tâche', async () => {
+  it('uses the configured default type for a new task', async () => {
     mocks.listTaskTypes.mockResolvedValue([
       {
         id: 'bug',
@@ -270,14 +270,14 @@ describe('AppShell', () => {
     await settle()
     await wrapper
       .findAll('header button')
-      .find((button) => button.text().includes('Nouvel élément'))!
+      .find((button) => button.text().includes('New item'))!
       .trigger('click')
     await settle()
     expect(fieldBy(wrapper, 'Type').props('modelValue')).toBe('Bug')
     wrapper.unmount()
   })
 
-  it('ouvre la création avec la touche N, sauf pendant une saisie', async () => {
+  it('opens the creation with the N key, except while typing', async () => {
     const wrapper = mountShell()
     await settle()
     const input = document.createElement('input')
@@ -288,25 +288,25 @@ describe('AppShell', () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true }))
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n' }))
     await settle()
-    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Nouvel élément')
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('New item')
     wrapper.unmount()
   })
 
-  it('ouvre le menu mobile dans un tiroir nommé qui se ferme avec Échap', async () => {
+  it('opens the mobile menu in a named drawer that closes with Escape', async () => {
     const wrapper = mountShell()
     await settle()
-    await wrapper.get('header button[aria-label="Ouvrir le menu"]').trigger('click')
+    await wrapper.get('header button[aria-label="Open the menu"]').trigger('click')
     await settle()
     const drawer = document.body.querySelector('[role="dialog"]')!
-    expect(drawer.textContent).toContain('Menu principal')
-    expect(drawer.querySelector('nav[aria-label="Navigation principale"]')).not.toBeNull()
+    expect(drawer.textContent).toContain('Main menu')
+    expect(drawer.querySelector('nav[aria-label="Main navigation"]')).not.toBeNull()
     drawer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await settle()
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     wrapper.unmount()
   })
 
-  it('ouvre le tiroir du profil avec les versions du front et de l’API', async () => {
+  it('opens the profile drawer with the versions of the web app and the API', async () => {
     const wrapper = mountShell()
     await settle()
     expect(document.body.querySelector('[data-testid="profile-drawer"]')).toBeNull()
@@ -321,7 +321,7 @@ describe('AppShell', () => {
     wrapper.unmount()
   })
 
-  it('ouvre le même tiroir depuis la version de la barre supérieure', async () => {
+  it('opens the same drawer from the version of the top bar', async () => {
     const wrapper = mountShell()
     await settle()
     expect(wrapper.get('[data-testid="topbar-version"]').text()).toBe('dev')
@@ -331,7 +331,7 @@ describe('AppShell', () => {
     wrapper.unmount()
   })
 
-  it('suit la séquence G puis I vers l’Inbox, pas en pleine saisie', async () => {
+  it('follows the sequence G then I to the Inbox, but not while typing', async () => {
     const wrapper = mountShell()
     await settle()
     const press = (key: string, target: EventTarget = window) =>
@@ -348,24 +348,19 @@ describe('AppShell', () => {
     wrapper.unmount()
   })
 
-  it('ouvre l’aide avec « ? » et liste les raccourcis du registre', async () => {
+  it('opens the help with “?” and lists the shortcuts of the registry', async () => {
     const wrapper = mountShell()
     await settle()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '?', shiftKey: true }))
     await settle()
     const dialog = document.body.querySelector('[role="dialog"]')!
-    expect(dialog.textContent).toContain('Raccourcis clavier')
-    for (const label of [
-      'Ouvrir la palette de commandes',
-      'Renommer',
-      'Aller à l’Inbox',
-      'Archiver',
-    ])
+    expect(dialog.textContent).toContain('Keyboard shortcuts')
+    for (const label of ['Open the command palette', 'Rename', 'Go to the inbox', 'Archive'])
       expect(dialog.textContent, label).toContain(label)
     wrapper.unmount()
   })
 
-  it('garde ⌘⇧N actif dans un champ, mais pas la touche N seule', async () => {
+  it('keeps ⌘⇧N active in a field, but not the N key alone', async () => {
     const wrapper = mountShell()
     await settle()
     const input = document.createElement('input')
@@ -377,11 +372,11 @@ describe('AppShell', () => {
       new KeyboardEvent('keydown', { key: 'N', ctrlKey: true, shiftKey: true, bubbles: true }),
     )
     await settle()
-    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Nouvel élément')
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('New item')
     wrapper.unmount()
   })
 
-  it('ne réagit pas aux raccourcis une fois désactivés dans les préférences', async () => {
+  it('ignores the shortcuts once they are disabled in the preferences', async () => {
     const { preferences } = useProductivityPreferences()
     preferences.value.shortcutsEnabled = false
     const wrapper = mountShell()

@@ -495,7 +495,7 @@ func TestOIDCAuthorizeRedirectsToGirdraLoginWithEncodedReturn(t *testing.T) {
 	}
 
 	if got, want := response.Header().Get("Location"),
-		"/connexion?returnTo=%2Foauth%2Foidc%2Fauthorize%3Fclient_id%3Dchores%26state%3Dstate"; got != want {
+		"/login?returnTo=%2Foauth%2Foidc%2Fauthorize%3Fclient_id%3Dchores%26state%3Dstate"; got != want {
 		t.Fatalf("login redirect = %q, want %q", got, want)
 	}
 
@@ -506,7 +506,7 @@ func TestOIDCAuthorizeRedirectsToGirdraLoginWithEncodedReturn(t *testing.T) {
 
 	if response.Code != http.StatusFound ||
 		response.Header().Get("Location") !=
-			"/connexion?returnTo=%2Foauth%2Foidc%2Fcredential-grants%2Fconsent%2F019b0800-1234-7abc-8def-0123456789ab" {
+			"/login?returnTo=%2Foauth%2Foidc%2Fcredential-grants%2Fconsent%2F019b0800-1234-7abc-8def-0123456789ab" {
 		t.Fatalf("credential grant consent login redirect status=%d location=%q",
 			response.Code, response.Header().Get("Location"))
 	}

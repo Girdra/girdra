@@ -22,13 +22,13 @@ describe('GlobalSearch', () => {
           id: 'item-1',
           listId: 'list-1',
           type: 'task',
-          title: 'Café à acheter',
+          title: 'Café supplies to buy',
           description: '',
-          status: 'À faire',
+          status: 'To do',
           order: 0,
           version: 1,
         },
-        excerpt: 'Préparer le café',
+        excerpt: 'Prepare the café',
         highlight: 'café',
       },
     ])
@@ -47,7 +47,7 @@ describe('GlobalSearch', () => {
       status: undefined,
       includeArchived: false,
     })
-    expect(wrapper.text()).toContain('Café à acheter')
+    expect(wrapper.text()).toContain('Café supplies to buy')
     expect(wrapper.find('mark').text()).toBe('café')
   })
 
@@ -62,16 +62,16 @@ describe('GlobalSearch', () => {
         lists: [
           {
             id: 'list-1',
-            name: 'Courses',
-            statuses: [{ id: 'todo', name: 'À faire', group: 'active' }],
+            name: 'Groceries',
+            statuses: [{ id: 'todo', name: 'To do', group: 'active' }],
           },
         ],
       },
     })
     await wrapper.get('#global-search').setValue('pain')
-    await chooseField(wrapper, 'Liste', 'list-1')
+    await chooseField(wrapper, 'List', 'list-1')
     await wrapper.get('[data-testid="global-search-type"]').setValue('task')
-    await chooseField(wrapper, 'Statut', 'À faire')
+    await chooseField(wrapper, 'Status', 'To do')
     await wrapper.get('input[type="checkbox"]').setValue(true)
     await vi.advanceTimersByTimeAsync(180)
     await flushPromises()
@@ -80,12 +80,12 @@ describe('GlobalSearch', () => {
       q: 'pain',
       listId: 'list-1',
       type: 'task',
-      status: 'À faire',
+      status: 'To do',
       includeArchived: true,
     })
   })
 
-  it('conserve les résultats de navigation', async () => {
+  it('keeps the navigation results', async () => {
     vi.useFakeTimers()
     vi.mocked(api.globalSearchItems).mockResolvedValue([])
     const wrapper = mount(GlobalSearch, {
@@ -93,25 +93,25 @@ describe('GlobalSearch', () => {
         lists: [],
         folders: [],
         spaces: [],
-        items: [{ label: 'Paramètres', description: 'Configuration', to: '/parametres' }],
+        items: [{ label: 'Settings', description: 'Configuration', to: '/settings' }],
       },
       global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
     })
-    await wrapper.get('#global-search').setValue('param')
+    await wrapper.get('#global-search').setValue('setti')
     await vi.advanceTimersByTimeAsync(180)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Paramètres')
+    expect(wrapper.text()).toContain('Settings')
     expect(wrapper.text()).toContain('Navigation')
   })
 
-  it('retrouve un dossier archivé et ouvre une liste active même si son espace est archivé', async () => {
+  it('finds an archived folder and opens an active list even when its space is archived', async () => {
     vi.useFakeTimers()
     vi.mocked(api.globalSearchItems).mockResolvedValue([])
     const wrapper = mount(GlobalSearch, {
       props: {
         items: [],
-        lists: [{ id: 'list-1', name: 'Courses', folderId: 'folder-1', statuses: [] }],
+        lists: [{ id: 'list-1', name: 'Groceries', folderId: 'folder-1', statuses: [] }],
         folders: [
           {
             id: 'folder-1',
@@ -128,7 +128,7 @@ describe('GlobalSearch', () => {
           {
             id: 'space-1',
             ownerId: 'owner',
-            name: 'Maison',
+            name: 'Home',
             description: '',
             icon: '',
             color: '',
@@ -145,7 +145,7 @@ describe('GlobalSearch', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Archives cuisine')
-    expect(wrapper.text()).toContain('Maison · Dossier')
-    expect(wrapper.find('a').attributes('to')).toBe('/listes?listId=list-1')
+    expect(wrapper.text()).toContain('Home · Folder')
+    expect(wrapper.find('a').attributes('to')).toBe('/lists?listId=list-1')
   })
 })

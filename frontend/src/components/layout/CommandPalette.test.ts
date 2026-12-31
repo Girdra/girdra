@@ -13,7 +13,7 @@ const settle = async () => {
   await new Promise((resolve) => setTimeout(resolve, 20))
 }
 const input = () =>
-  document.body.querySelector<HTMLInputElement>('input[aria-label="Rechercher une action"]')!
+  document.body.querySelector<HTMLInputElement>('input[aria-label="Search for an action"]')!
 const options = () => [...document.body.querySelectorAll('[role="option"]')]
 const labels = () => options().map((option) => option.querySelector('.truncate')?.textContent)
 const groupNames = () =>
@@ -39,16 +39,16 @@ function mountPalette(extra: Record<string, unknown> = {}) {
       open: true,
       navigation: [
         {
-          label: 'Achats',
-          description: 'Suivre les fournitures',
-          to: '/listes?listId=achats',
+          label: 'Purchases',
+          description: 'Track the supplies',
+          to: '/lists?listId=achats',
         },
       ],
-      actions: [{ label: 'Nouvel achat', description: 'Saisie express', action }],
-      lists: [{ label: 'Courses', description: 'Maison', action: vi.fn() }],
+      actions: [{ label: 'New purchase', description: 'Quick entry', action }],
+      lists: [{ label: 'Groceries', description: 'Home', action: vi.fn() }],
       items: [
-        { label: 'Appeler le plombier', description: 'Maison', to: '/listes?listId=l1&item=i1' },
-        { label: 'Peindre le salon', description: 'Maison', to: '/listes?listId=l1&item=i2' },
+        { label: 'Call the plumber', description: 'Home', to: '/lists?listId=l1&item=i1' },
+        { label: 'Paint the living room', description: 'Home', to: '/lists?listId=l1&item=i2' },
       ] satisfies PaletteItem[],
       ...extra,
     },
@@ -57,72 +57,75 @@ function mountPalette(extra: Record<string, unknown> = {}) {
 }
 
 describe('CommandPalette', () => {
-  it('est une fenêtre nommée, avec un champ étiqueté et une aide au clavier', async () => {
+  it('is a named dialog, with a labelled field and keyboard help', async () => {
     const { wrapper } = mountPalette()
     await settle()
     const dialog = document.body.querySelector('[role="dialog"]')!
     expect(dialog.getAttribute('aria-labelledby')).toBeTruthy()
-    expect(dialog.textContent).toContain('Rechercher une action')
+    expect(dialog.textContent).toContain('Search for an action')
     expect(document.activeElement).toBe(input())
-    expect(dialog.querySelector('footer')?.textContent).toContain('ouvrir à côté')
+    expect(dialog.querySelector('footer')?.textContent).toContain('open on the side')
     wrapper.unmount()
   })
 
-  it('groupe actions, listes et pages, sans éléments tant que rien n’est saisi', async () => {
+  it('groups actions, lists and pages, without items until something is typed', async () => {
     const { wrapper } = mountPalette()
     await settle()
-    expect(groupNames()).toEqual(['Actions', 'Listes', 'Pages'])
-    expect(labels()).toEqual(['Nouvel achat', 'Courses', 'Achats'])
+    expect(groupNames()).toEqual(['Actions', 'Lists', 'Pages'])
+    expect(labels()).toEqual(['New purchase', 'Groceries', 'Purchases'])
     wrapper.unmount()
   })
 
-  it('cherche dans les éléments, sans tenir compte des accents ni de la casse', async () => {
+  it('searches the items, whatever the accents and the case', async () => {
     const { wrapper } = mountPalette()
     await settle()
-    await type('PLOMBIER')
-    expect(groupNames()).toEqual(['Éléments'])
-    expect(labels()).toEqual(['Appeler le plombier'])
-    await type('nouvel')
-    expect(labels()).toEqual(['Nouvel achat'])
+    await type('PLUMBER')
+    expect(groupNames()).toEqual(['Items'])
+    expect(labels()).toEqual(['Call the plumber'])
+    await type('new')
+    expect(labels()).toEqual(['New purchase'])
     wrapper.unmount()
   })
 
-  it('annonce l’absence de résultat', async () => {
+  it('announces that there is no result', async () => {
     const { wrapper } = mountPalette()
     await settle()
     await type('zzz')
-    expect(document.body.textContent).toContain('Aucun résultat pour « zzz ».')
+    expect(document.body.textContent).toContain('No results for “zzz”.')
     wrapper.unmount()
   })
 
-  it('lance le résultat mis en évidence avec Entrée puis se ferme', async () => {
+  it('runs the highlighted result with Enter then closes', async () => {
     const { wrapper, action } = mountPalette()
     await settle()
-    await type('nouvel')
+    await type('new')
     await press('Enter')
     expect(action).toHaveBeenCalledOnce()
     expect(wrapper.emitted('close')).toHaveLength(1)
     wrapper.unmount()
   })
 
-  it('ouvre avec Entrée un élément chargé après la saisie', async () => {
+  it('opens with Enter an item loaded after typing', async () => {
     const { wrapper } = mountPalette({ items: [], loadingItems: true })
     const action = vi.fn()
     await settle()
-    await type('peindre')
-    await wrapper.setProps({ items: [{ label: 'Peindre le salon', action }], loadingItems: false })
+    await type('paint')
+    await wrapper.setProps({
+      items: [{ label: 'Paint the living room', action }],
+      loadingItems: false,
+    })
     await settle()
     await press('Enter')
     expect(action).toHaveBeenCalledOnce()
     wrapper.unmount()
   })
 
-  it('garde le choix en cours quand des éléments arrivent ensuite', async () => {
+  it('keeps the current choice when items arrive later', async () => {
     const { wrapper, action } = mountPalette({ items: [], loadingItems: true })
     const late = vi.fn()
     await settle()
-    await type('nouvel')
-    await wrapper.setProps({ items: [{ label: 'Nouvel évier', action: late }] })
+    await type('new')
+    await wrapper.setProps({ items: [{ label: 'New sink', action: late }] })
     await settle()
     await press('Enter')
     expect(action).toHaveBeenCalledOnce()
@@ -130,32 +133,32 @@ describe('CommandPalette', () => {
     wrapper.unmount()
   })
 
-  it('navigue aux flèches', async () => {
+  it('moves with the arrows', async () => {
     const { wrapper } = mountPalette()
     await settle()
     const highlighted = () =>
       document.body.querySelector('[role="option"][data-highlighted]')?.querySelector('.truncate')
         ?.textContent
-    expect(highlighted()).toBe('Nouvel achat')
+    expect(highlighted()).toBe('New purchase')
     await press('ArrowDown')
-    expect(highlighted()).toBe('Courses')
+    expect(highlighted()).toBe('Groceries')
     await press('ArrowUp')
-    expect(highlighted()).toBe('Nouvel achat')
+    expect(highlighted()).toBe('New purchase')
     wrapper.unmount()
   })
 
-  it('ouvre le résultat à côté avec ⌘↵ quand il a une adresse', async () => {
+  it('opens the result to the side with ⌘↵ when it has an address', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     const { wrapper } = mountPalette()
     await settle()
-    await type('salon')
+    await type('living')
     await press('Enter', { metaKey: true })
-    expect(open).toHaveBeenCalledWith('/listes?listId=l1&item=i2', '_blank', 'noopener')
+    expect(open).toHaveBeenCalledWith('/lists?listId=l1&item=i2', '_blank', 'noopener')
     expect(wrapper.emitted('close')).toHaveLength(1)
     wrapper.unmount()
   })
 
-  it('n’ouvre rien à côté pour une action sans adresse', async () => {
+  it('opens nothing to the side for an action without an address', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     const { wrapper, action } = mountPalette()
     await settle()
@@ -165,19 +168,19 @@ describe('CommandPalette', () => {
     wrapper.unmount()
   })
 
-  it('tronque les libellés longs et garde le texte complet en infobulle', async () => {
-    const long = 'Préparer le dossier de subvention '.repeat(8).trim()
+  it('cuts off long labels and keeps the full text in a tooltip', async () => {
+    const long = 'Prepare the grant application file '.repeat(8).trim()
     const { wrapper } = mountPalette({
-      items: [{ label: long, description: long, to: '/listes?listId=l1&item=x' }],
+      items: [{ label: long, description: long, to: '/lists?listId=l1&item=x' }],
     })
     await settle()
-    await type('dossier')
+    await type('grant')
     const title = document.body.querySelector('[role="option"] .truncate')!
     expect(title.getAttribute('title')).toBe(long)
     wrapper.unmount()
   })
 
-  it('ferme avec Échap', async () => {
+  it('closes with Escape', async () => {
     const { wrapper } = mountPalette()
     await settle()
     document.body

@@ -14,10 +14,11 @@ import {
   recurrenceState,
   type RecurrenceState,
 } from '@/lib/recurrence'
+import { t } from '@/i18n'
 
 /**
- * Section « Récurrence » du panneau d'un élément : résumé de la règle, état, prochaines échéances
- * (calculées par le serveur) et actions. Une récurrence n'a de sens que pour un élément local.
+ * “Recurrence” section of the panel of an item: summary of the rule, state, next due dates
+ * (computed by the server) and actions. A recurrence only makes sense for a local item.
  */
 const props = withDefaults(
   defineProps<{ item: OrganizationItem; statuses?: ListStatus[]; readonly?: boolean }>(),
@@ -38,10 +39,10 @@ const state = computed<RecurrenceState | undefined>(() =>
   rule.value ? recurrenceState(rule.value, recurrence.upcoming.value.length) : undefined,
 )
 const STATE_LABEL: Record<RecurrenceState, string> = {
-  active: 'Active',
-  paused: 'En pause',
-  archived: 'Archivée',
-  ended: 'Terminée',
+  active: t('recurrence.state.active'),
+  paused: t('recurrence.state.paused'),
+  archived: t('recurrence.state.archived'),
+  ended: t('recurrence.state.ended'),
 }
 const modeLabel = computed(() => MODES.find((entry) => entry.mode === rule.value?.strategy))
 
@@ -54,21 +55,23 @@ async function submit(input: RecurrenceInput) {
 </script>
 
 <template>
-  <section aria-label="Récurrence">
+  <section :aria-label="t('recurrence.title')">
     <h3 class="ds-overline mb-2 flex items-center gap-1.5 text-fg-tertiary">
-      <Repeat class="size-3.5" aria-hidden="true" />Récurrence
+      <Repeat class="size-3.5" aria-hidden="true" />{{ t('recurrence.title') }}
     </h3>
 
     <p
       v-if="recurrence.loading.value && !recurrence.loaded.value"
       class="ds-body-sm text-fg-tertiary"
     >
-      Chargement…
+      {{ t('common.loading') }}
     </p>
     <InlineAlert v-else-if="recurrence.error.value" variant="error">
       {{ recurrence.error.value }}
       <template #action>
-        <Button size="sm" variant="outline" @click="recurrence.load()">Réessayer</Button>
+        <Button size="sm" variant="outline" @click="recurrence.load()">{{
+          t('common.retry')
+        }}</Button>
       </template>
     </InlineAlert>
 
@@ -97,17 +100,22 @@ async function submit(input: RecurrenceInput) {
           >
         </div>
         <p class="ds-caption break-words text-fg-secondary">
-          {{ modeLabel?.label }} · à partir du {{ formatDay(dayOf(rule.startAt)) }}
+          {{
+            t('recurrence.modeFrom', {
+              mode: modeLabel?.label,
+              date: formatDay(dayOf(rule.startAt)),
+            })
+          }}
         </p>
         <p v-if="state === 'paused'" role="status" class="ds-caption text-fg-warning">
-          La récurrence est en pause : aucune échéance n’est produite jusqu’à sa reprise.
+          {{ t('recurrence.pausedHint') }}
         </p>
         <p v-else-if="state === 'ended'" role="status" class="ds-caption text-fg-secondary">
-          Plus aucune échéance à venir : la date de fin ou le nombre d’occurrences est atteint.
+          {{ t('recurrence.endedHint') }}
         </p>
         <div v-if="state === 'active' || state === 'paused'">
-          <p class="ds-caption mb-0.5 text-fg-tertiary">Prochaines échéances</p>
-          <ol class="grid gap-0.5" aria-label="Prochaines échéances">
+          <p class="ds-caption mb-0.5 text-fg-tertiary">{{ t('recurrence.upcoming') }}</p>
+          <ol class="grid gap-0.5" :aria-label="t('recurrence.upcoming')">
             <li v-for="at in recurrence.upcoming.value" :key="at" class="ds-body-sm">
               {{ formatDay(dayOf(at)) }}
             </li>
@@ -115,25 +123,25 @@ async function submit(input: RecurrenceInput) {
         </div>
         <div v-if="!readonly" class="flex flex-wrap gap-1.5 pt-1">
           <Button variant="outline" size="sm" @click="dialogOpen = true">
-            <Pencil class="size-3.5" aria-hidden="true" />Modifier
+            <Pencil class="size-3.5" aria-hidden="true" />{{ t('common.edit') }}
           </Button>
           <Button v-if="rule.paused" variant="outline" size="sm" @click="recurrence.resume()">
-            <Play class="size-3.5" aria-hidden="true" />Reprendre
+            <Play class="size-3.5" aria-hidden="true" />{{ t('recurrence.resume') }}
           </Button>
           <Button v-else variant="outline" size="sm" @click="recurrence.pause()">
-            <Pause class="size-3.5" aria-hidden="true" />Mettre en pause
+            <Pause class="size-3.5" aria-hidden="true" />{{ t('recurrence.pause') }}
           </Button>
           <Button variant="ghost" size="sm" @click="recurrence.remove()">
-            <Trash2 class="size-3.5" aria-hidden="true" />Arrêter la récurrence
+            <Trash2 class="size-3.5" aria-hidden="true" />{{ t('recurrence.stop') }}
           </Button>
         </div>
       </div>
     </template>
 
     <div v-else-if="recurrence.loaded.value" class="flex flex-wrap items-center gap-2">
-      <p class="ds-body-sm flex-1 basis-40 text-fg-tertiary">Cet élément ne se répète pas.</p>
+      <p class="ds-body-sm flex-1 basis-40 text-fg-tertiary">{{ t('recurrence.none') }}</p>
       <Button v-if="!readonly" variant="outline" size="sm" @click="dialogOpen = true">
-        <Repeat class="size-3.5" aria-hidden="true" />Répéter
+        <Repeat class="size-3.5" aria-hidden="true" />{{ t('recurrence.repeat') }}
       </Button>
     </div>
 

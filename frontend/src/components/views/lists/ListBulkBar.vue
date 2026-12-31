@@ -9,6 +9,7 @@ import { PRIORITY_PROVENANCE, priorityLevel } from '@/lib/priority'
 import RelationPicker from '@/components/views/lists/RelationPicker.vue'
 import type { CustomValue, ListStatus, OrganizationField } from '@/lib/api'
 import { fieldValueFrom } from '@/lib/customFields'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   count: number
@@ -30,12 +31,12 @@ const checked = ref(false)
 const selectedOptions = ref<string[]>([])
 const relation = ref<CustomValue | undefined>()
 const standardFields = [
-  { id: 'title', label: 'Titre', type: 'text' },
-  { id: 'description', label: 'Description', type: 'textarea' },
-  { id: 'status', label: 'Statut', type: 'status' },
-  { id: 'type', label: 'Type de tâche', type: 'taskType' },
-  { id: 'dueAt', label: 'Échéance', type: 'date' },
-  { id: 'owner', label: 'Responsable', type: 'text' },
+  { id: 'title', label: t('common.title'), type: 'text' },
+  { id: 'description', label: t('common.description'), type: 'textarea' },
+  { id: 'status', label: t('common.status'), type: 'status' },
+  { id: 'type', label: t('bulk.itemType'), type: 'taskType' },
+  { id: 'dueAt', label: t('item.dueDate'), type: 'date' },
+  { id: 'owner', label: t('item.owner'), type: 'text' },
 ]
 const customField = computed(() => props.fields.find((field) => field.id === fieldId.value))
 const selectedType = computed(
@@ -77,19 +78,19 @@ function apply() {
 <template>
   <div
     role="region"
-    aria-label="Actions groupées"
+    :aria-label="t('bulk.title')"
     class="sticky bottom-3 z-10 mx-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border bg-raised px-3 py-2 shadow-md"
   >
     <p class="ds-body-sm-strong" role="status">
-      {{ count }} {{ count > 1 ? 'éléments sélectionnés' : 'élément sélectionné' }}
+      {{ t('bulk.selected', { count }) }}
     </p>
     <SelectField
       v-model="fieldId"
-      aria-label="Champ à modifier pour la sélection"
+      :aria-label="t('bulk.field')"
       class="h-8 w-auto"
       :disabled="busy"
       :options="[
-        { value: '', label: 'Modifier un champ…' },
+        { value: '', label: t('bulk.chooseField') },
         ...standardFields.map((field) => ({ value: field.id, label: field.label })),
         ...fields.map((field) => ({ value: field.id, label: field.name })),
       ]"
@@ -97,33 +98,33 @@ function apply() {
     <SelectField
       v-if="selectedType === 'status'"
       v-model="draft"
-      aria-label="Nouveau statut"
+      :aria-label="t('bulk.newStatus')"
       class="h-8 w-auto"
       :disabled="busy"
       :options="[
-        { value: '', label: 'Choisir un statut…' },
+        { value: '', label: t('bulk.chooseStatus') },
         ...statuses.map((status) => ({ value: status.name, label: status.name })),
       ]"
     />
     <SelectField
       v-else-if="selectedType === 'taskType'"
       v-model="draft"
-      aria-label="Nouveau type de tâche"
+      :aria-label="t('bulk.newType')"
       class="h-8 w-auto"
       :disabled="busy"
       :options="[
-        { value: '', label: 'Choisir un type…' },
+        { value: '', label: t('bulk.chooseType') },
         ...types.map((type) => ({ value: type, label: type })),
       ]"
     />
     <SelectField
       v-else-if="selectedType === 'select'"
       v-model="draft"
-      :aria-label="`Nouvelle valeur pour ${customField?.name ?? 'le champ'}`"
+      :aria-label="t('bulk.newValueFor', { name: customField?.name ?? t('bulk.theField') })"
       class="h-8 w-auto"
       :disabled="busy"
       :options="[
-        { value: '', label: 'Effacer la valeur' },
+        { value: '', label: t('bulk.clearValue') },
         ...options.map((option) => ({ value: option, label: option })),
       ]"
     />
@@ -136,7 +137,7 @@ function apply() {
       v-else-if="selectedType === 'multi-select' || selectedType === 'tags'"
       :options="options"
       :selected="selectedOptions"
-      :label="`Valeurs de ${customField?.name}`"
+      :label="t('bulk.valuesOf', { name: customField?.name })"
       :readonly="busy"
       @change="selectedOptions = $event"
     />
@@ -148,21 +149,21 @@ function apply() {
       @change="relation = $event ?? undefined"
     />
     <label v-else-if="selectedType === 'checkbox'" class="flex items-center gap-1.5 text-sm">
-      <input v-model="checked" type="checkbox" :disabled="busy" />Oui
+      <input v-model="checked" type="checkbox" :disabled="busy" />{{ t('common.yes') }}
     </label>
     <input
       v-else-if="selectedType === 'date'"
       v-model="draft"
       type="date"
-      aria-label="Nouvelle échéance ou date"
+      :aria-label="t('bulk.newDate')"
       class="h-8 rounded-md border border-line-input bg-surface px-2 text-sm"
       :disabled="busy"
     />
     <textarea
       v-else-if="selectedType === 'textarea'"
       v-model="draft"
-      aria-label="Nouvelle description"
-      placeholder="Description commune…"
+      :aria-label="t('bulk.newDescription')"
+      :placeholder="t('bulk.descriptionPlaceholder')"
       rows="1"
       class="h-8 min-w-40 rounded-md border border-line-input bg-surface px-2 py-1 text-sm"
       :disabled="busy"
@@ -175,22 +176,22 @@ function apply() {
       v-model="draft"
       :type="selectedType === 'number' || selectedType === 'amount' ? 'number' : 'text'"
       :step="selectedType === 'amount' ? '0.01' : 'any'"
-      :aria-label="`Nouvelle valeur pour ${customField?.name ?? selectedType}`"
-      :placeholder="selectedType === 'amount' ? 'Montant en euros' : 'Nouvelle valeur…'"
+      :aria-label="t('bulk.newValueFor', { name: customField?.name ?? selectedType })"
+      :placeholder="selectedType === 'amount' ? t('field.amountInEuros') : t('bulk.newValue')"
       class="h-8 w-36 rounded-md border border-line-input bg-surface px-2 text-sm"
       :disabled="busy"
     />
     <Button v-if="fieldId" variant="outline" size="sm" :disabled="busy || !canApply" @click="apply">
-      Appliquer
+      {{ t('common.apply') }}
     </Button>
     <Button variant="outline" size="sm" :disabled="busy" @click="emit('detach')">
-      <Unlink class="size-3.5" aria-hidden="true" />Détacher du parent
+      <Unlink class="size-3.5" aria-hidden="true" />{{ t('bulk.detach') }}
     </Button>
     <Button variant="outline" size="sm" :disabled="busy" @click="emit('archive')">
-      <Archive class="size-3.5" aria-hidden="true" />Archiver
+      <Archive class="size-3.5" aria-hidden="true" />{{ t('common.archive') }}
     </Button>
     <Button variant="ghost" size="sm" :disabled="busy" @click="emit('clear')">
-      <X class="size-3.5" aria-hidden="true" />Désélectionner
+      <X class="size-3.5" aria-hidden="true" />{{ t('bulk.clearSelection') }}
     </Button>
   </div>
 </template>

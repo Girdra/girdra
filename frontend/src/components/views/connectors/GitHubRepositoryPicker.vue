@@ -10,8 +10,12 @@ import Modal from '@/components/ui/Modal.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import { api, ApiError } from '@/lib/api'
 import type { Connector, GitHubConnectorInstallation, GitHubConnectorRepository } from '@/types/api'
+import { t } from '@/i18n'
 
-/** Installation et dépôts autorisés ; les dépôts déjà connectés sont cochés d'avance. */
+/**
+ * Installation and authorized repositories; the repositories already connected are checked in
+ * advance.
+ */
 const props = defineProps<{ connector: Connector }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 
@@ -41,7 +45,7 @@ const visible = computed(() => {
   const text = search.value.trim().toLowerCase()
   return repositories.value.filter((value) => value.fullName.toLowerCase().includes(text))
 })
-/** Dépôts connectés que cet enregistrement retirerait. */
+/** Connected repositories that this save would remove. */
 const removed = computed(() => {
   const kept = new Set([...selected.value].map((value) => value.toLowerCase()))
   return connected.filter((value) => !kept.has(value.toLowerCase()))
@@ -66,7 +70,8 @@ async function selectInstallation(id: number) {
       repositories.value.map((value) => value.fullName).filter((name) => isConnected(name)),
     )
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Dépôts GitHub indisponibles.'
+    error.value =
+      cause instanceof Error ? cause.message : t('githubConnector.repositoriesUnavailable')
   } finally {
     loading.value = false
   }
@@ -83,7 +88,8 @@ async function load() {
       ) ?? (installations.value.length === 1 ? installations.value[0] : undefined)
     if (current) await selectInstallation(current.id)
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Installations GitHub indisponibles.'
+    error.value =
+      cause instanceof Error ? cause.message : t('githubConnector.installationsUnavailable')
   } finally {
     loading.value = false
   }
@@ -102,9 +108,9 @@ async function save() {
     emit('saved')
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 409) {
-      error.value = 'Le connecteur a été modifié ailleurs. Rechargez la page.'
+      error.value = t('githubConnector.conflict')
     } else {
-      error.value = cause instanceof Error ? cause.message : 'Configuration impossible.'
+      error.value = cause instanceof Error ? cause.message : t('githubConnector.configureFailed')
     }
   } finally {
     saving.value = false
@@ -118,19 +124,19 @@ onMounted(load)
   <Modal
     open
     placement="right"
-    title="Choisir l’installation et les dépôts"
-    description="Girdra n’utilise que les dépôts cochés et accessibles à cette installation."
+    :title="t('githubConnector.selection')"
+    :description="t('githubRepositories.pickerHint')"
     @close="emit('close')"
   >
     <form class="grid gap-4" @submit.prevent="save">
       <div v-if="installations.length > 1" class="ds-body-sm grid gap-1">
-        Installation GitHub
+        {{ t('githubConnector.installation') }}
         <SelectField
           :model-value="installationId === null ? '' : String(installationId)"
           :options="installationOptions"
           :disabled="loading || saving"
-          placeholder="Sélectionner une installation"
-          aria-label="Installation GitHub"
+          :placeholder="t('githubConnector.chooseInstallation')"
+          :aria-label="t('githubConnector.installation')"
           @update:model-value="$event && selectInstallation(Number($event))"
         />
       </div>
@@ -140,13 +146,16 @@ onMounted(load)
           v-if="repositories.length > 10"
           v-model="search"
           type="search"
-          placeholder="Rechercher un dépôt"
-          aria-label="Rechercher un dépôt"
+          :placeholder="t('githubRepositories.searchOne')"
+          :aria-label="t('githubRepositories.searchOne')"
         />
         <fieldset :disabled="saving">
           <legend class="ds-caption mb-1 text-fg-secondary">
-            {{ selected.size }} sur {{ repositories.length }} sélectionné{{
-              selected.size > 1 ? 's' : ''
+            {{
+              t('githubRepositories.selectedCount', {
+                selected: selected.size,
+                total: repositories.length,
+              })
             }}
           </legend>
           <label
@@ -160,16 +169,17 @@ onMounted(load)
               @update:model-value="toggle(repository.fullName, $event === true)"
             />
             <span class="min-w-0 break-words">{{ repository.fullName }}</span>
-            <span v-if="repository.private" class="ds-caption text-fg-secondary">privé</span>
+            <span v-if="repository.private" class="ds-caption text-fg-secondary">{{
+              t('githubRepositories.private')
+            }}</span>
           </label>
           <p v-if="visible.length === 0" class="ds-body-sm text-fg-secondary">
-            Aucun dépôt ne correspond.
+            {{ t('githubRepositories.noneMatch') }}
           </p>
         </fieldset>
       </template>
       <p v-else-if="!error && installationId !== null" class="ds-body-sm text-fg-secondary">
-        Aucun dépôt accessible. Donnez accès à des dépôts dans les réglages de l’installation sur
-        GitHub.
+        {{ t('githubRepositories.noneAccessible') }}
       </p>
 
       <div
@@ -181,16 +191,17 @@ onMounted(load)
           class="ds-body-sm text-fg-warning"
           role="status"
         >
-          {{ removed.length }} dépôt{{ removed.length > 1 ? 's' : '' }} ne ser{{
-            removed.length > 1 ? 'ont' : 'a'
+          {{
+            t('githubRepositories.removedCount', {
+              count: removed.length,
+              names: removed.slice(0, 3).join(', ') + (removed.length > 3 ? '…' : ''),
+            })
           }}
-          plus suivi{{ removed.length > 1 ? 's' : '' }} : {{ removed.slice(0, 3).join(', ')
-          }}{{ removed.length > 3 ? '…' : '' }}
         </p>
         <div class="flex justify-end gap-2">
-          <Button variant="ghost" @click="emit('close')">Annuler</Button>
+          <Button variant="ghost" @click="emit('close')">{{ t('common.cancel') }}</Button>
           <Button type="submit" :disabled="saving || loading || selected.size === 0">
-            {{ saving ? 'Enregistrement…' : 'Enregistrer les dépôts' }}
+            {{ saving ? t('common.saving') : t('githubConnector.saveRepositories') }}
           </Button>
         </div>
       </div>

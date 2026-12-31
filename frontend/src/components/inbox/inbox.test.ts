@@ -25,11 +25,11 @@ const notice = (extra: Partial<GirdraNotification> = {}): GirdraNotification => 
   id: 'n1',
   type: 'comment.reply',
   severity: 'info',
-  title: 'Marie a répondu',
-  body: 'Merci, je passe jeudi',
+  title: 'Marie replied',
+  body: 'Thanks, I will come on Thursday',
   itemId: 'i1',
   createdAt: new Date().toISOString(),
-  context: { itemTitle: 'Détecteur de fumée' },
+  context: { itemTitle: 'Smoke detector' },
   ...extra,
 })
 const stubs = { RouterLink: { template: '<a><slot /></a>' } }
@@ -37,45 +37,45 @@ const stubs = { RouterLink: { template: '<a><slot /></a>' } }
 beforeEach(() => mocks.getOrganizationItem.mockReset())
 
 describe('InboxRow', () => {
-  it('met une notification non lue en gras avec sa pastille, son événement et son contexte', () => {
+  it('shows an unread notification in bold', () => {
     const wrapper = mount(InboxRow, {
       props: { notification: notice(), tab: 'primary', selected: false },
     })
     const row = wrapper.get('li')
     expect(row.attributes('data-unread')).toBe('true')
-    expect(wrapper.get('.font-semibold').text()).toBe('Marie a répondu')
-    expect(wrapper.text()).toContain('Réponse')
-    expect(wrapper.text()).toContain('Détecteur de fumée')
-    expect(wrapper.text()).toContain('Non lue')
+    expect(wrapper.get('.font-semibold').text()).toBe('Marie replied')
+    expect(wrapper.text()).toContain('Reply')
+    expect(wrapper.text()).toContain('Smoke detector')
+    expect(wrapper.text()).toContain('Unread')
   })
 
-  it('n’est plus en gras une fois lue et propose de la marquer non lue', async () => {
+  it('is no longer bold once read and offers to mark it unread', async () => {
     const wrapper = mount(InboxRow, {
       props: { notification: notice({ readAt: 'x' }), tab: 'primary', selected: true },
     })
     expect(wrapper.get('li').attributes('data-unread')).toBe('false')
     expect(wrapper.find('.font-semibold').exists()).toBe(false)
-    await wrapper.get('button[aria-label^="Marquer comme non lue"]').trigger('click')
+    await wrapper.get('button[aria-label^="Mark as unread"]').trigger('click')
     expect(wrapper.emitted('toggleRead')).toHaveLength(1)
     expect(wrapper.get('[data-inbox-open]').attributes('aria-current')).toBe('true')
   })
 
-  it('efface depuis l’Inbox et restaure depuis l’onglet Effacé', async () => {
+  it('clears from the Inbox and restores from the Cleared tab', async () => {
     const primary = mount(InboxRow, {
       props: { notification: notice(), tab: 'primary', selected: false },
     })
-    await primary.get('button[aria-label^="Effacer"]').trigger('click')
+    await primary.get('button[aria-label^="Clear"]').trigger('click')
     expect(primary.emitted('archive')).toHaveLength(1)
-    expect(primary.find('button[aria-label^="Restaurer"]').exists()).toBe(false)
+    expect(primary.find('button[aria-label^="Restore"]').exists()).toBe(false)
     const cleared = mount(InboxRow, {
       props: { notification: notice(), tab: 'cleared', selected: false },
     })
-    await cleared.get('button[aria-label^="Restaurer"]').trigger('click')
+    await cleared.get('button[aria-label^="Restore"]').trigger('click')
     expect(cleared.emitted('restore')).toHaveLength(1)
-    expect(cleared.find('button[aria-label^="Effacer"]').exists()).toBe(false)
+    expect(cleared.find('button[aria-label^="Clear"]').exists()).toBe(false)
   })
 
-  it('ouvre au clic sur le corps de la notification', async () => {
+  it('opens on a click on the body of the notification', async () => {
     const wrapper = mount(InboxRow, {
       props: { notification: notice(), tab: 'primary', selected: false },
     })
@@ -83,7 +83,7 @@ describe('InboxRow', () => {
     expect(wrapper.emitted('open')).toHaveLength(1)
   })
 
-  it('ouvre le menu de notification au clic droit sur la ligne', async () => {
+  it('opens the notification menu on a right click on the row', async () => {
     const wrapper = mount(InboxRow, {
       props: { notification: notice(), tab: 'primary', selected: false },
       attachTo: document.body,
@@ -97,22 +97,22 @@ describe('InboxRow', () => {
       }),
     )
     await flushPromises()
-    expect(document.body.textContent).toContain('Marquer comme lue')
-    expect(document.body.textContent).toContain('Effacer')
+    expect(document.body.textContent).toContain('Mark as read')
+    expect(document.body.textContent).toContain('Clear')
     wrapper.unmount()
     document.body.innerHTML = ''
   })
 })
 
 describe('InboxItemPane', () => {
-  it('lit l’élément à l’affichage sans le copier dans la notification', async () => {
+  it('reads the item when displayed without copying it into the notification', async () => {
     mocks.getOrganizationItem.mockResolvedValue({
       id: 'i1',
       listId: 'l1',
       type: 'task',
-      title: 'Détecteur de fumée',
-      description: 'Changer la pile',
-      status: 'En cours',
+      title: 'Smoke detector',
+      description: 'Replace the battery',
+      status: 'In progress',
       order: 1,
       version: 1,
     })
@@ -120,48 +120,48 @@ describe('InboxItemPane', () => {
     await flushPromises()
     expect(mocks.getOrganizationItem).toHaveBeenCalledWith('i1')
     const article = wrapper.get('article')
-    expect(article.text()).toContain('Détecteur de fumée')
-    expect(article.text()).toContain('Changer la pile')
-    expect(wrapper.text()).toContain('Ouvrir l’élément')
+    expect(article.text()).toContain('Smoke detector')
+    expect(article.text()).toContain('Replace the battery')
+    expect(wrapper.text()).toContain('Open the item')
   })
 
-  it('dit qu’un élément archivé ou supprimé est introuvable, sans masquer la notification', async () => {
+  it('says that an archived or deleted item cannot be found, without hiding the notification', async () => {
     mocks.getOrganizationItem.mockRejectedValueOnce(new ApiError('absent', 404))
     const wrapper = mount(InboxItemPane, { props: { notification: notice() }, global: { stubs } })
     await flushPromises()
-    expect(wrapper.text()).toContain('Élément introuvable')
-    expect(wrapper.text()).toContain('Marie a répondu')
-    expect(wrapper.text()).toContain('Merci, je passe jeudi')
+    expect(wrapper.text()).toContain('Item not found')
+    expect(wrapper.text()).toContain('Marie replied')
+    expect(wrapper.text()).toContain('Thanks, I will come on Thursday')
   })
 
-  it('propose de réessayer quand le chargement échoue', async () => {
+  it('offers to retry when the loading fails', async () => {
     mocks.getOrganizationItem.mockRejectedValueOnce(new Error('offline'))
     const wrapper = mount(InboxItemPane, { props: { notification: notice() }, global: { stubs } })
     await flushPromises()
-    expect(wrapper.text()).toContain('Impossible de charger l’élément')
+    expect(wrapper.text()).toContain('Could not load the item')
     mocks.getOrganizationItem.mockResolvedValue({ id: 'i1', listId: 'l1', title: 'T', status: '' })
     await wrapper
       .findAll('button')
-      .find((b) => b.text() === 'Réessayer')!
+      .find((b) => b.text() === 'Try again')!
       .trigger('click')
     await flushPromises()
     expect(wrapper.find('article').exists()).toBe(true)
   })
 
-  it('sans élément lié, montre seulement la notification', async () => {
+  it('without a linked item, only shows the notification', async () => {
     const wrapper = mount(InboxItemPane, {
-      props: { notification: notice({ itemId: '', route: '/listes?listId=tasks' }) },
+      props: { notification: notice({ itemId: '', route: '/lists?listId=tasks' }) },
       global: { stubs },
     })
     await flushPromises()
     expect(mocks.getOrganizationItem).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('Merci, je passe jeudi')
+    expect(wrapper.text()).toContain('Thanks, I will come on Thursday')
   })
 
-  it('se ferme depuis son bouton', async () => {
+  it('closes from its button', async () => {
     mocks.getOrganizationItem.mockResolvedValue({ id: 'i1', listId: 'l1', title: 'T', status: '' })
     const wrapper = mount(InboxItemPane, { props: { notification: notice() }, global: { stubs } })
-    await wrapper.get('button[aria-label="Fermer le volet"]').trigger('click')
+    await wrapper.get('button[aria-label="Close the pane"]').trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })

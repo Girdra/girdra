@@ -10,41 +10,42 @@ import {
   type ViewFilterNode,
   type ViewState,
 } from '@/lib/listViews'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
-/** Emplacement d'un modèle de vue : hors de toute liste. */
+/** Location of a view template: outside any list. */
 export const TEMPLATE_LOCATION = { level: 'template' as const }
 
 export const isViewTemplate = (view: SavedView) => view.location?.level === 'template'
 
-/** Modèles de vue actifs, triés par nom. */
+/** Active view templates, sorted by name. */
 export const activeViewTemplates = (views: SavedView[]) =>
   views
     .filter((view) => isViewTemplate(view) && !view.archivedAt && view.configuration)
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    .sort((a, b) => compareText(a.name, b.name))
 
 export type TemplateTarget = {
-  /** Champs de la liste où le modèle a été enregistré. */
+  /** Fields of the list where the template was saved. */
   sourceFields: OrganizationField[]
-  /** Champs et statuts de la liste qui reçoit la vue. */
+  /** Fields and statuses of the list that receives the view. */
   targetFields: OrganizationField[]
   targetStatuses: string[]
 }
 
 export type AdaptedTemplate = {
   state: ViewState
-  /** Réglages du modèle qui n'ont pas d'équivalent dans la liste cible. */
+  /** Settings of the template that have no equivalent in the target list. */
   dropped: string[]
 }
 
 const fieldKey = (field: OrganizationField) =>
-  `${field.type}\u0000${field.name.trim().toLocaleLowerCase('fr')}`
+  `${field.type}\u0000${field.name.trim().toLowerCase()}`
 
 const STATUS_FIELD = 'status'
 
 /**
- * Applique un modèle à une autre liste : les champs personnalisés sont retrouvés par nom et type
- * (les identifiants changent d'une liste à l'autre), les statuts par nom ; ce qui n'a pas
- * d'équivalent est retiré et signalé.
+ * Applies a template to another list: custom fields are matched by name and type (ids change from
+ * one list to another), statuses by name; what has no equivalent is removed and reported.
  */
 export function adaptTemplateState(state: ViewState, target: TemplateTarget): AdaptedTemplate {
   const byKey = new Map(
@@ -62,12 +63,17 @@ export function adaptTemplateState(state: ViewState, target: TemplateTarget): Ad
     const source = sourceById.get(id)
     const match = source && byKey.get(fieldKey(source))
     if (match) return fieldColumn(match.id)
-    dropped.add(source ? `champ « ${source.name} »` : 'un champ supprimé')
+    dropped.add(
+      source
+        ? t('view.template.droppedField', { name: source.name })
+        : t('view.template.droppedDeleted'),
+    )
     return undefined
   }
   const keepStatuses = (values: string[]) => {
     const kept = values.filter((value) => statuses.has(value))
-    for (const value of values) if (!statuses.has(value)) dropped.add(`statut « ${value} »`)
+    for (const value of values)
+      if (!statuses.has(value)) dropped.add(t('view.template.droppedStatus', { name: value }))
     return kept
   }
   const mapNode = (node: ViewFilterNode): ViewFilterNode | undefined => {
@@ -111,29 +117,35 @@ export function adaptTemplateState(state: ViewState, target: TemplateTarget): Ad
 const listOf = (labels: string[]) => [...new Set(labels)].join(', ')
 
 /**
- * Ce qu'un modèle garde de la vue, en clair, pour la fenêtre d'enregistrement : type, filtres,
- * tri, colonnes, regroupement et statuts affichés. `label` traduit une colonne en libellé.
+ * What a template keeps from the view, in plain words, for the save dialog: type, filters, sorts,
+ * columns, grouping and displayed statuses. `label` turns a column into its label.
  */
 export function templateSummary(state: ViewState, label: (field: string) => string): string[] {
-  const kind = VIEW_KINDS.find((entry) => entry.kind === state.kind)?.label ?? 'Vue'
+  const kind = VIEW_KINDS.find((entry) => entry.kind === state.kind)?.label ?? t('common.view')
   const filters = filterLeaves(filterExpressionFromState(state))
   const lines = [
-    `Type de vue : ${kind}`,
+    t('view.summary.kind', { kind }),
     filters.length
-      ? `Filtres (${filters.length}) : ${listOf(filters.map((filter) => label(filter.field)))}`
-      : 'Aucun filtre',
+      ? t('view.summary.filters', {
+          number: filters.length,
+          fields: listOf(filters.map((filter) => label(filter.field))),
+        })
+      : t('view.summary.noFilter'),
     state.sorts.length
-      ? `Tri : ${listOf(
-          state.sorts.map(
-            (sort) =>
-              `${label(sort.field)} ${sort.direction === 'desc' ? 'décroissant' : 'croissant'}`,
+      ? t('view.summary.sort', {
+          fields: listOf(
+            state.sorts.map((sort) =>
+              sort.direction === 'desc'
+                ? t('view.summary.descending', { field: label(sort.field) })
+                : t('view.summary.ascending', { field: label(sort.field) }),
+            ),
           ),
-        )}`
-      : 'Aucun tri',
-    `Colonnes : ${listOf(state.columns.map(label))}`,
+        })
+      : t('view.summary.noSort'),
+    t('view.summary.columns', { columns: listOf(state.columns.map(label)) }),
   ]
-  if (state.groupBy) lines.push(`Regroupement : ${label(state.groupBy)}`)
+  if (state.groupBy) lines.push(t('view.summary.group', { field: label(state.groupBy) }))
   if (state.visibleStatuses.length)
-    lines.push(`Statuts affichés : ${listOf(state.visibleStatuses)}`)
+    lines.push(t('view.summary.statuses', { statuses: listOf(state.visibleStatuses) }))
   return lines
 }

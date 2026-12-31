@@ -4,6 +4,7 @@ import { RefreshCw } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import { useInjectedViewContext } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
+import { t } from '@/i18n'
 
 export default defineComponent({
   components: {
@@ -11,7 +12,7 @@ export default defineComponent({
     RefreshCw,
   },
   setup() {
-    return useInjectedViewContext(settingsViewKey)
+    return { t, ...useInjectedViewContext(settingsViewKey) }
   },
 })
 </script>
@@ -19,37 +20,37 @@ export default defineComponent({
 <template>
   <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div>
-      <p class="text-sm text-muted-foreground">Configuration active sans redémarrage</p>
-      <h2 class="mt-1 text-2xl font-semibold">Paramètres d’exécution</h2>
+      <p class="text-sm text-muted-foreground">{{ t('settings.header.eyebrow') }}</p>
+      <h2 class="mt-1 text-2xl font-semibold">{{ t('settings.header.title') }}</h2>
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <RouterLink
-        to="/parametres/utilisateurs"
+        to="/settings/members"
         class="ds-body-sm inline-flex h-10 items-center rounded-lg border border-line-input px-4 font-medium hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
-        >Utilisateurs</RouterLink
+        >{{ t('members.title') }}</RouterLink
       >
       <RouterLink
-        to="/parametres/types"
+        to="/settings/types"
         class="ds-body-sm inline-flex h-10 items-center rounded-lg border border-line-input px-4 font-medium hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
-        >Types de tâches</RouterLink
+        >{{ t('settings.itemTypes.title') }}</RouterLink
       >
       <RouterLink
-        to="/parametres/applications"
+        to="/settings/applications"
         class="ds-body-sm inline-flex h-10 items-center rounded-lg border border-line-input px-4 font-medium hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
-        >Applications</RouterLink
+        >{{ t('links.applications') }}</RouterLink
       >
       <RouterLink
-        to="/parametres/modeles"
+        to="/settings/templates"
         class="ds-body-sm inline-flex h-10 items-center rounded-lg border border-line-input px-4 font-medium hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
-        >Modèles d’items</RouterLink
+        >{{ t('settings.itemTemplates.title') }}</RouterLink
       >
       <RouterLink
-        to="/parametres/connecteurs"
+        to="/settings/connectors"
         class="ds-body-sm inline-flex h-10 items-center rounded-lg border border-line-input px-4 font-medium hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
-        >Connecteurs</RouterLink
+        >{{ t('settings.connectors.title') }}</RouterLink
       >
       <Button variant="outline" :disabled="loading" @click="load"
-        ><RefreshCw class="size-4" />Recharger</Button
+        ><RefreshCw class="size-4" />{{ t('common.reload') }}</Button
       >
     </div>
   </header>

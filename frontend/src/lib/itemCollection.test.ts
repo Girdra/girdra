@@ -9,13 +9,13 @@ const item = (id: string, version: number): OrganizationItem =>
     type: 'task',
     title: id,
     description: '',
-    status: 'Non commencé',
+    status: 'Not started',
     order: 1024,
     version,
   }) as OrganizationItem
 
 describe('upsertItemById', () => {
-  it('remplace un écho live à sa place et supprime tout doublon de la même carte', () => {
+  it('replaces a live echo in place and removes any duplicate of the same card', () => {
     const first = item('new', 1)
     const staleDuplicate = item('new', 1)
     const updated = item('new', 2)
@@ -26,7 +26,7 @@ describe('upsertItemById', () => {
     expect(result['list-1']).toEqual([updated, other])
   })
 
-  it('ajoute une carte absente à la fin de sa liste', () => {
+  it('adds a missing card at the end of its list', () => {
     const existing = item('existing', 1)
     const created = item('created', 1)
 
@@ -35,28 +35,28 @@ describe('upsertItemById', () => {
 })
 
 describe('markSummaryItems', () => {
-  it('marque partiel un item de liste allégée inconnu ou dont la version a changé', () => {
+  it('marks a light list item as partial when it is unknown or its version changed', () => {
     const marked = markSummaryItems(
       [item('a', 1), item('b', 2)],
-      [{ ...item('b', 1), description: 'Ancienne' }],
+      [{ ...item('b', 1), description: 'Old one' }],
     )
 
     expect(marked.map((entry) => entry.syncSnapshotPartial)).toEqual([true, true])
     expect(marked[1]!.description).toBe('')
   })
 
-  it('reprend la description d’une lecture complète de la même version', () => {
+  it('takes the description of a full read of the same version', () => {
     const [marked] = markSummaryItems(
       [{ ...item('a', 3), syncSnapshotPartial: true, depth: 1 }],
-      [{ ...item('a', 3), description: 'Texte lu à l’ouverture' }],
+      [{ ...item('a', 3), description: 'Text read when opening' }],
     )
 
-    expect(marked!.description).toBe('Texte lu à l’ouverture')
+    expect(marked!.description).toBe('Text read when opening')
     expect(marked!.syncSnapshotPartial).toBeUndefined()
     expect(marked!.depth).toBe(1)
   })
 
-  it('ne présente pas comme complète une lecture déjà partielle', () => {
+  it('does not present a read that is already partial as complete', () => {
     const [marked] = markSummaryItems(
       [item('a', 3)],
       [{ ...item('a', 3), syncSnapshotPartial: true }],

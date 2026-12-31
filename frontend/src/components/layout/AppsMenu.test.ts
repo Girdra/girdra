@@ -35,7 +35,7 @@ async function mountSidebar() {
   return wrapper
 }
 
-describe('menu Apps du rail', () => {
+describe('Apps menu of the rail', () => {
   beforeEach(() => {
     resetAppPinsForTest()
     document.body.innerHTML = ''
@@ -43,39 +43,37 @@ describe('menu Apps du rail', () => {
     mocks.updateAppPreferences.mockReset()
   })
 
-  it('affiche les apps épinglées dans le rail', async () => {
+  it('shows the pinned apps in the rail', async () => {
     mocks.appPreferences.mockResolvedValue({ version: 2, pinned: ['github'] })
     const wrapper = await mountSidebar()
-    const pinned = wrapper.find('nav[aria-label="Apps épinglées"]').findAll('a')
+    const pinned = wrapper.find('nav[aria-label="Pinned apps"]').findAll('a')
     expect(pinned.map((link) => link.attributes('href'))).toEqual(['/apps/github'])
     expect(pinned[0]!.attributes('aria-label')).toBe('GitHub')
     wrapper.unmount()
   })
 
-  it('épingle une app depuis le menu Apps', async () => {
+  it('pins an app from the Apps menu', async () => {
     mocks.appPreferences.mockResolvedValue({ version: 1, pinned: [] })
     mocks.updateAppPreferences.mockResolvedValue({ version: 2, pinned: ['github'] })
     const wrapper = await mountSidebar()
-    expect(wrapper.find('nav[aria-label="Apps épinglées"]').exists()).toBe(false)
+    expect(wrapper.find('nav[aria-label="Pinned apps"]').exists()).toBe(false)
 
     await wrapper.find('button[aria-label="Apps"]').trigger('click')
     await flushPromises()
     const pin = document.body.querySelector<HTMLButtonElement>(
-      'button[aria-label="Épingler GitHub dans la barre latérale"]',
+      'button[aria-label="Pin GitHub to the sidebar"]',
     )
     expect(pin).not.toBeNull()
-    expect(document.body.querySelector('a[href="/apps"]')?.textContent).toContain('Toutes les apps')
+    expect(document.body.querySelector('a[href="/apps"]')?.textContent).toContain('All apps')
     pin!.click()
     await flushPromises()
 
     expect(mocks.updateAppPreferences).toHaveBeenCalledWith({ version: 1, pinned: ['github'] })
-    expect(wrapper.find('nav[aria-label="Apps épinglées"] a').attributes('href')).toBe(
-      '/apps/github',
-    )
+    expect(wrapper.find('nav[aria-label="Pinned apps"] a').attributes('href')).toBe('/apps/github')
     wrapper.unmount()
   })
 
-  it('garde les apps dans le tiroir mobile, sans rail', async () => {
+  it('keeps the apps in the mobile drawer, without a rail', async () => {
     mocks.appPreferences.mockResolvedValue({ version: 2, pinned: ['github'] })
     const wrapper = mount(AppSidebar, {
       props: { collapsed: false, unread: 0, user: { name: 'Ada' }, rail: false },

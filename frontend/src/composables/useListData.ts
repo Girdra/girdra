@@ -13,7 +13,7 @@ import {
 import { emptyListMessage } from '@/lib/sourceLinks'
 import { useAuth } from '@/composables/useAuth'
 
-/** Ce que l'écran d'une liste calcule à partir de ses éléments, de ses champs et de la vue active. */
+/** What the screen of a list computes from its items, its fields and the active view. */
 export function useListData(deps: {
   list: () => OrganizationList
   items: Ref<Record<string, OrganizationItem[]>>
@@ -53,8 +53,8 @@ export function useListData(deps: {
       clock.value,
     ),
   )
-  // La sélection est une identité, pas un résultat de la vue : les filtres et
-  // la recherche masquent les lignes, sans fermer la fiche de l’item.
+  // The selection is an identity, not a result of the view: filters and search hide rows without
+  // closing the item panel.
   const selectedItem = computed(() =>
     listItems.value.find((item) => item.id === selectedItemId.value),
   )
@@ -79,11 +79,11 @@ export function useListData(deps: {
       : (COLUMN_LABELS[column] ?? column)
   const listStatuses = computed(() => activeList.value.statuses ?? [])
   const statusNames = computed(() => listStatuses.value.map((status) => status.name))
-  // Une liste partagée en lecture seule à un membre reste non modifiable.
+  // A list shared as read only with a member cannot be changed.
   const readonlyList = computed(
     () => activeList.value.capability === 'projected' || activeList.value.access === 'read',
   )
-  /** Un tri personnalisé rend la position manuelle sans effet. */
+  /** A custom sort makes the manual position ineffective. */
   const manualOrder = computed(() => viewState.value.sorts.length === 0)
   const groupedItems = computed(() =>
     groupItems(activeItems.value, viewState.value.groupBy, {
@@ -93,7 +93,7 @@ export function useListData(deps: {
     }),
   )
   const boardColumnList = computed(() => boardColumns(listStatuses.value, activeItems.value))
-  /** Statuts proposés par les filtres : ceux de la liste dans l'ordre du workflow, puis les autres. */
+  /** Statuses offered by the filters: those of the list in workflow order, then the others. */
   const statusChoices = computed(() =>
     statusFilterChoices(statusNames.value, distinctValues(listItems.value, 'status')),
   )

@@ -1,20 +1,18 @@
 import { dropIntent } from '@/lib/dropIntent'
 
 /**
- * Intention d'un dépôt dans l'arborescence Espace → Dossier → Liste.
- *
- * Même logique que la vue Liste (`dropIntent`) : un dépôt est « avant », « après » ou « dedans ».
- * - un élément du même type que la ligne visée (liste sur liste, dossier sur dossier, espace sur
- *   espace) se place avant ou après : moitié haute / moitié basse, il n'y a pas de zone « dedans » ;
- * - un élément qui peut être rangé dans la ligne visée (liste sur dossier ou espace, dossier sur
- *   espace) y entre sur toute la hauteur de la ligne : les lignes d'un arbre sont basses (≈ 28 px),
- *   une zone centrale ne laisserait pas de cible atteignable ;
- * - tout le reste est refusé (`null`) : le navigateur n'affiche pas de dépôt possible.
+ * Intent of a drop in the Space → Folder → List tree. Same logic as the List view (`dropIntent`): a
+ * drop is “before”, “after” or “inside”. An element of the same type as the target row (list on
+ * list, folder on folder, space on space) goes before or after: top half / bottom half, without an
+ * “inside” zone. An element that can be placed in the target row (list on folder or space, folder
+ * on space) goes inside over the whole height of the row: the rows of a tree are low (≈ 28 px), a
+ * central zone would not leave a reachable target. Everything else is refused (`null`): the browser
+ * does not show a possible drop.
  */
 export type TreeKind = 'space' | 'folder' | 'list'
 export type TreeDrop = 'before' | 'after' | 'inside'
 
-/** Ce qu'une ligne d'un type donné peut contenir. */
+/** What a row of a given type can contain. */
 const CONTAINS: Record<TreeKind, TreeKind[]> = {
   space: ['folder', 'list'],
   folder: ['list'],
@@ -28,7 +26,7 @@ export function treeDropIntent(
   height: number,
 ): TreeDrop | null {
   if (source === target) {
-    // Sans mesure (aucune mise en page), on garde l'ancien comportement : placer avant la cible.
+    // Without a measure (no layout), the former behavior is kept: place before the target.
     if (height <= 0) return 'before'
     return dropIntent(offsetY, height, false) === 'before' ? 'before' : 'after'
   }
@@ -36,8 +34,8 @@ export function treeDropIntent(
 }
 
 /**
- * Indice final de l'élément déplacé parmi ses frères (déjà ordonnés, lui compris) pour qu'il tombe
- * avant ou après la cible. `null` quand rien ne change.
+ * Final index of the moved element among its siblings (already in order, itself included) so that
+ * it lands before or after the target. `null` when nothing changes.
  */
 export function finalIndex(from: number, to: number, position: 'before' | 'after'): number | null {
   if (from < 0 || to < 0 || from === to) return null

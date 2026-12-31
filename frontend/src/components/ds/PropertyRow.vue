@@ -3,10 +3,11 @@ import { useId, type Component } from 'vue'
 import { Pencil } from '@lucide/vue'
 import { cn } from '@/lib/utils'
 import TruncatedText from './TruncatedText.vue'
+import { t } from '@/i18n'
 
 /**
- * Propriété d'un item : libellé et valeur modifiable en place. États : par défaut, survol,
- * édition (`editing`), erreur (`error`) et vide (`empty`, affiche `placeholder`).
+ * Property of an item: label and value that can be edited in place. States: default, hover, editing
+ * (`editing`), error (`error`) and empty (`empty`, shows `placeholder`).
  */
 const props = withDefaults(
   defineProps<{
@@ -17,7 +18,7 @@ const props = withDefaults(
     error?: string
     readonly?: boolean
   }>(),
-  { placeholder: 'Vide' },
+  { placeholder: t('common.empty') },
 )
 const editing = defineModel<boolean>('editing', { default: false })
 const emit = defineEmits<{ cancel: [] }>()
@@ -41,7 +42,7 @@ function cancel() {
         :is="readonly ? 'div' : 'button'"
         v-else
         :type="readonly ? undefined : 'button'"
-        :aria-label="readonly ? undefined : `Modifier ${label}`"
+        :aria-label="readonly ? undefined : t('common.editNamed', { name: label })"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="error ? errorId : undefined"
         :class="

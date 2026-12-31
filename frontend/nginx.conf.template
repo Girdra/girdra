@@ -23,8 +23,8 @@ map "$girdra_http_policy:$girdra_public_scheme:$girdra_loopback_host:$uri" $gird
     ~^refuse:http:0: 1;
 }
 
-# Docker peut publier le DNS du service après le démarrage du web. Résoudre
-# l’API à l’exécution permet aussi de suivre un changement de son adresse.
+# Docker can publish the DNS name of the service after the web server starts. Resolving the API at
+# run time also follows a change of its address.
 upstream girdra_api {
     zone girdra_api 64k;
     resolver 127.0.0.11 valid=10s ipv6=off;
@@ -42,9 +42,9 @@ server {
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
 
-    # Compression des réponses texte : le JSON de l’API et les assets pèsent environ cinq
-    # fois moins. `text/event-stream` (SSE) n’est pas listé : le flux n’est jamais bufferisé.
-    # `gzip_proxied any` : Traefik ajoute `Via`, sans quoi nginx ne compresserait rien.
+    # Compression of text responses: the JSON of the API and the assets become about five times
+    # smaller. `text/event-stream` (SSE) is not listed: the stream is never buffered. `gzip_proxied
+    # any`: Traefik adds `Via`, without this nginx would compress nothing.
     gzip on;
     gzip_comp_level 5;
     gzip_min_length 1024;
@@ -52,7 +52,7 @@ server {
     gzip_proxied any;
     gzip_types application/json application/javascript application/manifest+json image/svg+xml text/css text/plain;
 
-    # 25 Mio de contenu de fichier, plus l’enveloppe multipart envoyée à l’API.
+    # 25 MiB of file content, plus the multipart envelope sent to the API.
     client_max_body_size 26m;
 
     # Headers sent to the API, inherited by every location. A location that declares its own
@@ -97,7 +97,7 @@ See docs/reverse-proxy.md in the Girdra repository.
         proxy_read_timeout 10s;
     }
 
-    # Flux SSE : conserver la connexion ouverte et transmettre chaque événement sans buffer.
+    # SSE stream: keep the connection open and pass each event on without a buffer.
     location ^~ /api/v1/events {
         proxy_pass http://girdra_api;
         proxy_buffering off;
@@ -107,7 +107,7 @@ See docs/reverse-proxy.md in the Girdra repository.
         proxy_send_timeout 1h;
     }
 
-    # Flux d’abonnement iCal : le jeton secret est dans l’adresse, elle ne doit pas être journalisée.
+    # iCal subscription feed: the secret token is in the address, which must not be logged.
     location ^~ /api/calendar/ {
         access_log off;
         proxy_pass http://girdra_api;

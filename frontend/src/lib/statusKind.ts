@@ -1,15 +1,16 @@
 import type { ListStatus } from '@/lib/api'
+import { t } from '@/i18n'
 
 /** Icon shape of a status: each one stands out without its color. */
 export type StatusKind = 'todo' | 'doing' | 'review' | 'done' | 'blocked' | 'later'
 
 export const STATUS_KIND_LABEL: Record<StatusKind, string> = {
-  todo: 'À faire',
-  doing: 'En cours',
-  review: 'En revue',
-  done: 'Terminé',
-  blocked: 'Bloqué',
-  later: 'Plus tard',
+  todo: t('status.kind.todo'),
+  doing: t('runs.state.running'),
+  review: t('status.kind.review'),
+  done: t('common.done'),
+  blocked: t('status.kind.blocked'),
+  later: t('inbox.tab.later'),
 }
 
 type StatusDefinition = { name: string; group?: ListStatus['group'] }

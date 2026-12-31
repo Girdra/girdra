@@ -26,8 +26,8 @@ const grant = (patch: Partial<AccessGrant>): AccessGrant => ({
   ...patch,
 })
 
-describe('accès par utilisateur et par liste', () => {
-  it('ne propose ni les administrateurs ni les accès retirés', () => {
+describe('access by member and by list', () => {
+  it('offers neither the admins nor the removed accesses', () => {
     const values = shareableMembers([
       member({ id: 'z', name: 'Zoé' }),
       member({ id: 'a', name: 'Alex', role: 'reader' }),
@@ -38,7 +38,7 @@ describe('accès par utilisateur et par liste', () => {
     expect(values.map((value) => value.id)).toEqual(['a', 'z'])
   })
 
-  it('montre les partages directs avant les partages hérités', () => {
+  it('shows the direct shares before the inherited ones', () => {
     const sorted = sortGrants([
       grant({ id: 'herite', inherited: true, memberId: 'a' }),
       grant({ id: 'direct', memberId: 'b' }),
@@ -46,13 +46,13 @@ describe('accès par utilisateur et par liste', () => {
     expect(sorted.map((value) => value.id)).toEqual(['direct', 'herite'])
   })
 
-  it('décrit ce qu’ouvre chaque niveau', () => {
-    expect(shareScopeText('space')).toContain('tout l’espace')
-    expect(shareScopeText('item')).toContain('lignes parentes')
-    expect(shareScopeText('view')).toContain('cette vue seule')
+  it('describes what each level opens', () => {
+    expect(shareScopeText('space')).toContain('the whole space')
+    expect(shareScopeText('item')).toContain('parent rows')
+    expect(shareScopeText('view')).toContain('only sees this view')
   })
 
-  it('laisse modifier sans droit (administrateur) ou avec le droit de modification', () => {
+  it('allows changes without a grant (admin) or with the edit permission', () => {
     expect(canEdit({})).toBe(true)
     expect(canEdit({ access: 'edit' })).toBe(true)
     expect(canEdit({ access: 'read' })).toBe(false)

@@ -3,8 +3,8 @@ import type { OrganizationItem, OrganizationList, OrganizationListCommand } from
 import { BASE_TASK_TYPE_NAME } from '@/lib/taskTypes'
 
 /**
- * Exécute les commandes configurées sur une liste. Le callback de création reste
- * injecté pour permettre aux listes typées d'ajouter leur propre renderer plus tard.
+ * Runs the commands configured on a list. The creation callback stays injected so that typed lists
+ * can add their own renderer later.
  */
 export function useListCommands(deps: {
   list: () => OrganizationList

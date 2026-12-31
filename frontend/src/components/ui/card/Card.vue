@@ -4,7 +4,7 @@ import type { HTMLAttributes } from 'vue'
 import { Primitive } from 'reka-ui'
 import { cn } from '@/lib/utils'
 
-// `as` ajouté au composant shadcn-vue : Girdra s'appuie sur des cartes `section` (rôle, libellé).
+// `as` added to the shadcn-vue component: Girdra relies on `section` cards (role, label).
 const props = withDefaults(defineProps<PrimitiveProps & { class?: HTMLAttributes['class'] }>(), {
   as: 'div',
 })

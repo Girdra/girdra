@@ -8,10 +8,11 @@ import Input from '@/components/ui/Input.vue'
 import { ApiError, api } from '@/lib/api'
 import { MIN_PASSWORD_LENGTH, newPasswordProblem, rememberSignInMethod } from '@/lib/signIn'
 import type { PasswordLink } from '@/types/api'
+import { t } from '@/i18n'
 
 /**
- * Choix du mot de passe depuis un lien personnel (invitation ou récupération). Le jeton est
- * dans le fragment de l'adresse : le navigateur ne l'envoie donc jamais à un serveur.
+ * Password choice from a personal link (invitation or recovery). The token is in the fragment of
+ * the address: the browser therefore never sends it to a server.
  */
 const route = useRoute()
 const router = useRouter()
@@ -26,9 +27,7 @@ const error = ref('')
 const busy = ref(false)
 
 const description = computed(() =>
-  link.value?.purpose === 'invitation'
-    ? 'Vous êtes invité sur Girdra. Choisissez le mot de passe de votre compte.'
-    : 'Choisissez le nouveau mot de passe de votre compte. Vos sessions ouvertes seront fermées.',
+  link.value?.purpose === 'invitation' ? t('setPassword.invitedHint') : t('setPassword.resetHint'),
 )
 
 async function open(value: string) {
@@ -41,7 +40,7 @@ async function open(value: string) {
     link.value = await api.inspectPasswordLink(value)
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 404) invalid.value = true
-    else error.value = cause instanceof Error ? cause.message : 'Lien illisible.'
+    else error.value = cause instanceof Error ? cause.message : t('setPassword.unreadable')
   } finally {
     loading.value = false
   }
@@ -51,7 +50,7 @@ watch(
   () => route.hash,
   (hash) => {
     if (hash) {
-      // Le jeton ne reste ni dans la barre d'adresse ni dans l'historique.
+      // The token stays neither in the address bar nor in the history.
       void router.replace({ path: route.path, hash: '' })
       void open(hash.slice(1))
     } else if (!token) {
@@ -75,7 +74,7 @@ async function submit() {
       link.value = null
       invalid.value = true
     } else {
-      error.value = cause instanceof Error ? cause.message : 'Enregistrement impossible.'
+      error.value = cause instanceof Error ? cause.message : t('githubMapping.saveFailed')
     }
     busy.value = false
     return
@@ -86,26 +85,30 @@ async function submit() {
     rememberSignInMethod('password')
     window.location.assign('/')
   } catch {
-    // Le mot de passe est enregistré : la page de connexion suffit pour la suite.
-    await router.replace({ path: '/connexion', query: { info: 'mot-de-passe-enregistre' } })
+    // The password is saved: the sign-in page is enough from there.
+    await router.replace({ path: '/login', query: { info: 'password-saved' } })
   }
 }
 </script>
 
 <template>
-  <PublicPageLayout title="Choisir un mot de passe" :description="description">
-    <p v-if="loading" role="status" class="text-sm text-muted-foreground">Lecture du lien…</p>
+  <PublicPageLayout :title="t('setPassword.title')" :description="description">
+    <p v-if="loading" role="status" class="text-sm text-muted-foreground">
+      {{ t('setPassword.loading') }}
+    </p>
 
     <div v-else-if="invalid" class="grid gap-4">
       <InlineAlert variant="error" role="alert" data-testid="password-link-invalid">
-        Ce lien n’est plus valable : il a expiré ou a déjà servi. Demandez-en un nouveau.
+        {{ t('setPassword.expired') }}
       </InlineAlert>
-      <Button variant="outline" @click="router.push('/connexion')">Aller à la connexion</Button>
+      <Button variant="outline" @click="router.push('/login')">{{
+        t('setPassword.goToLogin')
+      }}</Button>
     </div>
 
     <form v-else-if="link" class="grid gap-4" novalidate @submit.prevent="submit">
       <label class="grid gap-1.5 text-sm font-medium" for="account-email">
-        Adresse e-mail
+        {{ t('common.emailAddress') }}
         <Input
           id="account-email"
           :model-value="link.email"
@@ -115,7 +118,7 @@ async function submit() {
         />
       </label>
       <label class="grid gap-1.5 text-sm font-medium" for="new-password">
-        Nouveau mot de passe
+        {{ t('password.new') }}
         <Input
           id="new-password"
           v-model="password"
@@ -126,10 +129,10 @@ async function submit() {
         />
       </label>
       <p id="new-password-help" class="-mt-2 text-sm text-muted-foreground">
-        Au moins {{ MIN_PASSWORD_LENGTH }} caractères.
+        {{ t('password.minimum', { number: MIN_PASSWORD_LENGTH }) }}
       </p>
       <label class="grid gap-1.5 text-sm font-medium" for="confirm-password">
-        Confirmer le mot de passe
+        {{ t('setPassword.confirm') }}
         <Input
           id="confirm-password"
           v-model="confirmation"
@@ -139,7 +142,7 @@ async function submit() {
         />
       </label>
       <Button type="submit" class="w-full" :disabled="busy">
-        {{ busy ? 'Enregistrement…' : 'Enregistrer et se connecter' }}
+        {{ busy ? t('common.saving') : t('setPassword.submit') }}
       </Button>
     </form>
 

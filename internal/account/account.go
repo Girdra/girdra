@@ -40,7 +40,7 @@ const (
 
 	// PasswordPath is the page that reads a link. The token follows in the URL
 	// fragment, which browsers never send to a server or in a Referer header.
-	PasswordPath = "/mot-de-passe" //nolint:gosec // G101: a page address, not a secret.
+	PasswordPath = "/set-password" //nolint:gosec // G101: a page address, not a secret.
 
 	tokenLength    = 32
 	maxEmailLength = 254

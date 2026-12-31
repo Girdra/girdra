@@ -3,12 +3,15 @@ import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka
 import { cn } from '@/lib/utils'
 
 /**
- * Bouton et panneau flottant. Le panneau est rendu dans un portail du `body` : une barre qui défile
- * ou qui masque son débordement ne le coupe pas.
+ * Button and floating panel. The panel is rendered in a portal of the `body`: a bar that scrolls or
+ * hides its overflow does not cut it.
  */
 defineProps<{
   label: string
-  /** Nom accessible du bouton quand son texte visible dépasse `label` (compteur, valeur) : il doit le contenir. */
+  /**
+   * Accessible name of the button when its visible text goes beyond `label` (counter, value): it
+   * must contain that text.
+   */
   triggerLabel?: string
   panelClass?: string
   triggerClass?: string

@@ -11,19 +11,18 @@ import { oidcReturnTarget } from '@/lib/oidcReturn'
 import { browserRequestOptions, serializeAssertionCredential } from '@/lib/passkeys'
 import { rememberSignInMethod } from '@/lib/signIn'
 import type { SignInMethods } from '@/types/api'
+import { t } from '@/i18n'
 
 const { loginUrl } = useAuth()
 const route = useRoute()
-/** Le serveur renvoie ici une adresse vérifiée par le fournisseur mais sans accès à Girdra. */
-const notInvited = computed(() => route.query.erreur === 'non-invite')
+/** The server sends here an address verified by the provider but without access to Girdra. */
+const notInvited = computed(() => route.query.error === 'not-invited')
 const REDIRECT_ERRORS: Record<string, string> = {
-  'oidc-indisponible':
-    'Le fournisseur de connexion ne répond pas. Réessayez plus tard ou utilisez un autre moyen.',
-  'email-non-verifie':
-    'Le fournisseur de connexion n’a pas vérifié votre adresse e-mail. Vérifiez-la chez lui, puis réessayez.',
+  'oidc-unavailable': t('login.providerUnavailable'),
+  'email-not-verified': t('login.emailUnverified'),
 }
-const redirectError = computed(() => REDIRECT_ERRORS[String(route.query.erreur)] ?? '')
-const passwordSaved = computed(() => route.query.info === 'mot-de-passe-enregistre')
+const redirectError = computed(() => REDIRECT_ERRORS[String(route.query.error)] ?? '')
+const passwordSaved = computed(() => route.query.info === 'password-saved')
 const returnTo = computed(() => oidcReturnTarget(route.query.returnTo))
 const passkeysSupported = computed(
   () =>
@@ -43,7 +42,7 @@ onMounted(async () => {
   try {
     methods.value = await api.signInMethods()
   } catch {
-    // Mot de passe et clé d'accès restent proposés ; seul le fournisseur OIDC en dépend.
+    // Password and passkey stay on offer; only the OIDC provider depends on it.
   }
 })
 
@@ -54,12 +53,12 @@ function loginWithProvider() {
   window.location.assign(destination.pathname + destination.search)
 }
 
-/** L'API ne doit jamais pouvoir transformer son résultat en redirection externe. */
+/** The API must never be able to turn its result into an external redirect. */
 const finish = (redirectTo?: string) => window.location.assign(oidcReturnTarget(redirectTo) || '/')
 
 const failure = (cause: unknown, fallback: string) =>
   cause instanceof ApiError && cause.status === 429
-    ? 'Trop de tentatives de connexion. Patientez quelques minutes, puis réessayez.'
+    ? t('login.tooManyAttempts')
     : cause instanceof ApiError && (cause.status === 0 || cause.status >= 500)
       ? cause.message
       : fallback
@@ -68,7 +67,7 @@ async function loginWithPassword() {
   if (busy.value) return
   info.value = ''
   if (!email.value.trim() || !password.value) {
-    error.value = 'Saisissez votre adresse e-mail et votre mot de passe.'
+    error.value = t('login.enterCredentials')
     return
   }
   busy.value = 'password'
@@ -83,7 +82,7 @@ async function loginWithPassword() {
     finish(result.redirectTo)
   } catch (cause) {
     password.value = ''
-    error.value = failure(cause, 'Adresse e-mail ou mot de passe incorrect.')
+    error.value = failure(cause, t('login.wrongCredentials'))
   } finally {
     busy.value = ''
   }
@@ -92,7 +91,7 @@ async function loginWithPassword() {
 async function requestRecovery() {
   if (busy.value) return
   if (!email.value.trim()) {
-    error.value = 'Saisissez votre adresse e-mail.'
+    error.value = t('login.enterEmail')
     return
   }
   busy.value = 'recovery'
@@ -100,10 +99,9 @@ async function requestRecovery() {
   try {
     await api.requestPasswordRecovery(email.value.trim())
     recovering.value = false
-    info.value =
-      'Si cette adresse a accès à Girdra, un lien pour choisir un nouveau mot de passe vient d’y être envoyé.'
+    info.value = t('login.linkSent')
   } catch (cause) {
-    error.value = failure(cause, 'Envoi impossible. Vérifiez l’adresse, puis réessayez.')
+    error.value = failure(cause, t('login.sendFailed'))
   } finally {
     busy.value = ''
   }
@@ -131,7 +129,7 @@ async function loginWithPasskey() {
       !('rawId' in credential) ||
       !('response' in credential)
     ) {
-      throw new Error('Connexion interrompue.')
+      throw new Error(t('login.interrupted'))
     }
     const result = await api.verifyPasskeyLogin({
       challengeId: options.challengeId,
@@ -140,10 +138,7 @@ async function loginWithPasskey() {
     rememberSignInMethod('passkey')
     finish(result.redirectTo)
   } catch (cause) {
-    error.value = failure(
-      cause,
-      'Connexion par clé d’accès impossible. Réessayez ou utilisez un autre moyen.',
-    )
+    error.value = failure(cause, t('login.passkeyFailed'))
   } finally {
     busy.value = ''
   }
@@ -152,47 +147,42 @@ async function loginWithPasskey() {
 
 <template>
   <PublicPageLayout
-    title="Bienvenue"
-    :description="
-      recovering
-        ? 'Recevez par e-mail un lien pour choisir un nouveau mot de passe.'
-        : 'Connectez-vous à votre compte Girdra.'
-    "
+    :title="t('login.welcome')"
+    :description="recovering ? t('login.recoverHint') : t('login.hint')"
   >
     <InlineAlert v-if="notInvited" variant="error" class="mb-4" data-testid="login-not-invited">
-      Cette adresse n’a pas accès à Girdra. Demandez une invitation au propriétaire, puis
-      reconnectez-vous avec l’adresse autorisée.
+      {{ t('login.denied') }}
     </InlineAlert>
     <InlineAlert v-else-if="redirectError" variant="error" class="mb-4" role="alert">
       {{ redirectError }}
     </InlineAlert>
     <InlineAlert v-if="passwordSaved && !error" variant="success" class="mb-4" role="status">
-      Votre mot de passe est enregistré. Connectez-vous avec.
+      {{ t('login.passwordSaved') }}
     </InlineAlert>
     <InlineAlert v-if="info" variant="info" class="mb-4" role="status">{{ info }}</InlineAlert>
     <InlineAlert v-if="error" variant="error" class="mb-4" role="alert">{{ error }}</InlineAlert>
 
     <form v-if="recovering" class="grid gap-4" novalidate @submit.prevent="requestRecovery">
       <label class="grid gap-1.5 text-sm font-medium" for="login-email">
-        Adresse e-mail
+        {{ t('common.emailAddress') }}
         <Input id="login-email" v-model="email" type="email" autocomplete="username" />
       </label>
       <Button type="submit" class="w-full" :disabled="busy !== ''">
-        {{ busy === 'recovery' ? 'Envoi en cours…' : 'Recevoir un lien' }}
+        {{ busy === 'recovery' ? t('login.sending') : t('login.sendLink') }}
       </Button>
       <Button type="button" variant="ghost" class="w-full" @click="toggleRecovery(false)">
-        Retour à la connexion
+        {{ t('login.back') }}
       </Button>
     </form>
 
     <template v-else>
       <form class="grid gap-4" novalidate @submit.prevent="loginWithPassword">
         <label class="grid gap-1.5 text-sm font-medium" for="login-email">
-          Adresse e-mail
+          {{ t('common.emailAddress') }}
           <Input id="login-email" v-model="email" type="email" autocomplete="username" />
         </label>
         <label class="grid gap-1.5 text-sm font-medium" for="login-password">
-          Mot de passe
+          {{ t('password.title') }}
           <Input
             id="login-password"
             v-model="password"
@@ -201,7 +191,7 @@ async function loginWithPasskey() {
           />
         </label>
         <Button type="submit" class="w-full" :disabled="busy !== ''">
-          {{ busy === 'password' ? 'Connexion en cours…' : 'Se connecter' }}
+          {{ busy === 'password' ? t('login.signingIn') : t('login.submit') }}
         </Button>
         <Button
           v-if="methods?.passwordRecovery"
@@ -210,12 +200,13 @@ async function loginWithPasskey() {
           class="w-full"
           @click="toggleRecovery(true)"
         >
-          Mot de passe oublié ?
+          {{ t('login.forgotten') }}
         </Button>
       </form>
 
       <div class="my-5 flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
-        <span class="h-px flex-1 bg-border" />ou<span class="h-px flex-1 bg-border" />
+        <span class="h-px flex-1 bg-border" />{{ t('login.or')
+        }}<span class="h-px flex-1 bg-border" />
       </div>
 
       <Button
@@ -225,10 +216,10 @@ async function loginWithPasskey() {
         :disabled="busy !== ''"
         @click="loginWithPasskey"
       >
-        {{ busy === 'passkey' ? 'Vérification en cours…' : 'Continuer avec une clé d’accès' }}
+        {{ busy === 'passkey' ? t('login.verifying') : t('login.withPasskey') }}
       </Button>
       <p v-else class="text-center text-sm text-muted-foreground" role="status">
-        La connexion par clé d’accès n’est pas disponible dans ce navigateur.
+        {{ t('login.passkeyUnsupported') }}
       </p>
       <Button
         v-if="methods?.oidc.enabled"
@@ -237,7 +228,7 @@ async function loginWithPasskey() {
         :disabled="busy !== ''"
         @click="loginWithProvider"
       >
-        Continuer avec {{ methods.oidc.name || 'le fournisseur OIDC' }}
+        {{ t('login.withProvider', { provider: methods.oidc.name || t('login.oidcProvider') }) }}
       </Button>
     </template>
   </PublicPageLayout>

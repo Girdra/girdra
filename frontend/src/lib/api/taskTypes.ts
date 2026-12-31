@@ -1,7 +1,7 @@
 import { json, query, request } from '@/lib/api/client'
 import { activeWorkspaceId } from '@/lib/workspaceScope'
 
-/** Type de tâche configurable : un item le référence par son `name`. */
+/** Configurable item type: an item refers to it by its `name`. */
 export type TaskType = {
   id: string
   workspaceId?: string
@@ -12,9 +12,9 @@ export type TaskType = {
   color: string
   description: string
   order: number
-  /** Statuts proposés par défaut aux nouveaux items de ce type (le premier compte). */
+  /** Statuses suggested by default for new items of this type (the first one counts). */
   statuses: string[]
-  /** Noms des champs de liste associés au type. */
+  /** Names of the list fields associated with the type. */
   fields: string[]
   defaultForLists: boolean
   active: boolean

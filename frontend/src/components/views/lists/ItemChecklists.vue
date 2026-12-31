@@ -5,17 +5,18 @@ import { Checkbox } from '@/components/ui/checkbox'
 import Button from '@/components/ui/Button.vue'
 import type { Checklist, ChecklistEntry } from '@/lib/api'
 import { checklistProgress, localChecklistId, move } from '@/lib/checklists'
+import { t } from '@/i18n'
 
 /**
- * Sans <form> : le composant s'insère aussi dans le formulaire d'un modèle d'item.
- * Checklists de l'item, sous la description : une ou plusieurs listes nommées de lignes à cocher.
- * Chaque changement remonte le tableau complet ; le panneau l'enregistre avec l'item.
+ * Without <form>: the component is also used inside the form of an item template. Checklists of the
+ * item, below the description: one or more named lists of lines to check. Each change sends up the
+ * full array; the panel saves it with the item.
  */
 const props = defineProps<{
   readonly?: boolean
-  /** Modèle d'item : pas de conversion en sous-élément, les lignes restent décochées. */
+  /** Item template: no conversion to a sub-item, the lines stay unchecked. */
   template?: boolean
-  /** Retourne true seulement après que le sous-élément a été créé et persisté. */
+  /** Returns true only after the sub-item has been created and stored. */
   convertToSubitem?: (text: string) => Promise<boolean>
 }>()
 const checklists = defineModel<Checklist[]>({ required: true })
@@ -34,7 +35,9 @@ const updateEntries = (index: number, change: (entries: ChecklistEntry[]) => Che
 
 async function addChecklist() {
   const id = localChecklistId()
-  const name = checklists.value.length ? `Checklist ${checklists.value.length + 1}` : 'Checklist'
+  const name = checklists.value.length
+    ? t('checklist.defaultName', { number: checklists.value.length + 1 })
+    : t('checklist.one')
   checklists.value = [...checklists.value, { id, name, entries: [] }]
   await nextTick()
   root.value?.querySelector<HTMLInputElement>(`[data-new-entry="${id}"]`)?.focus()
@@ -73,10 +76,10 @@ async function convert(index: number, entry: ChecklistEntry) {
   try {
     if (await props.convertToSubitem(entry.text)) removeEntry(index, entry.id)
   } catch {
-    // Garder la ligne en cas d'échec inattendu ; elle reste réessayable.
+    // Keep the line after an unexpected failure; it can be tried again.
   }
 }
-/** Alt+↑ / Alt+↓ déplace la ligne, comme dans les listes. */
+/** Alt+↑ / Alt+↓ moves the line, like in the lists. */
 function onEntryKey(event: KeyboardEvent, index: number, position: number) {
   if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
   event.preventDefault()
@@ -89,9 +92,9 @@ const field =
 </script>
 
 <template>
-  <section ref="root" aria-label="Checklists" class="grid gap-3">
+  <section ref="root" :aria-label="t('checklist.title')" class="grid gap-3">
     <h3 class="ds-heading flex items-center gap-1.5">
-      <ListChecks class="size-3.5" aria-hidden="true" />Checklists
+      <ListChecks class="size-3.5" aria-hidden="true" />{{ t('checklist.title') }}
       <span v-if="total.total" class="ds-caption font-normal text-fg-tertiary"
         >· {{ total.done }}/{{ total.total }}</span
       >
@@ -101,13 +104,13 @@ const field =
       v-for="(checklist, index) in checklists"
       :key="checklist.id"
       class="grid gap-1 rounded-lg border border-line-subtle p-2"
-      :aria-label="`Checklist ${checklist.name}`"
+      :aria-label="t('checklist.defaultName', { number: checklist.name })"
       role="group"
     >
       <div class="flex items-center gap-1">
         <input
           :value="checklist.name"
-          :aria-label="`Nom de la checklist ${checklist.name}`"
+          :aria-label="t('checklist.name', { name: checklist.name })"
           :disabled="props.readonly"
           maxlength="200"
           :class="[field, 'font-medium']"
@@ -122,8 +125,8 @@ const field =
           v-if="!props.readonly"
           type="button"
           :class="iconButton"
-          :aria-label="`Supprimer la checklist ${checklist.name}`"
-          :title="`Supprimer la checklist ${checklist.name}`"
+          :aria-label="t('checklist.delete', { name: checklist.name })"
+          :title="t('checklist.delete', { name: checklist.name })"
           @click="removeChecklist(index)"
         >
           <Trash2 class="size-3.5" aria-hidden="true" />
@@ -140,13 +143,13 @@ const field =
             v-if="!props.template"
             :model-value="entry.checked"
             :disabled="props.readonly"
-            :aria-label="`Cocher ${entry.text}`"
+            :aria-label="t('checklist.check', { name: entry.text })"
             class="mx-1.5"
             @update:model-value="toggle(index, entry.id, $event === true)"
           />
           <input
             :value="entry.text"
-            :aria-label="`Ligne ${entry.text}`"
+            :aria-label="t('checklist.line', { name: entry.text })"
             :disabled="props.readonly"
             maxlength="500"
             :class="[field, entry.checked ? 'text-fg-tertiary line-through' : '']"
@@ -161,8 +164,8 @@ const field =
                 type="button"
                 :class="iconButton"
                 :disabled="position === 0"
-                :aria-label="`Monter ${entry.text}`"
-                title="Monter (Alt+↑)"
+                :aria-label="t('common.moveUpNamed', { name: entry.text })"
+                :title="t('checklist.moveUp')"
                 @click="moveEntry(index, position, position - 1)"
               >
                 <ArrowUp class="size-3.5" aria-hidden="true" />
@@ -171,8 +174,8 @@ const field =
                 type="button"
                 :class="iconButton"
                 :disabled="position === checklist.entries.length - 1"
-                :aria-label="`Descendre ${entry.text}`"
-                title="Descendre (Alt+↓)"
+                :aria-label="t('common.moveDownNamed', { name: entry.text })"
+                :title="t('checklist.moveDown')"
                 @click="moveEntry(index, position, position + 1)"
               >
                 <ArrowDown class="size-3.5" aria-hidden="true" />
@@ -181,8 +184,8 @@ const field =
                 v-if="!props.template && props.convertToSubitem"
                 type="button"
                 :class="iconButton"
-                :aria-label="`Convertir ${entry.text} en sous-élément`"
-                title="Convertir en sous-élément"
+                :aria-label="t('checklist.convertNamed', { name: entry.text })"
+                :title="t('checklist.convert')"
                 @click="convert(index, entry)"
               >
                 <CornerDownRight class="size-3.5" aria-hidden="true" />
@@ -190,8 +193,8 @@ const field =
               <button
                 type="button"
                 :class="iconButton"
-                :aria-label="`Supprimer ${entry.text}`"
-                title="Supprimer la ligne"
+                :aria-label="t('common.deleteNamed', { name: entry.text })"
+                :title="t('checklist.deleteLine')"
                 @click="removeEntry(index, entry.id)"
               >
                 <Trash2 class="size-3.5" aria-hidden="true" />
@@ -206,8 +209,8 @@ const field =
         <input
           v-model="drafts[checklist.id]"
           :data-new-entry="checklist.id"
-          :aria-label="`Nouvelle ligne de ${checklist.name}`"
-          placeholder="Ajouter une ligne…"
+          :aria-label="t('checklist.newLine', { name: checklist.name })"
+          :placeholder="t('checklist.addLine')"
           maxlength="500"
           enterkeyhint="done"
           :class="field"
@@ -218,9 +221,11 @@ const field =
 
     <div v-if="!props.readonly">
       <Button variant="outline" size="sm" @click="addChecklist">
-        <Plus class="size-3.5" aria-hidden="true" />Ajouter une checklist
+        <Plus class="size-3.5" aria-hidden="true" />{{ t('checklist.add') }}
       </Button>
     </div>
-    <p v-else-if="!checklists.length" class="ds-body-sm text-fg-tertiary">Aucune checklist.</p>
+    <p v-else-if="!checklists.length" class="ds-body-sm text-fg-tertiary">
+      {{ t('checklist.empty') }}
+    </p>
   </section>
 </template>

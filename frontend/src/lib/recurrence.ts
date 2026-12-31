@@ -5,87 +5,70 @@ import type {
   RecurrenceRule,
   RecurrenceWeekday,
 } from '@/lib/api'
+import { t } from '@/i18n'
+import { formatDate, formatList, monthNames, weekdayNames } from '@/i18n/format'
 
 /**
- * Formulaire de récurrence : il ne fait que traduire des choix en règle serveur et une règle en
- * phrase. Les échéances elles-mêmes viennent toujours du serveur (`previewRecurrence`).
+ * Recurrence form: it only translates choices into a server rule and a rule into a sentence. The
+ * due dates themselves always come from the server (`previewRecurrence`).
  */
 export type RecurrenceForm = {
   frequency: RecurrenceFrequency
   interval: number
   weekdays: RecurrenceWeekday[]
-  /** Mois et année : un jour du mois (`day`) ou le n-ième jour de semaine (`position`). */
+  /** Month and year: a day of the month (`day`) or the n-th weekday (`position`). */
   by: 'day' | 'position'
   dayOfMonth: number
   ordinal: number
   positionWeekday: RecurrenceWeekday
   month: number
-  /** Jour de départ (UTC), `AAAA-MM-JJ`. */
+  /** Start day (UTC), `YYYY-MM-DD`. */
   start: string
   end: 'never' | 'date' | 'count'
   endDate: string
   count: number
-  /** Vide tant que la personne n'a pas choisi : le choix est explicite. */
+  /** Empty as long as the person has not chosen: the choice is explicit. */
   mode: RecurrenceMode | ''
   triggerStatus: string
 }
 
 export const WEEKDAY_ORDER: RecurrenceWeekday[] = [1, 2, 3, 4, 5, 6, 0]
-export const WEEKDAY_LABEL: Record<RecurrenceWeekday, string> = {
-  0: 'dimanche',
-  1: 'lundi',
-  2: 'mardi',
-  3: 'mercredi',
-  4: 'jeudi',
-  5: 'vendredi',
-  6: 'samedi',
-}
-export const MONTH_LABEL = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-]
+/** Names of the days by number, Sunday being 0. */
+export const WEEKDAY_LABEL = weekdayNames('long')
+export const WEEKDAY_SHORT_LABEL = weekdayNames('short')
+export const MONTH_LABEL = monthNames()
 export const ORDINALS: Array<{ value: number; label: string }> = [
-  { value: 1, label: 'premier' },
-  { value: 2, label: 'deuxième' },
-  { value: 3, label: 'troisième' },
-  { value: 4, label: 'quatrième' },
-  { value: -1, label: 'dernier' },
+  { value: 1, label: t('recurrence.ordinal.first') },
+  { value: 2, label: t('recurrence.ordinal.second') },
+  { value: 3, label: t('recurrence.ordinal.third') },
+  { value: 4, label: t('recurrence.ordinal.fourth') },
+  { value: -1, label: t('recurrence.ordinal.last') },
 ]
 export const MODES: Array<{ mode: RecurrenceMode; label: string; help: string }> = [
   {
     mode: 'reuse_task',
-    label: 'Réutiliser la tâche',
-    help: 'La même tâche est rouverte à chaque échéance : une seule tâche, tout son historique reste au même endroit.',
+    label: t('recurrence.mode.reuse'),
+    help: t('recurrence.mode.reuseHint'),
   },
   {
     mode: 'new_task',
-    label: 'Créer une nouvelle tâche',
-    help: 'Chaque échéance crée une tâche distincte : la précédente reste terminée telle quelle.',
+    label: t('recurrence.mode.new'),
+    help: t('recurrence.mode.newHint'),
   },
 ]
-export const UNIT_LABEL: Record<RecurrenceFrequency, [string, string]> = {
-  daily: ['jour', 'jours'],
-  weekly: ['semaine', 'semaines'],
-  monthly: ['mois', 'mois'],
-  yearly: ['année', 'ans'],
+export function unitLabel(frequency: RecurrenceFrequency, count: number): string {
+  if (frequency === 'daily') return t('recurrence.unit.day', { count })
+  if (frequency === 'weekly') return t('recurrence.unit.week', { count })
+  if (frequency === 'monthly') return t('recurrence.unit.month', { count })
+  return t('recurrence.unit.year', { count })
 }
 
-/** Jour `AAAA-MM-JJ` d'un instant ISO (UTC). */
+/** `YYYY-MM-DD` day of an ISO instant (UTC). */
 export const dayOf = (iso?: string | null) => (iso ? iso.slice(0, 10) : '')
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-/** Jour courant au format `AAAA-MM-JJ`, en UTC comme le serveur. */
+/** Current day as `YYYY-MM-DD`, in UTC like the server. */
 export function todayUtc(now = new Date()) {
   return `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())}`
 }
@@ -130,7 +113,7 @@ export function formFromRule(rule: RecurrenceRule): RecurrenceForm {
   }
 }
 
-/** Règle envoyée au serveur ; seuls les sélecteurs de la fréquence choisie sont transmis. */
+/** Rule sent to the server; only the selectors of the chosen frequency are sent. */
 export function ruleInputFromForm(form: RecurrenceForm): RecurrenceInput {
   const input: RecurrenceInput = {
     frequency: form.frequency,
@@ -154,80 +137,85 @@ export function ruleInputFromForm(form: RecurrenceForm): RecurrenceInput {
 const byWeek = (a: RecurrenceWeekday, b: RecurrenceWeekday) =>
   WEEKDAY_ORDER.indexOf(a) - WEEKDAY_ORDER.indexOf(b)
 
-/** Pourquoi le formulaire ne peut pas être enregistré, ou `undefined`. */
+/** Why the form cannot be saved, or `undefined`. */
 export function formProblem(form: RecurrenceForm): string | undefined {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.start)) return 'Choisissez le jour de départ.'
-  if (form.interval < 1 || !Number.isFinite(form.interval))
-    return 'L’intervalle doit être au moins 1.'
-  if (form.frequency === 'weekly' && !form.weekdays.length) return 'Choisissez au moins un jour.'
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.start)) return t('recurrence.problem.start')
+  if (form.interval < 1 || !Number.isFinite(form.interval)) return t('recurrence.problem.interval')
+  if (form.frequency === 'weekly' && !form.weekdays.length) return t('recurrence.problem.weekday')
   if (form.end === 'date') {
-    if (!form.endDate) return 'Choisissez la date de fin.'
-    if (form.endDate <= form.start) return 'La fin doit être après le départ.'
+    if (!form.endDate) return t('recurrence.problem.endDate')
+    if (form.endDate <= form.start) return t('recurrence.problem.endBeforeStart')
   }
-  if (form.end === 'count' && form.count < 1) return 'Le nombre d’occurrences doit être au moins 1.'
-  if (!form.mode) return 'Choisissez ce que devient la tâche à chaque échéance.'
+  if (form.end === 'count' && form.count < 1) return t('recurrence.problem.count')
+  if (!form.mode) return t('recurrence.problem.mode')
   return undefined
 }
 
-const joinList = (items: string[]) =>
-  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} et ${items.at(-1)}`
+type DescribedRule = Pick<
+  RecurrenceInput,
+  'frequency' | 'interval' | 'weekdays' | 'dayOfMonth' | 'position' | 'month' | 'endAt' | 'maxCount'
+>
 
-/** Phrase lisible de la règle ; le détail des dates reste celui du serveur. */
-export function describeRecurrence(
-  rule: Pick<
-    RecurrenceInput,
-    | 'frequency'
-    | 'interval'
-    | 'weekdays'
-    | 'dayOfMonth'
-    | 'position'
-    | 'month'
-    | 'endAt'
-    | 'maxCount'
-  >,
-): string {
-  const n = rule.interval
-  const every = (unit: RecurrenceFrequency, feminine = false) =>
-    n === 1
-      ? `${feminine ? 'Chaque' : 'Chaque'} ${UNIT_LABEL[unit][0]}`
-      : `${feminine ? 'Toutes' : 'Tous'} les ${n} ${UNIT_LABEL[unit][1]}`
-  let text = ''
-  if (rule.frequency === 'daily') text = every('daily')
+function describeSchedule(rule: DescribedRule): string {
+  const count = rule.interval
+  if (rule.frequency === 'daily') return t('recurrence.every.day', { count })
   if (rule.frequency === 'weekly') {
-    const days = [...(rule.weekdays ?? [])].sort(byWeek).map((day) => WEEKDAY_LABEL[day])
-    text = `${every('weekly', true)}${days.length ? `, le ${joinList(days)}` : ''}`
+    const every = t('recurrence.every.week', { count })
+    const days = [...(rule.weekdays ?? [])].sort(byWeek).map((day) => WEEKDAY_LABEL[day]!)
+    return days.length ? t('recurrence.on.weekdays', { every, days: formatList(days) }) : every
   }
-  const where = () => {
-    if (rule.position) {
-      const ordinal = ORDINALS.find((entry) => entry.value === rule.position!.Ordinal)?.label
-      return `le ${ordinal ?? rule.position.Ordinal} ${WEEKDAY_LABEL[rule.position.Weekday]}`
-    }
-    return rule.dayOfMonth ? `le ${rule.dayOfMonth === 1 ? '1er' : rule.dayOfMonth}` : ''
+  const every =
+    rule.frequency === 'monthly'
+      ? t('recurrence.every.month', { count })
+      : t('recurrence.every.year', { count })
+  const month = rule.frequency === 'yearly' && rule.month ? rule.month : 0
+  if (rule.position) {
+    const { Ordinal, Weekday } = rule.position
+    const ordinal = ORDINALS.find((entry) => entry.value === Ordinal)?.label ?? String(Ordinal)
+    const weekday = WEEKDAY_LABEL[Weekday]
+    return month
+      ? t('recurrence.on.positionOfMonth', {
+          every,
+          ordinal,
+          weekday,
+          month: MONTH_LABEL[month - 1],
+        })
+      : t('recurrence.on.position', { every, ordinal, weekday })
   }
-  if (rule.frequency === 'monthly') text = `${every('monthly')}, ${where()}`
-  if (rule.frequency === 'yearly') {
-    text =
-      `${every('yearly')}, ${where()} ${rule.month ? `de ${MONTH_LABEL[rule.month - 1]}` : ''}`.trim()
-  }
-  if (rule.endAt) text += `, jusqu’au ${formatDay(dayOf(rule.endAt))}`
-  else if (rule.maxCount) text += `, ${rule.maxCount} fois`
-  return text
+  if (!rule.dayOfMonth) return every
+  if (!month) return t('recurrence.on.monthDay', { every, day: rule.dayOfMonth })
+  // 2024 is a leap year: February 29 exists.
+  const date = formatDate(Date.UTC(2024, month - 1, rule.dayOfMonth), {
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+  return t('recurrence.on.date', { every, date })
 }
 
-export function formatDay(day: string) {
-  if (!day) return ''
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString('fr-FR', {
-    timeZone: 'UTC',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+/** Readable sentence of the rule; the exact dates always come from the server. */
+export function describeRecurrence(described: DescribedRule): string {
+  const rule = describeSchedule(described)
+  if (described.endAt)
+    return t('recurrence.until', { rule, date: formatDay(dayOf(described.endAt)) })
+  if (described.maxCount) return t('recurrence.times', { rule, count: described.maxCount })
+  return rule
 }
+
+export const formatDay = (day: string): string =>
+  day
+    ? formatDate(`${day}T00:00:00Z`, {
+        timeZone: 'UTC',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : ''
 
 export type RecurrenceState = 'active' | 'paused' | 'archived' | 'ended'
 
-/** État d'une règle : actif, en pause ou archivé (une règle sans prochaine occurrence est terminée). */
+/** State of a rule: active, paused or archived (a rule without a next occurrence is finished). */
 export function recurrenceState(rule: RecurrenceRule, upcoming: number): RecurrenceState {
   if (rule.archivedAt) return 'archived'
   if (rule.paused) return 'paused'

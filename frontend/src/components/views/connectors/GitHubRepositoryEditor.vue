@@ -15,8 +15,9 @@ import type {
   GitHubListMappings,
   GitHubWorkflowStatusRule,
 } from '@/types/api'
+import { t } from '@/i18n'
 
-/** Liste et automatismes d'un seul dépôt : l'enregistrement ne touche pas aux autres dépôts. */
+/** List and automations of a single repository: saving does not touch the other repositories. */
 const props = defineProps<{
   connectorId: string
   version: number
@@ -63,14 +64,14 @@ const activeWorkflows = computed(() =>
   props.mapping.workflows.filter((workflow) => workflow.state === 'active'),
 )
 const listOptions = computed(() => [
-  { value: '', label: 'Aucune liste' },
+  { value: '', label: t('githubRepositories.noList') },
   ...props.lists.map((entry) => ({ value: entry.id, label: entry.name })),
 ])
 const statusOptions = computed(() =>
   (list.value?.statuses ?? []).map((status) => ({ value: status.id, label: status.name })),
 )
 
-// Une liste créée depuis le panneau est déjà reliée par le serveur : le brouillon repart d'elle.
+// A list created from the panel is already linked by the server: the draft starts again from it.
 watch(
   () => props.mapping.listId,
   () => {
@@ -90,7 +91,7 @@ function defaultStatuses(value: GitHubListChoice | undefined) {
   return { open: open?.id ?? '', closed: closed?.id ?? '' }
 }
 
-/** Revenir à la liste enregistrée rend ses statuts et ses règles. */
+/** Going back to the saved list restores its statuses and its rules. */
 function changeList(listId: string) {
   draft.value =
     listId === (props.mapping.listId ?? '')
@@ -113,7 +114,9 @@ function addRule() {
   })
 }
 
-/** Choix proposés, plus ceux déjà enregistrés qui n'existent plus : on peut ainsi les retirer. */
+/**
+ * Choices on offer, plus those already saved that no longer exist: this way they can be removed.
+ */
 function workflowChoices(rule: GitHubWorkflowStatusRule) {
   const missing = rule.workflowIds.filter(
     (id) => !activeWorkflows.value.some((workflow) => workflow.id === id),
@@ -124,7 +127,9 @@ function workflowChoices(rule: GitHubWorkflowStatusRule) {
       const known = props.mapping.workflows.find((workflow) => workflow.id === id)
       return {
         id,
-        name: known ? `${known.name} (désactivé)` : `Workflow supprimé (n° ${id})`,
+        name: known
+          ? t('runs.workflowDisabled', { name: known.name })
+          : t('githubRepositories.deletedWorkflowId', { id }),
       }
     }),
   ]
@@ -136,11 +141,11 @@ function sourceChoices(rule: GitHubWorkflowStatusRule) {
     ...statuses.map(({ id, name }) => ({ id, name })),
     ...rule.sourceStatusIds
       .filter((id) => !statuses.some((status) => status.id === id))
-      .map((id) => ({ id, name: 'Statut supprimé' })),
+      .map((id) => ({ id, name: t('githubRepositories.deletedStatusOption') })),
   ]
 }
 
-/** Le champ disparaît à la reprise : la règle redevient identique à celle enregistrée. */
+/** The field disappears on resume: the rule becomes identical to the saved one again. */
 function togglePause(rule: GitHubWorkflowStatusRule) {
   if (rule.paused) delete rule.paused
   else rule.paused = true
@@ -152,8 +157,7 @@ function toggled<T>(values: T[], value: T, checked: boolean): T[] {
 
 function fail(cause: unknown, fallback: string) {
   if (cause instanceof ApiError && cause.status === 409) {
-    error.value =
-      'Le connecteur a été modifié entre-temps. Vos réglages sont toujours là : vérifiez-les puis enregistrez à nouveau.'
+    error.value = t('githubRepositories.conflict')
     emit('reload')
     return
   }
@@ -177,7 +181,7 @@ async function save() {
       }),
     )
   } catch (cause) {
-    fail(cause, 'Enregistrement impossible.')
+    fail(cause, t('githubMapping.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -192,7 +196,7 @@ async function createList() {
   if (saving.value) return
   const name = newListName.value.trim()
   if (!name) {
-    error.value = 'Donnez un nom à la nouvelle liste.'
+    error.value = t('githubMapping.listNameRequired')
     return
   }
   saving.value = true
@@ -207,7 +211,7 @@ async function createList() {
     created = true
     emit('list-created')
   } catch (cause) {
-    fail(cause, 'Création de la liste impossible.')
+    fail(cause, t('githubMapping.listCreateFailed'))
   } finally {
     saving.value = false
   }
@@ -219,39 +223,39 @@ async function createList() {
     open
     placement="right"
     :title="repository"
-    description="Liste reliée et automatismes de ce dépôt."
+    :description="t('githubRepositories.editorHint')"
     :persistent="dirty"
     @close="emit('close')"
   >
     <form class="grid gap-6" @submit.prevent="save">
       <section class="grid gap-2">
-        <h3 class="ds-body-sm-strong">Liste reliée</h3>
+        <h3 class="ds-body-sm-strong">{{ t('githubRepositories.linkedList') }}</h3>
         <div class="flex flex-wrap gap-2">
           <SelectField
             :model-value="draft.listId"
             :options="listOptions"
             :disabled="saving"
-            placeholder="Liste indisponible"
+            :placeholder="t('githubRepositories.listUnavailable')"
             class="min-w-0 flex-1 basis-56"
-            :aria-label="`Liste Girdra pour ${repository}`"
+            :aria-label="t('githubMapping.listFor', { repository })"
             @update:model-value="changeList"
           />
           <Button v-if="!creating" variant="outline" :disabled="saving" @click="beginCreate">
-            Créer une liste
+            {{ t('githubMapping.createList') }}
           </Button>
         </div>
         <div v-if="creating" class="flex flex-wrap gap-2">
           <Input
             v-model="newListName"
             class="min-w-0 flex-1 basis-56"
-            :aria-label="`Nom de la liste pour ${repository}`"
-            placeholder="Nom de la nouvelle liste"
+            :aria-label="t('githubMapping.newListFor', { repository })"
+            :placeholder="t('githubMapping.newListName')"
             @keydown.enter.prevent="createList"
           />
           <Button :disabled="saving" @click="createList">
-            {{ saving ? 'Création…' : 'Créer et relier' }}
+            {{ saving ? t('common.creating') : t('githubRepositories.createAndLink') }}
           </Button>
-          <Button variant="ghost" @click="creating = false">Annuler</Button>
+          <Button variant="ghost" @click="creating = false">{{ t('common.cancel') }}</Button>
         </div>
         <p
           v-if="mapping.listId && (listChanged || creating)"
@@ -260,12 +264,12 @@ async function createList() {
         >
           {{
             draft.listId || creating
-              ? 'Avec une autre liste, les statuts et les règles de ce dépôt sont à refaire.'
-              : 'Sans liste, les automatismes de ce dépôt s’arrêtent et ses règles sont effacées. Les cartes existantes restent.'
+              ? t('githubRepositories.otherListHint')
+              : t('githubRepositories.noListHint')
           }}
         </p>
         <p v-else-if="!draft.listId" class="ds-body-sm text-fg-secondary">
-          Choisissez la liste qui recevra les issues de ce dépôt sous forme de cartes.
+          {{ t('githubRepositories.chooseListHint') }}
         </p>
       </section>
 
@@ -274,23 +278,23 @@ async function createList() {
           <h3 class="ds-body-sm-strong">Issues</h3>
           <div class="grid gap-3 sm:grid-cols-2">
             <div class="ds-body-sm grid gap-1">
-              Issue ouverte
+              {{ t('githubRepositories.issueOpen') }}
               <SelectField
                 v-model="draft.open"
                 :options="statusOptions"
                 :disabled="saving"
-                placeholder="Choisir un statut"
-                :aria-label="`Statut Girdra lorsque l’issue est ouverte pour ${repository}`"
+                :placeholder="t('githubMapping.chooseStatus')"
+                :aria-label="t('githubRepositories.openStatusFor', { repository })"
               />
             </div>
             <div class="ds-body-sm grid gap-1">
-              Issue fermée
+              {{ t('githubRepositories.issueClosed') }}
               <SelectField
                 v-model="draft.closed"
                 :options="statusOptions"
                 :disabled="saving"
-                placeholder="Choisir un statut"
-                :aria-label="`Statut Girdra lorsque l’issue est fermée pour ${repository}`"
+                :placeholder="t('githubMapping.chooseStatus')"
+                :aria-label="t('githubRepositories.closedStatusFor', { repository })"
               />
             </div>
           </div>
@@ -298,11 +302,9 @@ async function createList() {
 
         <section class="grid gap-3">
           <div>
-            <h3 class="ds-body-sm-strong">Après un workflow GitHub Actions</h3>
+            <h3 class="ds-body-sm-strong">{{ t('githubRepositories.afterWorkflow') }}</h3>
             <p class="ds-body-sm text-fg-secondary">
-              Une règle fait avancer les cartes quand un workflow réussit. Elle remplace la clôture
-              par « Closes » à la fusion pour les cartes de cette liste. La première règle qui
-              correspond s’applique.
+              {{ t('githubRepositories.rulesHint') }}
             </p>
           </div>
           <fieldset
@@ -311,43 +313,49 @@ async function createList() {
             class="grid min-w-0 gap-4 rounded-lg border border-line-subtle p-3"
             :disabled="saving"
           >
-            <legend class="sr-only">Règle {{ index + 1 }}</legend>
+            <legend class="sr-only">{{ t('githubMapping.rule', { number: index + 1 }) }}</legend>
             <div class="grid gap-2">
               <div class="flex flex-wrap items-center justify-end gap-1">
                 <StatusPill
                   v-if="rule.paused"
                   class="mr-auto"
-                  label="En pause"
+                  :label="t('recurrence.state.paused')"
                   kind="later"
                   tone="slate"
                 />
                 <Button
                   size="sm"
                   variant="ghost"
-                  :aria-label="`${rule.paused ? 'Reprendre' : 'Mettre en pause'} la règle ${index + 1} pour ${repository}`"
+                  :aria-label="
+                    rule.paused
+                      ? t('githubRepositories.resumeRule', { number: index + 1, repository })
+                      : t('githubRepositories.pauseRule', { number: index + 1, repository })
+                  "
                   @click="togglePause(rule)"
                 >
-                  {{ rule.paused ? 'Reprendre' : 'Mettre en pause' }}
+                  {{ rule.paused ? t('recurrence.resume') : t('recurrence.pause') }}
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
-                  :aria-label="`Supprimer la règle ${index + 1} pour ${repository}`"
+                  :aria-label="t('githubMapping.deleteRule', { number: index + 1, repository })"
                   @click="draft.rules.splice(index, 1)"
                 >
-                  Supprimer
+                  {{ t('common.delete') }}
                 </Button>
               </div>
               <p class="ds-body-sm min-w-0 break-words">
                 {{ describeWorkflowRule(rule, list, mapping.workflows) }}
               </p>
               <p v-if="rule.paused" class="ds-caption text-fg-secondary">
-                Cette règle ne déplace plus aucune carte. La clôture par «&nbsp;Closes&nbsp;» ne la
-                remplace pas.
+                {{ t('githubRepositories.ruleReplacesCloses') }}
               </p>
             </div>
-            <div role="group" :aria-label="`Workflows de la règle ${index + 1}`">
-              <p class="ds-caption text-fg-secondary">Workflows, tous réussis sur le même commit</p>
+            <div
+              role="group"
+              :aria-label="t('githubRepositories.workflowsOfRule', { number: index + 1 })"
+            >
+              <p class="ds-caption text-fg-secondary">{{ t('githubRepositories.workflows') }}</p>
               <div class="flex flex-wrap gap-x-5 pointer-coarse:mt-1 pointer-coarse:gap-y-2">
                 <label
                   v-for="workflow in workflowChoices(rule)"
@@ -367,11 +375,14 @@ async function createList() {
               </div>
             </div>
             <label class="ds-caption grid gap-1 text-fg-secondary">
-              Branche (facultative)
+              {{ t('githubMapping.branch') }}
               <Input v-model="rule.branch" class="text-foreground" placeholder="main" />
             </label>
-            <div role="group" :aria-label="`Statuts de départ de la règle ${index + 1}`">
-              <p class="ds-caption text-fg-secondary">Statuts de départ</p>
+            <div
+              role="group"
+              :aria-label="t('githubRepositories.sourcesOfRule', { number: index + 1 })"
+            >
+              <p class="ds-caption text-fg-secondary">{{ t('githubRepositories.sources') }}</p>
               <div class="flex flex-wrap gap-x-5 pointer-coarse:mt-1 pointer-coarse:gap-y-2">
                 <label
                   v-for="status in sourceChoices(rule)"
@@ -395,14 +406,14 @@ async function createList() {
               </div>
             </div>
             <div class="ds-caption grid gap-1 text-fg-secondary">
-              Statut d’arrivée
+              {{ t('githubRepositories.target') }}
               <SelectField
                 v-model="rule.targetStatusId"
                 :options="statusOptions"
                 :disabled="saving"
-                placeholder="Choisir un statut"
+                :placeholder="t('githubMapping.chooseStatus')"
                 class="text-foreground"
-                :aria-label="`Statut cible de la règle ${index + 1} pour ${repository}`"
+                :aria-label="t('githubMapping.targetStatusFor', { number: index + 1, repository })"
               />
             </div>
           </fieldset>
@@ -414,11 +425,10 @@ async function createList() {
             :disabled="saving"
             @click="addRule"
           >
-            Ajouter une règle
+            {{ t('githubMapping.addRule') }}
           </Button>
           <p v-else class="ds-body-sm text-fg-secondary">
-            Aucun workflow actif connu pour ce dépôt. Ils apparaissent ici après la prochaine
-            synchronisation automatique d’un dépôt relié.
+            {{ t('githubRepositories.noWorkflow') }}
           </p>
         </section>
       </template>
@@ -428,9 +438,9 @@ async function createList() {
       >
         <p v-if="error" class="ds-body-sm text-fg-danger" role="alert">{{ error }}</p>
         <div class="flex justify-end gap-2">
-          <Button variant="ghost" @click="emit('close')">Annuler</Button>
+          <Button variant="ghost" @click="emit('close')">{{ t('common.cancel') }}</Button>
           <Button type="submit" :disabled="saving || !dirty">
-            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+            {{ saving ? t('common.saving') : t('common.save') }}
           </Button>
         </div>
       </div>

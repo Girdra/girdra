@@ -4,7 +4,7 @@ import Modal from './Modal.vue'
 
 const settle = async (wrapper: { vm: { $nextTick: () => Promise<void> } }, ticks = 3) => {
   for (let i = 0; i < ticks; i++) await wrapper.vm.$nextTick()
-  // les fenêtres empilées sont montées un cycle plus tard (voir Modal.vue)
+  // stacked dialogs are mounted one cycle later (see Modal.vue)
   await new Promise((resolve) => setTimeout(resolve, 5))
 }
 
@@ -13,9 +13,9 @@ describe('Modal', () => {
     document.body.style.overflow = ''
   })
 
-  it('conserve le verrou tant qu’une modale empilée reste ouverte', async () => {
+  it('keeps the lock while a stacked dialog is open', async () => {
     const first = mount(Modal, {
-      props: { open: true, title: 'Première' },
+      props: { open: true, title: 'First' },
       attachTo: document.body,
     })
     const second = mount(Modal, {
@@ -36,10 +36,10 @@ describe('Modal', () => {
     second.unmount()
   })
 
-  it('bloque la page et fournit une zone de contenu scrollable', async () => {
+  it('locks the page and provides a content area that scrolls', async () => {
     const wrapper = mount(Modal, {
-      props: { open: true, title: 'Modifier' },
-      slots: { default: '<div data-test="content">Contenu</div>' },
+      props: { open: true, title: 'Edit' },
+      slots: { default: '<div data-test="content">Content</div>' },
       attachTo: document.body,
     })
 
@@ -53,13 +53,13 @@ describe('Modal', () => {
     wrapper.unmount()
   })
 
-  describe('clavier et focus', () => {
+  describe('keyboard and focus', () => {
     const mountModal = (
       props: Record<string, unknown> = {},
       body = '<input data-test="a" /><button data-test="b">Ok</button>',
     ) =>
       mount(Modal, {
-        props: { open: true, title: 'Fenêtre', ...props },
+        props: { open: true, title: 'Dialog', ...props },
         slots: { default: body },
         attachTo: document.body,
       })
@@ -74,7 +74,7 @@ describe('Modal', () => {
       document.body.innerHTML = ''
     })
 
-    it('se ferme avec Échap', async () => {
+    it('closes with Escape', async () => {
       const wrapper = mountModal()
       await wrapper.vm.$nextTick()
       press('Escape')
@@ -82,7 +82,7 @@ describe('Modal', () => {
       wrapper.unmount()
     })
 
-    it('met le focus sur le champ marqué autofocus, sinon sur le premier contrôle du contenu', async () => {
+    it('focuses the field marked autofocus, or the first control of the content', async () => {
       const marked = mountModal({}, '<input data-test="a" /><input data-test="b" autofocus />')
       await marked.vm.$nextTick()
       await marked.vm.$nextTick()
@@ -96,13 +96,13 @@ describe('Modal', () => {
       plain.unmount()
     })
 
-    it('ne laisse pas le focus quitter la fenêtre avec Tab et Maj+Tab', async () => {
+    it('does not let the focus leave the dialog with Tab and Shift+Tab', async () => {
       const wrapper = mountModal()
       await wrapper.vm.$nextTick()
       await wrapper.vm.$nextTick()
       const first = document.body.querySelector<HTMLElement>('[data-test="a"]')!
       const last = document.body.querySelector<HTMLElement>('[data-test="b"]')!
-      const close = document.body.querySelector<HTMLElement>('button[aria-label="Fermer"]')!
+      const close = document.body.querySelector<HTMLElement>('button[aria-label="Close"]')!
       last.focus()
       expect(press('Tab').defaultPrevented).toBe(true)
       expect(document.activeElement).toBe(close)
@@ -114,7 +114,7 @@ describe('Modal', () => {
       wrapper.unmount()
     })
 
-    it('ramène le focus dans la fenêtre si il est sorti', async () => {
+    it('brings the focus back into the dialog when it left', async () => {
       const wrapper = mountModal()
       await wrapper.vm.$nextTick()
       await wrapper.vm.$nextTick()
@@ -128,7 +128,7 @@ describe('Modal', () => {
       wrapper.unmount()
     })
 
-    it('rend le focus au déclencheur à la fermeture', async () => {
+    it('gives the focus back to the trigger when it closes', async () => {
       const trigger = document.createElement('button')
       document.body.append(trigger)
       trigger.focus()
@@ -142,7 +142,7 @@ describe('Modal', () => {
       wrapper.unmount()
     })
 
-    it('libère le voile et le verrou de défilement après plusieurs ouvertures', async () => {
+    it('releases the overlay and the scroll lock after several openings', async () => {
       const wrapper = mountModal()
       await settle(wrapper)
       expect(document.body.style.overflow).toBe('hidden')
@@ -166,9 +166,9 @@ describe('Modal', () => {
       wrapper.unmount()
     })
 
-    it('seule la fenêtre du dessus réagit à Échap', async () => {
-      const lower = mountModal({ title: 'Dessous' })
-      const upper = mountModal({ title: 'Dessus', stacked: true })
+    it('only the top dialog reacts to Escape', async () => {
+      const lower = mountModal({ title: 'Below' })
+      const upper = mountModal({ title: 'Above', stacked: true })
       await settle(upper)
       press('Escape')
       expect(upper.emitted('close')).toHaveLength(1)
@@ -181,7 +181,7 @@ describe('Modal', () => {
       upper.unmount()
     })
 
-    it('ne réagit plus au clavier une fois fermée', async () => {
+    it('ignores the keyboard once closed', async () => {
       const wrapper = mountModal()
       await settle(wrapper)
       await wrapper.setProps({ open: false })

@@ -14,8 +14,10 @@ import {
   useInjectedViewContext,
 } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
+import { t } from '@/i18n'
 
 const localBindings = {
+  t,
   dateTime,
   euros,
   money,
@@ -49,50 +51,60 @@ export default defineComponent({
 <template>
   <Card class="grid gap-4 p-4 sm:p-6">
     <div>
-      <h3 class="font-semibold">Notifications Web Push</h3>
+      <h3 class="font-semibold">{{ t('settings.webPush.title') }}</h3>
       <p class="text-sm text-muted-foreground">
-        Les clés VAPID permettent au serveur d’envoyer des notifications même lorsque la PWA est
-        fermée. La clé privée n’est jamais affichée.
+        {{ t('settings.webPush.hint') }}
       </p>
     </div>
     <label class="flex items-center gap-3 rounded-lg border p-3 text-sm"
-      ><input v-model="form.webPushEnabled" type="checkbox" />Activer Web Push</label
+      ><input v-model="form.webPushEnabled" type="checkbox" />{{
+        t('settings.webPush.enable')
+      }}</label
     >
     <template v-if="form.webPushEnabled">
       <label class="grid gap-1.5 text-sm font-medium"
-        >Sujet VAPID<Input
+        >{{ t('settings.webPush.subject')
+        }}<Input
           v-model="form.webPushSubject"
           required
           placeholder="mailto:notifications@girdra.example"
-        /><span class="font-normal text-muted-foreground"
-          >Une URL ou une adresse e-mail de contact.</span
-        ></label
+        /><span class="font-normal text-muted-foreground">{{
+          t('settings.webPush.subjectHint')
+        }}</span></label
       >
       <label class="grid gap-1.5 text-sm font-medium"
-        >Clé publique VAPID<Input
+        >{{ t('settings.webPush.publicKey')
+        }}<Input
           v-model="form.webPushPublicKey"
           required
           autocomplete="off"
-          placeholder="Clé base64url"
+          :placeholder="t('settings.webPush.publicKeyPlaceholder')"
       /></label>
       <fieldset class="grid gap-2">
-        <legend class="text-sm font-medium">Clé privée VAPID</legend>
+        <legend class="text-sm font-medium">{{ t('settings.webPush.privateKey') }}</legend>
         <p class="text-sm text-muted-foreground">
-          Clé actuellement configurée :
-          {{ current.webPushPrivateKeyConfigured ? 'oui' : 'non' }}.
+          {{
+            t('settings.storage.keyState', {
+              state: current.webPushPrivateKeyConfigured
+                ? t('common.yes').toLowerCase()
+                : t('common.no').toLowerCase(),
+            })
+          }}
         </p>
         <label class="flex gap-2 text-sm"
-          ><input v-model="webPushSecret.mode" type="radio" value="keep" />Conserver la clé
-          configurée</label
+          ><input v-model="webPushSecret.mode" type="radio" value="keep" />{{
+            t('settings.storage.keepKey')
+          }}</label
         ><label class="flex gap-2 text-sm"
-          ><input v-model="webPushSecret.mode" type="radio" value="replace" />Remplacer la
-          clé</label
+          ><input v-model="webPushSecret.mode" type="radio" value="replace" />{{
+            t('settings.storage.replaceKey')
+          }}</label
         ><Input
           v-if="webPushSecret.mode === 'replace'"
           v-model="webPushSecret.value"
           type="password"
           autocomplete="new-password"
-          aria-label="Nouvelle clé privée VAPID"
+          :aria-label="t('settings.webPush.newPrivateKey')"
         />
       </fieldset>
     </template>

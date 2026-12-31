@@ -22,15 +22,15 @@ const field = (type: string, extra: Partial<OrganizationField> = {}): Organizati
   ...extra,
 })
 
-describe('colonnes de champs', () => {
-  it('référence un champ par un identifiant préfixé', () => {
+describe('field columns', () => {
+  it('refers to a field with a prefixed id', () => {
     expect(fieldColumn('abc')).toBe('field:abc')
     expect(isFieldColumn('field:abc')).toBe(true)
     expect(isFieldColumn('title')).toBe(false)
     expect(fieldIdOf('field:abc')).toBe('abc')
   })
 
-  it('ne garde que les champs vivants et gérés, dans leur ordre', () => {
+  it('only keeps the live and supported fields, in their order', () => {
     const live = liveFields([
       field('text', { id: 'b', order: 2 }),
       field('text', { id: 'old', archivedAt: '2026-01-01T00:00:00Z' }),
@@ -40,7 +40,7 @@ describe('colonnes de champs', () => {
     expect(live.map((entry) => entry.id)).toEqual(['rel', 'a', 'b'])
   })
 
-  it('garde Tags comme champ standard distinct de Choix multiples', () => {
+  it('keeps Tags as a standard field distinct from Multiple choice', () => {
     expect(
       liveFields([field('tags'), field('multi-select', { id: 'choices' })]).map(
         (entry) => entry.type,
@@ -48,43 +48,43 @@ describe('colonnes de champs', () => {
     ).toEqual(['multi-select', 'tags'])
   })
 
-  it('explicite les euros pour la colonne financière système', () => {
-    expect(fieldLabel(field('amount', { name: 'amountCents' }))).toBe('Montant (€)')
+  it('names the euros for the system financial column', () => {
+    expect(fieldLabel(field('amount', { name: 'amountCents' }))).toBe('Amount (€)')
     expect(fieldLabel(field('amount', { name: 'Budget moyen' }))).toBe('Budget moyen (€)')
   })
 })
 
-describe('affichage et saisie des valeurs', () => {
-  it('affiche chaque type lisiblement', () => {
+describe('display and input of the values', () => {
+  it('shows each type in a readable way', () => {
     expect(fieldDisplay(undefined)).toBe('')
-    expect(fieldDisplay({ type: 'text', text: 'Bois' })).toBe('Bois')
-    expect(fieldDisplay({ type: 'number', number: 2.5 })).toBe('2,5')
-    expect(fieldDisplay({ type: 'amount', amount: 123456 })).toMatch(/1\s?234,56\s?€/)
-    expect(fieldDisplay({ type: 'date', date: '2026-11-02T00:00:00Z' })).toBe('02/11/2026')
-    expect(fieldDisplay({ type: 'checkbox', checkbox: true })).toBe('Oui')
-    expect(fieldDisplay({ type: 'select', option: 'Haute' })).toBe('Haute')
+    expect(fieldDisplay({ type: 'text', text: 'Wood' })).toBe('Wood')
+    expect(fieldDisplay({ type: 'number', number: 2.5 })).toBe('2.5')
+    expect(fieldDisplay({ type: 'amount', amount: 123456 })).toBe('€1,234.56')
+    expect(fieldDisplay({ type: 'date', date: '2026-11-02T00:00:00Z' })).toBe('Nov 2, 2026')
+    expect(fieldDisplay({ type: 'checkbox', checkbox: true })).toBe('Yes')
+    expect(fieldDisplay({ type: 'select', option: 'High' })).toBe('High')
     expect(
       fieldDisplay({
         type: 'relation',
-        relation: { domain: 'maintenance', id: 'task-1', label: 'Changer le filtre' },
+        relation: { domain: 'maintenance', id: 'task-1', label: 'Replace the filter' },
       }),
-    ).toBe('Changer le filtre')
+    ).toBe('Replace the filter')
     expect(
       fieldDisplay({ type: 'relation', relation: { domain: 'maintenance', id: 'task-1' } }),
     ).toBe('task-1')
   })
 
-  it('prépare la valeur d’un champ de saisie', () => {
+  it('prepares the value of an input field', () => {
     expect(fieldDraft({ type: 'amount', amount: 1250 })).toBe('12.50')
     expect(fieldDraft({ type: 'date', date: '2026-11-02T00:00:00Z' })).toBe('2026-11-02')
     expect(fieldDraft({ type: 'number', number: 3 })).toBe('3')
     expect(fieldDraft(undefined)).toBe('')
   })
 
-  it('convertit la saisie en valeur, la vide ou la refuse', () => {
-    expect(fieldValueFrom(field('text'), ' Bois ')).toEqual({ type: 'text', text: 'Bois' })
+  it('converts the input to a value, clears it or refuses it', () => {
+    expect(fieldValueFrom(field('text'), ' Wood ')).toEqual({ type: 'text', text: 'Wood' })
     expect(fieldValueFrom(field('text'), '  ')).toBeNull()
-    expect(fieldValueFrom(field('number'), '2,5')).toEqual({ type: 'number', number: 2.5 })
+    expect(fieldValueFrom(field('number'), '2.5')).toEqual({ type: 'number', number: 2.5 })
     expect(fieldValueFrom(field('number'), 'abc')).toBeUndefined()
     expect(fieldValueFrom(field('amount'), '12,34')).toEqual({ type: 'amount', amount: 1234 })
     expect(fieldValueFrom(field('amount'), '0,1')).toEqual({ type: 'amount', amount: 10 })
@@ -92,7 +92,7 @@ describe('affichage et saisie des valeurs', () => {
       type: 'date',
       date: '2026-11-02T00:00:00Z',
     })
-    expect(fieldValueFrom(field('date'), '02/11/2026')).toBeUndefined()
+    expect(fieldValueFrom(field('date'), 'Nov 2, 2026')).toBeUndefined()
     expect(fieldValueFrom(field('checkbox'), true)).toEqual({ type: 'checkbox', checkbox: true })
     expect(fieldValueFrom(field('checkbox'), false)).toBeNull()
     expect(fieldValueFrom(field('select', { options: ['A', 'B'] }), 'B')).toEqual({
@@ -116,7 +116,7 @@ describe('affichage et saisie des valeurs', () => {
   })
 })
 
-describe('tri par champ', () => {
+describe('sort by field', () => {
   const item = (id: string, value?: OrganizationItem['fields']): OrganizationItem => ({
     id,
     listId: 'l1',
@@ -129,7 +129,7 @@ describe('tri par champ', () => {
     ...(value ? { fields: value } : {}),
   })
 
-  it('trie les nombres naturellement et place les valeurs vides en dernier dans les deux sens', () => {
+  it('sorts the numbers naturally and puts the empty values last in both directions', () => {
     const items = [
       item('vide'),
       item('dix', { f1: { type: 'number', number: 10 } }),
@@ -152,7 +152,7 @@ describe('tri par champ', () => {
     expect(fieldSortValue(items[0]!, 'f1')).toBe('')
   })
 
-  it('trie et filtre les montants avec des centimes entiers et un filtre en euros', () => {
+  it('sorts and filters the amounts with whole cents and a filter in euros', () => {
     const items = [
       item('centimes', { amount: { type: 'amount', amount: 101 } }),
       item('vide'),

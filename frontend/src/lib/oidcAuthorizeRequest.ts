@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+
 export type OIDCAuthorizeConfiguration = {
   key: string
   clientId: string
@@ -34,7 +36,7 @@ const supportedParameters = new Set([
 function singleParameter(params: URLSearchParams, name: string): string {
   const values = params.getAll(name)
   if (values.length !== 1 || !values[0]?.trim()) {
-    throw new Error(`Le paramètre « ${name} » doit apparaître une seule fois.`)
+    throw new Error(t('oidcImport.parameterOnce', { name }))
   }
   return values[0]
 }
@@ -49,7 +51,7 @@ function validateRedirectUri(value: string): void {
   try {
     redirect = new URL(value)
   } catch {
-    throw new Error('L’URI de callback n’est pas une URL absolue valide.')
+    throw new Error(t('oidcImport.callbackInvalid'))
   }
 
   if (
@@ -62,7 +64,7 @@ function validateRedirectUri(value: string): void {
     (redirect.protocol !== 'https:' &&
       !(redirect.protocol === 'http:' && isLoopback(redirect.hostname)))
   ) {
-    throw new Error('L’URI de callback doit être HTTPS, sauf en développement local, sans joker.')
+    throw new Error(t('oidcImport.callbackHttps'))
   }
 }
 
@@ -71,7 +73,7 @@ export function parseOIDCAuthorizeRequest(raw: string): OIDCAuthorizeConfigurati
   try {
     requestUrl = new URL(raw)
   } catch {
-    throw new Error('Saisissez une URL de requête d’autorisation valide.')
+    throw new Error(t('oidcImport.urlInvalid'))
   }
 
   if (
@@ -81,14 +83,14 @@ export function parseOIDCAuthorizeRequest(raw: string): OIDCAuthorizeConfigurati
     requestUrl.password ||
     requestUrl.hash
   ) {
-    throw new Error('L’endpoint de requête d’autorisation doit être une URL HTTPS valide.')
+    throw new Error(t('oidcImport.endpointInvalid'))
   }
 
   const params = requestUrl.searchParams
   const clientId = singleParameter(params, 'client_id')
   const key = clientId.startsWith('app:') ? clientId.slice('app:'.length) : ''
   if (!clientKeyPattern.test(key) || ['girdra', 'google', 'mcp'].includes(key)) {
-    throw new Error('Le client_id doit être au format app:<clé> avec une clé autorisée.')
+    throw new Error(t('oidcImport.clientIdInvalid'))
   }
 
   const redirectUri = singleParameter(params, 'redirect_uri')
@@ -96,27 +98,27 @@ export function parseOIDCAuthorizeRequest(raw: string): OIDCAuthorizeConfigurati
 
   const responseType = singleParameter(params, 'response_type')
   if (responseType !== 'code') {
-    throw new Error('Seul le flux response_type=code est pris en charge.')
+    throw new Error(t('oidcImport.codeOnly'))
   }
 
   singleParameter(params, 'code_challenge')
   const scopes = singleParameter(params, 'scope').split(/\s+/).filter(Boolean)
   if (!scopes.includes('openid') || new Set(scopes).size !== scopes.length) {
-    throw new Error('Le scope doit contenir « openid » sans doublon.')
+    throw new Error(t('oidcImport.scopeInvalid'))
   }
 
   const challengeMethods = params.getAll('code_challenge_method')
   if (challengeMethods.length !== 1 || challengeMethods[0] !== 'S256') {
-    throw new Error('La requête doit utiliser PKCE avec code_challenge_method=S256.')
+    throw new Error(t('oidcImport.pkceRequired'))
   }
 
   const clientNames = params.getAll('client_name')
   if (clientNames.length > 1) {
-    throw new Error('Le paramètre « client_name » ne peut apparaître qu’une seule fois.')
+    throw new Error(t('oidcImport.clientNameOnce'))
   }
   const name = clientNames[0]?.trim() || key
   if (name.length > 120) {
-    throw new Error('Le nom de l’application dépasse la limite de 120 caractères.')
+    throw new Error(t('oidcImport.nameTooLong'))
   }
 
   const ignoredParameters = [...new Set([...params.keys()])]

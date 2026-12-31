@@ -19,43 +19,43 @@ const mountView = async () => {
 beforeEach(() => mocks.connectors.mockReset())
 
 describe('ConnectorsListView', () => {
-  it('liste les connecteurs avec leur statut et ouvre l’écran dédié', async () => {
+  it('lists the connectors with their status and opens the dedicated screen', async () => {
     mocks.connectors.mockResolvedValue([
       { id: 'c1', provider: 'github', status: 'active', config: {} },
     ])
     const wrapper = await mountView()
-    const rows = wrapper.findAll('ul[aria-label="Connecteurs"] li')
+    const rows = wrapper.findAll('ul[aria-label="Connectors"] li')
     expect(rows).toHaveLength(1)
     expect(rows[0]!.text()).toContain('GitHub')
-    expect(rows[0]!.text()).toContain('1 connecteur')
-    expect(rows[0]!.text()).toContain('Connecté')
-    expect(rows[0]!.find('a').attributes('href')).toBe('/apps/github/connecteur')
+    expect(rows[0]!.text()).toContain('1 connector')
+    expect(rows[0]!.text()).toContain('Connected')
+    expect(rows[0]!.find('a').attributes('href')).toBe('/apps/github/connector')
   })
 
-  it('laisse le nom accessible du lien dériver de son texte visible', async () => {
+  it('lets the accessible name of the link come from its visible text', async () => {
     mocks.connectors.mockResolvedValue([])
     const wrapper = await mountView()
-    expect(wrapper.get('ul[aria-label="Connecteurs"] a').attributes('aria-label')).toBeUndefined()
+    expect(wrapper.get('ul[aria-label="Connectors"] a').attributes('aria-label')).toBeUndefined()
   })
 
-  it('affiche un fournisseur non configuré', async () => {
+  it('shows a provider that is not configured', async () => {
     mocks.connectors.mockResolvedValue([])
     const wrapper = await mountView()
-    expect(wrapper.text()).toContain('Aucun connecteur')
-    expect(wrapper.text()).toContain('Non configuré')
+    expect(wrapper.text()).toContain('No connectors')
+    expect(wrapper.text()).toContain('Not configured')
   })
 
-  it('propose de réessayer après une erreur de chargement', async () => {
-    mocks.connectors.mockRejectedValueOnce(new Error('Serveur indisponible'))
+  it('offers to retry after a loading error', async () => {
+    mocks.connectors.mockRejectedValueOnce(new Error('Server unavailable'))
     const wrapper = await mountView()
-    expect(wrapper.text()).toContain('Serveur indisponible')
+    expect(wrapper.text()).toContain('Server unavailable')
     mocks.connectors.mockResolvedValue([])
     await wrapper
       .findAll('button')
-      .find((b) => b.text() === 'Réessayer')!
+      .find((b) => b.text() === 'Try again')!
       .trigger('click')
     await flushPromises()
     expect(mocks.connectors).toHaveBeenCalledTimes(2)
-    expect(wrapper.text()).not.toContain('Serveur indisponible')
+    expect(wrapper.text()).not.toContain('Server unavailable')
   })
 })

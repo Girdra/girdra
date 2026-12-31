@@ -23,23 +23,23 @@ const item = (id: string, parentId?: string, listId = 'l1'): OrganizationItem =>
 
 const items = [item('a'), item('b', 'a'), item('c', 'b'), item('d'), item('e', undefined, 'l2')]
 
-describe('hiérarchie', () => {
-  it('trouve tous les descendants', () => {
+describe('hierarchy', () => {
+  it('finds all the descendants', () => {
     expect([...descendantIds(items, 'a')].sort()).toEqual(['b', 'c'])
     expect([...descendantIds(items, 'c')]).toEqual([])
   })
 
-  it('résiste à une boucle dans les données', () => {
+  it('resists a loop in the data', () => {
     const loop = [item('x', 'y'), item('y', 'x')]
     expect([...descendantIds(loop, 'x')].sort()).toEqual(['x', 'y'])
   })
 
-  it('exclut l’item, ses descendants et les autres listes des parents possibles', () => {
+  it('leaves the item, its descendants and the other lists out of the possible parents', () => {
     expect(parentCandidates(items, items[0]!).map((entry) => entry.id)).toEqual(['d'])
     expect(parentCandidates(items, items[3]!).map((entry) => entry.id)).toEqual(['a', 'b', 'c'])
   })
 
-  it('liste les parents possibles dans l’ordre de l’arbre, cycles désactivés avec leur raison', () => {
+  it('lists the possible parents in tree order, with cycles disabled and their reason', () => {
     const choices = parentChoices(items, items[0]!)
     expect(choices.map((choice) => [choice.item.id, choice.level])).toEqual([
       ['a', 0],
@@ -51,12 +51,12 @@ describe('hiérarchie', () => {
     expect(choices[1]!.reason).toContain('cycle')
   })
 
-  it('remonte la chaîne des parents', () => {
+  it('goes up the chain of parents', () => {
     expect(ancestorsOf(items, items[2]!).map((entry) => entry.id)).toEqual(['b', 'a'])
     expect(ancestorsOf([item('x', 'y'), item('y', 'x')], item('x', 'y'))).toHaveLength(1)
   })
 
-  it('range les frères par ordre et dit s’ils peuvent bouger', () => {
+  it('sorts the siblings by order and tells whether they can move', () => {
     const ranked = [
       { ...item('a'), order: 3 },
       { ...item('b'), order: 1 },

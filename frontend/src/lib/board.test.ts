@@ -3,9 +3,9 @@ import type { ListStatus, OrganizationItem } from '@/lib/api'
 import { boardColumns, completionFor, statusColor, statusRank } from './board'
 
 const statuses: ListStatus[] = [
-  { id: '1', name: 'À faire', color: 'gray', group: 'active' },
-  { id: '2', name: 'En cours', color: 'blue', group: 'active' },
-  { id: '3', name: 'Terminé', color: 'green', group: 'done' },
+  { id: '1', name: 'To do', color: 'gray', group: 'active' },
+  { id: '2', name: 'In progress', color: 'blue', group: 'active' },
+  { id: '3', name: 'Done', color: 'green', group: 'done' },
 ]
 const item = (
   id: string,
@@ -24,89 +24,89 @@ const item = (
 })
 
 describe('boardColumns', () => {
-  it('crée une colonne par statut dans l’ordre du workflow, même vide', () => {
-    const columns = boardColumns(statuses, [item('a', 'En cours')])
+  it('creates a column per status in the workflow order, even when empty', () => {
+    const columns = boardColumns(statuses, [item('a', 'In progress')])
     expect(columns.map((column) => [column.label, column.items.length])).toEqual([
-      ['À faire', 0],
-      ['En cours', 1],
-      ['Terminé', 0],
+      ['To do', 0],
+      ['In progress', 1],
+      ['Done', 0],
     ])
     expect(columns[1]).toMatchObject({
       color: 'blue',
       group: 'active',
       defined: true,
-      key: 'En cours',
+      key: 'In progress',
     })
   })
 
-  it('ajoute les statuts que seuls les éléments portent, triés, puis « Sans statut »', () => {
+  it('adds the statuses that only items have, sorted, then “No status”', () => {
     const columns = boardColumns(statuses, [
-      item('a', 'Zèbre'),
-      item('b', 'Abeille'),
+      item('a', 'Zebra'),
+      item('b', 'Bee'),
       item('c'),
-      item('d', 'À faire'),
+      item('d', 'To do'),
     ])
     expect(columns.map((column) => column.label)).toEqual([
-      'À faire',
-      'En cours',
-      'Terminé',
-      'Abeille',
-      'Zèbre',
-      'Sans statut',
+      'To do',
+      'In progress',
+      'Done',
+      'Bee',
+      'Zebra',
+      'No status',
     ])
     expect(columns.at(-1)).toMatchObject({ key: '', defined: false, group: 'unknown' })
     expect(columns[3]).toMatchObject({ defined: false, group: 'unknown' })
   })
 
-  it('n’affiche « Sans statut » que s’il y a des éléments concernés', () => {
-    expect(boardColumns(statuses, []).map((column) => column.label)).not.toContain('Sans statut')
+  it('only shows “No status” when some items have none', () => {
+    expect(boardColumns(statuses, []).map((column) => column.label)).not.toContain('No status')
   })
 
-  it('une liste de projection sans statut propre tire ses colonnes de ses éléments', () => {
+  it('a projection list without its own statuses takes its columns from its items', () => {
     const columns = boardColumns(
       [],
-      [item('a', 'confirmé'), item('b', 'brouillon'), item('c', 'confirmé')],
+      [item('a', 'confirmed'), item('b', 'brouillon'), item('c', 'confirmed')],
     )
     expect(columns.map((column) => [column.label, column.items.length])).toEqual([
       ['brouillon', 1],
-      ['confirmé', 2],
+      ['confirmed', 2],
     ])
   })
 
-  it('utilise le statut de la source métier quand il existe', () => {
-    const linked = item('a', 'brut', { source: { available: true, status: 'commandé' } })
-    expect(boardColumns([], [linked]).map((column) => column.label)).toEqual(['commandé'])
+  it('uses the status of the business source when it exists', () => {
+    const linked = item('a', 'brut', { source: { available: true, status: 'ordered' } })
+    expect(boardColumns([], [linked]).map((column) => column.label)).toEqual(['ordered'])
   })
 
-  it('garde l’ordre d’arrivée des éléments dans une colonne', () => {
-    const columns = boardColumns(statuses, [item('b', 'À faire'), item('a', 'À faire')])
+  it('keeps the arrival order of the items in a column', () => {
+    const columns = boardColumns(statuses, [item('b', 'To do'), item('a', 'To do')])
     expect(columns[0]!.items.map((entry) => entry.id)).toEqual(['b', 'a'])
   })
 })
 
 describe('statusRank', () => {
-  it('range connus, inconnus puis sans statut', () => {
-    expect(statusRank(statuses, 'En cours')).toBe(1)
-    expect(statusRank(statuses, 'Autre')).toBe(3)
-    expect(statusRank(statuses, '')).toBeGreaterThan(statusRank(statuses, 'Autre'))
+  it('sorts known, unknown then no status', () => {
+    expect(statusRank(statuses, 'In progress')).toBe(1)
+    expect(statusRank(statuses, 'Other')).toBe(3)
+    expect(statusRank(statuses, '')).toBeGreaterThan(statusRank(statuses, 'Other'))
   })
 })
 
 describe('completionFor', () => {
   const now = () => new Date('2026-10-25T10:00:00Z')
 
-  it('date l’achèvement dans un statut terminé ou fermé, sinon réouvre', () => {
-    expect(completionFor(statuses, 'Terminé', now)).toBe('2026-10-25T10:00:00.000Z')
-    expect(completionFor([{ id: '9', name: 'Clos', group: 'closed' }], 'Clos', now)).toBe(
+  it('dates the completion in a done or closed status, otherwise reopens', () => {
+    expect(completionFor(statuses, 'Done', now)).toBe('2026-10-25T10:00:00.000Z')
+    expect(completionFor([{ id: '9', name: 'Closed', group: 'closed' }], 'Closed', now)).toBe(
       '2026-10-25T10:00:00.000Z',
     )
-    expect(completionFor(statuses, 'En cours', now)).toBeNull()
+    expect(completionFor(statuses, 'In progress', now)).toBeNull()
     expect(completionFor(statuses, 'Inconnu', now)).toBeNull()
   })
 })
 
 describe('statusColor', () => {
-  it('résout les noms de la palette et laisse passer les couleurs hexadécimales', () => {
+  it('resolves the names of the palette and lets the hexadecimal colors through', () => {
     expect(statusColor('blue')).toBe('#3b82f6')
     expect(statusColor('#112233')).toBe('#112233')
     expect(statusColor('inconnue')).toBe('')

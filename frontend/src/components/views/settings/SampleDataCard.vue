@@ -4,6 +4,7 @@ import InlineAlert from '@/components/ds/InlineAlert.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
 import { api } from '@/lib/api'
+import { t } from '@/i18n'
 
 /** Removal of the sample items added with the starter content. Hidden when there are none. */
 const count = ref(0)
@@ -11,21 +12,19 @@ const busy = ref(false)
 const error = ref('')
 const success = ref('')
 
-const items = (value: number) => `${value} sample item${value === 1 ? '' : 's'}`
-
 async function remove() {
-  if (busy.value || !window.confirm(`Remove ${items(count.value)}? Items you changed are kept.`))
-    return
+  if (busy.value || !window.confirm(t('sampleData.confirm', { count: count.value }))) return
   busy.value = true
   error.value = ''
   try {
     const { removed, kept } = await api.removeSampleData()
     count.value = 0
-    success.value =
-      `${items(removed)} moved to the archives.` +
-      (kept ? ` ${items(kept)} kept because you changed or completed them.` : '')
+    success.value = [
+      t('sampleData.removed', { count: removed }),
+      ...(kept ? [t('sampleData.kept', { count: kept })] : []),
+    ].join(' ')
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'The sample data could not be removed.'
+    error.value = cause instanceof Error ? cause.message : t('sampleData.removeFailed')
   } finally {
     busy.value = false
   }
@@ -35,7 +34,7 @@ onMounted(async () => {
   try {
     count.value = (await api.sampleData()).items
   } catch {
-    error.value = 'The sample data could not be loaded.'
+    error.value = t('sampleData.loadFailed')
   }
 })
 </script>
@@ -47,10 +46,9 @@ onMounted(async () => {
     data-testid="sample-data-card"
   >
     <div>
-      <h2 class="font-semibold">Sample data</h2>
+      <h2 class="font-semibold">{{ t('sampleData.title') }}</h2>
       <p v-if="count" class="text-sm text-muted-foreground">
-        This instance started with example items. Remove them when you no longer need them: the
-        items you added, changed or commented stay in place.
+        {{ t('sampleData.description') }}
       </p>
     </div>
     <Button
@@ -61,7 +59,7 @@ onMounted(async () => {
       :disabled="busy"
       @click="remove"
     >
-      {{ busy ? 'Removing…' : 'Remove sample data' }}
+      {{ busy ? t('sampleData.removing') : t('sampleData.remove') }}
     </Button>
     <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
     <InlineAlert v-if="success" variant="success">{{ success }}</InlineAlert>

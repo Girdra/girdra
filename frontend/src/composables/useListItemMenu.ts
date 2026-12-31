@@ -8,10 +8,11 @@ import type { useItemPanel } from '@/composables/useItemPanel'
 import { useProductivityPreferences } from '@/composables/useProductivityPreferences'
 import { useToast } from '@/composables/useToast'
 import type { ItemOpenMode, OrganizationField, OrganizationItem, OrganizationList } from '@/lib/api'
+import { t } from '@/i18n'
 
 /**
- * Menu d'actions des éléments d'une liste, relié aux services : les choix qui demandent une saisie
- * (renommer, date, sous-élément, parent) passent par l'état exposé ici, que l'écran affiche.
+ * Actions menu of the items of a list, connected to the services: choices that need an input
+ * (rename, date, sub-item, parent) go through the state exposed here, which the screen displays.
  */
 export function useListItemMenu(deps: {
   actions: ReturnType<typeof useItemActions>
@@ -71,9 +72,7 @@ export function useListItemMenu(deps: {
           .create(templateFromItem(item, deps.fields()))
           .then((created) =>
             deps.notice(
-              created
-                ? `Modèle « ${created.name} » enregistré dans Paramètres › Modèles d’items.`
-                : templates.notice.value,
+              created ? t('itemTemplate.savedAs', { name: created.name }) : templates.notice.value,
             ),
           )
       },
@@ -81,7 +80,7 @@ export function useListItemMenu(deps: {
         deps.notice(message)
       },
       archived: (_, archived) => {
-        toast.undoable('Élément archivé.', () => void actions.restore(archived))
+        toast.undoable(t('item.archivedToast'), () => void actions.restore(archived))
         void nextTick(() => document.getElementById('quick-add-title')?.focus())
       },
     },

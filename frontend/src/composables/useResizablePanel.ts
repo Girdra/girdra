@@ -1,6 +1,6 @@
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 
-/** Largeur préférée en pixels ; les limites d’écran ne modifient pas la préférence. */
+/** Preferred width in pixels; the limits of the screen do not change the preference. */
 export function useResizablePanel(storageKey: () => string | undefined) {
   const preferred = ref(896)
   const viewport = ref(typeof window === 'undefined' ? 1200 : window.innerWidth)
@@ -22,7 +22,7 @@ export function useResizablePanel(storageKey: () => string | undefined) {
           const saved = Number(localStorage.getItem(key))
           if (Number.isFinite(saved) && saved >= 320 && saved <= 1600) preferred.value = saved
         } catch {
-          // Stockage indisponible : conserver la largeur par défaut.
+          // Storage unavailable: keep the default width.
         }
       },
       { immediate: true },
@@ -40,7 +40,7 @@ export function useResizablePanel(storageKey: () => string | undefined) {
       try {
         localStorage.setItem(key, String(preferred.value))
       } catch {
-        /* Stockage indisponible. */
+        /* Storage unavailable. */
       }
     }
   }

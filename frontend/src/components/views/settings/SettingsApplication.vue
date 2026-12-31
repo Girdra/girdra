@@ -14,8 +14,10 @@ import {
   useInjectedViewContext,
 } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
+import { t } from '@/i18n'
 
 const localBindings = {
+  t,
   dateTime,
   euros,
   money,
@@ -49,28 +51,28 @@ export default defineComponent({
 <template>
   <Card class="grid gap-4 p-4 sm:p-6">
     <div>
-      <h3 class="font-semibold">Application et propriétaire</h3>
+      <h3 class="font-semibold">{{ t('settings.application.title') }}</h3>
       <p class="text-sm text-muted-foreground">
-        Le propriétaire connecté est l’administrateur unique.
+        {{ t('settings.application.hint') }}
       </p>
     </div>
     <div class="grid gap-4 md:grid-cols-2">
       <label class="grid gap-1.5 text-sm font-medium"
-        >Domaine applicatif<Input
+        >{{ t('settings.application.domain')
+        }}<Input
           v-model="form.appDomain"
           :required="!form.authDisabled"
           placeholder="girdra.example"
       /></label>
       <label class="grid gap-1.5 text-sm font-medium"
-        >E-mail du propriétaire<Input
-          v-model="form.allowedGoogleEmail"
-          :required="!form.authDisabled"
-          type="email"
+        >{{ t('settings.application.ownerEmail')
+        }}<Input v-model="form.allowedGoogleEmail" :required="!form.authDisabled" type="email"
       /></label>
     </div>
     <label class="flex items-center gap-3 rounded-lg border p-3 text-sm"
-      ><input v-model="form.authDisabled" type="checkbox" />Désactiver l’authentification
-      (développement uniquement)</label
+      ><input v-model="form.authDisabled" type="checkbox" />{{
+        t('settings.application.disableAuth')
+      }}</label
     >
   </Card>
 </template>

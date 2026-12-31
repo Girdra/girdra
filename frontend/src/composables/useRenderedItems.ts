@@ -1,8 +1,8 @@
 import { computed, onScopeDispose, shallowRef, watchEffect } from 'vue'
 
 /**
- * Éléments réellement montés par les vues de la liste : les enrichissements par ligne (badges de
- * liens, Pull Requests, pièces jointes) ne sont demandés que pour eux.
+ * Items really mounted by the views of the list: the additions per row (link badges, pull requests,
+ * attachments) are only requested for them.
  */
 export function createRenderedItems() {
   const sources = shallowRef<Record<string, readonly string[]>>({})
@@ -16,7 +16,7 @@ export function createRenderedItems() {
 
 export type ReportRendered = ReturnType<typeof createRenderedItems>['report']
 
-/** Une vue déclare ce qu'elle monte, et le retire en se démontant. */
+/** A view declares what it mounts, and withdraws it when it unmounts. */
 export function reportRendered(
   report: ReportRendered | undefined,
   source: string,

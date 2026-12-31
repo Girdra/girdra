@@ -18,13 +18,11 @@ import {
 } from '@lucide/vue'
 import type { MenuEntry } from '@/lib/itemMenu'
 import type { ViewTab } from '@/lib/listViews'
+import { t } from '@/i18n'
 
-const PROTECTED = 'Vue protégée : retirez d’abord la protection.'
+const PROTECTED = t('view.removeProtectionFirst')
 
-/**
- * Menu d'une vue enregistrée : renommer, épingler, ouvrir par défaut, icône, ordre, lien, partage,
- * protection.
- */
+/** Menu of a saved view: rename, pin, open by default, icon, order, link, sharing, protection. */
 export function viewMenu(
   tab: ViewTab,
   edges: { canLeft: boolean; canRight: boolean },
@@ -33,13 +31,13 @@ export function viewMenu(
   const exportAction: MenuEntry = {
     kind: 'action',
     id: 'export',
-    label: 'Exporter la vue en CSV',
+    label: t('view.exportCsv'),
     icon: Download,
   }
   const templateAction: MenuEntry = {
     kind: 'action',
     id: 'save-template',
-    label: 'Enregistrer comme modèle',
+    label: t('itemMenu.saveAsTemplate'),
     icon: FileStack,
   }
   if (tab.builtin) return [exportAction, templateAction]
@@ -62,44 +60,34 @@ export function viewMenu(
   return [
     exportAction,
     { kind: 'separator', id: 'export-separator' },
-    action('rename', 'Renommer', Pencil, locked),
-    action('pin', tab.pinned ? 'Désépingler' : 'Épingler', tab.pinned ? PinOff : Pin),
-    action(
-      'default',
-      tab.isDefault ? 'Ne plus ouvrir par défaut' : 'Ouvrir par défaut',
-      Star,
-      locked,
-    ),
-    action('icon', 'Changer l’icône', Smile, locked),
-    action('duplicate', 'Dupliquer', Copy),
+    action('rename', t('common.rename'), Pencil, locked),
+    action('pin', tab.pinned ? t('common.unpin') : t('common.pin'), tab.pinned ? PinOff : Pin),
+    action('default', tab.isDefault ? t('view.unsetDefault') : t('view.setDefault'), Star, locked),
+    action('icon', t('view.changeIcon'), Smile, locked),
+    action('duplicate', t('common.duplicate'), Copy),
     templateAction,
     action(
       'move-left',
-      'Déplacer à gauche',
+      t('view.moveLeft'),
       ArrowLeft,
-      locked ?? (edges.canLeft ? undefined : 'Déjà en première position.'),
+      locked ?? (edges.canLeft ? undefined : t('itemMenu.firstPosition')),
     ),
     action(
       'move-right',
-      'Déplacer à droite',
+      t('view.moveRight'),
       ArrowRight,
-      locked ?? (edges.canRight ? undefined : 'Déjà en dernière position.'),
+      locked ?? (edges.canRight ? undefined : t('itemMenu.lastPosition')),
     ),
-    action(
-      'autosave',
-      autosave ? 'Désactiver l’enregistrement automatique' : 'Activer l’enregistrement automatique',
-      CloudCheck,
-      locked,
-    ),
-    action('copy-link', 'Copier le lien', LinkIcon),
-    action('share', 'Partager avec un utilisateur…', UserPlus),
-    action('protect', tab.protected ? 'Retirer la protection' : 'Protéger la vue', Lock),
+    action('autosave', autosave ? t('view.autosaveOff') : t('view.autosaveOn'), CloudCheck, locked),
+    action('copy-link', t('topbar.copyLink'), LinkIcon),
+    action('share', t('topbar.shareWithMember'), UserPlus),
+    action('protect', tab.protected ? t('view.unprotect') : t('view.protect'), Lock),
     { kind: 'separator', id: 's1' },
     action(
       'remove',
-      'Supprimer',
+      t('common.delete'),
       Trash2,
-      locked ?? (tab.standard ? 'Une vue standard ne peut pas être archivée.' : undefined),
+      locked ?? (tab.standard ? t('view.standardNotArchivable') : undefined),
       true,
     ),
   ]

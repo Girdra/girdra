@@ -23,15 +23,15 @@ const notice = (id: string, createdAt: string, extra: Partial<GirdraNotification
 const noon = new Date(2026, 9, 14, 12, 0, 0) // mercredi 14 octobre 2026
 
 describe('Inbox', () => {
-  it('nomme les événements connus et garde les autres lisibles', () => {
+  it('names the known events and keeps the others readable', () => {
     expect(eventMeta('mention').label).toBe('Mention')
-    expect(eventMeta('comment.reply').label).toBe('Réponse')
-    expect(eventMeta('recurrence.due').label).toBe('Récurrence')
-    expect(eventMeta('due.soon').label).toBe('Rappel d’échéance')
+    expect(eventMeta('comment.reply').label).toBe('Reply')
+    expect(eventMeta('recurrence.due').label).toBe('Recurrence')
+    expect(eventMeta('due.soon').label).toBe('Due date reminder')
     expect(eventMeta('autre.chose').label).toBe('Notification')
   })
 
-  it('propose des reports cohérents avec l’heure', () => {
+  it('offers snooze times that make sense for the current time', () => {
     const choices = snoozeChoices(noon)
     expect(choices.map((choice) => choice.id)).toEqual(['hour', 'evening', 'tomorrow', 'monday'])
     expect(new Date(choices[1]!.until).getHours()).toBe(18)
@@ -39,12 +39,12 @@ describe('Inbox', () => {
     expect(new Date(choices[3]!.until).getDay()).toBe(1)
     const night = snoozeChoices(new Date(2026, 9, 14, 20, 0, 0))
     expect(night.map((choice) => choice.id)).not.toContain('evening')
-    // le lundi propose le lundi suivant, jamais aujourd'hui
+    // Monday suggests the next Monday, never today
     const monday = snoozeChoices(new Date(2026, 9, 12, 8, 0, 0))
     expect(new Date(monday.at(-1)!.until).getDate()).toBe(19)
   })
 
-  it('adapte le menu à l’onglet et à l’état de lecture', () => {
+  it('adapts the menu to the tab and the read state', () => {
     const ids = (tab: Parameters<typeof notificationMenu>[1], read = false) =>
       notificationMenu(notice('a', '2026-10-14T10:00:00Z', read ? { readAt: 'x' } : {}), tab, noon)
         .filter((entry) => entry.kind !== 'separator')
@@ -57,16 +57,16 @@ describe('Inbox', () => {
       'primary',
       noon,
     )
-    expect(read[1]).toMatchObject({ label: 'Marquer comme non lue' })
+    expect(read[1]).toMatchObject({ label: 'Mark as unread' })
   })
 
-  it('trie du plus récent au plus ancien ou l’inverse', () => {
+  it('sorts from newest to oldest or the reverse', () => {
     const list = [notice('old', '2026-10-01T10:00:00Z'), notice('new', '2026-10-10T10:00:00Z')]
     expect(orderNotifications(list, 'newest').map((entry) => entry.id)).toEqual(['new', 'old'])
     expect(orderNotifications(list, 'oldest').map((entry) => entry.id)).toEqual(['old', 'new'])
   })
 
-  it('groupe par date avec Aujourd’hui et Hier, par contexte ou pas du tout', () => {
+  it('groups by date with Today and Yesterday, by context or not at all', () => {
     const list = [
       notice('a', new Date(2026, 9, 14, 9).toISOString(), {
         itemId: 'i1',
@@ -79,19 +79,19 @@ describe('Inbox', () => {
       notice('c', new Date(2026, 8, 1, 9).toISOString()),
     ]
     expect(groupNotifications(list, 'date', noon).map((group) => group.label)).toEqual([
-      'Aujourd’hui',
-      'Hier',
-      '1 septembre 2026',
+      'Today',
+      'Yesterday',
+      'September 1, 2026',
     ])
     const byContext = groupNotifications(list, 'context', noon)
     expect(byContext.map((group) => [group.label, group.items.length])).toEqual([
       ['Cuisine', 2],
-      ['Sans contexte', 1],
+      ['No context', 1],
     ])
     expect(groupNotifications(list, 'none', noon)).toHaveLength(1)
   })
 
-  it('garde le contexte : la voisine prend la place d’une notification traitée', () => {
+  it('keeps the context: the neighbour takes the place of a handled notification', () => {
     const list = [notice('a', 'x'), notice('b', 'x'), notice('c', 'x')]
     expect(neighbourOf(list, 'a')).toBe('b')
     expect(neighbourOf(list, 'c')).toBe('b')
@@ -99,12 +99,12 @@ describe('Inbox', () => {
     expect(neighbourOf(list, 'inconnue')).toBeUndefined()
   })
 
-  it('dit le temps écoulé simplement', () => {
+  it('tells the elapsed time simply', () => {
     const iso = (minutes: number) => new Date(noon.getTime() - minutes * 60_000).toISOString()
-    expect(relativeTime(iso(0), noon)).toBe('à l’instant')
-    expect(relativeTime(iso(5), noon)).toBe('il y a 5 min')
-    expect(relativeTime(iso(180), noon)).toBe('il y a 3 h')
-    expect(relativeTime(iso(60 * 30), noon)).toBe('hier')
-    expect(relativeTime(iso(60 * 24 * 3), noon)).toBe('il y a 3 j')
+    expect(relativeTime(iso(0), noon)).toBe('just now')
+    expect(relativeTime(iso(5), noon)).toBe('5 min. ago')
+    expect(relativeTime(iso(180), noon)).toBe('3 hr. ago')
+    expect(relativeTime(iso(60 * 30), noon)).toBe('yesterday')
+    expect(relativeTime(iso(60 * 24 * 3), noon)).toBe('3 days ago')
   })
 })

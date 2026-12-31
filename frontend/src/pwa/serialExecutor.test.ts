@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createSerialExecutor } from './serialExecutor'
 
-describe('sérialisation du coffre hors ligne', () => {
-  it('évite de perdre une mise à jour concurrente read-modify-write', async () => {
+describe('serialization of the offline vault', () => {
+  it('does not lose a concurrent read-modify-write update', async () => {
     const serialize = createSerialExecutor()
     let value = 0
 

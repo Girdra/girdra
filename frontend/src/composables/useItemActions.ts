@@ -14,6 +14,7 @@ import { dayFromNow } from '@/lib/dates'
 import { siblingsOf } from '@/lib/hierarchy'
 import { upsertItemById } from '@/lib/itemCollection'
 import { planOrder } from '@/lib/itemOrder'
+import { t } from '@/i18n'
 
 type ItemsByList = Record<string, OrganizationItem[]>
 
@@ -70,7 +71,7 @@ export function useItemActions(options: {
   ) {
     if (!items.length) return false
     if (items.some((item) => !isLocalItem(item))) {
-      notice.value = 'La sélection contient un élément en lecture seule.'
+      notice.value = t('itemActions.readOnlySelection')
       return false
     }
 
@@ -125,9 +126,9 @@ export function useItemActions(options: {
       return true
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
-        notice.value = 'Un élément a été modifié ailleurs. La liste a été rechargée.'
+        notice.value = t('itemActions.selectionConflict')
       } else {
-        notice.value = 'Impossible de modifier la sélection.'
+        notice.value = t('itemActions.selectionFailed')
       }
       clearPendingWrites(snapshots)
       await options.reload()
@@ -148,7 +149,7 @@ export function useItemActions(options: {
       return await action()
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
-        notice.value = 'Cet élément a été modifié ailleurs. La liste a été rechargée.'
+        notice.value = t('itemActions.conflict')
       } else notice.value = failure
       clearPendingWrites(pendingItems)
       await options.reload()
@@ -171,14 +172,14 @@ export function useItemActions(options: {
     return patch(
       item,
       { status, completedAt: completionFor(options.statuses(), status) },
-      'Impossible de changer le statut.',
+      t('itemActions.statusFailed'),
     )
   }
 
   const rename = (item: OrganizationItem, title: string) => {
     const next = title.trim()
     if (!isLocalItem(item) || !next || next === item.title) return Promise.resolve(undefined)
-    return patch(item, { title: next }, 'Impossible de renommer cet élément.')
+    return patch(item, { title: next }, t('itemActions.renameFailed'))
   }
 
   /** `day` is `AAAA-MM-JJ`, or empty to clear the due date. */
@@ -187,7 +188,7 @@ export function useItemActions(options: {
     const dueAt = dayToDueAt(day)
     if ((item.dueAt ?? null) === dueAt || (!item.dueAt && dueAt === null))
       return Promise.resolve(undefined)
-    return patch(item, { dueAt }, 'Impossible de modifier l’échéance.')
+    return patch(item, { dueAt }, t('itemActions.dueDateFailed'))
   }
 
   /** Sets or clears (`null`) the value of a custom field. */
@@ -196,7 +197,7 @@ export function useItemActions(options: {
     const fields = { ...item.fields }
     if (value) fields[fieldId] = value
     else delete fields[fieldId]
-    return patch(item, { fields }, 'Impossible d’enregistrer ce champ.')
+    return patch(item, { fields }, t('itemActions.fieldFailed'))
   }
 
   /**
@@ -276,12 +277,12 @@ export function useItemActions(options: {
         if (result.reload) await options.reload()
         return saved ?? read(item.listId, item.id)
       },
-      'Impossible de déplacer cet élément.',
+      t('itemActions.moveFailed'),
       snapshots,
     )
   }
 
-  /** Monte ou descend l'item d'un rang parmi ses frères (même parent, même statut). */
+  /** Moves the item up or down one rank among its siblings (same parent, same status). */
   function moveAmongSiblings(item: OrganizationItem, direction: -1 | 1) {
     const siblings = siblingsOf(options.items.value[item.listId] ?? [], item)
     const index = siblings.findIndex((entry) => entry.id === item.id)
@@ -299,32 +300,32 @@ export function useItemActions(options: {
         status,
         completedAt: completionFor(options.statuses(), status),
       })
-    }, 'Impossible d’ajouter cet élément. Réessayez.')
+    }, t('item.addFailed'))
     if (created) options.items.value = upsertItemById(options.items.value, created)
     return created
   }
 
   const setType = (item: OrganizationItem, type: string) => {
     if (!isLocalItem(item) || item.type === type) return Promise.resolve(undefined)
-    return patch(item, { type }, 'Impossible de changer le type.')
+    return patch(item, { type }, t('itemActions.typeFailed'))
   }
 
   const setOwner = (item: OrganizationItem, owner: string) => {
     if (!isLocalItem(item) || (item.owner ?? '') === owner) return Promise.resolve(undefined)
-    return patch(item, { owner }, 'Impossible d’assigner cet élément.')
+    return patch(item, { owner }, t('itemActions.assignFailed'))
   }
 
-  /** Ajoute ou retire une personne assignée ; `''` retire tout le monde. Un refus remet l'état. */
+  /** Adds or removes an assigned person; `''` removes everybody. A refusal restores the state. */
   async function toggleAssigneeOf(item: OrganizationItem, memberId: string) {
     if (!isLocalItem(item)) return undefined
     const assignees = memberId ? toggleAssignee(item.assignees, memberId) : []
-    return patch(item, { assignees }, 'Impossible d’assigner cet élément.')
+    return patch(item, { assignees }, t('itemActions.assignFailed'))
   }
 
-  /** Échéance relative : `0` aujourd'hui, `1` demain, `7` dans une semaine (jour local). */
+  /** Relative due date: `0` today, `1` tomorrow, `7` in a week (local day). */
   const setDueIn = (item: OrganizationItem, days: number) => setDueDay(item, dayFromNow(days))
 
-  /** Archivage logique : l'élément quitte la liste, sa version est contrôlée par le serveur. */
+  /** Logical archiving: the item leaves the list, its version is checked by the server. */
   async function archive(item: OrganizationItem) {
     if (!isLocalItem(item)) return undefined
     const before = options.items.value
@@ -334,32 +335,36 @@ export function useItemActions(options: {
     }
     const archived = await guarded(
       () => api.archiveOrganizationItem(item),
-      'Impossible d’archiver cet élément.',
+      t('itemActions.archiveFailed'),
     )
     if (!archived) options.items.value = before
     return archived
   }
 
-  /** Restaure un élément archivé, puis relit la liste (rang et hiérarchie sont recalculés). */
+  /**
+   * Restores an archived item, then reads the list again (rank and hierarchy are computed again).
+   */
   async function restore(item: OrganizationItem) {
     const restored = await guarded(
       () => api.restoreOrganizationItem(item),
-      'Impossible de restaurer cet élément.',
+      t('itemActions.restoreFailed'),
     )
     if (restored) await options.reload()
     return restored
   }
 
-  /** Copie titre, description, statut, échéance et champs ; la copie va en fin de liste. */
+  /**
+   * Copies title, description, status, due date and fields; the copy goes to the end of the list.
+   */
   async function duplicate(item: OrganizationItem) {
     if (!isLocalItem(item)) return undefined
     const copy = await guarded(async () => {
-      // Un item de liste allégée n'a pas sa description : la copier d'abord depuis le serveur.
+      // An item from a light list does not have its description: copy it from the server first.
       const source = item.syncSnapshotPartial ? await api.getOrganizationItem(item.id) : item
       const created = await api.createOrganizationItem(
         item.listId,
         item.type,
-        `${item.title} (copie)`,
+        t('itemActions.copyName', { title: item.title }),
       )
       return api.saveOrganizationItem(created, {
         description: source.description,
@@ -368,18 +373,18 @@ export function useItemActions(options: {
         fields: item.fields ?? {},
         ...(item.owner ? { owner: item.owner } : {}),
       })
-    }, 'Impossible de dupliquer cet élément.')
+    }, t('itemActions.duplicateFailed'))
     if (copy) options.items.value = upsertItemById(options.items.value, copy)
     return copy
   }
 
-  /** Change la liste d'un élément sans parent ni enfant. */
+  /** Changes the list of an item without a parent or children. */
   async function moveToList(item: OrganizationItem, listId: string) {
     if (!isLocalItem(item) || item.listId === listId || item.parentId || item.isParent)
       return undefined
     const moved = await guarded(
       () => api.saveOrganizationItem(item, { listId }),
-      'Impossible de déplacer cet élément.',
+      t('itemActions.moveFailed'),
     )
     if (moved) {
       const current = options.items.value
@@ -392,22 +397,22 @@ export function useItemActions(options: {
     return moved
   }
 
-  /** Rattache l'élément à un parent, ou le détache (`parentId` absent) ; la liste est relue. */
+  /** Attaches the item to a parent, or detaches it (`parentId` absent); the list is read again. */
   async function setParent(item: OrganizationItem, parentId?: string) {
     if (!isLocalItem(item) || (item.parentId ?? '') === (parentId ?? '')) return undefined
     const saved = await guarded(
       () => api.setOrganizationItemParent(item, parentId),
-      'Impossible de modifier le parent de cet élément.',
+      t('itemActions.parentFailed'),
     )
     if (saved) await options.reload()
     return saved
   }
 
-  /** Crée un sous-élément du même type que son parent, à la fin de la liste. */
+  /** Creates a sub-item of the same type as its parent, at the end of the list. */
   async function createChild(parent: OrganizationItem, title: string) {
     const created = await guarded(
       () => api.createOrganizationItem(parent.listId, parent.type, title.trim(), parent.id),
-      'Impossible de créer ce sous-élément.',
+      t('itemActions.subitemFailed'),
     )
     if (created) await options.reload()
     return created

@@ -2,7 +2,9 @@ import type { OrganizationItem } from '@/lib/api'
 
 export const safeText = (value: unknown) => (typeof value === 'string' ? value : '')
 
-/** Rend un item lisible même si le serveur a omis des champs : aucune chaîne `undefined` à l'écran. */
+/**
+ * Makes an item readable even if the server left out fields: no `undefined` string on the screen.
+ */
 export function normalizeItem(item: OrganizationItem): OrganizationItem {
   const { source, ...rest } = item ?? ({} as OrganizationItem)
   return {

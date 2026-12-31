@@ -116,6 +116,8 @@ node scripts/test-install.mjs # after a change of compose.yaml, a Dockerfile, ba
 
 To publish the images: [docs/publish.md](docs/publish.md).
 
+To add a language or change a text of the interface: [docs/translations.md](docs/translations.md).
+
 ## Licence
 
 [AGPL-3.0](LICENSE)

@@ -9,30 +9,30 @@ import ListRows from './ListRows.vue'
 afterEach(() => {
   document.body.innerHTML = ''
 })
-// Démonte avant que le DOM soit vidé : les minuteurs de repli ne retouchent pas un arbre détaché.
+// Unmounts before the DOM is emptied: the folding timers do not touch a detached tree.
 enableAutoUnmount(afterEach)
 
 const item = (id: string, extra: Partial<OrganizationItem> = {}): OrganizationItem => ({
   id,
   listId: 'l',
   type: 'task',
-  title: `Tâche ${id}`,
+  title: `Task ${id}`,
   description: '',
-  status: 'À faire',
+  status: 'To do',
   order: 1,
   version: 1,
   ...extra,
 })
-// parent ─ enfant ─ petit-enfant ; autre
+// parent ─ child ─ grandchild; other
 const all = [
   item('p', { isParent: true }),
   item('c', { parentId: 'p', depth: 1, isParent: true }),
   item('g', { parentId: 'c', depth: 2 }),
-  item('o', { status: 'Terminé' }),
+  item('o', { status: 'Done' }),
 ]
 const statuses = [
-  { id: '1', name: 'À faire', group: 'active' as const },
-  { id: '2', name: 'Terminé', group: 'done' as const },
+  { id: '1', name: 'To do', group: 'active' as const },
+  { id: '2', name: 'Done', group: 'done' as const },
 ]
 
 let grabbed = ref<{ target?: string } | null>(null)
@@ -69,8 +69,8 @@ function mountRows(props: Record<string, unknown> = {}, context: Partial<ListCon
     attachTo: document.body,
     props: {
       groups: groupItems(all, 'status', {
-        statusOrder: ['À faire', 'Terminé'],
-        includeStatuses: ['À faire', 'Terminé'],
+        statusOrder: ['To do', 'Done'],
+        includeStatuses: ['To do', 'Done'],
       }),
       all,
       sortable,
@@ -79,7 +79,7 @@ function mountRows(props: Record<string, unknown> = {}, context: Partial<ListCon
       groupBy: 'status',
       childrenMode: 'separate',
       fieldColumns: [],
-      emptyMessage: 'Aucun élément.',
+      emptyMessage: 'No items.',
       selected: new Set<string>(),
       canAdd: true,
       ...props,
@@ -91,47 +91,47 @@ function mountRows(props: Record<string, unknown> = {}, context: Partial<ListCon
   })
 }
 describe('ListRows', () => {
-  it('affiche les totaux et les sous-totaux serveur dans la vue Liste', () => {
+  it('shows the totals and subtotals of the server in the List view', () => {
     const wrapper = mountRows({
       amountColumnIds: ['field:price'],
-      fieldColumns: [{ id: 'price', name: 'Montant', type: 'amount' }],
+      fieldColumns: [{ id: 'price', name: 'Amount', type: 'amount' }],
       totals: { 'field:price': { sumCents: 12_350, averageCents: 6_175, count: 2 } },
       groupTotals: {
-        'À faire': { 'field:price': { sumCents: 12_350, averageCents: 6_175, count: 2 } },
+        'To do': { 'field:price': { sumCents: 12_350, averageCents: 6_175, count: 2 } },
       },
     })
-    const footer = wrapper.get('[aria-label="Totaux financiers de la vue"]')
-    expect(footer.text()).toContain('Totaux de la vue')
-    expect(footer.text()).toContain('123,50')
-    expect(footer.text()).toContain('À faire')
+    const footer = wrapper.get('[aria-label="Financial totals of the view"]')
+    expect(footer.text()).toContain('Totals of the view')
+    expect(footer.text()).toContain('€123.50')
+    expect(footer.text()).toContain('To do')
     wrapper.unmount()
   })
 
-  it('indique le nombre de pièces jointes sur une ligne', () => {
+  it('shows the number of attachments', () => {
     const wrapper = mountRows({ attachmentCounts: { p: 1 } })
-    expect(wrapper.find('[aria-label="1 pièce jointe"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="1 attachment"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('affiche l’identifiant immuable avant le titre et le copie au clic', async () => {
+  it('shows the immutable id before the title and copies it on click', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     const wrapper = mountRows({
       all: [item('p', { publicId: 'HS-394' })],
       groups: groupItems([item('p', { publicId: 'HS-394' })], 'status'),
     })
-    const id = wrapper.get('button[aria-label="Copier l’identifiant HS-394"]')
+    const id = wrapper.get('button[aria-label="Copy the ID HS-394"]')
     expect(id.element.parentElement?.textContent?.indexOf('HS-394')).toBeLessThan(
-      id.element.parentElement?.textContent?.indexOf('Tâche p') ?? 0,
+      id.element.parentElement?.textContent?.indexOf('Task p') ?? 0,
     )
     await id.trigger('click')
     expect(writeText).toHaveBeenCalledWith('HS-394')
   })
 
-  it('groupe par statut avec le nombre d’éléments, et replie un groupe', async () => {
+  it('groups by status with the number of items, and folds a group', async () => {
     const wrapper = mountRows()
     const toggle = wrapper.get('h4 button[aria-expanded]')
-    expect(toggle.text()).toContain('À faire')
+    expect(toggle.text()).toContain('To do')
     expect(toggle.text()).toContain('3')
     expect(toggle.attributes('aria-expanded')).toBe('true')
     await toggle.trigger('click')
@@ -139,51 +139,48 @@ describe('ListRows', () => {
     expect(wrapper.findAll('ul')[0]!.attributes('style')).toContain('display: none')
   })
 
-  it('replie automatiquement les groupes vides tout en laissant leur ajout accessible', async () => {
+  it('folds the empty groups automatically and keeps their add button reachable', async () => {
     const wrapper = mountRows({
       groups: groupItems(all, 'status', {
-        statusOrder: ['À faire', 'Terminé', 'Vide'],
-        includeStatuses: ['À faire', 'Terminé', 'Vide'],
+        statusOrder: ['To do', 'Done', 'Empty'],
+        includeStatuses: ['To do', 'Done', 'Empty'],
       }),
     })
     const empty = wrapper
       .findAll('h4 button[aria-expanded]')
-      .find((button) => button.text().includes('Vide'))!
+      .find((button) => button.text().includes('Empty'))!
     expect(empty.attributes('aria-expanded')).toBe('false')
     expect(empty.element.closest('h4')?.nextElementSibling?.getAttribute('style')).toContain(
       'display: none',
     )
     await empty.trigger('click')
     expect(empty.attributes('aria-expanded')).toBe('true')
-    expect(
-      wrapper.findAll('button:has(.sr-only)').find((button) => button.text().includes('dans Vide')),
-    ).toBeTruthy()
+    expect(wrapper.find('button[aria-label="Add to Empty"]').exists()).toBe(true)
   })
 
-  it('affiche le parent, le compteur d’enfants et l’indentation en lignes séparées', () => {
+  it('shows the parent, the children counter and the indentation in separate rows', () => {
     const wrapper = mountRows()
-    expect(wrapper.text()).toContain('↳ Tâche p')
-    expect(wrapper.get('[aria-label="1 sous-élément"]').text()).toBe('1')
+    expect(wrapper.text()).toContain('↳ Task p')
+    expect(wrapper.get('[aria-label="1 sub-item"]').text()).toBe('1')
     expect(
       wrapper
-        .get('[aria-label="Titre de Tâche g : Tâche g. Modifier"]')
+        .get('[aria-label="Title of Task g: Task g. Edit"]')
         .element.closest('span[style]')
         ?.getAttribute('style'),
     ).toContain('40px')
   })
 
-  it('range les enfants sous leur parent en mode arbre et les replie', async () => {
+  it('puts the children under their parent in tree mode and folds them', async () => {
     const wrapper = mountRows({ childrenMode: 'tree' })
-    const fold = (title: string) =>
-      wrapper.get(`button[aria-label$="les sous-éléments de ${title}"]`)
-    expect(fold('Tâche p').attributes('aria-expanded')).toBe('true')
-    expect(wrapper.find('[aria-label^="Titre de Tâche g"]').exists()).toBe(true)
-    await fold('Tâche p').trigger('click')
-    expect(wrapper.find('[aria-label^="Titre de Tâche c"]').exists()).toBe(false)
-    expect(fold('Tâche p').attributes('aria-expanded')).toBe('false')
+    const fold = (title: string) => wrapper.get(`button[aria-label$="the sub-items of ${title}"]`)
+    expect(fold('Task p').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('[aria-label^="Title of Task g"]').exists()).toBe(true)
+    await fold('Task p').trigger('click')
+    expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
+    expect(fold('Task p').attributes('aria-expanded')).toBe('false')
   })
 
-  it('lie le glisser-déposer à chaque ligne, quel que soit le mode des enfants', () => {
+  it('binds drag and drop to each row, whatever the mode of the children', () => {
     for (const childrenMode of ['separate', 'roots', 'grouped', 'tree']) {
       const wrapper = mountRows({ childrenMode })
       expect(wrapper.find('li[data-dnd-id="o"]').exists()).toBe(true)
@@ -191,44 +188,44 @@ describe('ListRows', () => {
     }
   })
 
-  it('montre le futur enfant : surbrillance, retrait d’un niveau et libellé', async () => {
+  it('shows the future child: highlight, one level of indent and label', async () => {
     const wrapper = mountRows({ childrenMode: 'tree' })
     expect(wrapper.find('[data-testid="child-drop-preview"]').exists()).toBe(false)
     grabbed.value = { target: 'c' }
     await flushPromises()
     const preview = wrapper.get('[data-testid="child-drop-preview"]')
     expect(preview.attributes('aria-hidden')).toBe('true')
-    expect(preview.text()).toContain('Sous-élément')
-    // « c » est au niveau 1 : le futur enfant s'aligne au niveau 2 (40 + 2 × 20).
+    expect(preview.text()).toContain('Sub-item')
+    // “c” is at level 1: the future child is aligned with level 2 (40 + 2 × 20).
     expect(preview.attributes('style')).toContain('left: 80px')
     expect(preview.element.closest('li')?.getAttribute('data-dnd-id')).toBe('c')
     wrapper.unmount()
   })
 
-  describe('survol d’un parent replié pendant le glissement', () => {
+  describe('hovering a folded parent while dragging', () => {
     afterEach(() => vi.useRealTimers())
     const folded = async (childrenMode: string) => {
       vi.useFakeTimers()
       const wrapper = mountRows({ childrenMode })
-      await wrapper.get('button[aria-label$="les sous-éléments de Tâche p"]').trigger('click')
-      expect(wrapper.find('[aria-label^="Titre de Tâche c"]').exists()).toBe(false)
+      await wrapper.get('button[aria-label^="Collapse the sub-items"]').trigger('click')
+      expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
       return wrapper
     }
 
-    it('le déplie après 500 ms en mode arbre', async () => {
+    it('unfolds it after 500 ms in tree mode', async () => {
       const wrapper = await folded('tree')
       grabbed.value = { target: 'p' }
       await flushPromises()
       vi.advanceTimersByTime(499)
       await flushPromises()
-      expect(wrapper.find('[aria-label^="Titre de Tâche c"]').exists()).toBe(false)
+      expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
       vi.advanceTimersByTime(1)
       await flushPromises()
-      expect(wrapper.find('[aria-label^="Titre de Tâche c"]').exists()).toBe(true)
+      expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(true)
       wrapper.unmount()
     })
 
-    it('ne le déplie pas si le pointeur le quitte avant le délai', async () => {
+    it('does not unfold it when the pointer leaves before the delay', async () => {
       const wrapper = await folded('tree')
       grabbed.value = { target: 'p' }
       await flushPromises()
@@ -237,21 +234,21 @@ describe('ListRows', () => {
       await flushPromises()
       vi.advanceTimersByTime(1000)
       await flushPromises()
-      expect(wrapper.find('[aria-label^="Titre de Tâche c"]').exists()).toBe(false)
+      expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
       wrapper.unmount()
     })
   })
 
-  it('ne montre que les racines en mode « racine seule »', () => {
+  it('only shows the roots in “root only” mode', () => {
     const wrapper = mountRows({ childrenMode: 'roots' })
-    expect(wrapper.find('[aria-label^="Titre de Tâche c"]').exists()).toBe(false)
-    expect(wrapper.find('[aria-label^="Titre de Tâche p"]').exists()).toBe(true)
-    expect(wrapper.get('[aria-label="1 sous-élément"]')).toBeTruthy()
+    expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label^="Title of Task p"]').exists()).toBe(true)
+    expect(wrapper.get('[aria-label="1 sub-item"]')).toBeTruthy()
   })
 
-  it('signale la sélection multiple, avec la touche Maj pour une plage', async () => {
+  it('reports the multiple selection, with the Shift key for a range', async () => {
     const wrapper = mountRows({ selected: new Set(['o']) })
-    const box = wrapper.get('input[aria-label="Sélectionner Tâche c"]')
+    const box = wrapper.get('input[aria-label="Select Task c"]')
     await box.trigger('click')
     await box.trigger('click', { shiftKey: true })
     expect(wrapper.emitted('select')).toEqual([
@@ -259,43 +256,43 @@ describe('ListRows', () => {
       ['c', true],
     ])
     expect(
-      (wrapper.get('input[aria-label="Sélectionner Tâche o"]').element as HTMLInputElement).checked,
+      (wrapper.get('input[aria-label="Select Task o"]').element as HTMLInputElement).checked,
     ).toBe(true)
   })
 
-  it('n’offre pas de sélection pour un élément non modifiable', () => {
+  it('offers no selection for an item that cannot be edited', () => {
     const wrapper = mountRows({}, { editable: (entry) => entry.id !== 'o' })
-    expect(wrapper.find('input[aria-label="Sélectionner Tâche o"]').exists()).toBe(false)
+    expect(wrapper.find('input[aria-label="Select Task o"]').exists()).toBe(false)
   })
 
-  it('ajoute un élément dans un groupe, puis annule avec Échap', async () => {
+  it('adds an item in a group, then cancels with Escape', async () => {
     const wrapper = mountRows()
-    await wrapper.get('button:has(.sr-only)').trigger('click')
+    await wrapper.get('button[aria-label^="Add to "]').trigger('click')
     await flushPromises()
     const input = wrapper.get('input[data-add-input]')
-    await input.setValue('  Peindre  ')
+    await input.setValue('  Paint  ')
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.emitted('add')).toEqual([['À faire', 'Peindre']])
+    expect(wrapper.emitted('add')).toEqual([['To do', 'Paint']])
     await wrapper.get('input[data-add-input]').trigger('keydown', { key: 'Escape' })
     expect(wrapper.find('input[data-add-input]').exists()).toBe(false)
   })
 
-  it('masque l’ajout pour une liste de projection', () => {
-    expect(mountRows({ canAdd: false }).find('button:has(.sr-only)').exists()).toBe(false)
+  it('hides the add button for a projection list', () => {
+    expect(mountRows({ canAdd: false }).find('button[aria-label^="Add to "]').exists()).toBe(false)
   })
 
-  describe('rendu limité', () => {
+  describe('limited rendering', () => {
     const many = Array.from({ length: 130 }, (_, index) => item(`m${index}`, { order: index }))
     const rowsOf = (wrapper: ReturnType<typeof mountRows>) =>
       wrapper.findAll('li[data-dnd-id], li[class*="min-h-11"]')
 
-    it('ne monte qu’une fenêtre de lignes et propose d’afficher la suite', async () => {
+    it('mounts only a window of rows and offers to show the rest', async () => {
       const wrapper = mountRows({ groups: groupItems(many, ''), all: many })
 
       expect(rowsOf(wrapper)).toHaveLength(100)
       const more = wrapper.get('button:not([aria-expanded])[class*="text-left"]')
-      expect(more.text()).toContain('Afficher 30 de plus')
-      expect(more.text()).toContain('30 restants')
+      expect(more.text()).toContain('Show 30 more')
+      expect(more.text()).toContain('30 remaining')
 
       await more.trigger('click')
 
@@ -303,25 +300,25 @@ describe('ListRows', () => {
       wrapper.unmount()
     })
 
-    it('garde monté l’élément ouvert même au-delà de la fenêtre', () => {
+    it('keeps the open item mounted even beyond the window', () => {
       const wrapper = mountRows(
         { groups: groupItems(many, ''), all: many },
         { selectedItemId: ref('m125') },
       )
 
       expect(rowsOf(wrapper)).toHaveLength(101)
-      expect(wrapper.text()).toContain('Tâche m125')
+      expect(wrapper.text()).toContain('Task m125')
       wrapper.unmount()
     })
 
-    it('ne monte aucune ligne d’un groupe replié mais garde son compteur', async () => {
+    it('mounts no row of a folded group but keeps its counter', async () => {
       const wrapper = mountRows()
-      expect(wrapper.text()).toContain('Tâche p')
+      expect(wrapper.text()).toContain('Task p')
 
       await wrapper.get('button[aria-expanded="true"]').trigger('click')
       await new Promise((resolve) => setTimeout(resolve, 300))
 
-      expect(wrapper.text()).not.toContain('Tâche p')
+      expect(wrapper.text()).not.toContain('Task p')
       expect(wrapper.get('button[aria-expanded="false"]').text()).toContain('3')
       wrapper.unmount()
     })

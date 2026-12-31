@@ -6,7 +6,7 @@ export function fieldBy(wrapper: VueWrapper, name: string) {
   const field = wrapper
     .findAllComponents(SelectField)
     .find((entry) => entry.props('id') === name || entry.props('ariaLabel') === name)
-  if (!field) throw new Error(`Liste déroulante introuvable : ${name}`)
+  if (!field) throw new Error(`Select field not found: ${name}`)
   return field
 }
 

@@ -10,23 +10,23 @@ const NewItemDialog = (await import('./NewItemDialog.vue')).default
 const list = (statuses: string[]) =>
   ({
     id: 'l1',
-    name: 'Chantier',
+    name: 'Building site',
     statuses: statuses.map((name) => ({ id: name, name, color: '', group: 'active' })),
   }) as unknown as OrganizationList
 const template: ItemTemplate = {
   id: 't1',
-  name: 'Visite de chantier',
+  name: 'Site visit',
   itemType: 'Bug',
-  description: 'À préparer',
+  description: 'To prepare',
   body: '',
-  defaultStatus: 'en cours',
-  fields: [{ name: 'Priorité', type: 'select', order: 0, options: [] }],
+  defaultStatus: 'in progress',
+  fields: [{ name: 'Priority', type: 'select', order: 0, options: [] }],
   relations: [],
   provenance: 'personal',
   version: 2,
 }
 
-const mountDialog = (statuses = ['À faire', 'En cours']) =>
+const mountDialog = (statuses = ['To do', 'In progress']) =>
   mount(NewItemDialog, {
     props: {
       open: true,
@@ -44,46 +44,46 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('NewItemDialog avec modèles', () => {
-  it('préremplit titre, type, description et statut depuis le modèle, avec un aperçu', async () => {
+describe('NewItemDialog with templates', () => {
+  it('fills the title, type, description and status from the template, with a preview', async () => {
     const wrapper = mountDialog()
-    await chooseField(wrapper, 'Modèle', 't1')
+    await chooseField(wrapper, 'Template', 't1')
     await flushPromises()
     const title = document.body.querySelector<HTMLInputElement>('input[required]')!
-    expect(title.value).toBe('Visite de chantier')
-    const preview = document.body.querySelector('[aria-label="Aperçu du modèle"]')!
-    expect(preview.textContent).toContain('statut En cours')
-    expect(preview.textContent).toContain('À préparer')
-    expect(preview.textContent).toContain('absent de la liste')
+    expect(title.value).toBe('Site visit')
+    const preview = document.body.querySelector('[aria-label="Template preview"]')!
+    expect(preview.textContent).toContain('In progress')
+    expect(preview.textContent).toContain('To prepare')
+    expect(preview.textContent).toContain('missing from the list')
     document.body.querySelector('form')!.dispatchEvent(new Event('submit'))
     expect(wrapper.emitted('submit')![0]![0]).toEqual({
       listId: 'l1',
       type: 'Bug',
-      title: 'Visite de chantier',
-      description: 'À préparer',
-      status: 'En cours',
+      title: 'Site visit',
+      description: 'To prepare',
+      status: 'In progress',
     })
     wrapper.unmount()
   })
 
-  it('signale un statut du modèle inconnu de la liste et ne l’applique pas', async () => {
-    const wrapper = mountDialog(['À faire'])
-    await chooseField(wrapper, 'Modèle', 't1')
+  it('reports a status of the template that the list does not have and does not apply it', async () => {
+    const wrapper = mountDialog(['To do'])
+    await chooseField(wrapper, 'Template', 't1')
     await flushPromises()
-    expect(document.body.textContent).toContain('n’existe pas dans cette liste')
+    expect(document.body.textContent).toContain('does not exist in this list')
     document.body.querySelector('form')!.dispatchEvent(new Event('submit'))
     expect(wrapper.emitted('submit')![0]![0]).not.toHaveProperty('status')
     wrapper.unmount()
   })
 
-  it('garde un titre déjà saisi quand on choisit un modèle', async () => {
+  it('keeps a title already typed when a template is chosen', async () => {
     const wrapper = mountDialog()
     const title = document.body.querySelector<HTMLInputElement>('input[required]')!
-    title.value = 'Mon titre'
+    title.value = 'My title'
     title.dispatchEvent(new Event('input', { bubbles: true }))
-    await chooseField(wrapper, 'Modèle', 't1')
+    await chooseField(wrapper, 'Template', 't1')
     await flushPromises()
-    expect(title.value).toBe('Mon titre')
+    expect(title.value).toBe('My title')
     wrapper.unmount()
   })
 })

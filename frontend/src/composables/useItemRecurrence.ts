@@ -6,12 +6,14 @@ import {
   type RecurrenceRule,
   type RecurrenceTarget,
 } from '@/lib/api'
+import { t } from '@/i18n'
 
 const UPCOMING = 5
 
 /**
- * Récurrence d'un item : la règle active qui le cible, ses prochaines occurrences (calculées par le
- * serveur, jamais ici) et les actions de cycle de vie. Un conflit de version relit sans écraser.
+ * Recurrence of an item: the active rule that targets it, its next occurrences (computed by the
+ * server, never here) and the life cycle actions. A version conflict reads again without
+ * overwriting.
  */
 export function useItemRecurrence(target: Ref<RecurrenceTarget | undefined>) {
   const itemId = computed(() => target.value?.id)
@@ -57,7 +59,7 @@ export function useItemRecurrence(target: Ref<RecurrenceTarget | undefined>) {
       rule.value = rules.find((entry) => !entry.archivedAt) ?? null
       await refreshUpcoming()
     } catch {
-      if (mine === token) error.value = 'Impossible de charger la récurrence.'
+      if (mine === token) error.value = t('recurrence.loadFailed')
     } finally {
       if (mine === token) {
         loading.value = false
@@ -76,7 +78,7 @@ export function useItemRecurrence(target: Ref<RecurrenceTarget | undefined>) {
       return rule.value
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
-        notice.value = 'Cette récurrence a été modifiée ailleurs : elle a été rechargée.'
+        notice.value = t('recurrence.conflict')
         await load()
       } else if (cause instanceof ApiError && cause.status === 422) {
         notice.value = cause.message || failure
@@ -88,15 +90,12 @@ export function useItemRecurrence(target: Ref<RecurrenceTarget | undefined>) {
   const save = (input: RecurrenceInput) =>
     run(
       () => api.saveRecurrenceRule(target.value!, input, rule.value ?? undefined),
-      'Impossible d’enregistrer la récurrence.',
+      t('recurrence.saveFailed'),
     )
   const change = (action: 'pause' | 'resume' | 'archive') => {
     const current = rule.value
     if (!current) return Promise.resolve(undefined)
-    return run(
-      () => api.changeRecurrenceRule(current, action),
-      'Impossible de modifier la récurrence.',
-    )
+    return run(() => api.changeRecurrenceRule(current, action), t('recurrence.updateFailed'))
   }
   const pause = () => change('pause')
   const resume = () => change('resume')
@@ -126,7 +125,7 @@ export function useItemRecurrence(target: Ref<RecurrenceTarget | undefined>) {
   }
 }
 
-/** Corps d'écriture d'une règle existante (pour l'aperçu de ses prochaines occurrences). */
+/** Write body of an existing rule (to preview its next occurrences). */
 export function inputOf(rule: RecurrenceRule): RecurrenceInput {
   return {
     frequency: rule.frequency,

@@ -22,8 +22,8 @@ const board = (extra: Partial<ViewState> = {}): ViewState => ({
   ...extra,
 })
 
-describe('modèles de vue', () => {
-  it('reconnaît les modèles et ignore ceux archivés', () => {
+describe('view templates', () => {
+  it('recognizes the templates and ignores the archived ones', () => {
     const view = (id: string, extra: Partial<SavedView> = {}): SavedView => ({
       id,
       ownerId: 'o',
@@ -55,7 +55,7 @@ describe('modèles de vue', () => {
     expect(activeViewTemplates(views).map((entry) => entry.id)).toEqual(['a', 'b'])
   })
 
-  it('garde tel quel ce qui ne dépend pas de la liste', () => {
+  it('keeps what does not depend on the list as it is', () => {
     const state = board({ columns: ['title', 'type'], groupBy: 'status', showEmptyColumns: true })
     const { state: adapted, dropped } = adaptTemplateState(state, {
       sourceFields: [],
@@ -68,7 +68,7 @@ describe('modèles de vue', () => {
     expect(dropped).toEqual([])
   })
 
-  it('retrouve les champs par nom et type, retire les autres et les signale', () => {
+  it('finds the fields by name and type, removes the others and reports them', () => {
     const state = withFilterExpression(
       board({
         columns: ['title', 'field:tags-src', 'field:lot'],
@@ -94,11 +94,11 @@ describe('modèles de vue', () => {
     expect(adapted.groupBy).toBe('')
     expect(adapted.filters.map((filter) => filter.field)).toEqual(['field:tags-dst', 'completedAt'])
     expect(adapted.filterLogic).toBe('or')
-    expect(dropped).toEqual(['champ « Lot »'])
+    expect(dropped).toEqual(['field “Lot”'])
   })
 
-  it('ne garde que les statuts qui existent dans la liste cible', () => {
-    const state = withFilterExpression(board({ visibleStatuses: ['Non commencé', 'To deploy'] }), {
+  it('only keeps the statuses that exist in the target list', () => {
+    const state = withFilterExpression(board({ visibleStatuses: ['Not started', 'To deploy'] }), {
       kind: 'group',
       logic: 'and',
       children: [
@@ -109,47 +109,47 @@ describe('modèles de vue', () => {
     const { state: adapted, dropped } = adaptTemplateState(state, {
       sourceFields: [],
       targetFields: [],
-      targetStatuses: ['Non commencé', 'En cours'],
+      targetStatuses: ['Not started', 'In progress'],
     })
-    expect(adapted.visibleStatuses).toEqual(['Non commencé'])
+    expect(adapted.visibleStatuses).toEqual(['Not started'])
     expect(adapted.filters).toEqual([{ field: 'type', operator: 'in', values: ['Bug'] }])
-    expect(dropped).toEqual(['statut « To deploy »'])
+    expect(dropped).toEqual(['status “To deploy”'])
   })
 
-  it('résume en clair ce que le modèle va garder', () => {
+  it('sums up in words what the template will keep', () => {
     const labels: Record<string, string> = {
-      title: 'Titre',
+      title: 'Title',
       type: 'Type',
-      status: 'Statut',
-      publicId: 'Identifiant',
-      completedAt: 'Date d’achèvement',
+      status: 'Status',
+      publicId: 'Id',
+      completedAt: 'Completion date',
     }
     const state = withFilterExpression(
       board({
         columns: ['title', 'type'],
         sorts: [{ field: 'publicId', direction: 'desc' }],
         groupBy: 'status',
-        visibleStatuses: ['En cours', 'Clôturé'],
+        visibleStatuses: ['In progress', 'Closed'],
       }),
       {
         kind: 'group',
         logic: 'or',
         children: [
           { kind: 'filter', field: 'completedAt', operator: 'newer-than-days', values: ['1'] },
-          { kind: 'filter', field: 'status', operator: 'in', values: ['En cours'] },
+          { kind: 'filter', field: 'status', operator: 'in', values: ['In progress'] },
         ],
       },
     )
     expect(templateSummary(state, (field) => labels[field] ?? field)).toEqual([
-      'Type de vue : Board',
-      'Filtres (2) : Date d’achèvement, Statut',
-      'Tri : Identifiant décroissant',
-      'Colonnes : Titre, Type',
-      'Regroupement : Statut',
-      'Statuts affichés : En cours, Clôturé',
+      'Type of view: Board',
+      'Filters (2): Completion date, Status',
+      'Sorted by: Id (descending)',
+      'Columns: Title, Type',
+      'Grouped by: Status',
+      'Statuses shown: In progress, Closed',
     ])
     expect(
       templateSummary(board({ columns: ['title'], visibleStatuses: [], groupBy: '' }), (f) => f),
-    ).toEqual(['Type de vue : Board', 'Aucun filtre', 'Aucun tri', 'Colonnes : title'])
+    ).toEqual(['Type of view: Board', 'No filters', 'Not sorted', 'Columns: title'])
   })
 })

@@ -7,8 +7,9 @@ import type { TaskType, TaskTypeInput } from '@/lib/api'
 import { TYPE_ICONS, typeIconComponent } from '@/lib/taskTypes'
 import { SOLID_TONE, TONES, toneOf } from '@/lib/tones'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
-/** Création ou modification d'un type : noms, icône, couleur, statut par défaut, champs associés. */
+/** Creation or change of a type: names, icon, color, default status, associated fields. */
 const props = defineProps<{
   open: boolean
   type: TaskType | null
@@ -48,19 +49,19 @@ watch(
 
 const trimmed = computed(() => name.value.trim())
 const preview = computed(() => ({
-  label: singular.value.trim() || trimmed.value || 'Nom du type',
+  label: singular.value.trim() || trimmed.value || t('itemType.name'),
   tone: toneOf(color.value) ?? ('brand' as const),
 }))
 const COLOR_LABEL: Record<string, string> = {
-  brand: 'Violet',
-  blue: 'Bleu',
-  cyan: 'Cyan',
-  green: 'Vert',
-  amber: 'Ambre',
-  orange: 'Orange',
-  red: 'Rouge',
-  pink: 'Rose',
-  slate: 'Gris',
+  brand: t('itemType.color.purple'),
+  blue: t('itemType.color.blue'),
+  cyan: t('itemType.color.cyan'),
+  green: t('itemType.color.green'),
+  amber: t('itemType.color.amber'),
+  orange: t('itemType.color.orange'),
+  red: t('itemType.color.red'),
+  pink: t('itemType.color.pink'),
+  slate: t('itemType.color.gray'),
 }
 
 function submit() {
@@ -87,34 +88,34 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
 <template>
   <Modal
     :open="open"
-    :title="type ? `Modifier le type « ${type.name} »` : 'Nouveau type de tâche'"
-    description="Le nom du type est celui que portent les éléments : renommer un type ne modifie pas les éléments existants."
+    :title="type ? t('itemType.edit', { name: type.name }) : t('bulk.newType')"
+    :description="t('itemType.hint')"
     @close="emit('close')"
   >
     <form class="space-y-4" @submit.prevent="submit">
       <div class="rounded-lg border border-dashed border-line-strong p-3" aria-live="polite">
-        <p class="ds-caption mb-1.5 text-fg-tertiary">Aperçu</p>
+        <p class="ds-caption mb-1.5 text-fg-tertiary">{{ t('common.preview') }}</p>
         <TypeChip :name="preview.label" :icon="typeIconComponent(icon)" :tone="preview.tone" />
       </div>
 
       <label class="grid gap-1 text-sm">
-        Nom
+        {{ t('common.name') }}
         <input v-model="name" autofocus required maxlength="60" :class="input" />
       </label>
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="grid min-w-0 gap-1 text-sm">
-          Nom au singulier
+          {{ t('itemType.singular') }}
           <input v-model="singular" maxlength="60" :placeholder="trimmed" :class="input" />
         </label>
         <label class="grid min-w-0 gap-1 text-sm">
-          Nom au pluriel
+          {{ t('itemType.plural') }}
           <input v-model="plural" maxlength="60" :placeholder="trimmed" :class="input" />
         </label>
       </div>
 
       <fieldset class="grid gap-1.5">
-        <legend class="mb-1 text-sm">Icône</legend>
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Icônes disponibles">
+        <legend class="mb-1 text-sm">{{ t('common.icon') }}</legend>
+        <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t('viewTabs.icons')">
           <button
             v-for="entry in TYPE_ICONS"
             :key="entry.name"
@@ -136,8 +137,8 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
       </fieldset>
 
       <fieldset class="grid gap-1.5">
-        <legend class="mb-1 text-sm">Couleur</legend>
-        <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Couleurs disponibles">
+        <legend class="mb-1 text-sm">{{ t('common.color') }}</legend>
+        <div class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="t('itemType.colors')">
           <label
             v-for="tone in TONES"
             :key="tone"
@@ -155,7 +156,7 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
       </fieldset>
 
       <label class="grid gap-1 text-sm">
-        Description
+        {{ t('common.description') }}
         <textarea
           v-model="description"
           rows="2"
@@ -165,33 +166,33 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
       </label>
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="grid min-w-0 gap-1 text-sm">
-          Statut par défaut
+          {{ t('itemType.defaultStatus') }}
           <input
             v-model="status"
             maxlength="60"
-            placeholder="Premier statut de la liste"
+            :placeholder="t('itemTemplate.firstStatus')"
             :class="input"
           />
         </label>
         <label class="grid min-w-0 gap-1 text-sm">
-          Champs associés
-          <input v-model="fields" placeholder="Noms séparés par des virgules" :class="input" />
+          {{ t('itemType.fields') }}
+          <input v-model="fields" :placeholder="t('itemType.fieldsPlaceholder')" :class="input" />
         </label>
       </div>
       <label class="flex items-center gap-2 text-sm">
         <input v-model="defaultForLists" type="checkbox" />
-        Type proposé par défaut dans les listes
+        {{ t('itemType.default') }}
       </label>
       <label class="flex items-center gap-2 text-sm">
         <input v-model="active" type="checkbox" />
-        Actif (proposé à la création et au changement de type)
+        {{ t('itemType.active') }}
       </label>
 
       <p v-if="error" role="alert" class="text-sm text-fg-danger">{{ error }}</p>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" @click="emit('close')">Annuler</Button>
+        <Button variant="outline" @click="emit('close')">{{ t('common.cancel') }}</Button>
         <Button type="submit" :disabled="busy || !trimmed">
-          {{ busy ? 'Enregistrement…' : type ? 'Enregistrer' : 'Créer le type' }}
+          {{ busy ? t('common.saving') : type ? t('common.save') : t('itemType.create') }}
         </Button>
       </div>
     </form>

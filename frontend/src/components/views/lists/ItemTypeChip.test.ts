@@ -6,13 +6,13 @@ import ItemTypeChip from './ItemTypeChip.vue'
 afterEach(resetTaskTypesForTests)
 
 describe('ItemTypeChip', () => {
-  it('affiche le nom libre d’un type non configuré', () => {
+  it('shows the free name of a type that is not configured', () => {
     const wrapper = mount(ItemTypeChip, { props: { name: 'achat' } })
     expect(wrapper.text()).toBe('achat')
     expect(wrapper.classes()).toContain('bg-tag-slate')
   })
 
-  it('prend nom au singulier et couleur de la configuration', () => {
+  it('takes the singular name and the color of the configuration', () => {
     useTaskTypes().all.value = [
       {
         id: 't',

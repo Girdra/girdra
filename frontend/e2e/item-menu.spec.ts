@@ -1,32 +1,32 @@
 import { expect, test } from '@playwright/test'
 import { mockApp } from './support/lists'
 
-test.describe('menu d’actions d’un item', () => {
-  test('une ligne de liste ouvre un vrai menu d’actions, au clavier et au clic droit', async ({
+test.describe('actions menu of an item', () => {
+  test('a list row opens a real actions menu, with the keyboard and the right click', async ({
     page,
   }) => {
     const requests = await mockApp(page)
-    await page.goto('/listes?listId=list-1')
-    const trigger = page.getByRole('button', { name: 'Actions de Rédiger le devis' })
+    await page.goto('/lists?listId=list-1')
+    const trigger = page.getByRole('button', { name: 'Actions for Write the quote' })
     await trigger.focus()
     await page.keyboard.press('Enter')
-    const menu = page.getByRole('menu', { name: 'Actions de Rédiger le devis' })
+    const menu = page.getByRole('menu', { name: 'Actions for Write the quote' })
     await expect(menu).toBeVisible()
-    for (const label of ['Renommer', 'Dupliquer', 'Copier le lien', 'Archiver'])
+    for (const label of ['Rename', 'Duplicate', 'Copy the link', 'Archive'])
       await expect(menu.getByRole('menuitem', { name: label })).toBeVisible()
-    await expect(menu.getByRole('menuitem', { name: /Déplacer vers la colonne/ })).toBeVisible()
+    await expect(menu.getByRole('menuitem', { name: /Move to a column/ })).toBeVisible()
 
-    // sous-menu avec la valeur courante cochée
-    await menu.getByRole('menuitem', { name: /Déplacer vers la colonne/ }).focus()
+    // submenu with the current value checked
+    await menu.getByRole('menuitem', { name: /Move to a column/ }).focus()
     await page.keyboard.press('ArrowRight')
-    const column = page.getByRole('menuitemcheckbox', { name: 'À faire' })
+    const column = page.getByRole('menuitemcheckbox', { name: 'To do' })
     await expect(column).toHaveAttribute('aria-checked', 'true')
-    await page.getByRole('menuitemcheckbox', { name: 'Terminé' }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Done' }).click()
     await expect
-      .poll(() => requests.some((r) => r.method === 'PUT' && r.body?.status === 'Terminé'))
+      .poll(() => requests.some((r) => r.method === 'PUT' && r.body?.status === 'Done'))
       .toBe(true)
 
-    // Échap ferme le menu et rend le focus au déclencheur
+    // Escape closes the menu and gives the focus back to the trigger
     await trigger.focus()
     await page.keyboard.press('Enter')
     await expect(menu).toBeVisible()
@@ -34,67 +34,65 @@ test.describe('menu d’actions d’un item', () => {
     await expect(menu).toBeHidden()
     await expect(trigger).toBeFocused()
 
-    // clic droit : même menu. On presse le bouton sans le relâcher : sur mobile le menu est haut et
-    // peut s'ouvrir sous le pointeur, dont le relâchement activerait aussitôt l'entrée située dessous.
-    const title = await page.getByLabel(/^Titre de Rédiger le devis/).boundingBox()
-    if (!title) throw new Error('titre introuvable')
+    // right click: same menu. The button is pressed and not released: on a phone the menu is tall
+    // and can open under the pointer, whose release would at once activate the entry below it.
+    const title = await page.getByLabel(/^Title of Write the quote/).boundingBox()
+    if (!title) throw new Error('missing title')
     await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2)
     await page.mouse.down({ button: 'right' })
-    await expect(page.getByRole('menuitem', { name: 'Dupliquer' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Duplicate' })).toBeVisible()
     await page.mouse.up({ button: 'right' })
     await page.keyboard.press('Escape')
   })
 
-  test('renomme depuis le menu : le titre passe en édition avec le focus', async ({ page }) => {
+  test('renames from the menu: the title becomes editable with the focus', async ({ page }) => {
     const requests = await mockApp(page)
-    await page.goto('/listes?listId=list-1')
-    await page.getByRole('button', { name: 'Actions de Rédiger le devis' }).click()
-    await page.getByRole('menuitem', { name: 'Renommer' }).click()
-    const title = page.getByRole('textbox', { name: 'Titre de Rédiger le devis' })
+    await page.goto('/lists?listId=list-1')
+    await page.getByRole('button', { name: 'Actions for Write the quote' }).click()
+    await page.getByRole('menuitem', { name: 'Rename' }).click()
+    const title = page.getByRole('textbox', { name: 'Title of Write the quote' })
     await expect(title).toBeFocused()
-    await title.fill('Rédiger le devis final')
+    await title.fill('Write the final quote')
     await page.keyboard.press('Enter')
     await expect
       .poll(() =>
-        requests.some((r) => r.method === 'PUT' && r.body?.title === 'Rédiger le devis final'),
+        requests.some((r) => r.method === 'PUT' && r.body?.title === 'Write the final quote'),
       )
       .toBe(true)
   })
 
-  test('duplique puis archive logiquement, avec un message pour annuler', async ({ page }) => {
+  test('duplicates then archives logically, with a message to undo', async ({ page }) => {
     const requests = await mockApp(page)
-    await page.goto('/listes?listId=list-1')
-    await page.getByRole('button', { name: 'Actions de Rédiger le devis' }).click()
-    await page.getByRole('menuitem', { name: 'Dupliquer' }).click()
-    await expect(page.getByText('Rédiger le devis (copie)').first()).toBeVisible()
+    await page.goto('/lists?listId=list-1')
+    await page.getByRole('button', { name: 'Actions for Write the quote' }).click()
+    await page.getByRole('menuitem', { name: 'Duplicate' }).click()
+    await expect(page.getByText('Write the quote (copy)').first()).toBeVisible()
     expect(requests.some((r) => r.method === 'POST' && r.path === '/api/v1/items')).toBe(true)
 
-    await page.getByRole('button', { name: 'Actions de Peindre le salon' }).click()
-    await page.getByRole('menuitem', { name: 'Archiver' }).click()
-    await expect(page.getByText('Peindre le salon')).toBeHidden()
-    await expect(page.getByText('Élément archivé.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Annuler' })).toBeVisible()
+    await page.getByRole('button', { name: 'Actions for Paint the living room' }).click()
+    await page.getByRole('menuitem', { name: 'Archive' }).click()
+    await expect(page.getByText('Paint the living room')).toBeHidden()
+    await expect(page.getByText('Item archived.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
     expect(requests.some((r) => r.path === '/api/v1/items/item-2/archive')).toBe(true)
-    // aucune suppression physique
+    // no physical deletion
     expect(requests.some((r) => r.method === 'DELETE')).toBe(false)
   })
 
-  test('une carte du board a son menu d’actions, « Déplacer » y reste une option', async ({
-    page,
-  }) => {
+  test('a board card has its actions menu, where “Move” remains an option', async ({ page }) => {
     const requests = await mockApp(page)
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
     await page.getByRole('tab', { name: 'Board' }).click()
-    const card = page.getByRole('button', { name: 'Actions de Peindre le salon' })
+    const card = page.getByRole('button', { name: 'Actions for Paint the living room' })
     await card.click()
-    const menu = page.getByRole('menu', { name: 'Actions de Peindre le salon' })
-    await expect(menu.getByRole('menuitem', { name: 'Dupliquer' })).toBeVisible()
-    await expect(menu.getByRole('menuitem', { name: /Déplacer vers la colonne/ })).toBeVisible()
-    await menu.getByRole('menuitem', { name: /Déplacer vers la colonne/ }).hover()
-    // Le sous-menu s'ouvre selon la place disponible (à gauche d'une carte en bord d'écran) : le
-    // pointeur le rejoint comme une vraie souris, par un trajet, et non d'un saut.
-    const target = page.getByRole('menuitemcheckbox', { name: 'Terminé' })
-    if (test.info().project.name === 'bureau') {
+    const menu = page.getByRole('menu', { name: 'Actions for Paint the living room' })
+    await expect(menu.getByRole('menuitem', { name: 'Duplicate' })).toBeVisible()
+    await expect(menu.getByRole('menuitem', { name: /Move to a column/ })).toBeVisible()
+    await menu.getByRole('menuitem', { name: /Move to a column/ }).hover()
+    // The submenu opens where there is room (to the left of a card at the edge of the screen): the
+    // pointer reaches it along a path, like a real mouse, and not in one jump.
+    const target = page.getByRole('menuitemcheckbox', { name: 'Done' })
+    if (test.info().project.name === 'desktop') {
       // The submenu moves once after it opens: aim only when two frames give the same position.
       let box: Awaited<ReturnType<typeof target.boundingBox>> = null
       await expect
@@ -105,16 +103,16 @@ test.describe('menu d’actions d’un item', () => {
         })
         .toBe(true)
       box = await target.boundingBox()
-      if (!box) throw new Error('sous-menu introuvable')
+      if (!box) throw new Error('missing submenu')
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 })
     }
     await target.click()
     await expect
-      .poll(() => requests.some((r) => r.method === 'PUT' && r.body?.status === 'Terminé'))
+      .poll(() => requests.some((r) => r.method === 'PUT' && r.body?.status === 'Done'))
       .toBe(true)
   })
 
-  test('ouvre le panneau depuis le Board pour assigner un membre ayant accès, sans visibilité legacy', async ({
+  test('opens the panel from the Board to assign a member who has access, without the legacy visibility', async ({
     page,
   }) => {
     const requests = await mockApp(page)
@@ -133,14 +131,14 @@ test.describe('menu d’actions d’un item', () => {
             {
               id: 'other',
               email: 'other@girdra.test',
-              name: 'Autre',
+              name: 'Other',
               role: 'member',
               status: 'active',
             },
             {
               id: 'revoked',
               email: 'revoked@girdra.test',
-              name: 'Révoqué',
+              name: 'Revoked',
               role: 'member',
               status: 'active',
               archivedAt: '2026-12-01T00:00:00Z',
@@ -159,15 +157,15 @@ test.describe('menu d’actions d’un item', () => {
         },
       })
     })
-    await page.goto('/listes?listId=list-1')
+    await page.goto('/lists?listId=list-1')
     await page.getByRole('tab', { name: 'Board' }).click()
-    await page.getByRole('button', { name: 'Actions de Rédiger le devis' }).click()
-    await page.getByRole('menuitem', { name: 'Assigner…' }).click()
-    await page.getByRole('button', { name: 'Assigné à : Personne' }).click()
+    await page.getByRole('button', { name: 'Actions for Write the quote' }).click()
+    await page.getByRole('menuitem', { name: 'Assign…' }).click()
+    await page.getByRole('button', { name: 'Assigned to: Nobody' }).click()
     const picker = page.getByTestId('assignee-picker')
     await expect(picker.getByRole('menuitemcheckbox', { name: 'Camille' })).toBeVisible()
-    await expect(picker.getByRole('menuitemcheckbox', { name: 'Autre' })).toHaveCount(0)
-    await expect(picker.getByRole('menuitemcheckbox', { name: 'Révoqué' })).toHaveCount(0)
+    await expect(picker.getByRole('menuitemcheckbox', { name: 'Other' })).toHaveCount(0)
+    await expect(picker.getByRole('menuitemcheckbox', { name: 'Revoked' })).toHaveCount(0)
     await picker.getByRole('menuitemcheckbox', { name: 'Camille' }).click()
     await expect
       .poll(() =>
@@ -182,7 +180,7 @@ test.describe('menu d’actions d’un item', () => {
       .toBe(true)
   })
 
-  test('ne propose pas de membre si la vérification des accès échoue', async ({ page }) => {
+  test('offers no member when the access check fails', async ({ page }) => {
     await mockApp(page)
     await page.route('**/api/v1/household/members', (route) =>
       route.fulfill({
@@ -194,16 +192,14 @@ test.describe('menu d’actions d’un item', () => {
       }),
     )
     await page.route('**/api/v1/items/item-1/assignees', (route) =>
-      route.fulfill({ status: 503, json: { detail: 'Indisponible' } }),
+      route.fulfill({ status: 503, json: { detail: 'Unavailable' } }),
     )
-    await page.goto('/listes?listId=list-1')
-    await page.getByRole('button', { name: 'Actions de Rédiger le devis' }).click()
-    await page.getByRole('menuitem', { name: 'Assigner…' }).click()
-    await page.getByRole('button', { name: 'Assigné à : Personne' }).click()
+    await page.goto('/lists?listId=list-1')
+    await page.getByRole('button', { name: 'Actions for Write the quote' }).click()
+    await page.getByRole('menuitem', { name: 'Assign…' }).click()
+    await page.getByRole('button', { name: 'Assigned to: Nobody' }).click()
     const picker = page.getByTestId('assignee-picker')
-    await expect(picker.getByRole('alert')).toContainText(
-      'Impossible de savoir qui voit cet élément',
-    )
+    await expect(picker.getByRole('alert')).toContainText('Could not check who can see this item')
     await expect(picker.getByRole('menuitemcheckbox', { name: 'Camille' })).toHaveCount(0)
   })
 })

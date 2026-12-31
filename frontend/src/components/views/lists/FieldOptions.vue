@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Check, ChevronDown } from '@lucide/vue'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import TagChips from '@/components/ds/TagChips.vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   options: string[]
@@ -34,7 +35,7 @@ function toggle(option: string) {
         @click.stop
       >
         <TagChips v-if="selected.length" :tags="selected" />
-        <span v-else class="ds-body-sm text-fg-tertiary">Choisir…</span>
+        <span v-else class="ds-body-sm text-fg-tertiary">{{ t('field.choosePlaceholder') }}</span>
         <ChevronDown
           v-if="!readonly"
           class="size-3.5 shrink-0 text-fg-tertiary"
@@ -49,7 +50,7 @@ function toggle(option: string) {
         align="start"
         class="z-[70] max-h-64 min-w-48 overflow-auto rounded-lg border border-line-subtle bg-background p-1 shadow-lg"
       >
-        <p class="ds-caption px-2 py-1 text-fg-tertiary">Sélectionner des valeurs</p>
+        <p class="ds-caption px-2 py-1 text-fg-tertiary">{{ t('field.selectValues') }}</p>
         <button
           v-for="option in options"
           :key="option"
@@ -68,7 +69,9 @@ function toggle(option: string) {
           </span>
           {{ option }}
         </button>
-        <p v-if="!options.length" class="ds-caption px-2 py-1 text-fg-tertiary">Aucune option.</p>
+        <p v-if="!options.length" class="ds-caption px-2 py-1 text-fg-tertiary">
+          {{ t('field.noOptions') }}
+        </p>
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>

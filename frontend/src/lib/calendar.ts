@@ -1,5 +1,7 @@
 import type { OrganizationItem } from '@/lib/api'
 import { itemDueAt, utcDay } from '@/lib/listViews'
+import { t } from '@/i18n'
+import { formatDate, formatDay } from '@/i18n/format'
 
 export type CalendarDay = { day: string; inMonth: boolean; today: boolean; date: number }
 
@@ -7,12 +9,12 @@ const pad = (value: number) => String(value).padStart(2, '0')
 export const dayKey = (year: number, month: number, date: number) =>
   `${year}-${pad(month + 1)}-${pad(date)}`
 
-/** Jour civil UTC d'aujourd'hui : les échéances sont des jours UTC, comme le reste de l'application. */
+/** UTC calendar day of today: due dates are UTC days, like in the rest of the application. */
 export const todayKey = (now: Date = new Date()) => now.toISOString().slice(0, 10)
 
 /**
- * Semaines (lundi premier) qui couvrent le mois `month` (0 à 11) de `year`, jours des mois voisins
- * compris pour compléter la première et la dernière semaine.
+ * Weeks (Monday first) that cover the month `month` (0 to 11) of `year`, including the days of the
+ * neighbor months that complete the first and the last week.
  */
 export function monthGrid(
   year: number,
@@ -39,7 +41,7 @@ export function monthGrid(
   return weeks
 }
 
-/** Éléments classés par jour d'échéance (AAAA-MM-JJ) ; les éléments sans échéance sont à part. */
+/** Items by due day (YYYY-MM-DD); items without a due date are kept apart. */
 export function itemsByDay(items: OrganizationItem[]): {
   byDay: Map<string, OrganizationItem[]>
   undated: OrganizationItem[]
@@ -54,24 +56,19 @@ export function itemsByDay(items: OrganizationItem[]): {
   return { byDay, undated }
 }
 
-/** « Aujourd'hui », « Demain » ou la date en toutes lettres. */
+/** “Today”, “Tomorrow” or the date in full. */
 export function dayLabel(day: string, today: string = todayKey()): string {
   const diff = Math.round(
     (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000,
   )
-  if (diff === 0) return 'Aujourd’hui'
-  if (diff === 1) return 'Demain'
-  if (diff === -1) return 'Hier'
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString('fr-FR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  })
+  if (diff === 0) return t('date.today')
+  if (diff === 1) return t('date.tomorrow')
+  if (diff === -1) return t('date.yesterday')
+  return formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 export const monthLabel = (year: number, month: number) =>
-  new Date(Date.UTC(year, month, 1)).toLocaleDateString('fr-FR', {
+  formatDate(Date.UTC(year, month, 1), {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',

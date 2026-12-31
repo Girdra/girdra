@@ -5,9 +5,9 @@ import type { MentionCandidate } from '@/lib/mentions'
 import { useHouseholdMembers } from '@/composables/useHouseholdMembers'
 
 /**
- * Personnes qu'on peut mentionner dans un commentaire : les utilisateurs qui voient
- * l'élément (le propriétaire et les administrateurs voient tout). Les autres ne liraient
- * pas le commentaire ; l'API refuserait la mention.
+ * People who can be mentioned in a comment: the members who can see the item (the owner and the
+ * administrators see everything). The others would not read the comment; the API would refuse the
+ * mention.
  */
 export function useMentionCandidates(itemId: Ref<string | undefined>) {
   const household = useHouseholdMembers()

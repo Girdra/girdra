@@ -28,7 +28,7 @@ describe('SampleDataCard', () => {
     await wrapper.get('button').trigger('click')
     await flushPromises()
     expect(confirm).toHaveBeenLastCalledWith('Remove 5 sample items? Items you changed are kept.')
-    expect(wrapper.get('[role="status"]').text()).toContain('4 sample items moved to the archives.')
+    expect(wrapper.get('[role="status"]').text()).toContain('4 sample items moved to the archive.')
     expect(wrapper.get('[role="status"]').text()).toContain('1 sample item kept')
     expect(wrapper.find('button').exists()).toBe(false)
   })

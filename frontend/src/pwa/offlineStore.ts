@@ -1,6 +1,7 @@
 import type { OrganizationItem, OrganizationList, ItemChanges } from '@/lib/api'
 import { request } from '@/lib/api/client'
 import { createSerialExecutor } from '@/pwa/serialExecutor'
+import { t } from '@/i18n'
 
 const DATABASE = 'girdra-offline-v1'
 const STORE = 'vault'
@@ -59,9 +60,9 @@ type VaultKey = { key: CryptoKey; keyId: string }
 const VAULT_KEY_INFO = 'girdra.offline-vault.v1'
 const VAULT_LOCK = 'girdra-offline-vault'
 
-// La clé du coffre est redérivée à chaque chargement à partir de la clé racine
-// fournie par le serveur pour le compte authentifié : elle survit donc à F5,
-// n’est jamais écrite sur disque et n’est récupérable qu’avec une session.
+// The key of the vault is derived again on each load from the root key given by the server for the
+// authenticated account: it therefore survives F5, is never written to disk and can only be
+// recovered with a session.
 let sessionKey: Promise<VaultKey> | undefined
 let sessionKeyId: string | undefined
 let activeOwner = ''
@@ -70,15 +71,15 @@ const completedCreateItems = new Map<string, string>()
 
 export class OfflineVaultLockedError extends Error {
   constructor(readonly keyId: string) {
-    super('Le coffre hors ligne appartient à un autre compte ou à une ancienne clé.')
+    super(t('offline.foreignKey'))
     this.name = 'OfflineVaultLockedError'
   }
 }
 
-/** La clé du coffre n’a pas pu être obtenue (hors ligne ou session absente). */
+/** The key of the vault could not be obtained (offline or no session). */
 export class OfflineVaultKeyUnavailableError extends Error {
   constructor(readonly cause?: unknown) {
-    super('La clé du coffre hors ligne est indisponible tant que la connexion n’est pas rétablie.')
+    super(t('offline.keyUnavailable'))
     this.name = 'OfflineVaultKeyUnavailableError'
   }
 }
@@ -90,7 +91,7 @@ function decodeBase64Url(value: string): Uint8Array<ArrayBuffer> {
 }
 
 async function fetchVaultKey(): Promise<VaultKey> {
-  // Sans session liée au cache (un utilisateur invité, ou personne), la clé n'est pas demandée.
+  // Without a session linked to the cache (an invited member, or nobody), the key is not requested.
   if (!activeOwner) throw new OfflineVaultKeyUnavailableError()
   let response: { key: string; keyId: string }
   try {
@@ -129,7 +130,7 @@ function vaultKey(): Promise<VaultKey> {
         if (sessionKey === pending && activeOwner === owner) sessionKeyId = resolved.keyId
       },
       () => {
-        // Une clé indisponible (hors ligne) sera redemandée à la prochaine lecture.
+        // An unavailable key (offline) will be requested again on the next read.
         if (sessionKey === pending) sessionKey = undefined
       },
     )
@@ -142,8 +143,8 @@ function resetSessionKey() {
   sessionKeyId = undefined
 }
 
-// Plusieurs onglets du même compte partagent désormais le coffre : chaque
-// lecture-modification-écriture est sérialisée entre onglets.
+// Several tabs of the same account now share the vault: each read-modify-write is serialized
+// between tabs.
 function withVaultLock<T>(operation: () => Promise<T>): Promise<T> {
   if (typeof navigator !== 'undefined' && navigator.locks)
     return navigator.locks.request(VAULT_LOCK, operation)
@@ -153,7 +154,7 @@ function withVaultLock<T>(operation: () => Promise<T>): Promise<T> {
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
-      reject(new Error('Le stockage hors ligne est indisponible.'))
+      reject(new Error(t('offline.storageUnavailable')))
       return
     }
     const request = indexedDB.open(DATABASE, 1)
@@ -293,7 +294,7 @@ async function writeState(db: IDBDatabase, vault: VaultKey, state: OfflineState)
 
 async function updateState<T>(update: (state: OfflineState) => T | Promise<T>): Promise<T> {
   return serialize(async () => {
-    if (!activeOwner) throw new Error('Une session Girdra est requise pour le stockage hors ligne.')
+    if (!activeOwner) throw new Error(t('offline.sessionRequired'))
     const vault = await vaultKey()
     return withVaultLock(async () => {
       const db = await database()
@@ -742,11 +743,10 @@ async function deleteOwnedVaultRecord(): Promise<void> {
 }
 
 export async function recoverLockedOfflineVault(): Promise<void> {
-  if (!activeOwner)
-    throw new Error('Une session Girdra est requise pour recréer le coffre hors ligne.')
+  if (!activeOwner) throw new Error(t('offline.sessionRequiredRebuild'))
   if (typeof navigator !== 'undefined' && !navigator.onLine)
-    throw new Error('Une connexion réseau est requise pour recréer le coffre hors ligne.')
-  if (typeof indexedDB === 'undefined') throw new Error('Le stockage hors ligne est indisponible.')
+    throw new Error(t('offline.networkRequiredRebuild'))
+  if (typeof indexedDB === 'undefined') throw new Error(t('offline.storageUnavailable'))
   await serialize(async () => {
     await new Promise<void>((resolve, reject) => {
       const request = indexedDB.deleteDatabase(DATABASE)

@@ -1,13 +1,11 @@
 <script setup lang="ts">
 /**
- * Change de page ou de vue : l'ancienne disparaît aussitôt (aucune attente, la navigation ne
- * ralentit pas) et la nouvelle entre en fondu en montant un peu. `page` est plus ample, `view`
- * (Liste, Board, Tableau…) plus discret. Sans mouvement si l'utilisateur a demandé de réduire
- * les animations.
- *
- * Les animations passent par l'API Web Animations plutôt que par les classes `*-enter-active` :
- * Vue attend deux images avant de retirer l'élément sortant lorsqu'il détecte une transition CSS,
- * ce qui retarderait chaque changement d'écran.
+ * Changes the page or the view: the old one disappears at once (no wait, navigation is not slowed
+ * down) and the new one fades in while moving up a little. `page` is wider, `view` (List, Board,
+ * Table…) more discreet. No motion if the person asked for reduced motion. The animations use the
+ * Web Animations API rather than the `*-enter-active` classes: Vue waits two frames before it
+ * removes the leaving element when it detects a CSS transition, which would delay each screen
+ * change.
  */
 const props = withDefaults(defineProps<{ kind?: 'page' | 'view' }>(), { kind: 'view' })
 
@@ -38,8 +36,8 @@ function enter(element: Element, done: () => void) {
 }
 
 /**
- * La sortie est immédiate mais jamais synchrone : en mode `out-in`, Vue remonte la nouvelle page
- * dès que la sortie est finie, et ne doit pas le faire au milieu du démontage de l'ancienne.
+ * The exit is immediate but never synchronous: in `out-in` mode, Vue mounts the new page as soon as
+ * the exit ends, and must not do it in the middle of unmounting the old one.
  */
 const leave = (_element: Element, done: () => void) => queueMicrotask(done)
 </script>

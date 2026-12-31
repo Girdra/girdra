@@ -65,27 +65,27 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('Paramètres › Types de tâches', () => {
-  it('liste les types dans l’ordre avec leur résumé', async () => {
+describe('Settings › Item types', () => {
+  it('lists the types in order with their summary', async () => {
     mocks.listTaskTypes.mockResolvedValue([
       type('Bug', 2, {
-        description: 'Un défaut',
-        statuses: ['En cours'],
-        fields: ['Sévérité'],
+        description: 'A defect',
+        statuses: ['In progress'],
+        fields: ['Severity'],
         defaultForLists: true,
       }),
-      type('Tâche', 1),
+      type('Task', 1),
     ])
     const wrapper = await mountView()
-    const rows = wrapper.findAll('ul[aria-label="Types de tâches"] > li')
-    expect(rows.map((row) => row.get('p').text().split(' ')[0])).toEqual(['Tâche', 'Bug'])
-    expect(rows[1]!.text()).toContain('par défaut')
-    expect(rows[1]!.text()).toContain('statut En cours')
-    expect(rows[1]!.text()).toContain('1 champ')
+    const rows = wrapper.findAll('ul[aria-label="Item types"] > li')
+    expect(rows.map((row) => row.get('p').text().split(' ')[0])).toEqual(['Task', 'Bug'])
+    expect(rows[1]!.text()).toContain('default')
+    expect(rows[1]!.text()).toContain('status In progress')
+    expect(rows[1]!.text()).toContain('1 field')
     wrapper.unmount()
   })
 
-  it('reste affichable quand l’API renvoie des tableaux absents', async () => {
+  it('can still be displayed when the API returns missing arrays', async () => {
     mocks.listTaskTypes.mockResolvedValue([
       type('Bug', 1, {
         statuses: null as unknown as string[],
@@ -93,43 +93,43 @@ describe('Paramètres › Types de tâches', () => {
       }),
     ])
     const wrapper = await mountView()
-    expect(wrapper.get('ul[aria-label="Types de tâches"]').text()).toContain('Bug')
+    expect(wrapper.get('ul[aria-label="Item types"]').text()).toContain('Bug')
     wrapper.unmount()
   })
 
-  it('propose les types courants quand rien n’est configuré', async () => {
+  it('offers the common types when nothing is configured', async () => {
     mocks.listTaskTypes.mockResolvedValue([])
     mocks.createTaskType.mockImplementation(async (input) => type(input.name, input.order ?? 1))
     const wrapper = await mountView()
-    expect(wrapper.text()).toContain('Aucun type de tâche')
-    // Le texte ne doit pas annoncer un nombre différent des quatre types proposés.
-    expect(wrapper.text()).not.toContain('trois types')
+    expect(wrapper.text()).toContain('No item types')
+    // The text must not announce a number other than the four types on offer.
+    expect(wrapper.text()).not.toContain('three types')
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Ajouter Task, Bug, User Story et Idea'))!
+      .find((button) => button.text().includes('Add Task, Bug, User Story and Idea'))!
       .trigger('click')
     await settle()
     expect(mocks.createTaskType).toHaveBeenCalledTimes(4)
-    expect(wrapper.findAll('ul[aria-label="Types de tâches"] > li')).toHaveLength(4)
+    expect(wrapper.findAll('ul[aria-label="Item types"] > li')).toHaveLength(4)
     wrapper.unmount()
   })
 
-  it('crée un type depuis la fenêtre, avec aperçu', async () => {
-    mocks.listTaskTypes.mockResolvedValue([type('Tâche', 1)])
+  it('creates a type from the dialog, with a preview', async () => {
+    mocks.listTaskTypes.mockResolvedValue([type('Task', 1)])
     mocks.createTaskType.mockImplementation(async (input) => type(input.name, 2, input))
     const wrapper = await mountView()
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Nouveau type'))!
+      .find((button) => button.text().includes('New type'))!
       .trigger('click')
     await settle()
     const name = dialog()!.querySelector('input[maxlength="60"]') as HTMLInputElement
-    name.value = 'Jalon'
+    name.value = 'Milestone'
     name.dispatchEvent(new Event('input', { bubbles: true }))
     await settle()
-    expect(dialog()!.textContent).toContain('Aperçu')
-    expect(dialog()!.querySelector('[aria-live="polite"]')!.textContent).toContain('Jalon')
-    ;(dialog()!.querySelector('button[aria-label="Jalon"]') as HTMLButtonElement).click()
+    expect(dialog()!.textContent).toContain('Preview')
+    expect(dialog()!.querySelector('[aria-live="polite"]')!.textContent).toContain('Milestone')
+    ;(dialog()!.querySelector('button[aria-label="Milestone"]') as HTMLButtonElement).click()
     ;(dialog()!.querySelector('input[type="radio"][value="green"]') as HTMLInputElement).click()
     await settle()
     ;(dialog()!.querySelector('form') as HTMLFormElement).dispatchEvent(
@@ -138,26 +138,26 @@ describe('Paramètres › Types de tâches', () => {
     await settle()
     expect(mocks.createTaskType).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: 'Jalon',
-        singularName: 'Jalon',
-        pluralName: 'Jalon',
+        name: 'Milestone',
+        singularName: 'Milestone',
+        pluralName: 'Milestone',
         icon: 'rocket',
         color: 'green',
         defaultForLists: false,
         active: true,
       }),
     )
-    expect(wrapper.text()).toContain('Jalon')
+    expect(wrapper.text()).toContain('Milestone')
     expect(dialog()).toBeNull()
     wrapper.unmount()
   })
 
-  it('modifie un type avec ses valeurs actuelles préremplies', async () => {
+  it('edits a type with its current values filled in', async () => {
     mocks.listTaskTypes.mockResolvedValue([
       type('Bug', 1, {
-        pluralName: 'Défauts',
-        statuses: ['En cours'],
-        fields: ['Sévérité', 'Navigateur'],
+        pluralName: 'Defects',
+        statuses: ['In progress'],
+        fields: ['Severity', 'Browser'],
       }),
     ])
     mocks.saveTaskType.mockImplementation(async (current, changes) => ({
@@ -166,16 +166,16 @@ describe('Paramètres › Types de tâches', () => {
       version: 2,
     }))
     const wrapper = await mountView()
-    await wrapper.get('button[aria-label="Modifier Bug"]').trigger('click')
+    await wrapper.get('button[aria-label="Edit Bug"]').trigger('click')
     await settle()
     const field = (label: string) =>
       [...dialog()!.querySelectorAll('label')]
         .find((entry) => entry.textContent?.includes(label))!
         .querySelector('input,textarea') as HTMLInputElement
-    expect(field('Nom au pluriel').value).toBe('Défauts')
-    expect(field('Statut par défaut').value).toBe('En cours')
-    expect(field('Champs associés').value).toBe('Sévérité, Navigateur')
-    field('Description').value = 'Un défaut à corriger'
+    expect(field('Plural name').value).toBe('Defects')
+    expect(field('Default status').value).toBe('In progress')
+    expect(field('Related fields').value).toBe('Severity, Browser')
+    field('Description').value = 'A defect to fix'
     field('Description').dispatchEvent(new Event('input', { bubbles: true }))
     ;(dialog()!.querySelector('form') as HTMLFormElement).dispatchEvent(
       new Event('submit', { cancelable: true }),
@@ -185,17 +185,17 @@ describe('Paramètres › Types de tâches', () => {
       expect.objectContaining({ id: 'Bug' }),
       expect.objectContaining({
         name: 'Bug',
-        description: 'Un défaut à corriger',
-        fields: ['Sévérité', 'Navigateur'],
-        statuses: ['En cours'],
+        description: 'A defect to fix',
+        fields: ['Severity', 'Browser'],
+        statuses: ['In progress'],
       }),
     )
     wrapper.unmount()
   })
 
-  it('transfère un type vers une cible puis le restaure depuis les types archivés', async () => {
+  it('moves a type to a target then restores it from the archived types', async () => {
     const source = type('Bug', 1, { defaultForLists: true })
-    const target = type('Tâche', 2)
+    const target = type('Task', 2)
     const retiredSource = type('Bug', 1, {
       archivedAt: '2026-10-01T00:00:00Z',
       version: 2,
@@ -207,32 +207,32 @@ describe('Paramètres › Types de tâches', () => {
     mocks.retireTaskType.mockResolvedValue(retiredSource)
     mocks.restoreTaskType.mockResolvedValue(type('Bug', 1, { version: 3, defaultForLists: false }))
     const wrapper = await mountView()
-    await wrapper.get('button[aria-label="Retirer Bug"]').trigger('click')
+    await wrapper.get('button[aria-label="Remove Bug"]').trigger('click')
     await settle()
     const replacement = wrapper
       .findAllComponents(SelectField)
-      .find((field) => field.props('ariaLabel') === 'Type de remplacement')!
-    expect(replacement.props('options')).toContainEqual({ value: 'Tâche', label: 'Tâche' })
-    replacement.vm.$emit('update:modelValue', 'Tâche')
+      .find((field) => field.props('ariaLabel') === 'Replacement type')!
+    expect(replacement.props('options')).toContainEqual({ value: 'Task', label: 'Task' })
+    replacement.vm.$emit('update:modelValue', 'Task')
     await settle()
     ;[...document.body.querySelectorAll('button')]
-      .find((button) => button.textContent?.includes('Transférer et retirer'))!
+      .find((button) => button.textContent?.includes('Transfer and remove'))!
       .click()
     await settle()
-    expect(mocks.retireTaskType).toHaveBeenCalledWith(source, 'Tâche')
-    expect(wrapper.get('ul[aria-label="Types de tâches"]').text()).toContain('Tâche')
-    expect(wrapper.get('ul[aria-label="Types de tâches"]').text()).not.toContain('Bug')
+    expect(mocks.retireTaskType).toHaveBeenCalledWith(source, 'Task')
+    expect(wrapper.get('ul[aria-label="Item types"]').text()).toContain('Task')
+    expect(wrapper.get('ul[aria-label="Item types"]').text()).not.toContain('Bug')
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Afficher les types archivés'))!
+      .find((button) => button.text().includes('Show the archived types'))!
       .trigger('click')
-    await wrapper.get('button[aria-label="Restaurer Bug"]').trigger('click')
+    await wrapper.get('button[aria-label="Restore Bug"]').trigger('click')
     await settle()
-    expect(wrapper.findAll('ul[aria-label="Types de tâches"] > li')).toHaveLength(2)
+    expect(wrapper.findAll('ul[aria-label="Item types"] > li')).toHaveLength(2)
     wrapper.unmount()
   })
 
-  it('mappe la valeur de base task vers un type configuré', async () => {
+  it('maps the base task value to a configured type', async () => {
     const target = type('Bug', 1)
     const mappedTarget = { ...target, defaultForLists: true, version: 2 }
     mocks.listTaskTypes.mockResolvedValueOnce([target]).mockResolvedValueOnce([mappedTarget])
@@ -241,55 +241,55 @@ describe('Paramètres › Types de tâches', () => {
 
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Mapper vers un type configuré'))!
+      .find((button) => button.text().includes('Map to a configured type'))!
       .trigger('click')
     await settle()
-    expect(dialog()!.textContent).toContain('Mapper la valeur de base « task »')
+    expect(dialog()!.textContent).toContain('Map the base value “task”')
     const replacement = wrapper
       .findAllComponents(SelectField)
-      .find((field) => field.props('ariaLabel') === 'Type de remplacement')!
+      .find((field) => field.props('ariaLabel') === 'Replacement type')!
     expect(replacement.props('options')).toContainEqual({ value: 'Bug', label: 'Bug' })
     replacement.vm.$emit('update:modelValue', 'Bug')
     await settle()
     ;[...document.body.querySelectorAll('button')]
-      .find((button) => button.textContent?.includes('Mapper et remplacer'))!
+      .find((button) => button.textContent?.includes('Map and replace'))!
       .click()
     await settle()
 
     expect(mocks.replaceBaseTaskType).toHaveBeenCalledWith(target)
-    expect(wrapper.get('ul[aria-label="Types de tâches"]').text()).toContain('par défaut')
+    expect(wrapper.get('ul[aria-label="Item types"]').text()).toContain('default')
     wrapper.unmount()
   })
 
-  it('désactive Monter en tête et Descendre en queue', async () => {
+  it('disables Move up at the top and Move down at the bottom', async () => {
     mocks.listTaskTypes.mockResolvedValue([type('A', 1), type('B', 2)])
     const wrapper = await mountView()
-    expect(wrapper.get('button[aria-label="Monter A"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('button[aria-label="Descendre B"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('button[aria-label="Descendre A"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('button[aria-label="Move A up"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button[aria-label="Move B down"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button[aria-label="Move A down"]').attributes('disabled')).toBeUndefined()
     wrapper.unmount()
   })
 
-  it('signale un chargement impossible avec un moyen de réessayer', async () => {
+  it('reports a failed loading with a way to retry', async () => {
     mocks.listTaskTypes
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce([type('Bug', 1)])
     const wrapper = await mountView()
-    expect(wrapper.get('[role="alert"]').text()).toContain('Impossible de charger')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Could not load')
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Réessayer')!
+      .find((button) => button.text() === 'Try again')!
       .trigger('click')
     await settle()
     expect(wrapper.text()).toContain('Bug')
     wrapper.unmount()
   })
 
-  it('tronque un nom très long sans déborder', async () => {
+  it('cuts off a very long name without overflowing', async () => {
     const long = 'Intervention technique '.repeat(10).trim()
     mocks.listTaskTypes.mockResolvedValue([type(long, 1)])
     const wrapper = await mountView()
-    const title = wrapper.get('ul[aria-label="Types de tâches"] p.truncate')
+    const title = wrapper.get('ul[aria-label="Item types"] p.truncate')
     expect(title.attributes('title')).toBe(long)
     wrapper.unmount()
   })

@@ -10,6 +10,7 @@ import Button from '@/components/ui/Button.vue'
 import { api } from '@/lib/api'
 import { CONNECTOR_PROVIDERS, connectorPath, summarizeConnectors } from '@/lib/connectorCatalog'
 import type { Connector } from '@/types/api'
+import { t } from '@/i18n'
 
 const ICONS: Record<string, Component> = { github: GitPullRequest }
 
@@ -27,8 +28,7 @@ const rows = computed(() =>
 )
 
 function countLabel(count: number): string {
-  if (count === 0) return 'Aucun connecteur'
-  return `${count} connecteur${count > 1 ? 's' : ''}`
+  return count === 0 ? t('connector.none') : t('connector.count', { count })
 }
 
 async function load() {
@@ -37,7 +37,7 @@ async function load() {
   try {
     connectors.value = await api.connectors()
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Chargement impossible.'
+    error.value = cause instanceof Error ? cause.message : t('inbox.loadFailed')
   } finally {
     loading.value = false
   }
@@ -50,26 +50,25 @@ onMounted(load)
   <div class="mx-auto max-w-4xl space-y-5">
     <header class="min-w-0">
       <RouterLink
-        to="/parametres"
+        to="/settings"
         class="ds-caption inline-flex min-h-11 items-center text-fg-secondary hover:underline"
-        >← Paramètres</RouterLink
+        >{{ t('common.backToSettings') }}</RouterLink
       >
-      <h2 class="ds-title-md mt-1">Connecteurs</h2>
+      <h2 class="ds-title-md mt-1">{{ t('settings.connectors.title') }}</h2>
       <p class="ds-body-sm max-w-xl text-fg-secondary">
-        Les services externes reliés à Girdra. Ouvrez un connecteur pour le configurer, l’autoriser
-        et suivre sa synchronisation.
+        {{ t('connector.hint') }}
       </p>
     </header>
 
-    <InlineAlert v-if="error" variant="error" title="Chargement impossible">
+    <InlineAlert v-if="error" variant="error" :title="t('common.loadFailed')">
       {{ error }}
       <template #action>
-        <Button size="sm" variant="outline" @click="load">Réessayer</Button>
+        <Button size="sm" variant="outline" @click="load">{{ t('common.retry') }}</Button>
       </template>
     </InlineAlert>
 
     <SkeletonRow v-if="loading" :count="CONNECTOR_PROVIDERS.length" />
-    <ul v-else class="grid gap-2" aria-label="Connecteurs">
+    <ul v-else class="grid gap-2" :aria-label="t('settings.connectors.title')">
       <li v-for="row in rows" :key="row.provider.slug" class="min-w-0">
         <RouterLink
           :to="row.to"

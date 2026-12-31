@@ -67,7 +67,7 @@ func (h *Handler) startGitHubAppManifest(
 
 	returnTo := strings.TrimSpace(in.Body.ReturnTo)
 	if returnTo == "" {
-		returnTo = "/apps/github/connecteur"
+		returnTo = "/apps/github/connector"
 	}
 
 	if !validLocalReturnTo(returnTo) {

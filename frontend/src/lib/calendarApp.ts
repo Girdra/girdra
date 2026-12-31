@@ -6,33 +6,38 @@ import type {
   OrganizationList,
   OrganizationSpace,
 } from './api'
+import { t } from '@/i18n'
+import { compareText } from '@/i18n/format'
 
-/** Rappels proposés, alignés sur les réglages habituels des agendas (veille à 9 h, 30 min avant). */
+/**
+ * Reminders on offer, in line with the usual settings of calendars (day before at 9:00, 30 min
+ * before).
+ */
 export const ALL_DAY_REMINDER_OPTIONS: { value: CalendarAllDayReminder; label: string }[] = [
-  { value: 'none', label: 'Aucun rappel' },
-  { value: 'same-day-9h', label: 'Le jour même à 9 h' },
-  { value: 'day-before-9h', label: 'La veille à 9 h' },
-  { value: 'week-before-9h', label: 'Une semaine avant à 9 h' },
+  { value: 'none', label: t('reminder.none') },
+  { value: 'same-day-9h', label: t('reminder.sameDay') },
+  { value: 'day-before-9h', label: t('reminder.dayBefore9') },
+  { value: 'week-before-9h', label: t('reminder.weekBefore9') },
 ]
 
 export const TIMED_REMINDER_OPTIONS: { value: CalendarTimedReminder; label: string }[] = [
-  { value: 'none', label: 'Aucun rappel' },
-  { value: 'at-time', label: 'À l’heure de l’échéance' },
-  { value: '15m', label: '15 minutes avant' },
-  { value: '30m', label: '30 minutes avant' },
-  { value: '1h', label: '1 heure avant' },
-  { value: '1d', label: '1 jour avant' },
+  { value: 'none', label: t('reminder.none') },
+  { value: 'at-time', label: t('reminder.atTime') },
+  { value: '15m', label: t('reminder.minutes15') },
+  { value: '30m', label: t('reminder.minutes30') },
+  { value: '1h', label: t('reminder.hour1') },
+  { value: '1d', label: t('reminder.day1') },
 ]
 
 export type CalendarListChoice = { id: string; label: string }
 export type CalendarListGroup = { id: string; name: string; lists: CalendarListChoice[] }
 
 const byOrder = <T extends { order?: number; name: string }>(a: T, b: T) =>
-  (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, 'fr')
+  (a.order ?? 0) - (b.order ?? 0) || compareText(a.name, b.name)
 
 /**
- * Listes actives regroupées par espace, dans l'ordre de la barre latérale ; le dossier préfixe
- * le nom de la liste. Les listes sans espace connu forment un dernier groupe.
+ * Active lists grouped by space, in the order of the sidebar; the folder comes before the name of
+ * the list. Lists without a known space form a last group.
  */
 export function calendarGroups(
   lists: readonly OrganizationList[],
@@ -66,11 +71,12 @@ export function calendarGroups(
     .filter((group) => group.lists.length > 0)
 
   const orphans = active.filter((list) => !list.spaceId || !known.has(list.spaceId))
-  if (orphans.length) groups.push({ id: '', name: 'Autres listes', lists: sortLists(orphans) })
+  if (orphans.length)
+    groups.push({ id: '', name: t('hierarchy.otherLists'), lists: sortLists(orphans) })
   return groups
 }
 
-/** Liens d'abonnement en un clic : webcal pour Apple, pages d'ajout de Google et Outlook. */
+/** One-click subscription links: webcal for Apple, adding pages of Google and Outlook. */
 export function subscriptionLinks(url: string) {
   const safe = externalUrl(url)
   if (!safe) return null

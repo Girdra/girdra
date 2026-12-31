@@ -13,12 +13,13 @@ import {
 import { itemParam, matchesItemParam } from '@/lib/locations'
 import { upsertItemById } from '@/lib/itemCollection'
 import { offlineItemSyncStatus } from '@/pwa/offlineStore'
+import { t } from '@/i18n'
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'queued' | 'error'
 
 const AUTOSAVE_DELAY_MS = 700
 
-/** Ce qui s'enregistre : tout le reste de l'élément ne change pas depuis le panneau. */
+/** What gets saved: the rest of the item does not change from the panel. */
 const snapshotOf = (item: OrganizationItem) =>
   JSON.stringify({
     title: item.title,
@@ -34,10 +35,10 @@ const snapshotOf = (item: OrganizationItem) =>
   })
 
 /**
- * Panneau d'un élément : brouillon enregistré tout seul après une courte pause, état
- * d'enregistrement (en cours, réussi, erreur, conflit de version), mode d'ouverture choisi
- * dans le menu et lien `?item=` (partageable, retour du navigateur). Un conflit 409 garde le
- * brouillon : la personne choisit de recharger la version du serveur ou de garder la sienne.
+ * Panel of an item: draft saved automatically after a short pause, save state (running, done,
+ * error, version conflict), opening mode chosen in the menu and `?item=` link (can be shared, works
+ * with the back button). A 409 conflict keeps the draft: the person chooses to reload the server
+ * version or to keep theirs.
  */
 export function useItemPanel(deps: {
   route: RouteLocationNormalizedLoaded
@@ -54,7 +55,7 @@ export function useItemPanel(deps: {
   const state = ref<SaveState>('idle')
   const error = ref('')
   const isOpen = computed(() => Boolean(draft.value))
-  /** Mode choisi dans « Ouvrir dans », pour l'élément ouvert seulement. */
+  /** Mode chosen in “Open in”, for the open item only. */
   const modeOverride = ref<ItemOpenMode | ''>('')
   let baseline = ''
   let openedFromLink = ''
@@ -65,7 +66,7 @@ export function useItemPanel(deps: {
 
   const busy = computed(() => state.value === 'saving')
   const dirty = computed(() => (draft.value ? snapshotOf(draft.value) !== baseline : false))
-  /** Éléments de la liste de l'élément ouvert : parent, enfants. */
+  /** Items of the list of the open item: parent, children. */
   const siblings = computed(() => (draft.value ? (items.value[draft.value.listId] ?? []) : []))
   const parent = computed(() =>
     draft.value?.parentId
@@ -77,8 +78,8 @@ export function useItemPanel(deps: {
   )
 
   /**
-   * L'élément ouvert est dans l'adresse (`?item=TASK-12`, à défaut son identifiant) : lien
-   * partageable, retour du navigateur.
+   * The open item is in the address (`?item=TASK-12`, otherwise its id): link that can be shared,
+   * works with the back button.
    */
   function syncQuery(item?: OrganizationItem) {
     if (deps.canSyncQuery && !deps.canSyncQuery()) return
@@ -148,8 +149,8 @@ export function useItemPanel(deps: {
       return
     }
 
-    // La fiche s'ouvre tout de suite avec la liste allégée ; la description arrive ensuite
-    // (en lecture seule d'ici là) et se fond dans le brouillon sans écraser ses modifications.
+    // The panel opens right away with the light list; the description arrives later (read only
+    // until then) and merges into the draft without overwriting its changes.
     load(item)
     syncQuery(item)
     return getOrganizationItem(item.id)
@@ -165,7 +166,7 @@ export function useItemPanel(deps: {
         if (!canonical.syncSnapshotPartial) mergeRemote(canonical)
       })
       .catch(() => {
-        // Hors ligne : la fiche reste ouverte sans description et n'en enverra aucune.
+        // Offline: the panel stays open without a description and will not send any.
       })
   }
 
@@ -196,7 +197,7 @@ export function useItemPanel(deps: {
     if (!current || saving || !dirty.value) return
     if (!current.title.trim()) {
       state.value = 'error'
-      error.value = 'Le titre est obligatoire.'
+      error.value = t('panel.titleRequired')
       return
     }
     const sent = snapshotOf(current)
@@ -206,14 +207,14 @@ export function useItemPanel(deps: {
     try {
       const saved = await api.saveOrganizationItem(current, {
         title: current.title.trim(),
-        // Un item de liste allégée n'a pas lu sa description : le serveur garde la sienne.
+        // An item from a light list has not read its description: the server keeps its own.
         ...(current.syncSnapshotPartial ? {} : { description: current.description ?? '' }),
         status: current.status,
         type: current.type,
         dueAt: current.dueAt ?? null,
         fields: current.fields ?? {},
         showPullRequestBadge: current.showPullRequestBadge ?? true,
-        // absentes : le serveur garde celles qu'il connaît ; jamais un effacement implicite
+        // absent: the server keeps those it knows; never an implicit deletion
         ...(current.checklists ? { checklists: current.checklists } : {}),
       })
       items.value = {
@@ -227,7 +228,8 @@ export function useItemPanel(deps: {
         const currentItem = (items.value[saved.listId] ?? []).find((item) => item.id === saved.id)
         const canonical = currentItem && currentItem.version > saved.version ? currentItem : saved
         baseline = snapshotOf(canonical)
-        // rien n'a changé pendant l'envoi : le brouillon reprend la réponse ; sinon seule la version avance
+        // nothing changed during the request: the draft takes the response; otherwise only the
+        // version moves on
         draft.value =
           snapshotOf(draft.value) === sent
             ? { ...canonical, fields: { ...canonical.fields } }
@@ -250,21 +252,21 @@ export function useItemPanel(deps: {
               return
             }
           } catch {
-            // La lecture a échoué : le brouillon reste en attente, sans succès simulé.
+            // The read failed: the draft stays pending, without a simulated success.
           }
         }
         state.value = 'error'
-        error.value = 'Impossible de synchroniser cet élément. Réessayez.'
+        error.value = t('panel.syncFailed')
       } else {
         state.value = 'error'
-        error.value = 'Impossible d’enregistrer cet élément. Réessayez.'
+        error.value = t('panel.itemSaveFailed')
       }
     } finally {
       saving = false
     }
   }
 
-  /** Rebase le brouillon sur la dernière lecture canonique de la liste. */
+  /** Rebases the draft on the last canonical read of the list. */
   function refresh() {
     const current = draft.value
     if (!current) return
@@ -305,7 +307,7 @@ export function useItemPanel(deps: {
     if (status === 'pending') return
     if (status === 'conflict') {
       state.value = 'error'
-      error.value = 'Modification en conflit. Consultez le bandeau de synchronisation.'
+      error.value = t('panel.conflict')
       return
     }
     try {
@@ -316,7 +318,7 @@ export function useItemPanel(deps: {
         state.value = 'saved'
       }
     } catch {
-      // Ne pas annoncer un succès tant que la version confirmée par le serveur n’est pas relue.
+      // Do not announce a success until the version confirmed by the server has been read again.
     }
   }
   const onOfflineSyncComplete = () => void reconcileQueuedSave()
@@ -336,7 +338,7 @@ export function useItemPanel(deps: {
           await save()
         }
       } catch {
-        // Une seule reprise par événement `online` ; aucune boucle de retry hors ligne.
+        // A single retry per `online` event; no retry loop while offline.
       } finally {
         resuming = false
       }
@@ -353,7 +355,7 @@ export function useItemPanel(deps: {
       window.removeEventListener('girdra-offline-item-remapped', onOfflineItemRemapped)
   })
 
-  /** Enregistre ce qui attend encore, puis ferme le panneau. */
+  /** Saves what is still pending, then closes the panel. */
   async function closeItem() {
     openGeneration++
     if (dirty.value) await save()
@@ -366,12 +368,12 @@ export function useItemPanel(deps: {
     syncQuery(undefined)
   }
 
-  /** Ouvre l'élément du lien (`?item=`), une seule fois par élément demandé. */
+  /** Opens the item of the link (`?item=`), once per requested item. */
   function openRequested() {
     const wanted = String(route.query.item ?? '')
     if (!wanted) {
       openGeneration++
-      // retour du navigateur : l'adresse n'a plus d'élément, le panneau se referme
+      // back button: the address no longer has an item, the panel closes
       if (draft.value) {
         draft.value = null
         modeOverride.value = ''

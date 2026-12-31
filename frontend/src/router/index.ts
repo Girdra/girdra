@@ -2,16 +2,16 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import { canonicalListRedirect } from '@/composables/useListLocation'
-import { legacyItemPath } from '@/lib/locations'
-import { legacyConnectorPath, legacyGitHubReturn } from '@/lib/connectorCatalog'
+import { legacyGitHubReturn } from '@/lib/connectorCatalog'
+import { legacyRoutes } from './legacyPaths'
 const ListsView = () => import('@/views/ListsView.vue')
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/connexion', name: 'connexion', component: LoginView, meta: { public: true } },
+    { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
     {
-      path: '/mot-de-passe',
-      name: 'mot-de-passe',
+      path: '/set-password',
+      name: 'set-password',
       component: () => import('@/views/SetPasswordView.vue'),
       meta: { public: true },
     },
@@ -21,67 +21,62 @@ const router = createRouter({
       component: () => import('@/views/SetupView.vue'),
       meta: { public: true },
     },
-    { path: '/', name: 'accueil', component: HomeView },
+    { path: '/', name: 'home', component: HomeView },
     {
-      path: '/listes',
-      name: 'listes',
+      path: '/lists',
+      name: 'lists',
       beforeEnter: canonicalListRedirect,
       component: ListsView,
     },
-    // Adresse lisible d'une liste : slug de chaque niveau, à défaut son identifiant.
+    // Readable address of a list: the slug of each level, or its id.
     {
-      path: '/espaces/:segments+',
-      name: 'liste',
+      path: '/spaces/:segments+',
+      name: 'list',
       component: ListsView,
     },
     // Stable address of an item, by its public number: opens it in its list.
     {
       path: '/items/:publicId',
-      name: 'element-public-id',
+      name: 'item-by-public-id',
       component: () => import('@/views/ItemByPublicIdView.vue'),
     },
-    // Former address, still present in messages, calendars and GitHub autolinks.
-    { path: '/hs/:publicId', redirect: (to) => legacyItemPath(String(to.params.publicId)) },
     {
-      path: '/archives',
-      name: 'archives',
+      path: '/archive',
+      name: 'archive',
       component: () => import('@/views/ArchivedWorkspaceView.vue'),
     },
     {
-      path: '/tableaux-de-bord',
-      name: 'tableaux-de-bord-productivite',
+      path: '/dashboards',
+      name: 'dashboards',
       component: () => import('@/views/ProductivityDashboardView.vue'),
     },
 
-    { path: '/options', redirect: '/parametres' },
     {
       path: '/notifications',
       name: 'notifications',
       component: () => import('@/views/NotificationsView.vue'),
     },
     {
-      path: '/parametres',
-      name: 'parametres',
+      path: '/settings',
+      name: 'settings',
       component: () => import('@/views/SettingsView.vue'),
     },
     {
-      path: '/parametres/compte',
-      name: 'parametres-compte',
+      path: '/settings/account',
+      name: 'settings-account',
       component: () => import('@/views/AccountView.vue'),
     },
     {
-      path: '/parametres/automatisations',
-      name: 'parametres-automatisations',
+      path: '/settings/automations',
+      name: 'settings-automations',
       component: () => import('@/views/WorkflowsView.vue'),
     },
     {
-      path: '/parametres/connecteurs',
-      name: 'parametres-connecteurs',
+      path: '/settings/connectors',
+      name: 'settings-connectors',
       beforeEnter: legacyGitHubReturn,
       component: () => import('@/views/connectors/ConnectorsListView.vue'),
     },
-    // L'écran d'un connecteur vit dans son app (GitHub) : l'ancienne adresse y redirige.
-    { path: '/parametres/connecteurs/:slug', redirect: legacyConnectorPath },
     { path: '/apps', name: 'apps', component: () => import('@/views/apps/AppsView.vue') },
     {
       path: '/apps/github',
@@ -94,45 +89,43 @@ const router = createRouter({
           component: () => import('@/views/GitHubPullRequestsView.vue'),
         },
         {
-          path: 'journal',
-          name: 'app-github-journal',
+          path: 'log',
+          name: 'app-github-log',
           component: () => import('@/views/GitHubWebhookJournalView.vue'),
         },
         {
-          path: 'connecteur',
-          name: 'app-github-connecteur',
+          path: 'connector',
+          name: 'app-github-connector',
           component: () => import('@/views/connectors/GitHubConnectorView.vue'),
         },
       ],
     },
     {
-      path: '/apps/calendrier',
-      name: 'app-calendrier',
+      path: '/apps/calendar',
+      name: 'app-calendar',
       component: () => import('@/views/apps/CalendarAppView.vue'),
     },
-    { path: '/github/pull-requests', redirect: { name: 'app-github-pull-requests' } },
     {
-      path: '/parametres/types',
-      name: 'parametres-types',
+      path: '/settings/types',
+      name: 'settings-types',
       component: () => import('@/views/TaskTypesView.vue'),
     },
-    { path: '/parametres/foyer', redirect: '/parametres/utilisateurs' },
     {
-      path: '/parametres/utilisateurs',
-      name: 'parametres-utilisateurs',
+      path: '/settings/members',
+      name: 'settings-members',
       component: () => import('@/views/UsersView.vue'),
     },
     {
-      path: '/parametres/applications',
-      name: 'parametres-applications',
+      path: '/settings/applications',
+      name: 'settings-applications',
       component: () => import('@/views/OIDCApplicationsView.vue'),
     },
     {
-      path: '/parametres/modeles',
-      name: 'parametres-modeles',
+      path: '/settings/templates',
+      name: 'settings-templates',
       component: () => import('@/views/ItemTemplatesView.vue'),
     },
-    // Planche des composants du design system : développement uniquement.
+    // Showcase of the design system components: development only.
     ...(import.meta.env.DEV
       ? [
           {
@@ -143,6 +136,7 @@ const router = createRouter({
         ]
       : []),
 
+    ...legacyRoutes,
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

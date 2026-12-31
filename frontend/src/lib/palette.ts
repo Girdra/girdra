@@ -1,4 +1,4 @@
-/** Entrée de la palette de commandes et de la recherche globale. */
+/** Entry of the command palette and of the global search. */
 export type PaletteItem = {
   label: string
   description?: string

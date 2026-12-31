@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/** Utilisateurs : invitation, accès partagé et refus d'une adresse non autorisée. */
+/** Members: invitation, shared access and refusal of an address that is not allowed. */
 type Session = { role: string; email: string; name: string; picture?: string }
 
-/** Routes qu'un membre peut appeler : le reflet de `memberRoutes` côté serveur. */
+/** Routes a member can call: the mirror of `memberRoutes` on the server. */
 const MEMBER_ROUTES = [
   /^GET \/api\/v1\/(spaces|folders|lists|fields|saved-views|task-types|search|items|item-prefixes)$/,
   /^GET \/api\/v1\/(spaces|folders)\/[^/]+$/,
@@ -19,10 +19,10 @@ const MEMBER_ROUTES = [
   /^(GET|POST) \/api\/v1\/notification-subscriptions/,
 ]
 
-const space = { id: 's1', name: 'Maison', slug: '', order: 0, version: 1 }
+const space = { id: 's1', name: 'Home', slug: '', order: 0, version: 1 }
 const list = {
   id: 'l1',
-  name: 'Courses',
+  name: 'Groceries',
   slug: '',
   ownerId: 'owner@girdra.test',
   description: '',
@@ -43,9 +43,9 @@ const item = {
   publicId: 'HS-1',
   listId: 'l1',
   type: 'task',
-  title: 'Lait',
+  title: 'Milk',
   description: '',
-  status: 'À faire',
+  status: 'To do',
   order: 0,
   depth: 0,
   isParent: false,
@@ -55,7 +55,7 @@ const item = {
 
 const savedView = {
   id: 'v1',
-  name: 'À acheter',
+  name: 'To buy',
   domain: 'personal',
   filters: {},
   sort: '',
@@ -65,7 +65,7 @@ const savedView = {
     kind: 'list',
     listIds: ['l1'],
     columns: [{ field: 'title' }],
-    filters: [{ field: 'status', operator: 'in', values: ['À faire'] }],
+    filters: [{ field: 'status', operator: 'in', values: ['To do'] }],
     sorts: [],
     density: 'comfortable',
   },
@@ -104,17 +104,18 @@ async function mockHousehold(
     const request = route.request()
     const { pathname } = new URL(request.url())
     const call = `${request.method()} ${pathname}`
-    // Le motif attrape aussi les modules Vite de `src/lib/api/` : seuls les appels d'API sont simulés.
+    // The pattern also catches the Vite modules of `src/lib/api/`: only the API calls are
+    // simulated.
     if (!pathname.startsWith('/api/')) return route.continue()
     if (pathname === '/api/auth/refresh') return route.fulfill({ json: { accessToken: 'e2e' } })
     if (pathname === '/api/auth/session')
       return route.fulfill({ json: { authenticated: true, ...session } })
     if (!admin && !MEMBER_ROUTES.some((pattern) => pattern.test(call))) {
       forbidden.push(call)
-      return route.fulfill({ status: 403, json: { detail: 'Interdit' } })
+      return route.fulfill({ status: 403, json: { detail: 'Forbidden' } })
     }
     const access = admin ? {} : { access: shared.access }
-    // Une vue partagée seule ouvre ses éléments en lecture.
+    // A view shared on its own opens its items as read only.
     const itemAccess = shared.access === 'views' ? { access: 'read' } : access
     if (pathname === '/api/v1/spaces') return route.fulfill({ json: sees ? [space] : [] })
     if (pathname === '/api/v1/lists')
@@ -177,7 +178,7 @@ async function mockHousehold(
       }
       members.push(member)
       return route.fulfill({
-        json: { member, mailSent: true, link: 'https://girdra.test/connexion' },
+        json: { member, mailSent: true, link: 'https://girdra.test/login' },
       })
     }
     if (pathname === '/api/v1/access/grants' && request.method() === 'GET')
@@ -200,38 +201,36 @@ async function mockHousehold(
   return { forbidden, members, grants, saved, comments }
 }
 
-test('le propriétaire invite un utilisateur @bureau', async ({ page }) => {
+test('the owner invites a member @desktop', async ({ page }) => {
   await mockHousehold(page, { role: 'owner', email: 'owner@girdra.test', name: 'Alex' })
-  await page.goto('/parametres/utilisateurs')
-  await expect(page.getByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeVisible()
+  await page.goto('/settings/members')
+  await expect(page.getByRole('heading', { level: 1, name: 'Members' })).toBeVisible()
   await expect(page.getByTestId('user-entry')).toHaveCount(1)
 
-  await page.getByRole('button', { name: 'Inviter un utilisateur' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Inviter un utilisateur' })
-  await dialog.getByLabel('Adresse e-mail').fill('camille@girdra.test')
-  await dialog.getByRole('button', { name: 'Inviter' }).click()
+  await page.getByRole('button', { name: 'Invite a member' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Invite a member' })
+  await dialog.getByLabel('Email address').fill('camille@girdra.test')
+  await dialog.getByRole('button', { name: 'Invite' }).click()
 
-  await expect(page.getByText('Invitation envoyée à camille@girdra.test.')).toBeVisible()
+  await expect(page.getByText('Invitation sent to camille@girdra.test.')).toBeVisible()
   await expect(page.getByTestId('user-entry')).toHaveCount(2)
-  await expect(page.getByTestId('user-entry').nth(1)).toContainText('Invité')
+  await expect(page.getByTestId('user-entry').nth(1)).toContainText('Invited')
 })
 
-test('un utilisateur sans partage ne voit aucune liste et ne génère pas d’appel refusé', async ({
-  page,
-}) => {
+test('a member without any share sees no list and triggers no refused call', async ({ page }) => {
   const { forbidden } = await mockHousehold(page, {
     role: 'member',
     email: 'camille@girdra.test',
     name: 'Camille',
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'À faire aujourd’hui' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'To do today' })).toBeVisible()
   await expect(page.getByTestId('member-nothing-shared').first()).toBeAttached()
-  await expect(page.getByRole('link', { name: 'Tableaux de bord' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Dashboards' })).toHaveCount(0)
   expect(forbidden).toEqual([])
 })
 
-test('un membre en lecture seule consulte la liste partagée sans pouvoir la modifier @bureau', async ({
+test('a read-only member opens the shared list without being able to change it @desktop', async ({
   page,
 }) => {
   const { forbidden } = await mockHousehold(
@@ -239,19 +238,19 @@ test('un membre en lecture seule consulte la liste partagée sans pouvoir la mod
     { role: 'member', email: 'camille@girdra.test', name: 'Camille' },
     { access: 'read' },
   )
-  await page.goto('/espaces/s1/l1')
-  await expect(page.getByRole('treeitem', { name: 'Courses' })).toBeVisible()
-  await expect(page.getByText('Lait').first()).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Modifier la liste' })).toHaveCount(0)
-  await expect(page.getByPlaceholder('+ Ajouter un élément...')).toHaveCount(0)
+  await page.goto('/spaces/s1/l1')
+  await expect(page.getByRole('treeitem', { name: 'Groceries' })).toBeVisible()
+  await expect(page.getByText('Milk').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit the list' })).toHaveCount(0)
+  await expect(page.getByPlaceholder('+ Add an item...')).toHaveCount(0)
 
-  await page.goto('/espaces/s1/l1?item=HS-1')
+  await page.goto('/spaces/s1/l1?item=HS-1')
   await expect(page.getByRole('heading', { name: 'Description' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Pièces jointes' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Attachments' })).toHaveCount(0)
   expect(forbidden).toEqual([])
 })
 
-test('le propriétaire partage une liste avec un membre @bureau', async ({ page }) => {
+test('the owner shares a list with a member @desktop', async ({ page }) => {
   const { members } = await mockHousehold(page, {
     role: 'owner',
     email: 'owner@girdra.test',
@@ -266,55 +265,53 @@ test('le propriétaire partage une liste avec un membre @bureau', async ({ page 
     invitedAt: '2026-11-30T11:00:00Z',
     version: 1,
   })
-  await page.goto('/espaces/s1/l1')
-  await page.getByRole('button', { name: 'Partager', exact: true }).click()
-  await page.getByRole('button', { name: 'Partager avec un utilisateur…' }).click()
+  await page.goto('/spaces/s1/l1')
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  await page.getByRole('button', { name: 'Share with a member…' }).click()
 
   const dialog = page.getByTestId('share-dialog')
-  await expect(page.getByRole('dialog', { name: 'Partager « Courses »' })).toContainText(
-    'Le membre voit toute la liste',
+  await expect(page.getByRole('dialog', { name: 'Share “Groceries”' })).toContainText(
+    'The member sees the whole list',
   )
-  await dialog.getByRole('combobox', { name: 'Utilisateur' }).click()
+  await dialog.getByRole('combobox', { name: 'Member' }).click()
   await page.getByRole('option', { name: 'Camille' }).click()
-  await dialog.getByRole('combobox', { name: 'Droit' }).click()
-  await page.getByRole('option', { name: 'Modification' }).click()
-  await dialog.getByRole('button', { name: 'Partager' }).click()
+  await dialog.getByRole('combobox', { name: 'Permission' }).click()
+  await page.getByRole('option', { name: 'Can edit' }).click()
+  await dialog.getByRole('button', { name: 'Share' }).click()
 
   await expect(dialog.getByTestId('share-grant')).toHaveCount(1)
   await expect(dialog.getByTestId('share-grant')).toContainText('Camille')
 })
 
-test('un membre à qui seule une vue est partagée ne voit qu’elle @bureau', async ({ page }) => {
+test('a member who is given a single view sees nothing else @desktop', async ({ page }) => {
   const { forbidden } = await mockHousehold(
     page,
     { role: 'member', email: 'camille@girdra.test', name: 'Camille' },
     { access: 'views' },
   )
-  await page.goto('/espaces/s1/l1')
-  const tabs = page.getByRole('tablist', { name: 'Vues de la liste' }).getByRole('tab')
+  await page.goto('/spaces/s1/l1')
+  const tabs = page.getByRole('tablist', { name: 'List views' }).getByRole('tab')
   await expect(tabs).toHaveCount(1)
-  await expect(tabs.first()).toContainText('À acheter')
-  await expect(page.getByText('Lait').first()).toBeVisible()
-  await expect(page.getByPlaceholder('+ Ajouter un élément...')).toHaveCount(0)
+  await expect(tabs.first()).toContainText('To buy')
+  await expect(page.getByText('Milk').first()).toBeVisible()
+  await expect(page.getByPlaceholder('+ Add an item...')).toHaveCount(0)
   expect(forbidden).toEqual([])
 })
 
-test('le propriétaire partage une seule vue avec un membre @bureau', async ({ page }) => {
+test('the owner shares a single view with a member @desktop', async ({ page }) => {
   await mockHousehold(page, { role: 'owner', email: 'owner@girdra.test', name: 'Alex' })
-  await page.goto('/espaces/s1/l1')
+  await page.goto('/spaces/s1/l1')
   await page
-    .getByRole('tablist', { name: 'Vues de la liste' })
-    .getByRole('tab', { name: 'À acheter' })
+    .getByRole('tablist', { name: 'List views' })
+    .getByRole('tab', { name: 'To buy' })
     .click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Partager avec un utilisateur…' }).click()
-  await expect(page.getByRole('dialog', { name: 'Partager « À acheter »' })).toContainText(
-    'cette vue seule',
+  await page.getByRole('menuitem', { name: 'Share with a member…' }).click()
+  await expect(page.getByRole('dialog', { name: 'Share “To buy”' })).toContainText(
+    'only sees this view',
   )
 })
 
-test('le propriétaire partage un élément à un membre et le lui assigne @bureau', async ({
-  page,
-}) => {
+test('the owner shares an item with a member and assigns it to them @desktop', async ({ page }) => {
   const { members, grants, saved } = await mockHousehold(page, {
     role: 'owner',
     email: 'owner@girdra.test',
@@ -329,11 +326,11 @@ test('le propriétaire partage un élément à un membre et le lui assigne @bure
     invitedAt: '2026-11-30T11:00:00Z',
     version: 1,
   })
-  await page.goto('/espaces/s1/l1?item=HS-1')
-  await page.getByRole('button', { name: 'Assigné à : Personne' }).click()
+  await page.goto('/spaces/s1/l1?item=HS-1')
+  await page.getByRole('button', { name: 'Assigned to: Nobody' }).click()
   const picker = page.getByTestId('assignee-picker')
-  await expect(picker).toContainText('Sans accès à l’élément')
-  await picker.getByRole('button', { name: 'Partager l’élément et assigner' }).click()
+  await expect(picker).toContainText('No access to the item')
+  await picker.getByRole('button', { name: 'Share the item and assign' }).click()
 
   await expect(picker.getByRole('menuitemcheckbox', { name: 'Camille' })).toHaveAttribute(
     'aria-checked',
@@ -350,7 +347,7 @@ test('le propriétaire partage un élément à un membre et le lui assigne @bure
   await expect.poll(() => saved.at(-1)?.assignees).toEqual(['camille'])
 })
 
-test('un commentaire mentionne un membre qui voit l’élément @bureau', async ({ page }) => {
+test('a comment mentions a member who sees the item @desktop', async ({ page }) => {
   const { members, grants, comments } = await mockHousehold(page, {
     role: 'owner',
     email: 'owner@girdra.test',
@@ -367,18 +364,18 @@ test('un commentaire mentionne un membre qui voit l’élément @bureau', async 
   })
   members.push(member('camille', 'Camille'), member('lea', 'Léa'))
   grants.push({ id: 'g1', memberId: 'camille', level: 'item', resourceId: 'i1' })
-  await page.goto('/espaces/s1/l1?item=HS-1')
+  await page.goto('/spaces/s1/l1?item=HS-1')
   await page
-    .getByRole('tab', { name: 'Commentaires' })
-    .or(page.getByRole('button', { name: 'Commentaires' }))
+    .getByRole('tab', { name: 'Comments' })
+    .or(page.getByRole('button', { name: 'Comments' }))
     .first()
     .click()
 
-  const editor = page.getByRole('textbox', { name: 'Ajouter un commentaire Markdown' })
+  const editor = page.getByRole('textbox', { name: 'Add a Markdown comment' })
   await editor.click()
-  await page.keyboard.type('Merci @')
+  await page.keyboard.type('Thanks @')
   const suggestions = page.getByTestId('mention-suggestions')
-  // Léa ne voit pas l'élément : elle n'est pas proposée.
+  // Lea does not see the item: she is not offered.
   await expect(suggestions.getByRole('option')).toHaveCount(2)
   await expect(suggestions.getByRole('option', { name: 'Alex' })).toBeVisible()
   await expect(suggestions.getByRole('option', { name: 'Léa' })).toHaveCount(0)
@@ -391,26 +388,24 @@ test('un commentaire mentionne un membre qui voit l’élément @bureau', async 
   await expect(editor).toHaveAttribute('aria-activedescendant', /-0$/)
   await page.keyboard.press('Enter')
   await expect(suggestions).toBeHidden()
-  await page.keyboard.type('pour le lait')
-  await page.getByRole('button', { name: 'Commenter' }).click()
+  await page.keyboard.type('for the milk')
+  await page.getByRole('button', { name: 'Comment' }).click()
 
   await expect
     .poll(() => comments.at(-1)?.body)
-    .toBe('Merci @[Camille](member:camille) pour le lait')
-  const mention = page
-    .getByRole('textbox', { name: 'Commentaire', exact: true })
-    .getByTestId('mention')
+    .toBe('Thanks @[Camille](member:camille) for the milk')
+  const mention = page.getByRole('textbox', { name: 'Comment', exact: true }).getByTestId('mention')
   await expect(mention).toHaveText(/@Camille/)
 })
 
-test('une adresse non invitée voit pourquoi la connexion a échoué', async ({ page }) => {
+test('an address that is not invited sees why the sign-in failed', async ({ page }) => {
   await page.route('**/api/**', (route) =>
     new URL(route.request().url()).pathname.startsWith('/api/')
       ? route.fulfill({ status: 401, json: {} })
       : route.continue(),
   )
-  await page.goto('/connexion?erreur=non-invite')
+  await page.goto('/login?error=not-invited')
   await expect(page.getByTestId('login-not-invited')).toContainText(
-    'Cette adresse n’a pas accès à Girdra.',
+    'This address does not have access to Girdra.',
   )
 })

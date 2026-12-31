@@ -1,22 +1,18 @@
 import type { OrganizationField, OrganizationItem } from '@/lib/api'
 import { fieldDisplay, fieldIdOf, isFieldColumn } from '@/lib/customFields'
 import { itemDueAt, itemStatus, itemTitle, itemType } from '@/lib/listViews'
-
-const amountFormatter = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-})
+import { formatDate, formatAmount } from '@/i18n/format'
 
 function dateDisplay(value?: string): string {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('fr-FR', {
+  return formatDate(date, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(date)
+  })
 }
 
 function valueForColumn(
@@ -39,9 +35,7 @@ function valueForColumn(
     case 'type':
       return itemType(item)
     case 'amount':
-      return item.source?.amountCents === undefined
-        ? ''
-        : amountFormatter.format(item.source.amountCents / 100)
+      return item.source?.amountCents === undefined ? '' : formatAmount(item.source.amountCents)
     default:
       return fields.has(column) ? fieldDisplay(item.fields?.[column]) : ''
   }

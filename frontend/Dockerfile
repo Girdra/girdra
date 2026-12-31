@@ -3,7 +3,7 @@
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# Node 26 n'embarque plus corepack : pnpm est installé via npm, à version figée.
+# Node 26 no longer ships corepack: pnpm is installed with npm, at a fixed version.
 RUN npm install --global pnpm@12.4.1
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 COPY . .
@@ -18,7 +18,7 @@ FROM nginx:1.31.0
 LABEL org.opencontainers.image.title="Girdra web" \
       org.opencontainers.image.licenses="AGPL-3.0" \
       org.opencontainers.image.source="https://github.com/NyeKo-ItL/girdra"
-# Mettre à jour les paquets de la distribution avant de réduire les privilèges.
+# Update the packages of the distribution before privileges are reduced.
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
@@ -26,13 +26,13 @@ RUN apt-get update \
     && mkdir -p /var/cache/nginx /etc/nginx/conf.d \
     && chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d /usr/share/nginx/html
 COPY nginx-main.conf /etc/nginx/nginx.conf
-# Le modèle est rendu au démarrage par l'entrypoint de l'image nginx (envsubst).
+# The template is rendered at start-up by the entrypoint of the nginx image (envsubst).
 # TRUSTED_PROXIES (optional) and ALLOW_INSECURE_HTTP are read at start-up, then the generated
 # configuration is validated: see docs/reverse-proxy.md.
-# API_UPSTREAM doit être un nom propre à la stack (ex. girdra-prod_api) : l'alias
-# court `api` est partagé avec les autres stacks sur le réseau `edge`.
-# NGINX_ENVSUBST_FILTER limite la substitution aux variables API_* et laisse
-# intactes les variables nginx ($host, $uri, ...).
+# API_UPSTREAM must be a name of this stack only (e.g. girdra-prod_api): the short
+# alias `api` is shared with the other stacks on the `edge` network.
+# NGINX_ENVSUBST_FILTER limits the substitution to the API_* variables and leaves
+# the nginx variables untouched ($host, $uri, ...).
 ENV API_UPSTREAM=api \
     NGINX_ENVSUBST_FILTER=^API_
 COPY --chmod=755 15-girdra-realip.sh /docker-entrypoint.d/15-girdra-realip.sh

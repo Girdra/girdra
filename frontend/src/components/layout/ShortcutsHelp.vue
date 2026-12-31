@@ -3,21 +3,29 @@ import { computed } from 'vue'
 import Kbd from '@/components/ds/Kbd.vue'
 import Modal from '@/components/ui/Modal.vue'
 import { SHORTCUTS, formatChord, type ShortcutGroup } from '@/lib/shortcuts'
+import { t } from '@/i18n'
 
-/** Aide `?` : tous les raccourcis du registre, ceux des commandes de liste et le réglage global. */
+/**
+ * `?` help: all the shortcuts of the registry, those of the list commands and the global setting.
+ */
 const props = defineProps<{
   open: boolean
-  /** Raccourcis choisis par l'utilisateur dans les commandes de ses listes. */
+  /** Shortcuts chosen by the member in the commands of their lists. */
   listCommands?: Array<{ label: string; shortcut: string }>
 }>()
 const enabled = defineModel<boolean>('enabled', { default: true })
 const emit = defineEmits<{ close: [] }>()
 
-const ORDER: ShortcutGroup[] = ['Général', 'Navigation', 'Création', 'Éléments']
+const GROUPS: Array<{ id: ShortcutGroup; name: string }> = [
+  { id: 'general', name: t('shortcuts.group.general') },
+  { id: 'navigation', name: t('search.navigation') },
+  { id: 'creation', name: t('shortcuts.group.creation') },
+  { id: 'items', name: t('common.items') },
+]
 const groups = computed(() =>
-  ORDER.map((name) => ({
+  GROUPS.map(({ id: group, name }) => ({
     name,
-    shortcuts: SHORTCUTS.filter((shortcut) => shortcut.group === name).map((shortcut) => ({
+    shortcuts: SHORTCUTS.filter((shortcut) => shortcut.group === group).map((shortcut) => ({
       id: shortcut.id,
       label: shortcut.label,
       keys: shortcut.chords.map((chord) => formatChord(chord)),
@@ -29,8 +37,8 @@ const groups = computed(() =>
 <template>
   <Modal
     :open="props.open"
-    title="Raccourcis clavier"
-    description="Chaque raccourci double une commande accessible à la souris."
+    :title="t('nav.shortcuts')"
+    :description="t('shortcuts.hint')"
     @close="emit('close')"
   >
     <div class="space-y-5">
@@ -45,15 +53,17 @@ const groups = computed(() =>
             <dt class="min-w-0 break-words">{{ shortcut.label }}</dt>
             <dd class="flex shrink-0 items-center gap-1">
               <template v-for="(keys, index) in shortcut.keys" :key="index">
-                <span v-if="index" class="ds-caption text-fg-tertiary">puis</span>
+                <span v-if="index" class="ds-caption text-fg-tertiary">{{
+                  t('shortcuts.then')
+                }}</span>
                 <Kbd>{{ keys }}</Kbd>
               </template>
             </dd>
           </div>
         </dl>
       </section>
-      <section v-if="listCommands?.length" aria-label="Commandes de liste">
-        <h3 class="ds-overline mb-2 text-fg-tertiary">Commandes de liste</h3>
+      <section v-if="listCommands?.length" :aria-label="t('shortcuts.listCommands')">
+        <h3 class="ds-overline mb-2 text-fg-tertiary">{{ t('shortcuts.listCommands') }}</h3>
         <dl class="grid gap-1.5">
           <div
             v-for="command in listCommands"
@@ -68,11 +78,11 @@ const groups = computed(() =>
         </dl>
       </section>
       <p class="ds-caption text-fg-tertiary">
-        Les touches simples sont ignorées pendant une saisie ou quand une fenêtre est ouverte.
+        {{ t('shortcuts.ignored') }}
       </p>
       <label class="flex items-center gap-2 border-t pt-4 text-sm">
         <input v-model="enabled" type="checkbox" />
-        Activer les raccourcis clavier
+        {{ t('shortcuts.enable') }}
       </label>
     </div>
   </Modal>

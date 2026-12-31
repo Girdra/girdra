@@ -3,10 +3,11 @@ import { ref, watch } from 'vue'
 import { GitPullRequest } from '@lucide/vue'
 import ItemPullRequestBadge from '@/components/views/lists/ItemPullRequestBadge.vue'
 import { api, type ItemPullRequest } from '@/lib/api'
+import { t } from '@/i18n'
 
 /**
- * Pull Requests GitHub qui citent l'élément par son numéro (titre ou description de la PR).
- * Lues dans la projection des Pull Requests : rien n'est copié sur l'élément.
+ * GitHub pull requests that mention the item by its number (title or description of the pull
+ * request). Read from the projection of pull requests: nothing is copied to the item.
  */
 const props = defineProps<{ itemId: string; publicId?: string }>()
 const pulls = ref<ItemPullRequest[]>([])
@@ -31,18 +32,20 @@ watch(
 </script>
 
 <template>
-  <section aria-label="Pull Requests">
+  <section :aria-label="t('pullRequests.title')">
     <h3 v-if="pulls.length" class="ds-heading mb-2 flex items-center gap-1.5">
-      <GitPullRequest class="size-3.5" aria-hidden="true" />Pull Requests · {{ pulls.length }}
+      <GitPullRequest class="size-3.5" aria-hidden="true" />{{
+        t('pullRequests.count', { number: pulls.length })
+      }}
     </h3>
     <p v-if="loadError" role="status" class="ds-caption text-fg-tertiary">
-      Impossible de charger les Pull Requests associées.
+      {{ t('pullRequests.linkedLoadFailed') }}
     </p>
     <ul v-else-if="pulls.length" class="flex flex-wrap gap-2">
       <li v-for="pull in pulls" :key="`${pull.repository}#${pull.number}`" class="grid gap-1">
         <ItemPullRequestBadge :pull="pull" />
         <p v-if="pull.closing" class="ds-caption mt-1 text-fg-tertiary">
-          « Closes » détecté : fallback si aucune règle Actions n’est configurée.
+          {{ t('pullRequests.closesDetected') }}
         </p>
       </li>
     </ul>

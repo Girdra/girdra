@@ -1,16 +1,16 @@
 import { expect, test } from '@playwright/test'
 import { mockApp } from './support/lists'
 
-test.describe('apps intégrées', () => {
+test.describe('built-in apps', () => {
   test(
-    'épingler GitHub depuis le menu Apps puis l’ouvrir depuis le rail',
-    { tag: '@bureau' },
+    'pins GitHub from the Apps menu, then opens it from the rail',
+    { tag: '@desktop' },
     async ({ page }) => {
       const requests = await mockApp(page)
-      await page.goto('/listes?listId=list-1')
+      await page.goto('/lists?listId=list-1')
 
       await page.getByRole('button', { name: 'Apps', exact: true }).click()
-      await page.getByRole('button', { name: 'Épingler GitHub dans la barre latérale' }).click()
+      await page.getByRole('button', { name: 'Pin GitHub to the sidebar' }).click()
       await expect
         .poll(() => requests.filter((request) => request.path === '/api/v1/apps/preferences'))
         .toEqual([
@@ -22,29 +22,29 @@ test.describe('apps intégrées', () => {
         ])
       await page.keyboard.press('Escape')
 
-      const pinned = page.getByRole('navigation', { name: 'Apps épinglées' })
+      const pinned = page.getByRole('navigation', { name: 'Pinned apps' })
       await pinned.getByRole('link', { name: 'GitHub' }).click()
       await expect(page).toHaveURL(/\/apps\/github\/pull-requests$/)
       await expect(
         page.getByRole('heading', { level: 2, name: 'GitHub', exact: true }),
       ).toBeVisible()
 
-      const sections = page.getByRole('navigation', { name: 'Sections de l’app GitHub' })
-      await sections.getByRole('link', { name: 'Connecteur' }).click()
-      await expect(page).toHaveURL(/\/apps\/github\/connecteur$/)
+      const sections = page.getByRole('navigation', { name: 'Sections of the GitHub app' })
+      await sections.getByRole('link', { name: 'Connector' }).click()
+      await expect(page).toHaveURL(/\/apps\/github\/connector$/)
       await expect(
-        page.getByRole('heading', { level: 2, name: 'Connecteur', exact: true }),
+        page.getByRole('heading', { level: 2, name: 'Connector', exact: true }),
       ).toBeVisible()
     },
   )
 
   test(
-    'la liste des connecteurs ne déborde pas horizontalement sur téléphone',
+    'the list of connectors does not overflow horizontally on a phone',
     { tag: '@mobile' },
     async ({ page }) => {
       await mockApp(page)
-      await page.goto('/parametres/connecteurs')
-      await expect(page.getByRole('list', { name: 'Connecteurs' })).toBeVisible()
+      await page.goto('/settings/connectors')
+      await expect(page.getByRole('list', { name: 'Connectors' })).toBeVisible()
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       )
@@ -52,13 +52,13 @@ test.describe('apps intégrées', () => {
     },
   )
 
-  test('l’ancienne adresse du connecteur GitHub ouvre l’app', async ({ page }) => {
+  test('the former address of the GitHub connector opens the app', async ({ page }) => {
     await mockApp(page)
     await page.goto('/parametres/connecteurs/github')
-    await expect(page).toHaveURL(/\/apps\/github\/connecteur$/)
+    await expect(page).toHaveURL(/\/apps\/github\/connector$/)
   })
 
-  test('le journal liste et filtre les callbacks GitHub par statut', async ({ page }) => {
+  test('the log lists the GitHub callbacks and filters them by status', async ({ page }) => {
     await mockApp(page)
     const callbacks = [
       {
@@ -75,7 +75,7 @@ test.describe('apps intégrées', () => {
         repository: 'Acme/girdra',
         status: 'failed',
         attempts: 3,
-        lastError: 'Erreur de traitement du callback.',
+        lastError: 'Callback processing error.',
         receivedAt: '2026-12-05T10:00:00Z',
       },
     ]
@@ -104,7 +104,7 @@ test.describe('apps intégrées', () => {
           {
             id: 'sync-error-1',
             repository: 'Acme/girdra',
-            message: 'Erreur de synchronisation périodique.',
+            message: 'Periodic synchronization error.',
             occurredAt: '2026-12-05T11:00:00Z',
           },
         ]),
@@ -112,32 +112,32 @@ test.describe('apps intégrées', () => {
     )
 
     await page.goto('/apps/github/pull-requests')
-    await expect(page.getByText('Erreur de synchronisation périodique.')).toHaveCount(0)
-    const sections = page.getByRole('navigation', { name: 'Sections de l’app GitHub' })
-    await sections.getByRole('link', { name: 'Journal' }).click()
-    await expect(page.getByRole('heading', { name: 'Journal GitHub' })).toBeVisible()
-    await expect(page.getByText('Erreur de traitement du callback.')).toBeVisible()
-    await expect(page.getByText('Erreur de synchronisation périodique.')).toBeVisible()
-    await expect(page.getByText('Accepté', { exact: true })).toBeVisible()
+    await expect(page.getByText('Periodic synchronization error.')).toHaveCount(0)
+    const sections = page.getByRole('navigation', { name: 'Sections of the GitHub app' })
+    await sections.getByRole('link', { name: 'Log' }).click()
+    await expect(page.getByRole('heading', { name: 'GitHub log' })).toBeVisible()
+    await expect(page.getByText('Callback processing error.')).toBeVisible()
+    await expect(page.getByText('Periodic synchronization error.')).toBeVisible()
+    await expect(page.getByText('Accepted', { exact: true })).toBeVisible()
 
-    await page.getByRole('combobox', { name: 'Filtrer le journal par statut' }).click()
-    await page.getByRole('option', { name: 'Erreur', exact: true }).click()
-    await expect(page.getByText('Erreur de traitement du callback.')).toBeVisible()
-    await expect(page.getByText('Erreur de synchronisation périodique.')).toBeVisible()
+    await page.getByRole('combobox', { name: 'Filter the log by status' }).click()
+    await page.getByRole('option', { name: 'Error', exact: true }).click()
+    await expect(page.getByText('Callback processing error.')).toBeVisible()
+    await expect(page.getByText('Periodic synchronization error.')).toBeVisible()
     await expect(page.getByText('pull_request', { exact: true })).toHaveCount(0)
   })
 
   test(
-    'les filtres des Pull Requests utilisent les listes du design system et sont mémorisés',
-    { tag: '@bureau' },
+    'the filters of Pull Requests use the lists of the design system and are remembered',
+    { tag: '@desktop' },
     async ({ page }) => {
       const requests = await mockApp(page)
       await page.goto('/apps/github/pull-requests')
 
-      const filters = page.getByRole('group', { name: 'Filtres des Pull Requests' })
+      const filters = page.getByRole('group', { name: 'Pull request filters' })
       await expect(filters.locator('select, input[type="checkbox"]')).toHaveCount(0)
       await filters.getByRole('combobox', { name: 'Checks' }).click()
-      await page.getByRole('option', { name: 'Échec' }).click()
+      await page.getByRole('option', { name: 'Failed' }).click()
       await expect
         .poll(() => requests.filter((request) => request.path === '/api/v1/apps/preferences'))
         .toEqual([
@@ -164,9 +164,9 @@ test.describe('apps intégrées', () => {
       await page.reload()
       await expect(
         page
-          .getByRole('group', { name: 'Filtres des Pull Requests' })
+          .getByRole('group', { name: 'Pull request filters' })
           .getByRole('combobox', { name: 'Checks' }),
-      ).toHaveText('Échec')
+      ).toHaveText('Failed')
     },
   )
 })

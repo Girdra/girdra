@@ -8,6 +8,7 @@ import {
   offlineQueueSummary,
   recoverLockedOfflineVault,
 } from '@/pwa/offlineStore'
+import { t } from '@/i18n'
 
 const online = ref(typeof navigator === 'undefined' || navigator.onLine)
 const pending = ref(0)
@@ -55,7 +56,7 @@ async function synchronize() {
       !(cause instanceof OfflineVaultLockedError) &&
       !(cause instanceof OfflineVaultKeyUnavailableError)
     )
-      console.error('Échec de la synchronisation hors ligne.', cause)
+      console.error(t('offline.syncFailed'), cause)
   } finally {
     syncing.value = false
     await refresh()
@@ -89,7 +90,7 @@ async function recoverVault() {
     window.dispatchEvent(new Event('girdra-offline-vault-recovered'))
     await refresh()
   } catch (cause) {
-    console.error('Impossible de reconstruire le coffre hors ligne.', cause)
+    console.error(t('offline.rebuildFailed'), cause)
   } finally {
     recoveringVault.value = false
   }
@@ -114,17 +115,16 @@ onBeforeUnmount(() => {
     v-if="visible"
     class="flex flex-wrap items-center gap-3 rounded-md border border-border-default bg-bg-subtle px-3 py-2 text-sm"
     aria-live="polite"
-    aria-label="État hors ligne et synchronisation"
+    :aria-label="t('offline.title')"
   >
     <span v-if="vaultLocked" class="font-medium text-fg-danger">
-      Cache hors ligne verrouillé : il appartient à un autre compte ou à une ancienne clé; aucune
-      donnée n’a été écrasée.
+      {{ t('offline.locked') }}
     </span>
     <span v-if="vaultKeyUnavailable" class="text-fg-secondary">
-      Cache hors ligne indisponible jusqu’à la reconnexion; aucune donnée n’a été écrasée.
+      {{ t('offline.unavailable') }}
     </span>
     <span v-if="vaultLocked && !online" class="text-fg-secondary">
-      La récupération nécessite une connexion; les opérations chiffrées en attente sont illisibles.
+      {{ t('offline.recoveryHint') }}
     </span>
     <button
       v-if="vaultLocked && online && !confirmVaultRecovery"
@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
       class="rounded border border-border-default px-2 py-1 font-medium hover:bg-bg-hover"
       @click="confirmVaultRecovery = true"
     >
-      Récupérer le cache en ligne…
+      {{ t('offline.recover') }}
     </button>
     <div
       v-if="vaultLocked && confirmVaultRecovery"
@@ -140,16 +140,14 @@ onBeforeUnmount(() => {
       role="alert"
     >
       <p>
-        La clé mémoire est perdue ou appartient à un autre onglet. Les opérations hors ligne
-        chiffrées sont irrécupérables; confirmer les abandonnera et reconstruira le cache depuis le
-        serveur.
+        {{ t('offline.recoverWarning') }}
       </p>
       <button
         type="button"
         class="rounded border border-border-default px-2 py-1 font-medium hover:bg-bg-hover"
         @click="confirmVaultRecovery = false"
       >
-        Annuler
+        {{ t('common.cancel') }}
       </button>
       <button
         type="button"
@@ -157,22 +155,22 @@ onBeforeUnmount(() => {
         :disabled="recoveringVault"
         @click="recoverVault"
       >
-        {{ recoveringVault ? 'Récupération…' : 'Abandonner la file et reconstruire le cache' }}
+        {{ recoveringVault ? t('offline.recovering') : t('offline.discardAndRebuild') }}
       </button>
     </div>
-    <span v-if="!online" class="font-medium">Hors ligne · données consultées disponibles</span>
-    <span v-else-if="syncing" class="font-medium">Synchronisation en cours…</span>
+    <span v-if="!online" class="font-medium">{{ t('offline.offline') }}</span>
+    <span v-else-if="syncing" class="font-medium">{{ t('common.syncing') }}</span>
     <span v-else-if="conflicts" class="font-medium text-fg-danger">
-      {{ conflicts }} conflit{{ conflicts > 1 ? 's' : '' }} à résoudre
+      {{ t('offline.conflicts', { count: conflicts }) }}
     </span>
     <span v-else-if="pending" class="font-medium">
-      {{ pending }} modification{{ pending > 1 ? 's' : '' }} en attente
+      {{ t('offline.pending', { count: pending }) }}
     </span>
     <span v-if="!online && pending" class="text-fg-secondary">
-      {{ pending }} modification{{ pending > 1 ? 's' : '' }} en attente de synchronisation
+      {{ t('offline.pendingSync', { count: pending }) }}
     </span>
     <span v-if="conflicts" class="text-fg-secondary">
-      Les changements locaux en conflit sont conservés jusqu’à votre décision.
+      {{ t('offline.conflictsHint') }}
     </span>
     <button
       v-if="conflicts"
@@ -180,7 +178,7 @@ onBeforeUnmount(() => {
       class="rounded border border-border-default px-2 py-1 font-medium hover:bg-bg-hover"
       @click="discardConflicts"
     >
-      Abandonner les modifications en conflit
+      {{ t('offline.discardConflicts') }}
     </button>
   </section>
 </template>
