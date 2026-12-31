@@ -218,7 +218,7 @@ func TestServerListsGirdraToolsWithJSONResponses(t *testing.T) {
 
 	sort.Strings(contracts)
 
-	const wantSHA256 = "7770d95c04eb7915dffcdf26b83a6bf81cead788ed215771a678fcc40c9da9a8"
+	const wantSHA256 = "d02c7d5b522fe05633e77822df7d2b87d72c0d67c133f8ac199ac09b2daedeb8"
 	if got := fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(contracts, "\n")))); got != wantSHA256 {
 		t.Errorf("MCP catalogue changed (%d tools, SHA-256 %s)", len(contracts), got)
 	}

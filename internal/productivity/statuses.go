@@ -175,7 +175,10 @@ func (s *OrganizationService) applyListDefaults(ctx context.Context, list *Organ
 		list.Statuses = defaults.Statuses
 	}
 
-	list.PriorityName, list.PriorityOptions = defaults.PriorityName, defaults.PriorityOptions
+	// An import brings the priority labels of its source, which its items already use.
+	if len(list.PriorityOptions) == 0 {
+		list.PriorityName, list.PriorityOptions = defaults.PriorityName, defaults.PriorityOptions
+	}
 
 	return nil
 }

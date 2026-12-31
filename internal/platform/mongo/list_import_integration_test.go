@@ -51,9 +51,13 @@ func TestImportHouseListKeepsPublicIDsAndHierarchy(t *testing.T) {
 	}
 
 	for id := range child.Fields {
-		if id == "field" {
+		if id == "field" || id == "standard:priority:list" {
 			t.Fatalf("field ID was not remapped: %+v", child.Fields)
 		}
+	}
+
+	if value, ok := child.Fields["standard:priority:"+result.ListID]; !ok || value.Option != "Haute" {
+		t.Fatalf("standard priority was not kept on the new list: %+v", child.Fields)
 	}
 
 	next, err := organization.CreateItem(ctx, owner, result.ListID, productivity.Item{

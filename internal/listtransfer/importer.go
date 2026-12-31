@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
@@ -98,6 +99,12 @@ func (i *Importer) Import(ctx context.Context, owner string, bundle Bundle) (Res
 	list.StandardTagsDefault = bundle.Settings.StandardTagsDefault
 	list.ItemPrefixSet, list.ArchivedAt = true, nil
 
+	for _, field := range bundle.Fields {
+		if kind, standard := standardFieldKind(field.ID); standard && kind == "priority" && len(field.Options) > 0 {
+			list.PriorityName, list.PriorityOptions = field.Name, slices.Clone(field.Options)
+		}
+	}
+
 	if list.SpaceID, list.FolderID, err = i.place(ctx, owner, bundle); err != nil {
 		return result, err
 	}
@@ -112,6 +119,13 @@ func (i *Importer) Import(ctx context.Context, owner string, bundle Bundle) (Res
 	fieldIDs := map[string]string{}
 
 	for _, field := range bundle.Fields {
+		// Every list already has its priority and tags: point the values to those of the new list.
+		if kind, standard := standardFieldKind(field.ID); standard {
+			fieldIDs[field.ID] = "standard:" + kind + ":" + created.ID
+
+			continue
+		}
+
 		if field.IsArchived() {
 			result.Warnings = append(result.Warnings, "archived field skipped: "+field.Name)
 
@@ -120,7 +134,7 @@ func (i *Importer) Import(ctx context.Context, owner string, bundle Bundle) (Res
 
 		next, fieldErr := i.organization.CreateField(ctx, owner, created.ID, field)
 		if fieldErr != nil {
-			return result, fmt.Errorf("field %q: %w", field.Name, fieldErr)
+			return result, partialFailure(created.ID, fmt.Errorf("field %q: %w", field.Name, fieldErr))
 		}
 
 		fieldIDs[field.ID] = next.ID
@@ -140,7 +154,17 @@ func (i *Importer) Import(ctx context.Context, owner string, bundle Bundle) (Res
 		)
 	}
 
-	return result, i.importItems(ctx, owner, created.ID, plan, fieldIDs, &result)
+	if err = i.importItems(ctx, owner, created.ID, plan, fieldIDs, &result); err != nil {
+		return result, partialFailure(created.ID, err)
+	}
+
+	return result, nil
+}
+
+// partialFailure names the list that a failed import left behind: it has to be archived before a new attempt,
+// as the public IDs it already holds would be refused.
+func partialFailure(listID string, err error) error {
+	return fmt.Errorf("%w (the import created list %s before it stopped: archive it before a new attempt)", err, listID)
 }
 
 func (i *Importer) importItems(
@@ -205,6 +229,17 @@ func remapFields(
 	}
 
 	return result
+}
+
+// standardFieldKind tells whether id is the standard priority or tags field of a list, and which one.
+func standardFieldKind(id string) (kind string, standard bool) {
+	for _, kind = range []string{"priority", "tags"} {
+		if strings.HasPrefix(id, "standard:"+kind+":") {
+			return kind, true
+		}
+	}
+
+	return "", false
 }
 
 func hasAssignees(items []productivity.Item) bool {

@@ -12,7 +12,8 @@ import (
 func (s *Services) listImportTools() {
 	add(s, "girdra_import_list",
 		"Import a list exported by House: its configuration and its items, keeping the public item IDs. "+
-			"Pass the JSON returned by house_export_list as bundle. Fails before writing when a public ID already exists.",
+			"Pass the JSON returned by house_export_list as bundle. Fails before writing when a public ID already exists. "+
+			"A later failure names the list it created: archive it before a new attempt.",
 		"girdra.write", false, false,
 		func(ctx context.Context, in struct {
 			Bundle map[string]any `json:"bundle" jsonschema:"The list bundle returned by house_export_list."`
