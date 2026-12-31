@@ -1,15 +1,14 @@
-import { computed, ref, watch } from 'vue'
-import { activeWorkspaceId } from '@/lib/workspaceScope'
+import { computed, ref } from 'vue'
+import { workspaceCollection } from '@/composables/workspaceCollection'
 import { api, ApiError, type ItemTemplate, type ItemTemplateInput } from '@/lib/api'
 import { duplicateOf } from '@/lib/itemTemplates'
 
-const all = ref<ItemTemplate[]>([])
-const loaded = ref(false)
-const loading = ref(false)
-const error = ref('')
+const collection = workspaceCollection<ItemTemplate>(
+  () => api.listItemTemplates(),
+  'Impossible de charger les modèles.',
+)
+const { all, loaded, loading, error, load } = collection
 const notice = ref('')
-let inflight: Promise<void> | null = null
-let wanted = false
 
 const byName = (a: ItemTemplate, b: ItemTemplate) => a.name.localeCompare(b.name, 'fr')
 
@@ -21,33 +20,7 @@ export function useItemTemplates() {
   const active = computed(() => all.value.filter((entry) => !entry.archivedAt).sort(byName))
   const archived = computed(() => all.value.filter((entry) => entry.archivedAt).sort(byName))
 
-  function load(force = false): Promise<void> {
-    wanted = true
-    if (loaded.value && !force) return Promise.resolve()
-    inflight ??= (async () => {
-      loading.value = true
-      error.value = ''
-      try {
-        const values = await api.listItemTemplates()
-        all.value = Array.isArray(values) ? values : []
-        loaded.value = true
-      } catch {
-        error.value = 'Impossible de charger les modèles.'
-      } finally {
-        loading.value = false
-      }
-    })().finally(() => {
-      inflight = null
-    })
-    return inflight
-  }
-
-  // Un autre espace a ses propres éléments : on repart d'une liste vide et on recharge.
-  watch(activeWorkspaceId, () => {
-    all.value = []
-    loaded.value = false
-    if (wanted) void load(true)
-  })
+  collection.followWorkspace()
 
   const upsert = (template: ItemTemplate) => {
     all.value = all.value.some((entry) => entry.id === template.id)
@@ -120,11 +93,6 @@ export function useItemTemplates() {
 
 /** Remet l'état partagé à zéro (tests uniquement). */
 export function resetItemTemplatesForTests() {
-  all.value = []
-  loaded.value = false
-  loading.value = false
-  error.value = ''
+  collection.reset()
   notice.value = ''
-  inflight = null
-  wanted = false
 }

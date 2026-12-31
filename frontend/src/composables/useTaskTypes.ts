@@ -1,14 +1,6 @@
-import { computed, ref, watch } from 'vue'
-import { activeWorkspaceId } from '@/lib/workspaceScope'
+import { computed, ref } from 'vue'
+import { workspaceCollection } from '@/composables/workspaceCollection'
 import { api, ApiError, type TaskType, type TaskTypeInput } from '@/lib/api'
-
-const all = ref<TaskType[]>([])
-const loaded = ref(false)
-const loading = ref(false)
-const error = ref('')
-const notice = ref('')
-let inflight: Promise<void> | null = null
-let wanted = false
 
 const byOrder = (a: TaskType, b: TaskType) =>
   a.order - b.order || a.name.localeCompare(b.name, 'fr')
@@ -18,6 +10,13 @@ const normalizeTaskType = (type: TaskType): TaskType => ({
   statuses: Array.isArray(type.statuses) ? type.statuses : [],
   fields: Array.isArray(type.fields) ? type.fields : [],
 })
+
+const collection = workspaceCollection<TaskType>(async () => {
+  const values = await api.listTaskTypes()
+  return Array.isArray(values) ? values.map(normalizeTaskType) : []
+}, 'Impossible de charger les types de tâches.')
+const { all, loaded, loading, error, load } = collection
+const notice = ref('')
 
 /**
  * Types de tâches configurables, partagés par tous les écrans : un seul chargement, les mutations
@@ -31,33 +30,7 @@ export function useTaskTypes() {
   const archived = computed(() => all.value.filter((type) => type.archivedAt).sort(byOrder))
   const configured = computed(() => all.value.filter((type) => !type.archivedAt).sort(byOrder))
 
-  function load(force = false): Promise<void> {
-    wanted = true
-    if (loaded.value && !force) return Promise.resolve()
-    inflight ??= (async () => {
-      loading.value = true
-      error.value = ''
-      try {
-        const values = await api.listTaskTypes()
-        all.value = Array.isArray(values) ? values.map(normalizeTaskType) : []
-        loaded.value = true
-      } catch {
-        error.value = 'Impossible de charger les types de tâches.'
-      } finally {
-        loading.value = false
-      }
-    })().finally(() => {
-      inflight = null
-    })
-    return inflight
-  }
-
-  // Un autre espace a ses propres éléments : on repart d'une liste vide et on recharge.
-  watch(activeWorkspaceId, () => {
-    all.value = []
-    loaded.value = false
-    if (wanted) void load(true)
-  })
+  collection.followWorkspace()
 
   const upsert = (type: TaskType) => {
     all.value = all.value.some((entry) => entry.id === type.id)
@@ -161,11 +134,6 @@ export function useTaskTypes() {
 
 /** Remet l'état partagé à zéro (tests uniquement). */
 export function resetTaskTypesForTests() {
-  all.value = []
-  loaded.value = false
-  loading.value = false
-  error.value = ''
+  collection.reset()
   notice.value = ''
-  inflight = null
-  wanted = false
 }

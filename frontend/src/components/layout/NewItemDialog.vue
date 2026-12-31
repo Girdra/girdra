@@ -135,7 +135,7 @@ function submit() {
       <label v-if="templateChoices.length" class="grid gap-1 text-sm">
         Modèle
         <SelectField
-          :model-value="templateId"
+          :model-value="template?.id ?? ''"
           aria-label="Modèle"
           :options="[
             { value: '', label: 'Sans modèle' },
