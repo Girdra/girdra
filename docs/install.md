@@ -20,12 +20,30 @@ docker compose logs api | grep 'setup code'
 ```
 
 The code appears a few seconds after the start: repeat the second command if it shows nothing. Open
-<http://localhost:8080> and enter the setup code. [First start](../README.md#first-start) describes this screen.
+<http://localhost:8080> and enter the setup code.
 
 There is no password to choose for MongoDB: the first start generates random ones, different for each installation, in
 the `mongo-secrets` volume. MongoDB has no published port and its network has no route to the outside.
 
 `docker compose down` keeps the data. **`docker compose down --volumes` deletes everything**, the settings key included.
+
+## First start
+
+An empty instance opens a setup screen. It asks for:
+
+- the **setup code**, written in the log of the API container. It proves that you control the server, works once, and
+  changes each time the API starts;
+- the e-mail address and password of the owner;
+- the **public address** people use to open Girdra, such as `https://girdra.example.com`. Sign-in only works at this
+  address. Plain HTTP needs [`ALLOW_INSECURE_HTTP`](reverse-proxy.md#plain-http-on-a-local-network), except on
+  `localhost`. A command [corrects it](#correct-the-public-address) later.
+
+The owner starts with a space and a list in English, ready to rename. Example items are optional, and the settings page
+removes them.
+
+The session secret is generated. An OIDC provider, S3, SMTP, GitHub, MCP and push notifications are optional: turn them
+on later in the [settings page](configuration.md#settings-page). The setup closes for good once the owner exists. Run one
+API container until then: each one has its own code.
 
 ## Settings
 
@@ -41,6 +59,8 @@ Nothing is required. To change a value, write it in a file named `.env` next to 
 | `GIRDRA_PROXY_NETWORK` | `172.30.80` | First three numbers of the network of Caddy. Change it when Docker reports an overlap. |
 | `COMPOSE_PROFILES` | empty | `caddy` starts the Caddy profile. |
 | `TRUSTED_PROXIES`, `ALLOW_INSECURE_HTTP` | empty, `false` | See [reverse-proxy.md](reverse-proxy.md). |
+
+[configuration.md](configuration.md) describes the settings page and the variables of the containers.
 
 To open Girdra from other machines without HTTPS, on a network you trust only, set `GIRDRA_LISTEN=0.0.0.0:8080` and
 `ALLOW_INSECURE_HTTP=true`. Read [the limits](reverse-proxy.md#plain-http-on-a-local-network) first.
@@ -80,7 +100,7 @@ The command also lists what you have to do for the features that this instance u
 - MCP assistants, applications that sign in with Girdra, GitHub connectors, calendar subscriptions, push notifications
   and links already sent still use the former address.
 
-Without a password, the owner gets one with [`recovery-link`](../README.md#accounts-and-sign-in), once the address is
+Without a password, the owner gets one with [`recovery-link`](accounts.md#lost-password), once the address is
 right. The MCP server needs HTTPS: turn it off in the settings before you move to an `http://` address.
 
 The command does not configure your proxy. With the Caddy profile, also change `GIRDRA_DOMAIN` in `.env` and run
@@ -137,9 +157,3 @@ Migrations only go forward. An older version refuses to start on a database that
 2. Run `./scripts/restore.sh --replace backups/<backup made before the update>`.
 
 When the release notes say that the new version has no migration, step 1 and `docker compose up -d` are enough.
-
-## Test of the installation
-
-`node scripts/test-install.mjs` builds the images and checks all of the above on temporary instances: setup, restart, new
-containers, backup, restoration and Caddy. It is separate from `scripts/quality.sh` because it builds images and starts
-two complete instances. Run it when you change `compose.yaml`, a Dockerfile or one of the two scripts.

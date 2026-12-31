@@ -1,6 +1,7 @@
 # Working on Girdra
 
-Girdra is a self-hosted task and workspace platform: a Go API, a Vue interface and an MCP server over MongoDB.
+Girdra is a self-hosted app for tasks and lists: a Go API, a Vue interface and an MCP server over MongoDB.
+Read [the architecture](docs/architecture.md) and [the development guide](docs/development.md) first.
 
 > **The repository is private for now.** It becomes public once it is secured and the owner agrees
 > explicitly. Write every commit as if it were already public.
@@ -17,10 +18,12 @@ Girdra is a self-hosted task and workspace platform: a Go API, a Vue interface a
 
 ## Commits and pull requests
 
+Work is followed on cards, in a private tracker. A card has a number, such as `GIR-123`.
+
 - One card per commit. Name the card in the **description** of the commit, as a last line `Refs GIR-123`.
   The same holds for the squash commit of a pull request.
 - Never name a card in the commit title, the body of a pull request, the code or the documentation:
-  the tracker is private and means nothing to outside readers.
+  it means nothing to outside readers.
 - Never merge or make the repository public without an explicit request from the owner.
 
 ## Architecture
@@ -41,14 +44,21 @@ Girdra is a self-hosted task and workspace platform: a Go API, a Vue interface a
 
 - An incompatible change of stored data needs a new entry in `schemaMigrations`
   (`internal/platform/mongo/migrations.go`). It must be idempotent: a failed attempt runs again at the next start.
+  See [how to add one](docs/development.md#add-a-migration).
 - A new database starts directly at the latest version, so every index and default belongs to the normal
   start-up, not to a migration.
 - `house…` strings kept in the code are identifiers already stored in databases or bound to encrypted
   values. Do not rename them without a migration.
 
+## Documentation
+
+- Short, plain English. Say what is true today, not what is planned. Run every command you write.
+- Point to the generated API document and to the code instead of copying lists.
+
 ## Validation
 
-- `./scripts/quality.sh` is the reference: private references, lint, Go tests on a disposable MongoDB,
-  web container and reverse proxy tests, frontend format, types, unit tests, build and end-to-end tests. Run it before each push.
+- `./scripts/quality.sh` is the reference: private references, links of the documentation, lint, Go tests on a disposable
+  MongoDB, web container and reverse proxy tests, frontend format, types, unit tests, build and end-to-end tests. Run it
+  before each push.
 - `./scripts/test-mongo.sh -run TestName ./internal/...` runs a subset against a disposable MongoDB.
 - Business rules have unit tests; endpoints have HTTP tests.

@@ -180,7 +180,7 @@ To accept plain HTTP on a network you trust, set `ALLOW_INSECURE_HTTP=true` on *
 - passkeys, push notifications, offline mode and installation as an app stay unavailable over HTTP:
   browsers reserve them for HTTPS;
 - sign in with an e-mail address and a password. Give the `http://` address, with its port, as the
-  public address in the [setup screen](../README.md#first-start): sign-in only works at that address;
+  public address in the [setup screen](install.md#first-start): sign-in only works at that address;
 - OIDC providers such as Google and the MCP server still require an HTTPS address in production;
 - after you add HTTPS on the same host, on the standard port, sign-in works there too. Then
   [correct the public address](install.md#correct-the-public-address): Girdra uses it in the links it creates;
