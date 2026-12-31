@@ -34,6 +34,7 @@ docker create --name "$name-web" --network "$name" \
   -e NGINX_ENVSUBST_TEMPLATE_DIR=/etc/nginx \
   "$image" >/dev/null
 docker cp "$dir/nginx.conf.template" "$name-web:/etc/nginx/default.conf.template"
+docker cp "$dir/15-girdra-realip.sh" "$name-web:/docker-entrypoint.d/15-girdra-realip.sh"
 docker create --name "$name-api" --network "$name" --network-alias "$name-api" --no-healthcheck \
   --entrypoint nginx "$image" -g 'daemon off;' >/dev/null
 docker cp "$tmp/api.conf" "$name-api:/etc/nginx/conf.d/default.conf"

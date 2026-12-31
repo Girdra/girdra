@@ -23,8 +23,8 @@ RUN apt-get update \
     && chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d /usr/share/nginx/html
 COPY nginx-main.conf /etc/nginx/nginx.conf
 # Le modèle est rendu au démarrage par l'entrypoint de l'image nginx (envsubst).
-# En production, les CIDR réels du réseau edge Traefik sont obligatoires :
-# l’entrypoint génère la liste de proxys confiables et valide la configuration.
+# TRUSTED_PROXIES (optional) and ALLOW_INSECURE_HTTP are read at start-up, then the generated
+# configuration is validated: see docs/reverse-proxy.md.
 # API_UPSTREAM doit être un nom propre à la stack (ex. girdra-prod_api) : l'alias
 # court `api` est partagé avec les autres stacks sur le réseau `edge`.
 # NGINX_ENVSUBST_FILTER limite la substitution aux variables API_* et laisse

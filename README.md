@@ -13,6 +13,8 @@ for example `-v girdra-files:/data/files`, and back it up together with MongoDB.
 Any S3-compatible object storage can be used instead, from the settings page. The choice applies to new files
 only: each file stays readable where it was stored, as long as the volume and the S3 settings are kept.
 
+HTTPS, proxies and local network access: [docs/reverse-proxy.md](docs/reverse-proxy.md).
+
 ## Development
 
 Requirements: Go 1.27, Node 26 with pnpm 12, Docker.

@@ -227,3 +227,22 @@ func TestLoadFromDoesNotExecuteDotenv(t *testing.T) {
 		t.Fatalf("dotenv value was transformed: %q", cfg.Port)
 	}
 }
+
+func TestLoadFromAllowsInsecureHTTPOnlyWhenAsked(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "missing")
+
+	for value, want := range map[string]bool{"": false, "false": false, "true": true} {
+		cfg, err := LoadFrom(missing, lookup(map[string]string{"ALLOW_INSECURE_HTTP": value}))
+		if err != nil || cfg.AllowInsecureHTTP != want {
+			t.Fatalf("%q: AllowInsecureHTTP = %t, %v, want %t", value, cfg.AllowInsecureHTTP, err, want)
+		}
+	}
+
+	if cfg, err := LoadFrom(missing, lookup(nil)); err != nil || cfg.AllowInsecureHTTP {
+		t.Fatalf("default: AllowInsecureHTTP = %t, %v", cfg.AllowInsecureHTTP, err)
+	}
+
+	if _, err := LoadFrom(missing, lookup(map[string]string{"ALLOW_INSECURE_HTTP": "yes"})); err == nil {
+		t.Fatal("expected ALLOW_INSECURE_HTTP error")
+	}
+}

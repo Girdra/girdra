@@ -47,6 +47,6 @@ Girdra is a self-hosted task and workspace platform: a Go API, a Vue interface a
 ## Validation
 
 - `./scripts/quality.sh` is the reference: private references, lint, Go tests on a disposable MongoDB,
-  frontend format, types, unit tests, build and end-to-end tests. Run it before each push.
+  web container and reverse proxy tests, frontend format, types, unit tests, build and end-to-end tests. Run it before each push.
 - `./scripts/test-mongo.sh -run TestName ./internal/...` runs a subset against a disposable MongoDB.
 - Business rules have unit tests; endpoints have HTTP tests.

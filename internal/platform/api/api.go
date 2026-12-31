@@ -37,6 +37,7 @@ import (
 	"girdra.dev/girdra/internal/platform/logging"
 	platformmcp "girdra.dev/girdra/internal/platform/mcp"
 	platformoauth "girdra.dev/girdra/internal/platform/oauth"
+	"girdra.dev/girdra/internal/platform/webproxy"
 	"girdra.dev/girdra/internal/productivity"
 	"girdra.dev/girdra/internal/push"
 	"girdra.dev/girdra/internal/securityaudit"
@@ -386,7 +387,13 @@ func newRouter(
 		gin.SetMode(gin.ReleaseMode)
 	}
 
+	if cfg.Production() && cfg.AllowInsecureHTTP {
+		logger.Warn("ALLOW_INSECURE_HTTP is enabled: plain HTTP sessions use cookies without the Secure attribute, " +
+			"readable by anyone on the network; passkeys, push notifications and offline mode need HTTPS")
+	}
+
 	r := gin.New()
+	webproxy.Trust(r)
 	r.Use(
 		logging.CorrelationID(),
 		logging.Access(logger),

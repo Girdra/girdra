@@ -79,6 +79,7 @@ type Runtime struct {
 	settings      settings.RuntimeSettings
 	setupRequired bool
 	production    bool
+	allowHTTP     bool
 	oauth         *oauth2.Config
 	verifier      *oidc.IDTokenVerifier
 	cookies       *codec
@@ -88,6 +89,7 @@ type ProviderLoader func(context.Context, string) (*oidc.Provider, error)
 
 type Builder struct {
 	production   bool
+	allowHTTP    bool
 	loadProvider ProviderLoader
 	mu           sync.Mutex
 	provider     *oidc.Provider
@@ -96,6 +98,7 @@ type Builder struct {
 func NewBuilder(cfg config.Config) *Builder {
 	return &Builder{
 		production:   cfg.Production(),
+		allowHTTP:    cfg.AllowInsecureHTTP,
 		loadProvider: oidc.NewProvider,
 	}
 }
@@ -110,6 +113,7 @@ func (b *Builder) Build(
 		settings:      value,
 		setupRequired: state.SetupRequired,
 		production:    b.production,
+		allowHTTP:     b.allowHTTP,
 		cookies:       newCodec(value.SessionSecret),
 	}
 	if state.SetupRequired || value.AuthDisabled {
@@ -912,9 +916,15 @@ func (r *Runtime) setCookie(c *gin.Context, name, value string, maxAge int) {
 		maxAge,
 		"/",
 		"",
-		r.production,
+		r.secureCookies(c),
 		true,
 	)
+}
+
+// secureCookies tells whether cookies carry the Secure attribute. In production they always do,
+// except for a plain HTTP request once the operator has set ALLOW_INSECURE_HTTP.
+func (r *Runtime) secureCookies(c *gin.Context) bool {
+	return r.production && (!r.allowHTTP || c.Scheme() == "https")
 }
 
 func (r *Runtime) cookieName(name string) string {
@@ -959,7 +969,7 @@ func (m *Manager) setMCPSessionCookie(
 		int(time.Until(expiresAt).Seconds()),
 		"/oauth",
 		"",
-		runtime.production,
+		runtime.secureCookies(c),
 		true,
 	)
 }
@@ -986,7 +996,7 @@ func (m *Manager) setOIDCSessionCookie(
 		int(time.Until(expiresAt).Seconds()),
 		"/oauth/oidc",
 		"",
-		runtime.production,
+		runtime.secureCookies(c),
 		true,
 	)
 }
@@ -998,7 +1008,7 @@ func (m *Manager) clearOIDCSessionCookie(c *gin.Context) {
 	}
 
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(runtime.cookieName(oidcSessionCookie), "", -1, "/oauth/oidc", "", runtime.production, true)
+	c.SetCookie(runtime.cookieName(oidcSessionCookie), "", -1, "/oauth/oidc", "", runtime.secureCookies(c), true)
 }
 
 func (m *Manager) setDeviceCookie(c *gin.Context, value string, maxAge int) {
@@ -1014,7 +1024,7 @@ func (m *Manager) setDeviceCookie(c *gin.Context, value string, maxAge int) {
 		maxAge,
 		"/api/auth",
 		"",
-		runtime.production,
+		runtime.secureCookies(c),
 		true,
 	)
 }

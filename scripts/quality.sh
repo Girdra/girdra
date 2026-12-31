@@ -1,6 +1,7 @@
 #!/bin/sh
 # Full validation. Independent checks run side by side; each writes its own log.
-# SKIP_E2E=1 skips Playwright, SKIP_MONGO=1 skips the MongoDB integration tests.
+# SKIP_E2E=1 skips Playwright, SKIP_MONGO=1 skips the MongoDB integration tests,
+# SKIP_NGINX=1 skips the web container tests (Docker).
 set -eu
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -49,16 +50,24 @@ frontend_app() {
   fi
 }
 
+nginx_tests() {
+  "$ROOT_DIR/frontend/realip-config.test.sh"
+  [ "${SKIP_NGINX:-0}" != 1 ] || return 0
+  "$ROOT_DIR/frontend/nginx-gzip.test.sh"
+  "$ROOT_DIR/frontend/nginx-proxy.test.sh"
+  "$ROOT_DIR/frontend/nginx-dns.test.sh"
+}
+
 "$ROOT_DIR/scripts/check-private-references.sh"
 (cd "$ROOT_DIR/frontend" && pnpm install --frozen-lockfile)
 
-for check in go_lint go_tests frontend_unit frontend_app; do
+for check in go_lint go_tests nginx_tests frontend_unit frontend_app; do
   (set -e; "$check") >"$LOG_DIR/$check" 2>&1 &
   eval "${check}_pid=$!"
 done
 
 failed=0
-for check in go_lint go_tests frontend_unit frontend_app; do
+for check in go_lint go_tests nginx_tests frontend_unit frontend_app; do
   eval "pid=\$${check}_pid"
   wait "$pid" || { failed=1; echo "== $check failed =="; cat "$LOG_DIR/$check"; }
 done

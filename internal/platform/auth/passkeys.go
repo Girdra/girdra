@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -868,7 +867,7 @@ func (m *Manager) storePasskeyCeremony(
 
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(runtime.cookieName(passkeyChallengeCookie), id,
-		int(passkeyChallengeTTL.Seconds()), "/api/auth/passkeys", "", runtime.production, true)
+		int(passkeyChallengeTTL.Seconds()), "/api/auth/passkeys", "", runtime.secureCookies(c), true)
 	c.Header("Cache-Control", "no-store")
 	done(id)
 }
@@ -888,7 +887,15 @@ func (m *Manager) consumePasskeyCeremony(
 	}
 
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(runtime.cookieName(passkeyChallengeCookie), "", -1, "/api/auth/passkeys", "", runtime.production, true)
+	c.SetCookie(
+		runtime.cookieName(passkeyChallengeCookie),
+		"",
+		-1,
+		"/api/auth/passkeys",
+		"",
+		runtime.secureCookies(c),
+		true,
+	)
 
 	ceremony, err := m.passkeys.ConsumePasskeyCeremony(
 		c.Request.Context(), id, userEmail, purpose, time.Now().UTC(),
@@ -1003,15 +1010,8 @@ func (m *Manager) allowPasskeyLogin(c *gin.Context) bool {
 }
 
 func passkeyClientIP(c *gin.Context, trustedProxy bool) string {
-	if trustedProxy {
-		if value := strings.TrimSpace(c.GetHeader("X-Real-IP")); value != "" {
-			return value
-		}
-	}
-
-	host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
-	if err == nil && host != "" {
-		return host
+	if address := clientAddress(c, trustedProxy); address != "" {
+		return address
 	}
 
 	return "unknown"

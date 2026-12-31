@@ -28,13 +28,14 @@ if [ -n "${GIRDRA_WEB_IMAGE:-}" ]; then
   # Vérifie aussi l’entrypoint et la configuration réellement embarqués dans l’image.
   docker create --name "$name-web" --network "$name" \
     -e APP_ENV=production -e API_UPSTREAM=girdra-preprod_api \
-    -e TRAEFIK_TRUSTED_PROXY_CIDRS=127.0.0.1/32 "$image" >/dev/null
+    -e TRUSTED_PROXIES=127.0.0.1/32 "$image" >/dev/null
 else
   docker create --name "$name-web" --network "$name" \
     -e API_UPSTREAM=girdra-preprod_api -e 'NGINX_ENVSUBST_FILTER=^API_' \
     -e NGINX_ENVSUBST_TEMPLATE_DIR=/etc/nginx \
     "$image" >/dev/null
   docker cp "$dir/nginx.conf.template" "$name-web:/etc/nginx/default.conf.template"
+  docker cp "$dir/15-girdra-realip.sh" "$name-web:/docker-entrypoint.d/15-girdra-realip.sh"
   docker cp "$dir/25-validate-nginx.sh" "$name-web:/docker-entrypoint.d/25-validate-nginx.sh"
 fi
 docker start "$name-web" >/dev/null

@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"net"
 	"net/http"
 	"net/netip"
 	"strings"
@@ -618,19 +617,7 @@ func sessionMetadata(c *gin.Context, secret, deviceID string, trustedProxy bool)
 	_, _ = fingerprint.Write([]byte("browser-device:" + deviceID))
 	result.DeviceKey = hex.EncodeToString(fingerprint.Sum(nil))
 
-	var address string
-	if trustedProxy {
-		address = strings.TrimSpace(c.GetHeader("X-Real-IP"))
-	}
-
-	if address == "" {
-		host, _, splitErr := net.SplitHostPort(c.Request.RemoteAddr)
-		if splitErr == nil {
-			address = host
-		}
-	}
-
-	if addr, err := netip.ParseAddr(address); err == nil {
+	if addr, err := netip.ParseAddr(clientAddress(c, trustedProxy)); err == nil {
 		if addr.Is4() {
 			result.ApproxIP = netip.PrefixFrom(addr, 24).Masked().String()
 		} else {
@@ -639,6 +626,16 @@ func sessionMetadata(c *gin.Context, secret, deviceID string, trustedProxy bool)
 	}
 
 	return result
+}
+
+// clientAddress is the peer address or, with trustedProxy, the address reported by the web
+// container. It is empty when unknown.
+func clientAddress(c *gin.Context, trustedProxy bool) string {
+	if trustedProxy {
+		return c.ClientIP()
+	}
+
+	return c.RemoteIP()
 }
 
 func validDeviceID(value string) bool {
@@ -700,7 +697,7 @@ func (m *Manager) setRefreshCookie(c *gin.Context, value string, maxAge int) {
 		maxAge,
 		"/api/auth",
 		"",
-		runtime.production,
+		runtime.secureCookies(c),
 		true,
 	)
 }

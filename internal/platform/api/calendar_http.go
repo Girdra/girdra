@@ -237,10 +237,5 @@ func (h *Handler) calendarBaseURL(c *gin.Context) string {
 		return ""
 	}
 
-	scheme := schemeHTTPS
-	if c.Request.TLS == nil && c.GetHeader("X-Forwarded-Proto") != schemeHTTPS {
-		scheme = schemeHTTP
-	}
-
-	return scheme + "://" + host
+	return c.Scheme() + "://" + host
 }

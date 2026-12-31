@@ -27,6 +27,8 @@ type Config struct {
 	MongoURI          string
 	MongoDatabase     string
 	MongoApplySchemas bool
+	// AllowInsecureHTTP lets production sessions work over plain HTTP on a trusted network.
+	AllowInsecureHTTP bool
 	// Version est le SHA court du commit, injecté dans l'image au build (APP_VERSION).
 	Version string
 }
@@ -43,6 +45,7 @@ type bootstrapConfig struct {
 	MongoAppUsername  string `yaml:"MONGO_APP_USERNAME"`
 	MongoAppPassword  string `yaml:"MONGO_APP_PASSWORD"`
 	MongoApplySchemas string `yaml:"MONGO_APPLY_SCHEMAS"`
+	AllowInsecureHTTP string `yaml:"ALLOW_INSECURE_HTTP"`
 	Version           string `yaml:"APP_VERSION"`
 }
 
@@ -58,6 +61,7 @@ var bootstrapKeys = []string{
 	"MONGO_APP_USERNAME",
 	"MONGO_APP_PASSWORD",
 	"MONGO_APPLY_SCHEMAS",
+	"ALLOW_INSECURE_HTTP",
 	"APP_VERSION",
 }
 
@@ -167,6 +171,18 @@ func LoadFrom(
 		}
 	}
 
+	allowInsecureHTTP := false
+
+	switch strings.TrimSpace(raw.AllowInsecureHTTP) {
+	case "", "false":
+	case "true":
+		allowInsecureHTTP = true
+	default:
+		return Config{}, fmt.Errorf(
+			"ALLOW_INSECURE_HTTP must be true or false",
+		)
+	}
+
 	cfg := Config{
 		Environment:       raw.Environment,
 		Port:              raw.Port,
@@ -175,6 +191,7 @@ func LoadFrom(
 		FilesDir:          raw.FilesDir,
 		MongoDatabase:     raw.MongoDatabase,
 		MongoApplySchemas: applySchemas,
+		AllowInsecureHTTP: allowInsecureHTTP,
 		Version:           raw.Version,
 	}
 	switch cfg.Environment {

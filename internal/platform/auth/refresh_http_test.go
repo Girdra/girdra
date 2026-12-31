@@ -13,6 +13,7 @@ import (
 
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/notification"
+	"girdra.dev/girdra/internal/platform/webproxy"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
 	"github.com/NyeKo-ItL/jwt"
@@ -571,7 +572,9 @@ func TestSessionMetadataStoresOnlyMaskedPeerAddress(t *testing.T) {
 func TestSessionMetadataTrustsOnlyConfiguredProxyAddress(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	context, _ := gin.CreateTestContext(httptest.NewRecorder())
+	context, engine := gin.CreateTestContext(httptest.NewRecorder())
+	webproxy.Trust(engine)
+
 	context.Request = httptest.NewRequest(http.MethodGet, "/", nil)
 	context.Request.RemoteAddr = "172.20.0.2:8080"
 	context.Request.Header.Set("X-Real-IP", "203.0.113.44")
