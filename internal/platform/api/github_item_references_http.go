@@ -445,7 +445,7 @@ func (h *Handler) closeReferencedItem(
 	}
 
 	statuses := list.EffectiveStatuses()
-	if isCompletedStatus(statuses, item.Status) {
+	if productivity.IsFinalStatus(statuses, item.Status) {
 		return nil
 	}
 
@@ -460,7 +460,7 @@ func (h *Handler) closeReferencedItem(
 
 	current := item
 
-	if target.Group == productivity.StatusDone || target.Group == productivity.StatusClosed {
+	if target.Group.IsFinal() {
 		completedAt := time.Now().UTC()
 		if value.MergedAt != nil {
 			completedAt = value.MergedAt.UTC()

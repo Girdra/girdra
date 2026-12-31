@@ -44,7 +44,7 @@ func TestEffectiveStatusesAreDefaultsExceptForProjectionLists(t *testing.T) {
 	plain := OrganizationList{ID: "list"}
 	got := plain.EffectiveStatuses()
 
-	if len(got) != 3 || got[0].Name != "Non commencé" || got[2].Name != "Clôturé" ||
+	if len(got) != 3 || got[0].Name != "Not started" || got[2].Name != "Closed" ||
 		got[2].Group != StatusClosed {
 		t.Fatalf("defaults = %+v", got)
 	}
@@ -172,7 +172,7 @@ func TestRenamingAStatusRenamesItsItemsIncludingArchivedOnes(t *testing.T) {
 func TestRenamingADefaultStatusFollowsItemsOfAListWithoutStoredStatuses(t *testing.T) {
 	service, repo := newStatusService()
 	list := newStatusList(t, service, nil)
-	item := newStatusItem(t, service, list.ID, "A", "En cours")
+	item := newStatusItem(t, service, list.ID, "A", "In progress")
 
 	statuses := DefaultStatuses()
 	statuses[1].Name = "En route"
@@ -193,8 +193,8 @@ func TestNewItemsGoAfterTheLastOneWithRoomToInsertBetween(t *testing.T) {
 	service, _ := newStatusService()
 	list := newStatusList(t, service, nil)
 
-	first := newStatusItem(t, service, list.ID, "A", "Non commencé")
-	second := newStatusItem(t, service, list.ID, "B", "Non commencé")
+	first := newStatusItem(t, service, list.ID, "A", "Not started")
+	second := newStatusItem(t, service, list.ID, "B", "Not started")
 
 	if first.Order != itemOrderStep || second.Order != 2*itemOrderStep {
 		t.Fatalf("rangs = %d, %d", first.Order, second.Order)
@@ -212,13 +212,13 @@ func TestNewItemWithoutStatusStartsInTheFirstColumn(t *testing.T) {
 	list := newStatusList(t, service, nil)
 
 	item, err := service.CreateItem(context.Background(), "owner", list.ID, Item{Type: "task", Title: "A"})
-	if err != nil || item.Status != "Non commencé" {
+	if err != nil || item.Status != "Not started" {
 		t.Fatalf("statut initial = %q, %v", item.Status, err)
 	}
 
 	chosen, err := service.CreateItem(context.Background(), "owner", list.ID,
-		Item{Type: "task", Title: "B", Status: "En cours"})
-	if err != nil || chosen.Status != "En cours" {
+		Item{Type: "task", Title: "B", Status: "In progress"})
+	if err != nil || chosen.Status != "In progress" {
 		t.Fatalf("un statut explicite doit être respecté: %q, %v", chosen.Status, err)
 	}
 }
@@ -276,7 +276,7 @@ func TestItemStatusMustBelongToDestinationList(t *testing.T) {
 		t.Fatalf("création avec statut inconnu : %v", err)
 	}
 
-	item := newStatusItem(t, service, source.ID, "Valide", "En cours")
+	item := newStatusItem(t, service, source.ID, "Valide", "In progress")
 	invalid := item
 
 	invalid.Status = "À tester"

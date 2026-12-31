@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/productivity"
@@ -74,11 +76,14 @@ func (h *Handler) installProductivityDefaults(
 }
 
 const (
-	installTaskName  = "Tâche"
-	installNotesName = "Notes"
-	installCreated   = "created"
-	installPreserved = "preserved"
-	installCommands  = "commands"
+	installTaskName           = "Task"
+	installTemplateName       = "Simple task"
+	installNotesName          = "Notes"
+	installTaskTypeOrigin     = "house:task-type:default:v1"
+	installItemTemplateOrigin = "house:item-template:default:v1"
+	installCreated            = "created"
+	installPreserved          = "preserved"
+	installCommands           = "commands"
 )
 
 func (h *Handler) installTaskConfiguration(
@@ -94,9 +99,8 @@ func (h *Handler) installTaskConfiguration(
 	var task productivity.TaskType
 
 	for _, candidate := range taskTypes {
-		if candidate.Provenance == "house:task-type:default:v1" ||
-			candidate.Name == installTaskName ||
-			candidate.DefaultForLists {
+		if candidate.Provenance == installTaskTypeOrigin || candidate.DefaultForLists ||
+			nameTaken(candidate.Name, installTaskName) {
 			task = candidate
 			report.Actions = append(
 				report.Actions,
@@ -110,10 +114,10 @@ func (h *Handler) installTaskConfiguration(
 	if task.ID == "" {
 		task, err = h.productivityConfiguration.CreateTaskType(ctx, productivity.TaskType{
 			OwnerID: owner, WorkspaceID: workspaceID, Name: installTaskName,
-			SingularName: installTaskName, PluralName: "Tâches", Icon: "check-square",
-			Color: "#64748b", Order: 0, Statuses: []string{"À faire", "En cours", "Terminé"},
+			SingularName: installTaskName, PluralName: "Tasks", Icon: "check-square",
+			Color: "#64748b", Order: 0, Statuses: defaultStatusNames(),
 			Fields:          []string{installNotesName},
-			DefaultForLists: true, Active: true, Provenance: "house:task-type:default:v1",
+			DefaultForLists: true, Active: true, Provenance: installTaskTypeOrigin,
 		})
 		if err != nil {
 			return productivity.TaskType{}, problem(err)
@@ -139,7 +143,7 @@ func (h *Handler) installTaskConfiguration(
 	templateExists := false
 
 	for _, template := range templates {
-		if (template.Provenance == "house:item-template:default:v1" || template.Name == "Tâche simple") &&
+		if (template.Provenance == installItemTemplateOrigin || nameTaken(template.Name, installTemplateName)) &&
 			!template.IsArchived() {
 			templateExists = true
 
@@ -154,8 +158,8 @@ func (h *Handler) installTaskConfiguration(
 
 	if !templateExists {
 		template, createErr := h.productivityConfiguration.CreateItemTemplate(ctx, productivity.ItemTemplate{
-			OwnerID: owner, WorkspaceID: workspaceID, Name: "Tâche simple",
-			ItemType: task.ID, DefaultStatus: "À faire", Provenance: "house:item-template:default:v1",
+			OwnerID: owner, WorkspaceID: workspaceID, Name: installTemplateName,
+			ItemType: task.ID, DefaultStatus: defaultStatusNames()[0], Provenance: installItemTemplateOrigin,
 			Fields: []productivity.FieldDefinition{{Name: installNotesName, Type: productivity.FieldText}},
 		})
 		if createErr != nil {
@@ -223,24 +227,7 @@ func (h *Handler) installListDefaults(
 	}
 
 	if len(list.Statuses) == 0 {
-		for _, status := range task.Statuses {
-			list.Statuses = append(
-				list.Statuses,
-				productivity.ListStatus{Name: status, Group: productivity.StatusActive},
-			)
-		}
-
-		if len(list.Statuses) == 0 {
-			list.Statuses = productivity.DefaultStatuses()
-		} else {
-			// Existing workflows keep their last active column. The new
-			// closed column is appended instead of silently moving existing
-			// tasks into it.
-			list.Statuses = append(
-				list.Statuses,
-				productivity.ListStatus{Name: "Clôturé", Group: productivity.StatusClosed},
-			)
-		}
+		list.Statuses = installedStatuses(task.Statuses)
 
 		list, err = h.organization.UpdateList(ctx, list)
 		if err != nil {
@@ -315,7 +302,7 @@ func (h *Handler) installViewsAndCommand(
 		}
 
 		list.Commands = append(list.Commands, productivity.ListCommand{
-			ID: "create-task", Label: "Nouvelle tâche", Kind: "create-item", ItemType: task.ID,
+			ID: "create-task", Label: "New task", Kind: "create-item", ItemType: task.ID,
 		})
 
 		list, err = h.organization.UpdateList(ctx, list)
@@ -335,6 +322,44 @@ func (h *Handler) installViewsAndCommand(
 	}
 
 	return nil
+}
+
+// nameTaken avoids a second default next to an element that already has its
+// name, or the name that earlier releases gave to the same default.
+func nameTaken(existing, name string) bool {
+	previous := map[string]string{installTaskName: "Tâche", installTemplateName: "Tâche simple"}
+
+	return existing == name || existing == previous[name]
+}
+
+func defaultStatusNames() []string {
+	names := []string{}
+	for _, status := range productivity.DefaultStatuses() {
+		names = append(names, status.Name)
+	}
+
+	return names
+}
+
+// installedStatuses builds the workflow of a list from the status names of a
+// task type. A type only holds names: they are all active, and a closing column
+// is added after them.
+func installedStatuses(names []string) []productivity.ListStatus {
+	defaults := productivity.DefaultStatuses()
+	if len(names) == 0 || slices.Equal(names, defaultStatusNames()) {
+		return defaults
+	}
+
+	closing := defaults[len(defaults)-1]
+	statuses := make([]productivity.ListStatus, 0, len(names)+1)
+
+	for _, name := range names {
+		if !strings.EqualFold(name, closing.Name) {
+			statuses = append(statuses, productivity.ListStatus{Name: name, Group: productivity.StatusActive})
+		}
+	}
+
+	return append(statuses, productivity.ListStatus{Name: closing.Name, Group: closing.Group})
 }
 
 func boolValue(value bool) *bool { return &value }

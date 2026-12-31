@@ -375,7 +375,7 @@ func TestGitHubIssueWebhookCreatesThenUpdatesTheCard(t *testing.T) {
 	)
 
 	item := fixture.organization.items[link.ItemID]
-	if item.Title != "Fuite réparée" || item.Status != "Clôturé" {
+	if item.Title != "Fuite réparée" || item.Status != "Closed" {
 		t.Fatalf("item = %+v", item)
 	}
 }

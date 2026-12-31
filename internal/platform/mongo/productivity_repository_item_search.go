@@ -150,7 +150,7 @@ func (r *ProductivityRepository) searchOrganizationItems(
 	filter := bson.M{
 		"owner_id": owner,
 		"type":     bson.M{"$ne": "resource"},
-		"$text":    bson.M{"$search": textQuery, "$language": "french"},
+		"$text":    bson.M{"$search": textQuery, "$language": searchLanguage},
 	}
 	addOrganizationSearchFilters(filter, listID, itemType, status, includeArchived)
 
@@ -379,7 +379,7 @@ func searchRelatedItemContent(
 	fuzzyOnly bool,
 	scope relatedItemSearchScope,
 ) ([]relatedItemSearchHit, error) {
-	filter["$text"] = bson.M{"$search": textQuery, "$language": "french"}
+	filter["$text"] = bson.M{"$search": textQuery, "$language": searchLanguage}
 
 	cursor, err := collection.Find(
 		ctx,

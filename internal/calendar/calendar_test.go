@@ -366,3 +366,34 @@ func TestWriteLineFoldsWithoutSplittingRunes(t *testing.T) {
 		t.Fatalf("escape = %q", escapeText("a\\b\r\nc\x01"))
 	}
 }
+
+func TestEventsDoNotDependOnStatusNames(t *testing.T) {
+	for name, names := range map[string][3]string{
+		"English": {"To do", "Done", "Closed"},
+		"French":  {"À faire", "Terminé", "Fermé"},
+		"custom":  {"Terminé", "Lune", "Mars"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			organization := memoryOrganization{
+				lists: map[string]productivity.OrganizationList{"list": {
+					ID: "list", OwnerID: owner, Name: "L", Statuses: []productivity.ListStatus{
+						{Name: names[0], Group: productivity.StatusActive},
+						{Name: names[1], Group: productivity.StatusDone},
+						{Name: names[2], Group: productivity.StatusClosed},
+					},
+				}},
+				items: map[string][]productivity.Item{"list": {
+					{ID: "open", Title: "A", Status: names[0], DueAt: day("2026-12-01T00:00:00Z")},
+					{ID: "done", Title: "B", Status: names[1], DueAt: day("2026-12-01T00:00:00Z")},
+					{ID: "closed", Title: "C", Status: names[2], DueAt: day("2026-12-01T00:00:00Z")},
+				}},
+			}
+			service := NewServiceWith(&MemoryRepository{}, organization, fixedClock{})
+
+			events, err := service.Events(context.Background(), Feed{UserID: owner, ListIDs: []string{"list"}})
+			if err != nil || len(events) != 1 || events[0].UID != "open" {
+				t.Fatalf("events = %+v, %v", events, err)
+			}
+		})
+	}
+}

@@ -54,8 +54,8 @@ func TestOrganizationItemReadIndexesCoverItemLookupsAndListOrdering(t *testing.T
 		}
 	}
 
-	if textIndex.DefaultLanguage == nil || *textIndex.DefaultLanguage != "french" {
-		t.Fatalf("item text index must stem French text: %+v", textIndex)
+	if textIndex.DefaultLanguage == nil || *textIndex.DefaultLanguage != searchLanguage {
+		t.Fatalf("item text index must not favour one language: %+v", textIndex)
 	}
 
 	idempotency := options.IndexOptions{}
@@ -100,7 +100,7 @@ func TestItemCommentReadIndexesBoundOwnerItemArchiveAndOrderLookup(t *testing.T)
 	}
 }
 
-func TestItemAttachmentSearchIndexIsOwnerScopedAndFrench(t *testing.T) {
+func TestItemAttachmentSearchIndexIsOwnerScopedAndLanguageNeutral(t *testing.T) {
 	model := itemAttachmentSearchIndexes()[0]
 	got := indexKeyPaths([]driverMongo.IndexModel{model})
 
@@ -116,8 +116,8 @@ func TestItemAttachmentSearchIndexIsOwnerScopedAndFrench(t *testing.T) {
 		}
 	}
 
-	if indexOptions.DefaultLanguage == nil || *indexOptions.DefaultLanguage != "french" {
-		t.Fatalf("attachment text index must use French language: %+v", indexOptions)
+	if indexOptions.DefaultLanguage == nil || *indexOptions.DefaultLanguage != searchLanguage {
+		t.Fatalf("attachment text index must not favour one language: %+v", indexOptions)
 	}
 }
 

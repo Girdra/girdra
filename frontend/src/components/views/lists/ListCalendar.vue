@@ -61,11 +61,7 @@ function goToday() {
 }
 const tone = (item: OrganizationItem) =>
   toneOf(statuses.value.find((status) => status.name === item.status)?.color)
-const kind = (item: OrganizationItem) =>
-  statusKind(
-    statuses.value.find((status) => status.name === item.status)?.group ?? 'unknown',
-    item.status,
-  )
+const kind = (item: OrganizationItem) => statusKind(statuses.value, item.status)
 const shown = (day: string) => {
   const entries = grouped.value.byDay.get(day) ?? []
   return expandedDay.value === day ? entries : entries.slice(0, MAX_PER_DAY)

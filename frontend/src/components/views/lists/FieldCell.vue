@@ -6,7 +6,7 @@ import FieldRelation from '@/components/views/lists/FieldRelation.vue'
 import FieldOptions from '@/components/views/lists/FieldOptions.vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import PriorityFlag from '@/components/ds/PriorityFlag.vue'
-import type { Priority } from '@/components/ds/PriorityFlag.vue'
+import { PRIORITY_PROVENANCE, priorityLevel } from '@/lib/priority'
 import type { CustomValue, OrganizationField } from '@/lib/api'
 import { fieldDisplay, fieldDraft, fieldValueFrom } from '@/lib/customFields'
 import { relationPath } from '@/lib/sourceLinks'
@@ -95,11 +95,15 @@ function commit(raw: string | boolean) {
     </span>
   </span>
   <div
-    v-else-if="field.type === 'select' && field.provenance === 'standard:priority'"
+    v-else-if="field.type === 'select' && field.provenance === PRIORITY_PROVENANCE"
     class="flex min-w-0 flex-wrap items-center gap-1"
     data-no-drag
   >
-    <PriorityFlag v-if="value?.option" :level="value.option as Priority" />
+    <PriorityFlag
+      v-if="value?.option"
+      :label="value.option"
+      :level="priorityLevel(field.options, value.option)"
+    />
     <SelectField
       :id="id"
       :model-value="value?.option ?? ''"

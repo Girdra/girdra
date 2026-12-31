@@ -24,7 +24,7 @@ const options = computed(() => {
 })
 const current = computed(() => props.statuses.find((s) => s.name === props.modelValue))
 const tone = computed(() => toneOf(current.value?.color) ?? 'slate')
-const kind = computed(() => statusKind(current.value?.group ?? 'unknown', props.modelValue))
+const kind = computed(() => statusKind(props.statuses, props.modelValue))
 </script>
 
 <template>

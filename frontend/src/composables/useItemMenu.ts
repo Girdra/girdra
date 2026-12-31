@@ -5,6 +5,7 @@ import { siblingPosition } from '@/lib/hierarchy'
 import type { useItemActions } from '@/composables/useItemActions'
 import { locateList } from '@/composables/useListLocation'
 import { itemParam } from '@/lib/locations'
+import { priorityField } from '@/lib/priority'
 import { useAuth } from '@/composables/useAuth'
 import { useShareDialog } from '@/composables/useShareDialog'
 
@@ -59,9 +60,7 @@ export function useItemMenu(context: ItemMenuContext) {
     context.router.resolve(locateList(item.listId, { item: itemParam(item) })).fullPath
 
   function priorityOf(item: OrganizationItem) {
-    const field = context
-      .fields()
-      .find((entry) => entry.type === 'select' && /priorit/i.test(entry.name) && !entry.archivedAt)
+    const field = priorityField(context.fields())
     if (!field?.options?.length) return undefined
     return {
       fieldId: field.id,

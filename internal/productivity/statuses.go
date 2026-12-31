@@ -44,12 +44,28 @@ type StatusSet struct {
 	Statuses []ListStatus `json:"statuses"`
 }
 
+// ListDefaults are the values an instance gives to its new lists. They are
+// copied on the list at creation, so that all the lists of an instance created
+// with other defaults keep the same vocabulary. Empty values mean the built-in ones.
+type ListDefaults struct {
+	Statuses        []ListStatus
+	PriorityOptions []string
+}
+
+// ListDefaultsRepository reads the defaults recorded for the instance, when
+// they differ from the built-in ones.
+type ListDefaultsRepository interface {
+	ListDefaults(ctx context.Context) (ListDefaults, error)
+}
+
 // DefaultStatuses are offered by every list that has no statuses of its own.
+// Items store the name of their status: changing a name here requires a
+// migration that first writes the previous defaults on the existing lists.
 func DefaultStatuses() []ListStatus {
 	return []ListStatus{
-		{ID: defaultStatusIDPrefix + "todo", Name: "Non commencé", Color: "gray", Group: StatusActive},
-		{ID: defaultStatusIDPrefix + "doing", Name: "En cours", Color: "blue", Group: StatusActive},
-		{ID: defaultStatusIDPrefix + "done", Name: "Clôturé", Color: "green", Group: StatusClosed},
+		{ID: defaultStatusIDPrefix + "todo", Name: "Not started", Color: "gray", Group: StatusActive},
+		{ID: defaultStatusIDPrefix + "doing", Name: "In progress", Color: "blue", Group: StatusActive},
+		{ID: defaultStatusIDPrefix + "done", Name: "Closed", Color: "green", Group: StatusClosed},
 	}
 }
 
@@ -65,6 +81,84 @@ func (l OrganizationList) EffectiveStatuses() []ListStatus {
 	}
 
 	return DefaultStatuses()
+}
+
+// StatusGroupOf returns the group of a status of a list. The definition of the
+// list decides; the name is read only when the list no longer defines it. A
+// status defined without a group (old data) is active.
+func StatusGroupOf(statuses []ListStatus, name string) StatusGroup {
+	for _, status := range statuses {
+		if status.Name == name {
+			return status.definedGroup()
+		}
+	}
+
+	return legacyStatusGroup(name)
+}
+
+// IsFinalStatus tells whether a status ends the work: done or closed.
+func IsFinalStatus(statuses []ListStatus, name string) bool {
+	return StatusGroupOf(statuses, name).IsFinal()
+}
+
+// IsFinal tells whether the statuses of the group end the work.
+func (g StatusGroup) IsFinal() bool { return g == StatusDone || g == StatusClosed }
+
+// FirstStatusName is the first status of a group in the order of the list, or
+// an empty name when the group has none.
+func FirstStatusName(statuses []ListStatus, group StatusGroup) string {
+	for _, status := range statuses {
+		if status.definedGroup() == group {
+			return status.Name
+		}
+	}
+
+	return ""
+}
+
+func (s ListStatus) definedGroup() StatusGroup {
+	if s.Group == "" {
+		return StatusActive
+	}
+
+	return s.Group
+}
+
+// legacyStatusGroup is the only place that reads the meaning of a status from
+// its name. Old items and linked sources may carry a final status that their
+// list does not define; the names are those the application wrote before
+// statuses had a group. Do not add names or translations: a status defined by a
+// list has a group.
+func legacyStatusGroup(name string) StatusGroup {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "done", "terminé":
+		return StatusDone
+	case "fermé", "clôturé":
+		return StatusClosed
+	default:
+		return ""
+	}
+}
+
+// applyListDefaults copies the defaults of the instance on a new list.
+func (s *OrganizationService) applyListDefaults(ctx context.Context, list *OrganizationList) error {
+	repository, ok := s.repository.(ListDefaultsRepository)
+	if !ok {
+		return nil
+	}
+
+	defaults, err := repository.ListDefaults(ctx)
+	if err != nil {
+		return err
+	}
+
+	if len(list.Statuses) == 0 && list.Capability != ListCapabilityProjected {
+		list.Statuses = defaults.Statuses
+	}
+
+	list.PriorityOptions = defaults.PriorityOptions
+
+	return nil
 }
 
 // validateItemStatus checks the destination workflow using its configured names.

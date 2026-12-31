@@ -35,9 +35,9 @@ const baseTaskSource = {
 
 const STARTERS: TaskTypeInput[] = [
   {
-    name: 'Tâche',
-    singularName: 'Tâche',
-    pluralName: 'Tâches',
+    name: 'Task',
+    singularName: 'Task',
+    pluralName: 'Tasks',
     icon: 'check',
     color: 'brand',
     defaultForLists: true,
@@ -50,7 +50,7 @@ const STARTERS: TaskTypeInput[] = [
     icon: 'file-text',
     color: 'blue',
   },
-  { name: 'Idée', singularName: 'Idée', pluralName: 'Idées', icon: 'lightbulb', color: 'amber' },
+  { name: 'Idea', singularName: 'Idea', pluralName: 'Ideas', icon: 'lightbulb', color: 'amber' },
 ]
 
 onMounted(() => void types.load())
@@ -154,7 +154,7 @@ const defaultStatus = (type: TaskType) => type.statuses[0]
       description="Créez vos types, ou partez des types courants."
     >
       <Button :disabled="busy" @click="createStarters">
-        Ajouter Tâche, Bug, User Story et Idée
+        Ajouter Task, Bug, User Story et Idea
       </Button>
       <Button variant="outline" @click="openCreate">Créer un type</Button>
     </EmptyState>

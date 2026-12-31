@@ -64,6 +64,7 @@ type organizationListDTO struct {
 	SharedWith              []string                    `bson:"shared_with"`
 	TagOptions              []string                    `bson:"tag_options,omitempty"`
 	StandardPriorityDefault string                      `bson:"standard_priority_default,omitempty"`
+	PriorityOptions         []string                    `bson:"priority_options,omitempty"`
 	StandardTagsDefault     []string                    `bson:"standard_tags_default,omitempty"`
 	Commands                []listCommandDTO            `bson:"commands"`
 	Statuses                []listStatusDTO             `bson:"statuses,omitempty"`

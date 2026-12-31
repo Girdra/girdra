@@ -169,7 +169,7 @@ const shownColumns = computed(() =>
   ),
 )
 const emptyCount = computed(() => props.columns.filter((entry) => !entry.items.length).length)
-const kindOf = (col: BoardColumn) => statusKind(col.group, col.label)
+const kindOf = (col: BoardColumn) => statusKind(props.statuses, col.key)
 const root = ref<HTMLElement | null>(null)
 useFlip(root)
 </script>

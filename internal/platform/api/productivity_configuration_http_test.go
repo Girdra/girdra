@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -832,6 +833,11 @@ func TestProductivityInstallHTTPIsIdempotentAndPreservesListCustomization(t *tes
 			len(repository.fields),
 			len(repository.views),
 		)
+	}
+
+	if !slices.Equal(repository.list.Statuses, productivity.DefaultStatuses()) ||
+		repository.list.Commands[0].Label != "New task" {
+		t.Fatalf("installed defaults are not the built-in English ones: %#v", repository.list)
 	}
 
 	repository.list.Commands = append(

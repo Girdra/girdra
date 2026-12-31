@@ -368,13 +368,15 @@ func statusGroups(list productivity.OrganizationList) map[string]productivity.St
 		add(set.Statuses)
 	}
 
-	add(productivity.DefaultStatuses())
-
 	return groups
 }
 
-func closedGroup(group productivity.StatusGroup) bool {
-	return group == productivity.StatusDone || group == productivity.StatusClosed
+func isFinalItemStatus(groups map[string]productivity.StatusGroup, name string) bool {
+	if group, defined := groups[strings.ToLower(strings.TrimSpace(name))]; defined {
+		return group.IsFinal()
+	}
+
+	return productivity.IsFinalStatus(nil, name)
 }
 
 func eventFor(
@@ -383,7 +385,7 @@ func eventFor(
 	groups map[string]productivity.StatusGroup,
 ) (Event, bool) {
 	if item.IsArchived() || item.CompletedAt != nil ||
-		closedGroup(groups[strings.ToLower(strings.TrimSpace(item.Status))]) {
+		isFinalItemStatus(groups, item.Status) {
 		return Event{}, false
 	}
 
@@ -391,7 +393,7 @@ func eventFor(
 	title := item.Title
 
 	if source := item.Source; source != nil {
-		if source.Archived || source.CompletedAt != nil || closedGroup(source.StatusGroup) {
+		if source.Archived || source.CompletedAt != nil || source.StatusGroup.IsFinal() {
 			return Event{}, false
 		}
 

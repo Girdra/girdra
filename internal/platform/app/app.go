@@ -278,17 +278,17 @@ func (e recurrenceTaskExecutor) Execute(
 		return nil
 	}
 
-	status := rule.NextStatus
-	if status == "" {
-		status = "À faire"
-	}
-
 	itemID := rule.ItemID
 	if itemID == "" {
 		itemID = rule.TargetID
 	}
 
 	item, err := e.organization.GetItem(ctx, rule.OwnerID, itemID)
+	if err != nil {
+		return err
+	}
+
+	status, err := e.nextStatus(ctx, rule, item)
 	if err != nil {
 		return err
 	}
@@ -344,6 +344,35 @@ func (e recurrenceTaskExecutor) Execute(
 	_, err = e.recurrences.RebindTarget(ctx, rule.OwnerID, rule.ID, rule.Version, nextItem.ID)
 
 	return err
+}
+
+// nextStatus is the status of the next occurrence: the one chosen in the rule,
+// or else the first active status of the list that receives it.
+func (e recurrenceTaskExecutor) nextStatus(
+	ctx context.Context,
+	rule recurrence.Rule,
+	item productivity.Item,
+) (string, error) {
+	if rule.NextStatus != "" {
+		return rule.NextStatus, nil
+	}
+
+	listID := item.ListID
+	if rule.Strategy == recurrence.NewTask {
+		listID = rule.ListID
+	}
+
+	list, err := e.organization.GetList(ctx, rule.OwnerID, listID)
+	if err != nil {
+		return "", err
+	}
+
+	status := productivity.FirstStatusName(list.EffectiveStatuses(), productivity.StatusActive)
+	if status == "" {
+		return "", fmt.Errorf("%w: aucun statut actif dans la liste", domain.ErrInvalid)
+	}
+
+	return status, nil
 }
 
 func NewResolvedOrganizationService(

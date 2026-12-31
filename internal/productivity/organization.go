@@ -6,6 +6,7 @@ import (
 	"math"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -63,7 +64,10 @@ const (
 	standardPriorityProvenance = "standard:priority"
 )
 
-var standardPriorityOptions = []string{"Urgente", "Haute", "Normale", "Basse"}
+// defaultPriorityOptions go from the most to the least urgent: the rank carries
+// the level, never the label. Items store the label: changing one here requires
+// a migration that first writes the previous options on the existing lists.
+var defaultPriorityOptions = []string{"Urgent", "High", "Normal", "Low"}
 
 type CustomValue struct {
 	Type     FieldType      `json:"type"`
@@ -96,8 +100,11 @@ type OrganizationList struct {
 	SharedWith              []string
 	TagOptions              []string `json:"-"`
 	StandardPriorityDefault string   `json:"-"`
-	StandardTagsDefault     []string `json:"-"`
-	Commands                []ListCommand
+	// PriorityOptions are the priority labels of the list, from the most to the
+	// least urgent. Empty means defaultPriorityOptions.
+	PriorityOptions     []string `json:"-"`
+	StandardTagsDefault []string `json:"-"`
+	Commands            []ListCommand
 	// Statuses are the workflow columns of the list. Empty means "defaults": the
 	// read side then offers DefaultStatuses, and nothing is stored until the user edits them.
 	Statuses   []ListStatus
@@ -801,6 +808,10 @@ func (s *OrganizationService) CreateList(
 		return OrganizationList{}, err
 	}
 
+	if err := s.applyListDefaults(ctx, &list); err != nil {
+		return OrganizationList{}, err
+	}
+
 	placed, folder, err := s.resolvePlacement(ctx, owner, list.SpaceID, list.FolderID)
 	if err != nil {
 		return OrganizationList{}, err
@@ -865,7 +876,7 @@ func (s *OrganizationService) UpdateList(ctx context.Context, list OrganizationL
 	list.Version++
 
 	list.CreatedAt, list.Archive = cur.CreatedAt, cur.Archive
-	list.TagOptions = cur.TagOptions
+	list.TagOptions, list.PriorityOptions = cur.TagOptions, cur.PriorityOptions
 	list.StandardPriorityDefault, list.StandardTagsDefault = cur.StandardPriorityDefault, cur.StandardTagsDefault
 
 	list.Capability, list.Provenance = cur.Capability, cur.Provenance
@@ -1796,8 +1807,8 @@ func (s *OrganizationService) applyStatusChanges(
 }
 
 func itemNewlyCompleted(before Item, beforeStatuses []ListStatus, after Item, afterStatuses []ListStatus) bool {
-	wasComplete := before.CompletedAt != nil || itemStatusComplete(beforeStatuses, before.Status)
-	isComplete := after.CompletedAt != nil || itemStatusComplete(afterStatuses, after.Status)
+	wasComplete := before.CompletedAt != nil || IsFinalStatus(beforeStatuses, before.Status)
+	isComplete := after.CompletedAt != nil || IsFinalStatus(afterStatuses, after.Status)
 
 	return !wasComplete && isComplete
 }
@@ -1961,8 +1972,8 @@ func prepareBulkItem(
 	}
 
 	if changes.Status != nil {
-		wasComplete := itemStatusComplete(statuses, current.Status)
-		isComplete := itemStatusComplete(statuses, *changes.Status)
+		wasComplete := IsFinalStatus(statuses, current.Status)
+		isComplete := IsFinalStatus(statuses, *changes.Status)
 
 		updated.Status = *changes.Status
 		if isComplete && !wasComplete && updated.CompletedAt == nil {
@@ -2016,16 +2027,6 @@ func prepareBulkItem(
 	updated.UpdatedAt = now
 
 	return updated, nil
-}
-
-func itemStatusComplete(statuses []ListStatus, name string) bool {
-	for _, status := range statuses {
-		if status.Name == name {
-			return status.Group == StatusDone || status.Group == StatusClosed
-		}
-	}
-
-	return name == "Terminé" || name == "Fermé"
 }
 
 // normalizeItemFields keeps the wire format small and applies defaults from the
@@ -2235,6 +2236,14 @@ func standardPriorityFieldID(listID string) string { return "standard:priority:"
 func StandardTagsFieldID(listID string) string     { return standardTagsFieldID(listID) }
 func StandardPriorityFieldID(listID string) string { return standardPriorityFieldID(listID) }
 
+func standardPriorityOptions(list OrganizationList) []string {
+	if len(list.PriorityOptions) > 0 {
+		return slices.Clone(list.PriorityOptions)
+	}
+
+	return slices.Clone(defaultPriorityOptions)
+}
+
 func standardFields(list OrganizationList) []FieldDefinition {
 	var priorityDefault, tagsDefault *CustomValue
 	if list.StandardPriorityDefault != "" {
@@ -2249,7 +2258,7 @@ func standardFields(list OrganizationList) []FieldDefinition {
 		{
 			ID: standardPriorityFieldID(list.ID), ListID: list.ID, OwnerID: list.OwnerID,
 			Name: standardPriorityName, Type: FieldSelect, Provenance: standardPriorityProvenance,
-			Options: append([]string(nil), standardPriorityOptions...), Default: priorityDefault, Version: 1, Order: -2,
+			Options: standardPriorityOptions(list), Default: priorityDefault, Version: 1, Order: -2,
 		},
 		{
 			ID: standardTagsFieldID(list.ID), ListID: list.ID, OwnerID: list.OwnerID,
@@ -2364,7 +2373,7 @@ func (s *OrganizationService) UpdateField(ctx context.Context, field FieldDefini
 
 	if cur.ID == standardPriorityFieldID(cur.ListID) {
 		if field.ListID != cur.ListID || field.Type != FieldSelect ||
-			!reflect.DeepEqual(field.Options, standardPriorityOptions) {
+			!reflect.DeepEqual(field.Options, cur.Options) {
 			return FieldDefinition{}, fmt.Errorf("%w: le champ Priorité standard est prédéfini", domain.ErrInvalid)
 		}
 

@@ -1,7 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { initials } from '@/lib/people'
-import { statusKind } from '@/lib/statusKind'
 import { toneOf } from '@/lib/tones'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import AvatarStack from './AvatarStack.vue'
@@ -45,22 +44,6 @@ describe('StatusIcon', () => {
   })
 })
 
-describe('statusKind', () => {
-  it('suit le groupe du statut', () => {
-    expect(statusKind('done')).toBe('done')
-    expect(statusKind('closed')).toBe('later')
-  })
-
-  it('affine les statuts actifs par leur nom', () => {
-    expect(statusKind('active', 'À faire')).toBe('todo')
-    expect(statusKind('active', 'En cours')).toBe('doing')
-    expect(statusKind('active', 'En revue')).toBe('review')
-    expect(statusKind('active', 'Bloqué par le syndic')).toBe('blocked')
-    expect(statusKind('active', 'Plus tard')).toBe('later')
-    expect(statusKind('unknown')).toBe('todo')
-  })
-})
-
 describe('toneOf', () => {
   it('reconnaît les teintes et les anciens noms de palette', () => {
     expect(toneOf('green')).toBe('green')
@@ -73,16 +56,21 @@ describe('toneOf', () => {
 })
 
 describe('PriorityFlag', () => {
-  it('écrit le niveau en toutes lettres', () => {
-    const urgent = mount(PriorityFlag, { props: { level: 'urgent' } })
-    expect(urgent.text()).toBe('Urgente')
-    const low = mount(PriorityFlag, { props: { level: 'low' } })
-    expect(low.text()).toBe('Basse')
+  it('écrit le libellé de la liste en toutes lettres', () => {
+    for (const label of ['Urgent', 'Urgente', 'P0'])
+      expect(mount(PriorityFlag, { props: { label, level: 'urgent' } }).text()).toBe(label)
+  })
+
+  it('tire la teinte et le drapeau plein du niveau, pas du libellé', () => {
+    const urgent = mount(PriorityFlag, { props: { label: 'Basse', level: 'urgent' } })
+    expect(urgent.get('svg').classes()).toContain('fill-current')
+    const unknown = mount(PriorityFlag, { props: { label: 'Urgente' } })
+    expect(unknown.get('svg').classes()).not.toContain('fill-current')
   })
 
   it('garde un nom accessible en mode compact', () => {
-    const wrapper = mount(PriorityFlag, { props: { level: 'high', compact: true } })
-    expect(wrapper.get('.sr-only').text()).toBe('Priorité haute')
+    const wrapper = mount(PriorityFlag, { props: { label: 'High', level: 'high', compact: true } })
+    expect(wrapper.get('.sr-only').text()).toBe('Priorité high')
   })
 })
 

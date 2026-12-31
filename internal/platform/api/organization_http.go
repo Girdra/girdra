@@ -1032,8 +1032,8 @@ func (h *Handler) applyStatusRecurrence(
 		return productivity.Item{}, err
 	}
 
-	if !isCompletedStatus(list.EffectiveStatuses(), updated.Status) ||
-		isCompletedStatus(list.EffectiveStatuses(), current.Status) {
+	if !productivity.IsFinalStatus(list.EffectiveStatuses(), updated.Status) ||
+		productivity.IsFinalStatus(list.EffectiveStatuses(), current.Status) {
 		return updated, nil
 	}
 

@@ -132,7 +132,7 @@ func TestOrganizationHTTPUpdatesPullRequestClosingStatus(t *testing.T) {
 		ID: "list-1", OwnerID: "development@local", Name: "Développement",
 		Domain: "follow_up_list", Visibility: productivity.VisibilityPrivate, Version: 1,
 		Statuses: []productivity.ListStatus{
-			{ID: "doing", Name: "En cours", Group: productivity.StatusActive},
+			{ID: "doing", Name: "In progress", Group: productivity.StatusActive},
 			{ID: "testing", Name: "À tester", Group: productivity.StatusActive},
 		},
 	}
@@ -1358,7 +1358,7 @@ func TestOrganizationHTTPCreatesAFieldFromTheMinimalPayloadOfTheViewsDialog(t *t
 
 		foundPriority = field.Name == "Priorité" && field.Type == "select" &&
 			field.Provenance == "standard:priority" &&
-			strings.Join(field.Options, ",") == "Urgente,Haute,Normale,Basse"
+			strings.Join(field.Options, ",") == "Urgent,High,Normal,Low"
 	}
 
 	if !foundPriority {
@@ -1681,7 +1681,7 @@ func TestOrganizationHTTPOfflineReplayRejectsStaleItemVersion(t *testing.T) {
 			http.MethodPut,
 			server.URL+"/api/v1/items/item-1",
 			strings.NewReader(
-				`{"listId":"list-1","type":"task","title":"`+title+`","description":"","status":"Non commencé","order":0,"dueAt":null,"completedAt":null,"owner":"","fields":{},"showPullRequestBadge":true,"version":1}`,
+				`{"listId":"list-1","type":"task","title":"`+title+`","description":"","status":"Not started","order":0,"dueAt":null,"completedAt":null,"owner":"","fields":{},"showPullRequestBadge":true,"version":1}`,
 			),
 		)
 		if err != nil {
@@ -2211,8 +2211,8 @@ func TestOrganizationHTTPStatusesDefaultsEditingAndItemRank(t *testing.T) {
 		t.Fatalf("create list = %d", got)
 	}
 
-	if len(list.Statuses) != 3 || list.Statuses[0].Name != "Non commencé" ||
-		list.Statuses[2].Name != "Clôturé" || list.Statuses[2].Group != productivity.StatusClosed {
+	if len(list.Statuses) != 3 || list.Statuses[0].Name != "Not started" ||
+		list.Statuses[2].Name != "Closed" || list.Statuses[2].Group != productivity.StatusClosed {
 		t.Fatalf("une liste sans statut propre doit exposer les statuts par défaut: %+v", list.Statuses)
 	}
 
@@ -2225,7 +2225,7 @@ func TestOrganizationHTTPStatusesDefaultsEditingAndItemRank(t *testing.T) {
 	call(
 		http.MethodPost,
 		"/api/v1/items?listId="+list.ID,
-		`{"type":"task","title":"Peindre","status":"En cours"}`,
+		`{"type":"task","title":"Peindre","status":"In progress"}`,
 		&first,
 	)
 	call(http.MethodPost, "/api/v1/items?listId="+list.ID, `{"type":"task","title":"Poser"}`, &second)
@@ -2355,7 +2355,7 @@ func TestOrganizationHTTPRejectsUnknownItemStatus(t *testing.T) {
 	}
 	repo.items["item-1"] = productivity.Item{
 		ID: "item-1", ListID: "list-1", OwnerID: "development@local",
-		Type: "task", Title: "Travail", Status: "En cours", Version: 1,
+		Type: "task", Title: "Travail", Status: "In progress", Version: 1,
 	}
 
 	request, err := http.NewRequest(http.MethodPut, server.URL+"/api/v1/items/item-1",
@@ -2377,7 +2377,7 @@ func TestOrganizationHTTPRejectsUnknownItemStatus(t *testing.T) {
 		t.Fatalf("statut HTTP = %d, attendu 422", response.StatusCode)
 	}
 
-	if item := repo.items["item-1"]; item.Status != "En cours" || item.Version != 1 {
+	if item := repo.items["item-1"]; item.Status != "In progress" || item.Version != 1 {
 		t.Fatalf("élément modifié malgré le refus : %+v", item)
 	}
 }

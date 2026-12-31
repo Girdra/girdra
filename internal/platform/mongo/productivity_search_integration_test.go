@@ -583,7 +583,7 @@ func TestProductivitySearchRelatedCandidateCapAppliesListFilterBeforeLimiting(t 
 		ctx,
 		bson.M{
 			"owner_id": owner,
-			"$text":    bson.M{"$search": query, "$language": "french"},
+			"$text":    bson.M{"$search": query, "$language": searchLanguage},
 		},
 		options.Find().
 			SetProjection(bson.M{"id": 1}).
@@ -703,7 +703,7 @@ func TestProductivitySearchRelatedValidationContinuesPastTwoHundredPartialTokens
 		ctx,
 		bson.M{
 			"owner_id": "search-partial-owner",
-			"$text":    bson.M{"$search": "compte rendu", "$language": "french"},
+			"$text":    bson.M{"$search": "compte rendu", "$language": searchLanguage},
 		},
 		options.Find().
 			SetProjection(bson.M{"id": 1}).

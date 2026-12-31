@@ -30,7 +30,7 @@ func newDependencyService(t *testing.T) (*OrganizationService, *itemLinksMemory,
 		item.Type = "task"
 
 		if item.Status == "" || item.Status == "À faire" {
-			item.Status = "Non commencé"
+			item.Status = "Not started"
 		}
 
 		repository.items[id] = item
@@ -72,7 +72,7 @@ func TestItemLinkBadgesCountOpenBlockersAndRelations(t *testing.T) {
 
 	// Un bloquant terminé ne bloque plus ; un item archivé disparaît des relations.
 	done := repository.items["a"]
-	done.Status = "Clôturé"
+	done.Status = "Closed"
 	repository.items["a"] = done
 
 	archived := repository.items["c"]
@@ -104,7 +104,7 @@ func TestCompletingBlockerNotifiesDependentOnce(t *testing.T) {
 	ctx := context.Background()
 
 	blocker := repository.items["a"]
-	blocker.Status = "En cours"
+	blocker.Status = "In progress"
 
 	updated, err := service.UpdateItem(ctx, blocker)
 	if err != nil {
@@ -115,7 +115,7 @@ func TestCompletingBlockerNotifiesDependentOnce(t *testing.T) {
 		t.Fatalf("notification sans clôture: %+v", spy.events)
 	}
 
-	updated.Status = "Clôturé"
+	updated.Status = "Closed"
 	if _, err = service.UpdateItem(ctx, updated); err != nil {
 		t.Fatal(err)
 	}

@@ -197,11 +197,7 @@ function toggleGroup(key: string, hasItems: boolean) {
   }
   expandedEmptyGroups.value = toggle(expandedEmptyGroups.value, key)
 }
-const kindOf = (item: OrganizationItem) =>
-  statusKind(
-    statuses.value.find((status) => status.name === item.status)?.group ?? 'unknown',
-    item.status,
-  )
+const kindOf = (item: OrganizationItem) => statusKind(statuses.value, item.status)
 const toneFor = (item: OrganizationItem) =>
   toneOf(statuses.value.find((status) => status.name === item.status)?.color)
 
@@ -209,7 +205,7 @@ const toneFor = (item: OrganizationItem) =>
 const groupStatus = (label: string) =>
   props.groupBy === 'status' ? statuses.value.find((status) => status.name === label) : undefined
 const groupPill = (label: string) => SOFT_TONE[toneOf(groupStatus(label)?.color) ?? 'slate']
-const groupKind = (label: string) => statusKind(groupStatus(label)?.group ?? 'unknown', label)
+const groupKind = (label: string) => statusKind(statuses.value, label)
 
 async function openAdd(key: string) {
   adding.value = key

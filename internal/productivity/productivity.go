@@ -558,9 +558,9 @@ func (s *Service) EnsureStandardViews(ctx context.Context, owner, listID string)
 		kind ViewKind
 		name string
 	}{
-		{kind: ViewList, name: "Liste"},
+		{kind: ViewList, name: "List"},
 		{kind: ViewBoard, name: "Board"},
-		{kind: ViewTable, name: "Tableau"},
+		{kind: ViewTable, name: "Table"},
 	}
 
 	views := make([]SavedView, 0, len(standard))

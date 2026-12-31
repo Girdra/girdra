@@ -62,11 +62,11 @@ const title = ref('Isolation des combles')
     <section class="grid gap-3" aria-labelledby="ds-small">
       <h2 id="ds-small" class="ds-heading">Priorité, personnes, compteurs, touches</h2>
       <div class="flex flex-wrap items-center gap-4">
-        <PriorityFlag level="urgent" />
-        <PriorityFlag level="high" />
-        <PriorityFlag level="normal" />
-        <PriorityFlag level="low" />
-        <PriorityFlag level="high" compact />
+        <PriorityFlag label="Urgente" level="urgent" />
+        <PriorityFlag label="Haute" level="high" />
+        <PriorityFlag label="Normale" level="normal" />
+        <PriorityFlag label="Basse" level="low" />
+        <PriorityFlag label="Haute" level="high" compact />
         <AvatarStack :people="people" />
         <CountBadge :count="4" tone="brand" />
         <CountBadge :count="240" />

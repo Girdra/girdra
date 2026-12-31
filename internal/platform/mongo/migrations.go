@@ -202,8 +202,11 @@ func (s *mongoMigrationStore) updateLeased(ctx context.Context, lease platformmi
 }
 
 // schemaMigrations lists the changes made after the first public schema.
-func schemaMigrations(_ *Database) []platformmigrations.Migration {
-	return nil
+func schemaMigrations(db *Database) []platformmigrations.Migration {
+	return []platformmigrations.Migration{
+		{Version: 43, Name: "keep-list-defaults", Up: db.keepListDefaults},
+		{Version: 44, Name: "language-neutral-search", Up: db.dropSearchIndexesOfAnotherLanguage},
+	}
 }
 
 func NewMigrationRunner(

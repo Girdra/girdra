@@ -124,7 +124,7 @@ func (s *Service) ApplyStatusTransition(
 
 	nextStatus := rule.NextStatus
 	if nextStatus == "" {
-		nextStatus = statusInGroup(list.EffectiveStatuses(), productivity.StatusActive)
+		nextStatus = productivity.FirstStatusName(list.EffectiveStatuses(), productivity.StatusActive)
 	}
 
 	if nextStatus == "" {
@@ -238,9 +238,9 @@ func (s *Service) complete(
 	item.CompletedAt = &now
 	statuses := list.EffectiveStatuses()
 
-	item.Status = statusInGroup(statuses, productivity.StatusDone)
+	item.Status = productivity.FirstStatusName(statuses, productivity.StatusDone)
 	if item.Status == "" {
-		item.Status = statusInGroup(statuses, productivity.StatusClosed)
+		item.Status = productivity.FirstStatusName(statuses, productivity.StatusClosed)
 	}
 
 	if item.Status == "" {
@@ -281,7 +281,7 @@ func (s *Service) complete(
 
 	nextStatus := rule.NextStatus
 	if nextStatus == "" {
-		nextStatus = statusInGroup(statuses, productivity.StatusActive)
+		nextStatus = productivity.FirstStatusName(statuses, productivity.StatusActive)
 		if nextStatus == "" {
 			return productivity.Item{}, fmt.Errorf("%w: aucun statut actif dans la liste", domain.ErrInvalid)
 		}
@@ -415,19 +415,6 @@ func (s *Service) createNextTask(
 	}
 
 	return updated, nil
-}
-
-func statusInGroup(
-	statuses []productivity.ListStatus,
-	group productivity.StatusGroup,
-) string {
-	for _, status := range statuses {
-		if status.Group == group {
-			return status.Name
-		}
-	}
-
-	return ""
 }
 
 func boolPointer(value bool) *bool { return &value }

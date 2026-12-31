@@ -218,8 +218,7 @@ const assigneesModel = computed({
   },
 })
 const statusColor = (name: string) => props.statuses.find((status) => status.name === name)
-const kindOf = (item: OrganizationItem) =>
-  statusKind(statusColor(item.status)?.group ?? 'unknown', item.status)
+const kindOf = (item: OrganizationItem) => statusKind(props.statuses, item.status)
 const saveStatus = computed(() =>
   props.dirty || props.state === 'saving'
     ? 'Enregistrement en cours'

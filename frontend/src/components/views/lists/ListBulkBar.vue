@@ -5,7 +5,7 @@ import SelectField from '@/components/ds/SelectField.vue'
 import FieldOptions from '@/components/views/lists/FieldOptions.vue'
 import Button from '@/components/ui/Button.vue'
 import PriorityFlag from '@/components/ds/PriorityFlag.vue'
-import type { Priority } from '@/components/ds/PriorityFlag.vue'
+import { PRIORITY_PROVENANCE, priorityLevel } from '@/lib/priority'
 import RelationPicker from '@/components/views/lists/RelationPicker.vue'
 import type { CustomValue, ListStatus, OrganizationField } from '@/lib/api'
 import { fieldValueFrom } from '@/lib/customFields'
@@ -128,8 +128,9 @@ function apply() {
       ]"
     />
     <PriorityFlag
-      v-if="customField?.provenance === 'standard:priority' && draft"
-      :level="draft as Priority"
+      v-if="customField?.provenance === PRIORITY_PROVENANCE && draft"
+      :label="draft"
+      :level="priorityLevel(customField.options, draft)"
     />
     <FieldOptions
       v-else-if="selectedType === 'multi-select' || selectedType === 'tags'"

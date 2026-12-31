@@ -185,7 +185,7 @@ func (s *OrganizationService) openItems(
 
 		result[item.ID] = itemOpenState{
 			exists: true, archived: item.IsArchived(), item: item,
-			open: item.CompletedAt == nil && !itemStatusComplete(listStatuses, item.Status),
+			open: item.CompletedAt == nil && !IsFinalStatus(listStatuses, item.Status),
 		}
 	}
 

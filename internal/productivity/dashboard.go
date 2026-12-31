@@ -389,6 +389,7 @@ func (s *Service) BuildDashboardReadModel(ctx context.Context, owner, dashboardI
 	}
 
 	items := make([]Item, 0)
+	finished := 0
 	resolvedIDs := make([]string, 0, len(dashboard.ListIDs))
 
 	for _, listID := range dashboard.ListIDs {
@@ -417,11 +418,12 @@ func (s *Service) BuildDashboardReadModel(ctx context.Context, owner, dashboardI
 		}
 
 		items = append(items, resolved...)
+		finished += countFinished(resolved, list.EffectiveStatuses())
 	}
 
 	values := make([]WidgetValue, 0, len(dashboard.Widgets))
 	for _, widget := range dashboard.Widgets {
-		value, widgetErr := evaluateWidget(widget, items)
+		value, widgetErr := evaluateWidget(widget, items, finished)
 		if widgetErr != nil {
 			return DashboardReadModel{}, widgetErr
 		}
@@ -581,7 +583,7 @@ func (s *Service) applyDashboardSource(
 	return item, true, nil
 }
 
-func evaluateWidget(widget DashboardWidget, items []Item) (WidgetValue, error) {
+func evaluateWidget(widget DashboardWidget, items []Item, finished int) (WidgetValue, error) {
 	out := WidgetValue{ID: widget.ID, Title: widget.Title, Kind: widget.Kind}
 
 	switch widget.Kind {
@@ -592,7 +594,7 @@ func evaluateWidget(widget DashboardWidget, items []Item) (WidgetValue, error) {
 	case WidgetDistribution:
 		out.ByValue = distributionWidget(widget, items)
 	case WidgetProgress:
-		out.Count, out.Progress = progressWidget(items)
+		out.Count, out.Progress = progressWidget(len(items), finished)
 	case WidgetDeadline:
 		out.DueAt = deadlineWidget(items)
 	}
@@ -675,17 +677,22 @@ func distributionWidget(widget DashboardWidget, items []Item) map[string]int {
 	return result
 }
 
-func progressWidget(items []Item) (int, int) {
-	count := len(items)
-	completed := 0
+// countFinished counts the items of a list that are completed or whose status
+// ends the work. A linked source tells the group of its own status.
+func countFinished(items []Item, statuses []ListStatus) int {
+	finished := 0
 
 	for _, item := range items {
-		if item.CompletedAt != nil || strings.EqualFold(item.Status, "done") ||
-			strings.EqualFold(item.Status, "terminé") {
-			completed++
+		if item.CompletedAt != nil || IsFinalStatus(statuses, item.Status) ||
+			item.Source != nil && item.Source.StatusGroup.IsFinal() {
+			finished++
 		}
 	}
 
+	return finished
+}
+
+func progressWidget(count, completed int) (int, int) {
 	if count == 0 {
 		return 0, 0
 	}

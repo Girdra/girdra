@@ -687,7 +687,7 @@ func TestGitHubIssueSyncCreatesCardsInBackground(t *testing.T) {
 	link := fixture.issueLinks.values[0]
 
 	item := fixture.organization.items[link.ItemID]
-	if item.Status != "En cours" || item.Owner != "" || item.CreatedAt.IsZero() ||
+	if item.Status != "In progress" || item.Owner != "" || item.CreatedAt.IsZero() ||
 		item.Description != "Description source" {
 		t.Fatalf("created Girdra item = %#v", item)
 	}
@@ -720,7 +720,7 @@ func TestGitHubIssueSyncCreatesCardsInBackground(t *testing.T) {
 	}
 
 	if len(fixture.issueLinks.values) != 1 || fixture.issueLinks.values[0].ID != link.ID ||
-		fixture.organization.items[link.ItemID].Status != "Clôturé" {
+		fixture.organization.items[link.ItemID].Status != "Closed" {
 		t.Fatalf(
 			"linked issue was recreated or status stayed stale: %#v %#v",
 			fixture.issueLinks.values,
@@ -748,7 +748,7 @@ func TestGitHubIssueSyncCreatesCardsInBackground(t *testing.T) {
 	}
 
 	item = fixture.organization.items[link.ItemID]
-	if fixture.issueLinks.values[0].State != "closed" || item.Status != "Clôturé" ||
+	if fixture.issueLinks.values[0].State != "closed" || item.Status != "Closed" ||
 		item.Title != "Bug" || item.Description != "Description source" {
 		t.Fatalf("stale snapshot replaced newer source: link=%#v item=%#v", fixture.issueLinks.values[0], item)
 	}
@@ -785,7 +785,7 @@ func TestGitHubIssueSyncUpdatesLinkedCardsWithoutRepositoryListMapping(t *testin
 	organization := productivity.NewOrganizationService(fixture.organization, fixedClock{})
 
 	item, err := organization.CreateItem(context.Background(), "development@local", "dev", productivity.Item{
-		Type: "task", Title: "Bug", Description: "Description source", Status: "En cours",
+		Type: "task", Title: "Bug", Description: "Description source", Status: "In progress",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -815,7 +815,7 @@ func TestGitHubIssueSyncUpdatesLinkedCardsWithoutRepositoryListMapping(t *testin
 	}
 
 	if len(fixture.issueLinks.values) != 1 || fixture.issueLinks.values[0].ID != link.ID ||
-		fixture.organization.items[item.ID].Status != "Clôturé" ||
+		fixture.organization.items[item.ID].Status != "Closed" ||
 		fixture.organization.items[item.ID].GitHubIssueSourceVersion != fixture.issueLinks.values[0].Version {
 		t.Fatalf(
 			"linked card was not updated or an unlinked card was created: %#v %#v",
@@ -845,7 +845,7 @@ func TestGitHubIssueSyncLeavesIssueOwnedByAnotherConnectorUntouched(t *testing.T
 	organization := productivity.NewOrganizationService(fixture.organization, fixedClock{})
 
 	item, err := organization.CreateItem(context.Background(), "development@local", "dev", productivity.Item{
-		Type: "task", Title: "Original", Description: "Original body", Status: "En cours",
+		Type: "task", Title: "Original", Description: "Original body", Status: "In progress",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -871,7 +871,7 @@ func TestGitHubIssueSyncLeavesIssueOwnedByAnotherConnectorUntouched(t *testing.T
 	}
 
 	stored := fixture.organization.items[item.ID]
-	if stored.Title != "Original" || stored.Description != "Original body" || stored.Status != "En cours" ||
+	if stored.Title != "Original" || stored.Description != "Original body" || stored.Status != "In progress" ||
 		fixture.issueLinks.values[0].ConnectorID != "another-connector" {
 		t.Fatalf(
 			"issue owned by another connector was changed: item=%#v link=%#v",
@@ -902,7 +902,7 @@ func TestGitHubIssueSyncDoesNotPersistProjectedResourceFields(t *testing.T) {
 	organization := productivity.NewOrganizationService(fixture.organization, fixedClock{})
 
 	item, err := organization.CreateItem(context.Background(), "development@local", "dev", productivity.Item{
-		Type: "task", Title: "Source title", Description: "Source body", Status: "En cours",
+		Type: "task", Title: "Source title", Description: "Source body", Status: "In progress",
 		DueAt: &dueAt, Resource: &productivity.ResourceRef{Domain: "follow_up_list", ID: "source-item"},
 	})
 	if err != nil {
@@ -930,7 +930,7 @@ func TestGitHubIssueSyncDoesNotPersistProjectedResourceFields(t *testing.T) {
 	}
 
 	stored := fixture.organization.items[item.ID]
-	if stored.Title != "Source title" || stored.Description != "Source body" || stored.Status != "En cours" ||
+	if stored.Title != "Source title" || stored.Description != "Source body" || stored.Status != "In progress" ||
 		stored.DueAt == nil || !stored.DueAt.Equal(dueAt) || stored.Version != item.Version {
 		t.Fatalf("source-projected fields were persisted from GitHub: %#v", stored)
 	}
@@ -990,7 +990,7 @@ func TestGitHubIssueSyncDoesNotRepeatReuseTaskRecurrenceForSameSource(t *testing
 	dueAt := createdAt.Add(24 * time.Hour)
 
 	item, err := organization.CreateItem(context.Background(), "development@local", "dev", productivity.Item{
-		Type: "task", Title: "Recurring issue", Description: "Old body", Status: "En cours", DueAt: &dueAt,
+		Type: "task", Title: "Recurring issue", Description: "Old body", Status: "In progress", DueAt: &dueAt,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -1001,7 +1001,7 @@ func TestGitHubIssueSyncDoesNotRepeatReuseTaskRecurrenceForSameSource(t *testing
 	rule := recurrence.Rule{
 		ID: "rule-1", OwnerID: "development@local", WorkspaceID: "projets", Target: recurrence.Task,
 		TargetID: item.ID, ItemID: item.ID, ListID: "dev", Title: item.Title, Timezone: "UTC",
-		Strategy: recurrence.ReuseTask, NextStatus: "En cours", Frequency: recurrence.Daily,
+		Strategy: recurrence.ReuseTask, NextStatus: "In progress", Frequency: recurrence.Daily,
 		Interval: 1, StartAt: dueAt, Version: 1,
 	}
 	if err := rule.Validate(); err != nil {
@@ -1035,7 +1035,7 @@ func TestGitHubIssueSyncDoesNotRepeatReuseTaskRecurrenceForSameSource(t *testing
 	firstItem := fixture.organization.items[item.ID]
 
 	firstRule := rules.rules[rule.ID]
-	if firstItem.Status != "En cours" || firstItem.GitHubIssueProjectedStatus != "Clôturé" {
+	if firstItem.Status != "In progress" || firstItem.GitHubIssueProjectedStatus != "Closed" {
 		t.Fatalf("first recurrence projection = item=%+v rule=%+v", firstItem, firstRule)
 	}
 
@@ -1044,7 +1044,7 @@ func TestGitHubIssueSyncDoesNotRepeatReuseTaskRecurrenceForSameSource(t *testing
 
 	secondItem := fixture.organization.items[item.ID]
 	if second.IssuesUpdated != 0 || second.IssuesSkipped != 1 ||
-		secondItem.Status != "En cours" || secondItem.DueAt == nil || firstItem.DueAt == nil ||
+		secondItem.Status != "In progress" || secondItem.DueAt == nil || firstItem.DueAt == nil ||
 		!secondItem.DueAt.Equal(*firstItem.DueAt) {
 		t.Fatalf("unchanged source repeated recurrence: run=%+v item=%+v rule=%+v",
 			second, secondItem, rules.rules[rule.ID])
@@ -1059,7 +1059,7 @@ func TestGitHubIssueSyncDoesNotApplyCardBuiltFromStaleLinkVersion(t *testing.T) 
 	organization := productivity.NewOrganizationService(fixture.organization, fixedClock{})
 
 	item, err := organization.CreateItem(context.Background(), "development@local", "dev", productivity.Item{
-		Type: "task", Title: "Current card", Description: "Current body", Status: "En cours",
+		Type: "task", Title: "Current card", Description: "Current body", Status: "In progress",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -1108,7 +1108,7 @@ func TestGitHubIssueSyncDoesNotApplyCardBuiltFromStaleLinkVersion(t *testing.T) 
 	}
 
 	stored := fixture.organization.items[item.ID]
-	if stored.Title != "Current card" || stored.Description != "Current body" || stored.Status != "En cours" {
+	if stored.Title != "Current card" || stored.Description != "Current body" || stored.Status != "In progress" {
 		t.Fatalf("stale link persisted over a recent source: %#v", stored)
 	}
 }

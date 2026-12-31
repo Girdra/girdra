@@ -47,6 +47,7 @@ var (
 	_ productivity.ItemLinkRepository                    = (*ProductivityRepository)(nil)
 	_ productivity.ItemLinkCycleWriteRepository          = (*ProductivityRepository)(nil)
 	_ productivity.OrganizationRepository                = (*ProductivityRepository)(nil)
+	_ productivity.ListDefaultsRepository                = (*ProductivityRepository)(nil)
 	_ productivity.StatusAgeItemRepository               = (*ProductivityRepository)(nil)
 	_ productivity.RelationChoiceItemRepository          = (*ProductivityRepository)(nil)
 	_ productivity.OrganizationItemIdempotencyRepository = (*ProductivityRepository)(nil)

@@ -106,7 +106,7 @@ describe('Paramètres › Types de tâches', () => {
     expect(wrapper.text()).not.toContain('trois types')
     await wrapper
       .findAll('button')
-      .find((button) => button.text().includes('Ajouter Tâche, Bug, User Story et Idée'))!
+      .find((button) => button.text().includes('Ajouter Task, Bug, User Story et Idea'))!
       .trigger('click')
     await settle()
     expect(mocks.createTaskType).toHaveBeenCalledTimes(4)

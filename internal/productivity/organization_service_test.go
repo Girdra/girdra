@@ -941,7 +941,7 @@ func TestListFieldsProjectsStandardPropertiesWithoutSeeding(t *testing.T) {
 		}
 
 		if priority := fieldsByID[standardPriorityFieldID("list")]; priority.Type != FieldSelect ||
-			priority.Name != "Priorité" || !reflect.DeepEqual(priority.Options, standardPriorityOptions) {
+			priority.Name != "Priorité" || !reflect.DeepEqual(priority.Options, defaultPriorityOptions) {
 			t.Fatalf("standard priority field = %+v", priority)
 		}
 	}
@@ -1027,7 +1027,7 @@ func TestListFieldsDoesNotDependOnPersistedStandardDefinitions(t *testing.T) {
 
 	fields, err := service.ListFields(context.Background(), "owner", "list", OrganizationFilter{})
 	if err != nil || len(fields) != 2 || fields[0].Name != "Priorité" ||
-		!reflect.DeepEqual(fields[0].Options, standardPriorityOptions) {
+		!reflect.DeepEqual(fields[0].Options, defaultPriorityOptions) {
 		t.Fatalf("fields=%+v err=%v", fields, err)
 	}
 
@@ -1351,7 +1351,7 @@ func TestOrganizationServiceUpdateItemChecksSourceAndTargetCapabilities(t *testi
 		OwnerID: "owner",
 		Type:    "task",
 		Title:   "Déplacé",
-		Status:  "Non commencé",
+		Status:  "Not started",
 		Version: 1,
 	})
 	if err != nil {

@@ -6,7 +6,6 @@ import (
 
 	"girdra.dev/girdra/internal/access"
 	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
 )
 
 type organizationItemCompleteInput struct {
@@ -51,14 +50,4 @@ func (h *Handler) completeOrganizationItem(
 	}
 
 	return &organizationItemCompleteOutput{Body: presentItem(scope, updated)}, nil
-}
-
-func isCompletedStatus(statuses []productivity.ListStatus, name string) bool {
-	for _, status := range statuses {
-		if status.Name == name {
-			return status.Group == productivity.StatusDone || status.Group == productivity.StatusClosed
-		}
-	}
-
-	return name == "Terminé" || name == "Fermé"
 }

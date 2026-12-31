@@ -68,7 +68,7 @@ func (l OrganizationList) ClosedStatuses() []string {
 	statuses := []string{}
 
 	for _, status := range l.EffectiveStatuses() {
-		if status.Group == StatusDone || status.Group == StatusClosed {
+		if status.Group.IsFinal() {
 			statuses = append(statuses, status.Name)
 		}
 	}

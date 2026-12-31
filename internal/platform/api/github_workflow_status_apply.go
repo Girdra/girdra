@@ -279,7 +279,7 @@ func (h *Handler) applyWorkflowStatusTransition(
 ) error {
 	before := item
 
-	if target.Group == productivity.StatusDone || target.Group == productivity.StatusClosed {
+	if target.Group.IsFinal() {
 		completedAt := run.UpdatedAt.UTC()
 		if completedAt.IsZero() {
 			completedAt = run.CreatedAt.UTC()
