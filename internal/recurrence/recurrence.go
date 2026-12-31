@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type Frequency string
@@ -100,11 +101,11 @@ func (r Rule) Validate() error {
 	}
 
 	if _, err := time.LoadLocation(r.Timezone); err != nil {
-		return fmt.Errorf("%w: invalid recurrence timezone", domain.ErrInvalid)
+		return message.RecurrenceTimeZoneInvalid.As(domain.ErrInvalid)
 	}
 
 	if r.EndAt != nil && !r.EndAt.After(r.StartAt) {
-		return fmt.Errorf("%w: recurrence end must be after start", domain.ErrInvalid)
+		return message.RecurrenceEndBeforeStart.As(domain.ErrInvalid)
 	}
 
 	if r.MaxCount < 0 {
@@ -143,7 +144,7 @@ func (r Rule) validateFrequency() error {
 		}
 	case Weekly:
 		if len(r.CalendarDates) != 0 || len(r.Weekdays) == 0 || r.DayOfMonth != 0 || r.Position != nil || r.Month != 0 {
-			return fmt.Errorf("%w: weekly rule requires weekdays only", domain.ErrInvalid)
+			return message.RecurrenceWeekdayRequired.As(domain.ErrInvalid)
 		}
 
 		if err := validateWeekdays(r.Weekdays); err != nil {
@@ -151,12 +152,12 @@ func (r Rule) validateFrequency() error {
 		}
 	case Monthly:
 		if len(r.CalendarDates) != 0 || (r.DayOfMonth < 1 || r.DayOfMonth > 31) == (r.Position == nil) || r.Month != 0 {
-			return fmt.Errorf("%w: monthly rule requires a day or position", domain.ErrInvalid)
+			return message.RecurrenceMonthDayRequired.As(domain.ErrInvalid)
 		}
 	case Yearly:
 		if len(r.CalendarDates) != 0 || r.Month < time.January || r.Month > time.December ||
 			((r.DayOfMonth < 1 || r.DayOfMonth > 31) == (r.Position == nil)) {
-			return fmt.Errorf("%w: yearly rule requires month and day or position", domain.ErrInvalid)
+			return message.RecurrenceYearDayRequired.As(domain.ErrInvalid)
 		}
 	default:
 		return fmt.Errorf("%w: unsupported recurrence frequency", domain.ErrInvalid)

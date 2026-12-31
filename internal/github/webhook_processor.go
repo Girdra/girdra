@@ -8,6 +8,7 @@ import (
 
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type ConnectorReader interface {
@@ -125,7 +126,7 @@ func (p *WebhookProcessor) handle(ctx context.Context, event WebhookEvent, now t
 			if permanent, ok := p.events.(PermanentFailureEventRepository); ok {
 				p.observe(WebhookOutcomeFailed)
 
-				_ = permanent.MarkPermanentlyFailed(ctx, event.DeliveryID, err.Error(), now)
+				_ = permanent.MarkPermanentlyFailed(ctx, event.DeliveryID, message.DetailOf(err), now)
 
 				return err
 			}
@@ -134,7 +135,7 @@ func (p *WebhookProcessor) handle(ctx context.Context, event WebhookEvent, now t
 		p.observe(WebhookOutcomeRetried)
 
 		next := now.Add(time.Duration(max(event.Attempts, 1)) * time.Minute)
-		_ = p.events.MarkFailed(ctx, event.DeliveryID, err.Error(), next)
+		_ = p.events.MarkFailed(ctx, event.DeliveryID, message.DetailOf(err), next)
 
 		return err
 	}

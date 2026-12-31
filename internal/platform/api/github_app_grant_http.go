@@ -7,9 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	"girdra.dev/girdra/internal/github"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
 	"github.com/danielgtaylor/huma/v2"
+
+	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
+	platformgithub "girdra.dev/girdra/internal/platform/github"
 )
 
 type githubAppGrantInput struct {
@@ -28,6 +30,7 @@ type githubAppGrantDTO struct {
 	Checkable               bool                     `json:"checkable"`
 	UpToDate                bool                     `json:"upToDate"`
 	Reason                  string                   `json:"reason,omitempty"`
+	ReasonDetail            *message.Detail          `json:"reasonDetail,omitempty"`
 	ManifestVersion         string                   `json:"manifestVersion"`
 	AppPermissions          []githubPermissionGapDTO `json:"appPermissions"`
 	AppEvents               []string                 `json:"appEvents"`
@@ -35,6 +38,11 @@ type githubAppGrantDTO struct {
 	InstallationEvents      []string                 `json:"installationEvents"`
 	AppSettingsURL          string                   `json:"appSettingsUrl,omitempty"`
 	InstallationSettingsURL string                   `json:"installationSettingsUrl,omitempty"`
+}
+
+func (g *githubAppGrantDTO) setReason(err error) {
+	detail := message.DetailOf(err)
+	g.Reason, g.ReasonDetail = detail.Message, codedDetail(detail)
 }
 
 type githubAppGrantOutput struct {
@@ -84,14 +92,14 @@ func (h *Handler) getGitHubAppGrant(ctx context.Context, in *githubAppGrantInput
 
 	privateKey := connection.Secrets["privateKey"]
 	if strings.TrimSpace(connection.Config["appId"]) == "" || strings.TrimSpace(privateKey) == "" {
-		result.Reason = "Connecteur configuré sans la clé de l’App : Girdra ne peut pas lire ses permissions."
+		result.setReason(message.GitHubAppKeyMissing.New())
 
 		return &githubAppGrantOutput{Body: result}, nil
 	}
 
 	appJWT, err := platformgithub.AppJWT(connection.Config["appId"], privateKey, nowUTC())
 	if err != nil {
-		result.Reason = "La clé de l’App GitHub enregistrée est illisible."
+		result.setReason(message.GitHubAppKeyInvalid.New())
 
 		return &githubAppGrantOutput{Body: result}, nil
 	}
@@ -100,7 +108,7 @@ func (h *Handler) getGitHubAppGrant(ctx context.Context, in *githubAppGrantInput
 
 	app, err := client.GetApp(ctx, appJWT)
 	if err != nil {
-		result.Reason = githubCallFailure("App GitHub illisible", err).Error()
+		result.setReason(githubCallFailure(message.GitHubAppUnreadable, err))
 
 		return &githubAppGrantOutput{Body: result}, nil
 	}
@@ -114,7 +122,7 @@ func (h *Handler) getGitHubAppGrant(ctx context.Context, in *githubAppGrantInput
 		installationID > 0 {
 		installation, err = client.GetAppInstallation(ctx, appJWT, installationID)
 		if err != nil {
-			result.Reason = githubCallFailure("Installation GitHub illisible", err).Error()
+			result.setReason(githubCallFailure(message.GitHubInstallationUnreadable, err))
 
 			return &githubAppGrantOutput{Body: result}, nil
 		}

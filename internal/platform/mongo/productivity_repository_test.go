@@ -79,7 +79,7 @@ func TestOrganizationItemDTOPersistsOptionalParentAndReadsLegacyRoot(t *testing.
 	}
 
 	if got := itemFromDTO(decoded); got.ParentID != "parent" {
-		t.Fatalf("parentId non restauré: %+v", got)
+		t.Fatalf("parentId was not restored: %+v", got)
 	}
 
 	legacy := itemFromDTO(organizationItemDTO{ID: "legacy", ListID: "list", OwnerID: "owner", Type: "task"})
@@ -112,14 +112,14 @@ func TestOrganizationItemDTOPreservesPullRequestBadgePreference(t *testing.T) {
 
 	legacy := itemFromDTO(organizationItemDTO{ID: "legacy", ListID: "list", OwnerID: "owner"})
 	if !legacy.ShowPullRequestBadge {
-		t.Fatal("les items historiques doivent conserver l’affichage des PR par défaut")
+		t.Fatal("historical items must keep the default pull request display")
 	}
 }
 
 func TestOrganizationItemDTOPreservesGitHubIssueSourceVersion(t *testing.T) {
 	value := productivity.Item{
 		ID: "item", OwnerID: "owner", ListID: "list", Type: "task", GitHubIssueSourceVersion: 7,
-		GitHubIssueProjectedStatus: "Terminé",
+		GitHubIssueProjectedStatus: "Done",
 	}
 
 	encoded, err := bson.Marshal(itemDTO(value))
@@ -133,7 +133,7 @@ func TestOrganizationItemDTOPreservesGitHubIssueSourceVersion(t *testing.T) {
 	}
 
 	restored := itemFromDTO(decoded)
-	if restored.GitHubIssueSourceVersion != 7 || restored.GitHubIssueProjectedStatus != "Terminé" {
+	if restored.GitHubIssueSourceVersion != 7 || restored.GitHubIssueProjectedStatus != "Done" {
 		t.Fatalf("provider projection marker not restored from Mongo: %+v", restored)
 	}
 
@@ -292,7 +292,7 @@ func TestSavedViewAndDashboardDTOUseSnakeCaseAndPreserveConfiguration(t *testing
 
 func TestSavedViewDTOPreservesNestedFilterExpression(t *testing.T) {
 	view := productivity.SavedView{
-		ID: "view-filter-expression", OwnerID: "owner@example.com", Name: "Filtres groupés",
+		ID: "view-filter-expression", OwnerID: "owner@example.com", Name: "Grouped filters",
 		Configuration: &productivity.ViewConfiguration{
 			Kind:    productivity.ViewTable,
 			ListIDs: []string{"list-1"},
@@ -312,7 +312,7 @@ func TestSavedViewDTOPreservesNestedFilterExpression(t *testing.T) {
 						Operator: "older-than-days",
 						Values:   []string{"3"},
 					},
-					{ParentID: "group-2", Order: 0, Field: "status", Operator: "in", Values: []string{"À faire"}},
+					{ParentID: "group-2", Order: 0, Field: "status", Operator: "in", Values: []string{"To do"}},
 					{ParentID: "group-2", Order: 1, Field: "dueAt", Operator: "empty"},
 				},
 			},
@@ -366,7 +366,7 @@ func TestOrganizationItemNestedDTOsPreserveHistoricalCamelCaseAndOptionalValues(
 			},
 		},
 		Checklists: []productivity.Checklist{{
-			ID: "checklist-1", Name: "Préparation",
+			ID: "checklist-1", Name: "Preparation",
 			Entries: []productivity.ChecklistEntry{{ID: "entry-1", Text: "Appeler", Checked: true}},
 		}},
 	}
@@ -438,9 +438,12 @@ func TestOrganizationItemNestedDTOsPreserveHistoricalCamelCaseAndOptionalValues(
 
 func TestOrganizationListNestedCommandKeepsSnakeCaseAndOmitEmpty(t *testing.T) {
 	list := productivity.OrganizationList{
-		ID: "list-1", OwnerID: "owner-1",
-		Commands: []productivity.ListCommand{{ID: "create", Label: "Créer", Kind: "create-item", TargetID: "target-1"}},
-		Statuses: []productivity.ListStatus{{Name: "À faire", Group: productivity.StatusActive}},
+		ID:      "list-1",
+		OwnerID: "owner-1",
+		Commands: []productivity.ListCommand{
+			{ID: "create", Label: "Create", Kind: "create-item", TargetID: "target-1"},
+		},
+		Statuses: []productivity.ListStatus{{Name: "To do", Group: productivity.StatusActive}},
 	}
 
 	raw, err := bson.Marshal(organizationListToDTO(list))
@@ -467,7 +470,7 @@ func TestOrganizationListNestedCommandKeepsSnakeCaseAndOmitEmpty(t *testing.T) {
 	}
 
 	got := organizationListFromDTO(decoded)
-	if got.Commands[0].TargetID != "target-1" || got.Statuses[0].Name != "À faire" {
+	if got.Commands[0].TargetID != "target-1" || got.Statuses[0].Name != "To do" {
 		t.Fatalf("organization list nested DTO round-trip changed fields: %+v", got)
 	}
 }

@@ -1,5 +1,7 @@
 package mongo
 
+// English and French content is intentional: the Mongo text index must support both languages.
+
 import (
 	"testing"
 	"time"

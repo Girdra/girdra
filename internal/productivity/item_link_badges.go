@@ -2,10 +2,10 @@ package productivity
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 const maxItemLinkBadgeItems = 200
@@ -53,7 +53,7 @@ func (s *OrganizationService) ListItemLinkBadges(
 	ctx context.Context, owner, listID string, itemIDs []string,
 ) (map[string]ItemLinkBadge, error) {
 	if strings.TrimSpace(listID) == "" || len(itemIDs) == 0 || len(itemIDs) > maxItemLinkBadgeItems {
-		return nil, fmt.Errorf("%w: liste ou sélection invalide", domain.ErrInvalid)
+		return nil, message.SelectionInvalid.As(domain.ErrInvalid)
 	}
 
 	items, err := s.ListItems(ctx, owner, listID, OrganizationFilter{})

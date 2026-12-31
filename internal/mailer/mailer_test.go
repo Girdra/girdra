@@ -71,8 +71,8 @@ func TestServiceSendsAlertThroughInjectedTransport(t *testing.T) {
 	err = service.SendAlert(
 		context.Background(),
 		Alert{
-			Subject: "Migration bloquée",
-			Body:    "Diagnostic technique corrélé.",
+			Subject: "Migration blocked",
+			Body:    "Correlated technical diagnostics.",
 		},
 	)
 	if err != nil {
@@ -98,7 +98,7 @@ func TestServiceSendsAlertThroughInjectedTransport(t *testing.T) {
 		t.Errorf("To = %q, want normalized addresses", got)
 	}
 
-	if transport.message.Subject != "Migration bloquée" ||
+	if transport.message.Subject != "Migration blocked" ||
 		transport.message.Body == "" {
 		t.Errorf("message = %#v, want alert content", transport.message)
 	}
@@ -118,7 +118,7 @@ func TestServiceReturnsTransportErrorWithoutExposingPassword(t *testing.T) {
 
 	err = service.SendAlert(
 		context.Background(),
-		Alert{Subject: "Échec", Body: "Détails non sensibles"},
+		Alert{Subject: "Failure", Body: "Non-sensitive details"},
 	)
 	if err == nil || !strings.Contains(err.Error(), "smtp unavailable") {
 		t.Fatalf("SendAlert() error = %v, want transport error", err)
@@ -172,16 +172,16 @@ func TestServiceHonorsCanceledContext(t *testing.T) {
 	}
 }
 
-func TestEncodeMessage(t *testing.T) {
+func TestEncodeMessageEncodesUnicodeSubject(t *testing.T) {
 	encoded := encodeMessage(
 		Message{
 			From:    "girdra@example.test",
 			To:      []string{"ops@example.test"},
-			Subject: "Alerte échec",
-			Body:    "Corps",
+			Subject: "Failure \u00e9",
+			Body:    "Body",
 		},
 	)
-	for _, want := range []string{"From: girdra@example.test\r\n", "To: ops@example.test\r\n", "Subject: =?UTF-8?", "Content-Type: text/plain; charset=UTF-8", "\r\n\r\nCorps\r\n"} {
+	for _, want := range []string{"From: girdra@example.test\r\n", "To: ops@example.test\r\n", "Subject: =?UTF-8?", "Content-Type: text/plain; charset=UTF-8", "\r\n\r\nBody\r\n"} {
 		if !strings.Contains(encoded, want) {
 			t.Errorf("encoded message does not contain %q: %q", want, encoded)
 		}

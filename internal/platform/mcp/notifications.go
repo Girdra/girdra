@@ -10,12 +10,12 @@ import (
 )
 
 type notificationIDIn struct {
-	ID string `json:"id" jsonschema:"identifiant de la notification"`
+	ID string `json:"id" jsonschema:"ID of the notification"`
 }
 
 type notificationSnoozeIn struct {
-	ID    string `json:"id"    jsonschema:"identifiant de la notification"`
-	Until string `json:"until" jsonschema:"date RFC3339 de reprise"`
+	ID    string `json:"id"    jsonschema:"ID of the notification"`
+	Until string `json:"until" jsonschema:"RFC 3339 date when the notification comes back"`
 }
 
 type notificationListIn struct {
@@ -24,8 +24,8 @@ type notificationListIn struct {
 }
 
 type inboxPreferencesIn struct {
-	WorkspaceID   string   `json:"workspaceId"             jsonschema:"identifiant de l’espace de travail"`
-	Version       int64    `json:"version,omitempty"       jsonschema:"version attendue pour mise à jour"`
+	WorkspaceID   string   `json:"workspaceId"             jsonschema:"ID of the space"`
+	Version       int64    `json:"version,omitempty"       jsonschema:"version expected by the update"`
 	PrimaryEvents []string `json:"primaryEvents,omitempty"`
 	Sort          string   `json:"sort,omitempty"`
 	GroupBy       string   `json:"groupBy,omitempty"`
@@ -37,18 +37,18 @@ func (s *Services) notificationTools() {
 	add(
 		s,
 		"girdra_get_inbox_preferences",
-		"Lit les préférences Inbox du propriétaire et de l’espace.",
+		"Read the inbox preferences of the owner in a space.",
 		mcpauth.ScopeRead,
 		true,
 		false,
 		func(ctx context.Context, in inboxPreferencesIn) (any, error) {
 			if s.notifications == nil {
-				return nil, fmt.Errorf("inbox indisponible")
+				return nil, fmt.Errorf("inbox not available")
 			}
 
 			token, ok := ctx.Value(tokenKey{}).(mcpauth.Token)
 			if !ok || token.Subject == "" {
-				return nil, fmt.Errorf("utilisateur MCP introuvable")
+				return nil, fmt.Errorf("MCP user not found")
 			}
 
 			return s.notifications.GetPreferences(ctx, token.Subject, in.WorkspaceID)
@@ -57,22 +57,22 @@ func (s *Services) notificationTools() {
 	add(
 		s,
 		"girdra_update_inbox_preferences",
-		"Met à jour les préférences Inbox avec contrôle de version.",
+		"Update the inbox preferences with a version check.",
 		mcpauth.ScopeWrite,
 		false,
 		false,
 		func(ctx context.Context, in inboxPreferencesIn) (any, error) {
 			if s.notifications == nil {
-				return nil, fmt.Errorf("inbox indisponible")
+				return nil, fmt.Errorf("inbox not available")
 			}
 
 			token, ok := ctx.Value(tokenKey{}).(mcpauth.Token)
 			if !ok || token.Subject == "" {
-				return nil, fmt.Errorf("utilisateur MCP introuvable")
+				return nil, fmt.Errorf("MCP user not found")
 			}
 
 			if in.ShowAll == nil {
-				return nil, fmt.Errorf("showAll requis")
+				return nil, fmt.Errorf("showAll is required")
 			}
 
 			return s.notifications.UpdatePreferences(ctx, notification.UserPreferences{
@@ -84,18 +84,18 @@ func (s *Services) notificationTools() {
 	add(
 		s,
 		"girdra_list_notifications",
-		"Liste les notifications de l’utilisateur MCP courant.",
+		"List the notifications of the current MCP user.",
 		mcpauth.ScopeRead,
 		true,
 		false,
 		func(ctx context.Context, in notificationListIn) (any, error) {
 			if s.notifications == nil {
-				return nil, fmt.Errorf("inbox indisponible")
+				return nil, fmt.Errorf("inbox not available")
 			}
 
 			token, ok := ctx.Value(tokenKey{}).(mcpauth.Token)
 			if !ok || token.Subject == "" {
-				return nil, fmt.Errorf("utilisateur MCP introuvable")
+				return nil, fmt.Errorf("MCP user not found")
 			}
 
 			return s.notifications.List(ctx, token.Subject, notification.Filter{
@@ -104,7 +104,7 @@ func (s *Services) notificationTools() {
 			})
 		},
 	)
-	add(s, "girdra_mark_notification_read", "Marque une notification comme lue.", mcpauth.ScopeWrite, false, false,
+	add(s, "girdra_mark_notification_read", "Mark a notification as read.", mcpauth.ScopeWrite, false, false,
 		func(ctx context.Context, in notificationIDIn) (any, error) {
 			return nil, s.notificationAction(
 				ctx,
@@ -115,7 +115,7 @@ func (s *Services) notificationTools() {
 	add(
 		s,
 		"girdra_mark_notification_unread",
-		"Marque une notification comme non lue.",
+		"Mark a notification as unread.",
 		mcpauth.ScopeWrite,
 		false,
 		false,
@@ -130,7 +130,7 @@ func (s *Services) notificationTools() {
 	add(
 		s,
 		"girdra_clear_notification",
-		"Efface une notification sans supprimer les données métier.",
+		"Clear a notification. The related data is kept.",
 		mcpauth.ScopeWrite,
 		false,
 		true,
@@ -142,7 +142,7 @@ func (s *Services) notificationTools() {
 			)
 		},
 	)
-	add(s, "girdra_restore_notification", "Restaure une notification effacée.", mcpauth.ScopeWrite, false, false,
+	add(s, "girdra_restore_notification", "Restore a cleared notification.", mcpauth.ScopeWrite, false, false,
 		func(ctx context.Context, in notificationIDIn) (any, error) {
 			return nil, s.notificationAction(
 				ctx,
@@ -153,7 +153,7 @@ func (s *Services) notificationTools() {
 	add(
 		s,
 		"girdra_snooze_notification",
-		"Snooze une notification jusqu’à une date RFC3339.",
+		"Snooze a notification until an RFC 3339 date.",
 		mcpauth.ScopeWrite,
 		false,
 		false,
@@ -174,16 +174,16 @@ func (s *Services) notificationTools() {
 
 func (s *Services) notificationAction(ctx context.Context, id string, action func(string) error) error {
 	if s.notifications == nil {
-		return fmt.Errorf("inbox indisponible")
+		return fmt.Errorf("inbox not available")
 	}
 
 	token, ok := ctx.Value(tokenKey{}).(mcpauth.Token)
 	if !ok || token.Subject == "" {
-		return fmt.Errorf("utilisateur MCP introuvable")
+		return fmt.Errorf("MCP user not found")
 	}
 
 	if id == "" {
-		return fmt.Errorf("identifiant requis")
+		return fmt.Errorf("ID required")
 	}
 
 	return action(token.Subject)

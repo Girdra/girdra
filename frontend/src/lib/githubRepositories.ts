@@ -8,6 +8,7 @@ import type {
 import type { StatusKind } from '@/lib/statusKind'
 import type { Tone } from '@/lib/tones'
 import { t } from '@/i18n'
+import { serverMessage } from '@/lib/api/messages'
 import { compareText, formatChoice, formatList } from '@/i18n/format'
 
 /** State of a repository linked to Girdra, from the most to the least worrying. */
@@ -178,14 +179,24 @@ export function repositoryRow(
   now = Date.now(),
 ): RepositoryRow {
   const problems: string[] = []
-  if (mapping.statusMappingError)
-    problems.push(t('githubRepositories.problem.mapping', { error: mapping.statusMappingError }))
-  if (mapping.workflowRuleError && mapping.workflowRuleError !== mapping.statusMappingError)
-    problems.push(t('githubRepositories.problem.rule', { error: mapping.workflowRuleError }))
+  const statusMappingError = serverMessage(
+    mapping.statusMappingErrorDetail,
+    mapping.statusMappingError,
+  )
+  const workflowRuleError = serverMessage(
+    mapping.workflowRuleErrorDetail,
+    mapping.workflowRuleError,
+  )
+  if (statusMappingError)
+    problems.push(t('githubRepositories.problem.mapping', { error: statusMappingError }))
+  if (workflowRuleError && workflowRuleError !== statusMappingError)
+    problems.push(t('githubRepositories.problem.rule', { error: workflowRuleError }))
   if (mapping.lastEvent?.status === 'failed')
     problems.push(
-      mapping.lastEvent.error
-        ? t('githubRepositories.problem.event', { error: mapping.lastEvent.error })
+      serverMessage(mapping.lastEvent.errorDetail, mapping.lastEvent.error)
+        ? t('githubRepositories.problem.event', {
+            error: serverMessage(mapping.lastEvent.errorDetail, mapping.lastEvent.error),
+          })
         : t('githubRepositories.problem.eventUnknown'),
     )
   const failures = syncErrors.filter((entry) =>
@@ -195,10 +206,12 @@ export function repositoryRow(
     problems.push(
       failures.length > 1
         ? t('githubRepositories.problem.syncMany', {
-            error: failures[0]!.message,
+            error: serverMessage(failures[0]!, failures[0]!.message),
             count: failures.length - 1,
           })
-        : t('githubRepositories.problem.sync', { error: failures[0]!.message }),
+        : t('githubRepositories.problem.sync', {
+            error: serverMessage(failures[0]!, failures[0]!.message),
+          }),
     )
 
   const received = mapping.lastEvent ? Date.parse(mapping.lastEvent.receivedAt) : 0

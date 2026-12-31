@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 const (
@@ -306,24 +307,15 @@ func Validate(environment string, value RuntimeSettings) error {
 	}
 
 	if environment == EnvironmentProduction && value.AuthDisabled {
-		return fmt.Errorf(
-			"%w: authentication cannot be disabled in production",
-			domain.ErrInvalid,
-		)
+		return message.SignInRequired.As(domain.ErrInvalid)
 	}
 
 	if len(value.SessionSecret) < 32 {
-		return fmt.Errorf(
-			"%w: sessionSecret must contain at least 32 bytes",
-			domain.ErrInvalid,
-		)
+		return message.SessionSecretShort.As(domain.ErrInvalid)
 	}
 
 	if value.ConnectorEncryptionSecret != "" && len(value.ConnectorEncryptionSecret) < 32 {
-		return fmt.Errorf(
-			"%w: connectorEncryptionSecret must contain at least 32 bytes",
-			domain.ErrInvalid,
-		)
+		return message.ConnectorKeyShort.As(domain.ErrInvalid)
 	}
 
 	for version, secret := range value.ConnectorEncryptionKeys {
@@ -357,15 +349,12 @@ func Validate(environment string, value RuntimeSettings) error {
 	}
 
 	if value.AllowedGoogleEmail == "" || value.AppDomain == "" {
-		return fmt.Errorf(
-			"%w: missing required values: the owner e-mail (allowedGoogleEmail) and appDomain",
-			domain.ErrInvalid,
-		)
+		return message.OwnerAndDomainRequired.As(domain.ErrInvalid)
 	}
 
 	if parsed, err := url.Parse(schemeHTTPS + "://" + value.AppDomain); err != nil ||
 		parsed.Host != value.AppDomain || parsed.Port() != "" {
-		return fmt.Errorf("%w: appDomain must be a host name", domain.ErrInvalid)
+		return message.DomainInvalid.As(domain.ErrInvalid)
 	}
 
 	return validateOIDC(environment, value)
@@ -391,11 +380,7 @@ func validateOIDC(environment string, value RuntimeSettings) error {
 	}
 
 	if len(missing) > 0 {
-		return fmt.Errorf(
-			"%w: missing OIDC provider values: %s",
-			domain.ErrInvalid,
-			strings.Join(missing, ", "),
-		)
+		return message.OIDCValuesMissing.As(domain.ErrInvalid, "fields", strings.Join(missing, ", "))
 	}
 
 	if err := validateIssuer(environment, value.EffectiveOIDCIssuer()); err != nil {
@@ -404,27 +389,18 @@ func validateOIDC(environment string, value RuntimeSettings) error {
 
 	redirect, err := url.Parse(value.GoogleRedirectURL)
 	if err != nil || redirect.Scheme == "" || redirect.Hostname() == "" {
-		return fmt.Errorf(
-			"%w: googleRedirectUrl must be an absolute URL",
-			domain.ErrInvalid,
-		)
+		return message.OIDCRedirectInvalid.As(domain.ErrInvalid)
 	}
 
 	if environment == EnvironmentProduction && redirect.Scheme != schemeHTTPS {
-		return fmt.Errorf(
-			"%w: googleRedirectUrl must use HTTPS in production",
-			domain.ErrInvalid,
-		)
+		return message.OIDCRedirectHTTPS.As(domain.ErrInvalid)
 	}
 
 	if !strings.EqualFold(
 		strings.TrimSuffix(redirect.Hostname(), "."),
 		strings.TrimSuffix(value.AppDomain, "."),
 	) {
-		return fmt.Errorf(
-			"%w: googleRedirectUrl host must match appDomain",
-			domain.ErrInvalid,
-		)
+		return message.OIDCRedirectDomain.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -435,11 +411,11 @@ func validateIssuer(environment, issuer string) error {
 	if err != nil || parsed.Hostname() == "" || parsed.User != nil ||
 		parsed.RawQuery != "" || parsed.Fragment != "" ||
 		(parsed.Scheme != schemeHTTP && parsed.Scheme != schemeHTTPS) {
-		return fmt.Errorf("%w: oidcIssuer must be an absolute HTTP(S) URL", domain.ErrInvalid)
+		return message.OIDCIssuerInvalid.As(domain.ErrInvalid)
 	}
 
 	if environment == EnvironmentProduction && parsed.Scheme != schemeHTTPS {
-		return fmt.Errorf("%w: oidcIssuer must use HTTPS in production", domain.ErrInvalid)
+		return message.OIDCIssuerHTTPS.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -452,52 +428,37 @@ func validateMigrationAlerts(value RuntimeSettings) error {
 
 	if strings.TrimSpace(value.SMTPHost) == "" ||
 		strings.ContainsAny(value.SMTPHost, "\r\n") {
-		return fmt.Errorf("%w: smtpHost est requis", domain.ErrInvalid)
+		return message.SMTPHostRequired.As(domain.ErrInvalid)
 	}
 
 	if value.SMTPPort < 1 || value.SMTPPort > 65535 {
-		return fmt.Errorf(
-			"%w: smtpPort doit être compris entre 1 et 65535",
-			domain.ErrInvalid,
-		)
+		return message.SMTPPortInvalid.As(domain.ErrInvalid)
 	}
 
 	if value.SMTPUseTLS && value.SMTPUseStartTLS {
-		return fmt.Errorf(
-			"%w: TLS et STARTTLS ne peuvent pas être activés ensemble",
-			domain.ErrInvalid,
-		)
+		return message.SMTPTLSConflict.As(domain.ErrInvalid)
 	}
 
 	from, fromErr := mail.ParseAddress(strings.TrimSpace(value.SMTPFrom))
 	if fromErr != nil || from.Address == "" ||
 		strings.ContainsAny(value.SMTPFrom, "\r\n") {
-		return fmt.Errorf("%w: smtpFrom est invalide", domain.ErrInvalid)
+		return message.SMTPSenderInvalid.As(domain.ErrInvalid)
 	}
 
 	if len(value.MigrationAlertRecipients) == 0 {
-		return fmt.Errorf(
-			"%w: au moins un destinataire d'alerte est requis",
-			domain.ErrInvalid,
-		)
+		return message.AlertRecipientRequired.As(domain.ErrInvalid)
 	}
 
 	for _, recipient := range value.MigrationAlertRecipients {
 		parsed, parseErr := mail.ParseAddress(strings.TrimSpace(recipient))
 		if parseErr != nil || parsed.Address == "" ||
 			strings.ContainsAny(recipient, "\r\n") {
-			return fmt.Errorf(
-				"%w: destinataire d'alerte invalide",
-				domain.ErrInvalid,
-			)
+			return message.AlertRecipientInvalid.As(domain.ErrInvalid)
 		}
 	}
 
 	if (value.SMTPUsername == "") != (value.SMTPPassword == "") {
-		return fmt.Errorf(
-			"%w: smtpUsername et smtpPassword doivent être fournis ensemble",
-			domain.ErrInvalid,
-		)
+		return message.SMTPCredentialsIncomplete.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -511,10 +472,7 @@ func validateWebPush(value RuntimeSettings) error {
 	if strings.TrimSpace(value.WebPushSubject) == "" ||
 		strings.TrimSpace(value.WebPushPublicKey) == "" ||
 		strings.TrimSpace(value.WebPushPrivateKey) == "" {
-		return fmt.Errorf(
-			"%w: web push requires subject and VAPID keys",
-			domain.ErrInvalid,
-		)
+		return message.WebPushIncomplete.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -522,42 +480,27 @@ func validateWebPush(value RuntimeSettings) error {
 
 func validateMCP(environment string, value RuntimeSettings) error {
 	if value.MCPCodeTTLSeconds < 60 || value.MCPCodeTTLSeconds > 15*60 {
-		return fmt.Errorf(
-			"%w: mcpCodeTtlSeconds must be between 60 and 900",
-			domain.ErrInvalid,
-		)
+		return message.MCPCodeTTLInvalid.As(domain.ErrInvalid)
 	}
 
 	if value.MCPAccessTokenTTLSeconds < 5*60 ||
 		value.MCPAccessTokenTTLSeconds > 24*60*60 {
-		return fmt.Errorf(
-			"%w: mcpAccessTokenTtlSeconds must be between 300 and 86400",
-			domain.ErrInvalid,
-		)
+		return message.MCPAccessTTLInvalid.As(domain.ErrInvalid)
 	}
 
 	if value.MCPRefreshTokenTTLSeconds < 60*60 ||
 		value.MCPRefreshTokenTTLSeconds > 365*24*60*60 {
-		return fmt.Errorf(
-			"%w: mcpRefreshTokenTtlSeconds must be between 3600 and 31536000",
-			domain.ErrInvalid,
-		)
+		return message.MCPRefreshTTLInvalid.As(domain.ErrInvalid)
 	}
 
 	if value.MCPSessionTimeoutSeconds < 60 ||
 		value.MCPSessionTimeoutSeconds > 24*60*60 {
-		return fmt.Errorf(
-			"%w: mcpSessionTimeoutSeconds must be between 60 and 86400",
-			domain.ErrInvalid,
-		)
+		return message.MCPSessionTimeoutInvalid.As(domain.ErrInvalid)
 	}
 
 	if value.MCPCodeTTLSeconds >= value.MCPAccessTokenTTLSeconds ||
 		value.MCPAccessTokenTTLSeconds >= value.MCPRefreshTokenTTLSeconds {
-		return fmt.Errorf(
-			"%w: MCP TTLs must satisfy code < access token < refresh token",
-			domain.ErrInvalid,
-		)
+		return message.MCPTTLOrder.As(domain.ErrInvalid)
 	}
 
 	if !value.MCPEnabled {
@@ -566,49 +509,31 @@ func validateMCP(environment string, value RuntimeSettings) error {
 
 	base, err := parseOrigin(value.MCPPublicBaseURL)
 	if err != nil {
-		return fmt.Errorf(
-			"%w: mcpPublicBaseUrl must be an absolute origin without path, query or fragment",
-			domain.ErrInvalid,
-		)
+		return message.MCPAddressInvalid.As(domain.ErrInvalid)
 	}
 
 	if environment == EnvironmentProduction && base.Scheme != schemeHTTPS {
-		return fmt.Errorf(
-			"%w: mcpPublicBaseUrl must use HTTPS in production",
-			domain.ErrInvalid,
-		)
+		return message.MCPAddressHTTPS.As(domain.ErrInvalid)
 	}
 
 	if len(value.MCPAllowedOrigins) == 0 {
-		return fmt.Errorf(
-			"%w: mcpAllowedOrigins must contain at least one exact origin when MCP is enabled",
-			domain.ErrInvalid,
-		)
+		return message.MCPOriginRequired.As(domain.ErrInvalid)
 	}
 
 	seen := make(map[string]struct{}, len(value.MCPAllowedOrigins))
 	for _, raw := range value.MCPAllowedOrigins {
 		origin, originErr := parseOrigin(raw)
 		if originErr != nil || origin.String() != raw {
-			return fmt.Errorf(
-				"%w: each mcpAllowedOrigins value must be a normalized exact origin",
-				domain.ErrInvalid,
-			)
+			return message.MCPOriginInvalid.As(domain.ErrInvalid)
 		}
 
 		if environment == EnvironmentProduction && origin.Scheme != schemeHTTPS &&
 			!isLoopbackHost(origin.Hostname()) {
-			return fmt.Errorf(
-				"%w: mcpAllowedOrigins must use HTTPS in production except for loopback hosts",
-				domain.ErrInvalid,
-			)
+			return message.MCPOriginHTTPS.As(domain.ErrInvalid)
 		}
 
 		if _, exists := seen[raw]; exists {
-			return fmt.Errorf(
-				"%w: mcpAllowedOrigins must not contain duplicates",
-				domain.ErrInvalid,
-			)
+			return message.MCPOriginDuplicate.As(domain.ErrInvalid)
 		}
 
 		seen[raw] = struct{}{}
@@ -658,11 +583,7 @@ func validateObjectStorage(environment string, value RuntimeSettings) error {
 		"objectStorageSecretKey":   value.ObjectStorageSecretKey,
 	} {
 		if current == "" {
-			return fmt.Errorf(
-				"%w: %s is required when object storage is enabled",
-				domain.ErrInvalid,
-				name,
-			)
+			return message.StorageValueRequired.As(domain.ErrInvalid, "field", name)
 		}
 	}
 
@@ -672,32 +593,20 @@ func validateObjectStorage(environment string, value RuntimeSettings) error {
 		endpoint.RawQuery != "" ||
 		endpoint.Fragment != "" ||
 		(endpoint.Scheme != schemeHTTP && endpoint.Scheme != schemeHTTPS) {
-		return fmt.Errorf(
-			"%w: objectStorageEndpoint must be an absolute HTTP(S) URL",
-			domain.ErrInvalid,
-		)
+		return message.StorageEndpointInvalid.As(domain.ErrInvalid)
 	}
 
 	if environment == EnvironmentProduction && endpoint.Scheme != schemeHTTPS {
-		return fmt.Errorf(
-			"%w: objectStorageEndpoint must use HTTPS in production",
-			domain.ErrInvalid,
-		)
+		return message.StorageEndpointHTTPS.As(domain.ErrInvalid)
 	}
 
 	if strings.ContainsAny(value.ObjectStorageBucket, "/\\") {
-		return fmt.Errorf(
-			"%w: objectStorageBucket must be a bucket name, not a path",
-			domain.ErrInvalid,
-		)
+		return message.StorageBucketInvalid.As(domain.ErrInvalid)
 	}
 
 	if strings.Contains(value.ObjectStoragePrefix, "..") ||
 		strings.Contains(value.ObjectStoragePrefix, "\\") {
-		return fmt.Errorf(
-			"%w: objectStoragePrefix must not contain path traversal",
-			domain.ErrInvalid,
-		)
+		return message.StoragePrefixInvalid.As(domain.ErrInvalid)
 	}
 
 	return nil

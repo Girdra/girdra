@@ -1,38 +1,106 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/gin-gonic/gin"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
-func TestProblemDetailsAreFrenchSentencesWithoutTechnicalSentinels(t *testing.T) {
-	cases := map[error]int{
-		fmt.Errorf("%w: nom invalide", domain.ErrInvalid): http.StatusUnprocessableEntity,
-		domain.ErrArchived: http.StatusConflict,
-		fmt.Errorf("%w: transition", domain.ErrInvalidTransition): http.StatusConflict,
+func TestProblemDetailsCarryStableCodesAndEnglishMessages(t *testing.T) {
+	cases := []struct {
+		name   string
+		err    error
+		status int
+		code   string
+		want   string
+	}{
+		{
+			"invalid data",
+			fmt.Errorf("%w: name is invalid", domain.ErrInvalid),
+			http.StatusUnprocessableEntity,
+			message.InvalidData.ID(),
+			"name is invalid",
+		},
+		{"archived item", domain.ErrArchived, http.StatusConflict, message.Archived.ID(), message.Archived.Text()},
+		{
+			"invalid transition",
+			fmt.Errorf("%w: this transition is not allowed", domain.ErrInvalidTransition),
+			http.StatusConflict,
+			message.InvalidTransition.ID(),
+			"this transition is not allowed",
+		},
 	}
 
-	for err, status := range cases {
-		var model *huma.ErrorModel
-		if !errors.As(problem(err), &model) {
-			t.Fatalf("%v : pas un huma.ErrorModel", err)
-		}
-
-		if model.Status != status {
-			t.Errorf("%v : statut %d, want %d", err, model.Status, status)
-		}
-
-		for _, leaked := range []string{"invalid entity", "entity is", "invalid status transition"} {
-			if strings.Contains(model.Detail, leaked) {
-				t.Errorf("%v : le détail %q laisse passer %q", err, model.Detail, leaked)
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			var model *httpproblem.ErrorModel
+			if !errors.As(problem(test.err), &model) {
+				t.Fatal("problem is not a coded Huma error")
 			}
+
+			if model.Status != test.status || model.Code != test.code || model.Detail != test.want {
+				t.Fatalf("problem = status %d, code %q, detail %q", model.Status, model.Code, model.Detail)
+			}
+		})
+	}
+}
+
+func TestHTTPProblemBodyKeepsTheExistingFieldsAndAddsCode(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	router := gin.New()
+	router.GET("/invalid", func(c *gin.Context) {
+		httpproblem.Abort(c, http.StatusUnprocessableEntity, message.InvalidData)
+	})
+
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/invalid", nil))
+
+	var body map[string]any
+	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, field := range []string{"type", "title", "status", "detail", "code"} {
+		if _, ok := body[field]; !ok {
+			t.Errorf("response is missing %q: %s", field, response.Body.String())
 		}
+	}
+
+	if response.Code != http.StatusUnprocessableEntity || body["code"] != message.InvalidData.ID() {
+		t.Fatalf("response = %d %v", response.Code, body)
+	}
+}
+
+func TestUncodedValidationErrorKeepsItsSpecificDetailAndStableCode(t *testing.T) {
+	var model *httpproblem.ErrorModel
+	if !errors.As(httpproblem.From(http.StatusUnprocessableEntity, errors.New("Invalid checklist ID")), &model) {
+		t.Fatal("problem is not a coded Huma error")
+	}
+
+	if model.Code != message.ServerDetail.ID() || model.Detail != "Invalid checklist ID" ||
+		model.Params["detail"] != "Invalid checklist ID" {
+		t.Fatalf("problem = code %q, detail %q, params %#v", model.Code, model.Detail, model.Params)
+	}
+}
+
+func TestLegacyHumaValidationFailureUsesTheGenericCode(t *testing.T) {
+	var model *httpproblem.ErrorModel
+	if !errors.As(huma.NewError(http.StatusUnprocessableEntity, "Validation failed"), &model) {
+		t.Fatal("problem is not a coded Huma error")
+	}
+
+	if model.Code != message.InvalidData.ID() || model.Detail != message.InvalidData.Text() {
+		t.Fatalf("problem = code %q, detail %q", model.Code, model.Detail)
 	}
 }

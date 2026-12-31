@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 const maxViewTotalItems = 10_000
@@ -113,25 +114,25 @@ func finalizeViewTotals(result *ViewTotals) {
 	}
 }
 
-var errViewTotalOverflow = fmt.Errorf("%w: débordement du total monétaire", domain.ErrInvalid)
+var errViewTotalOverflow = message.TotalTooLarge.As(domain.ErrInvalid)
 
 func validateViewTotalRequest(
 	itemIDs, columns []string,
 	groupBy string,
 ) (map[string]struct{}, map[string]struct{}, error) {
 	if len(itemIDs) > maxViewTotalItems || len(columns) > maxConfiguredColumns {
-		return nil, nil, fmt.Errorf("%w: agrégat de vue trop volumineux", domain.ErrInvalid)
+		return nil, nil, message.ViewTooLarge.As(domain.ErrInvalid)
 	}
 
 	if groupBy != "" && groupBy != itemStatusField && groupBy != itemTypeField &&
 		groupBy != itemDueAtField && !isCustomFieldRef(groupBy) {
-		return nil, nil, fmt.Errorf("%w: regroupement invalide", domain.ErrInvalid)
+		return nil, nil, message.ViewGroupUnsupported.As(domain.ErrInvalid)
 	}
 
 	ids := make(map[string]struct{}, len(itemIDs))
 	for _, id := range itemIDs {
 		if id == "" {
-			return nil, nil, fmt.Errorf("%w: identifiant d’item vide", domain.ErrInvalid)
+			return nil, nil, fmt.Errorf("%w: empty item ID", domain.ErrInvalid)
 		}
 
 		ids[id] = struct{}{}
@@ -140,7 +141,7 @@ func validateViewTotalRequest(
 	columnSet := make(map[string]struct{}, len(columns))
 	for _, column := range columns {
 		if !isCustomFieldRef(column) {
-			return nil, nil, fmt.Errorf("%w: colonne de montant invalide", domain.ErrInvalid)
+			return nil, nil, fmt.Errorf("%w: invalid amount column", domain.ErrInvalid)
 		}
 
 		columnSet[column] = struct{}{}
@@ -192,7 +193,7 @@ func viewTotalGroup(item Item, field string) string {
 	}
 
 	if value == "" {
-		return "(vide)"
+		return ""
 	}
 
 	return value

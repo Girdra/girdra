@@ -22,7 +22,7 @@ func (s *Services) itemCompletionTools() {
 	add(
 		s,
 		"girdra_complete_item",
-		"Clôture un item et applique sa règle de récurrence éventuelle.",
+		"Complete an item and apply its recurrence rule, if it has one.",
 		mcpauth.ScopeWrite,
 		false,
 		false,

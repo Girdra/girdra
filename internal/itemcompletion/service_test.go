@@ -13,7 +13,7 @@ import (
 func TestCompleteNewTaskCarriesRecurrenceToCreatedItem(t *testing.T) {
 	start := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	repository := newCompletionRepository(start)
-	repository.items["item-1"] = completionItem(1, "À faire")
+	repository.items["item-1"] = completionItem(1, "To do")
 	rules := &completionRuleRepository{rule: completionRule(start, recurrence.NewTask)}
 	occurrences := &completionOccurrenceRepository{}
 	service := newCompletionService(repository, rules, occurrences, start)
@@ -23,7 +23,7 @@ func TestCompleteNewTaskCarriesRecurrenceToCreatedItem(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if updated.Status != "Terminé" || updated.Version != 2 {
+	if updated.Status != "Done" || updated.Version != 2 {
 		t.Fatalf("completed item was not persisted: %+v", updated)
 	}
 
@@ -50,7 +50,7 @@ func TestCompleteNewTaskAdvancesFromFutureDueDate(t *testing.T) {
 	today := time.Date(2026, 1, 2, 9, 0, 0, 0, time.UTC)
 	dueAt := time.Date(2026, 1, 3, 9, 0, 0, 0, time.UTC)
 	repository := newCompletionRepository(today)
-	item := completionItem(1, "À faire")
+	item := completionItem(1, "To do")
 	item.DueAt = timePointer(dueAt)
 	repository.items[item.ID] = item
 	rules := &completionRuleRepository{rule: completionRule(start, recurrence.NewTask)}
@@ -78,7 +78,7 @@ func TestCompleteExistingUsesClockWhenStatusChangeHasNoCompletionDate(t *testing
 	start := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	now := time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)
 	repository := newCompletionRepository(now)
-	item := completionItem(2, "Terminé")
+	item := completionItem(2, "Done")
 	item.CompletedAt = nil
 	item.DueAt = timePointer(start)
 	repository.items[item.ID] = item
@@ -95,7 +95,7 @@ func TestCompleteExistingUsesClockWhenStatusChangeHasNoCompletionDate(t *testing
 		t.Fatalf("reused item has the wrong next date: %+v", updated)
 	}
 
-	if updated.CompletedAt != nil || updated.Status != "À faire" || updated.Version != 3 {
+	if updated.CompletedAt != nil || updated.Status != "To do" || updated.Version != 3 {
 		t.Fatalf("reused item was not reopened coherently: %+v", updated)
 	}
 }
@@ -104,7 +104,7 @@ func TestSyncDueDateReschedulesTheActiveRule(t *testing.T) {
 	start := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	next := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
 	repository := newCompletionRepository(start)
-	current := completionItem(1, "À faire")
+	current := completionItem(1, "To do")
 	current.DueAt = timePointer(start)
 	repository.items[current.ID] = current
 	rules := &completionRuleRepository{rule: completionRule(start, recurrence.ReuseTask)}
@@ -125,22 +125,22 @@ func TestApplyStatusTransitionCreatesNextTaskOnceAndCopiesChecklistReset(t *test
 	start := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	entered := start.Add(3 * time.Hour)
 	repository := newCompletionRepository(start)
-	item := completionItem(1, "À faire")
-	item.Description = "Contexte récurrent"
-	item.Fields = map[string]productivity.CustomValue{"note": {Type: productivity.FieldText, Text: "préserver"}}
+	item := completionItem(1, "To do")
+	item.Description = "Recurring context"
+	item.Fields = map[string]productivity.CustomValue{"note": {Type: productivity.FieldText, Text: "preserve"}}
 	item.Checklists = []productivity.Checklist{{
-		Name:    "Contrôle",
-		Entries: []productivity.ChecklistEntry{{Text: "Vérifier", Checked: true}},
+		Name:    "Check",
+		Entries: []productivity.ChecklistEntry{{Text: "Verify", Checked: true}},
 	}}
 	item.StatusChangedAt = start
 	repository.items[item.ID] = item
 	rule := completionRule(start, recurrence.NewTask)
-	rule.TriggerStatus = "À tester"
+	rule.TriggerStatus = "In review"
 	rule.CreatedAt = start.Add(-time.Hour)
 	rules := &completionRuleRepository{rule: rule}
 	service := newCompletionService(repository, rules, &completionOccurrenceRepository{}, start)
 	updated := item
-	updated.Status, updated.StatusChangedAt, updated.Version = "À tester", entered, 2
+	updated.Status, updated.StatusChangedAt, updated.Version = "In review", entered, 2
 
 	next, triggered, err := service.ApplyStatusTransition(context.Background(), "owner", item, updated)
 	if err != nil || !triggered {
@@ -168,7 +168,7 @@ func TestApplyStatusTransitionCreatesNextTaskOnceAndCopiesChecklistReset(t *test
 	}
 
 	if created.Title != item.Title || created.Description != item.Description ||
-		created.Fields["note"].Text != "préserver" || created.Status != "À faire" ||
+		created.Fields["note"].Text != "preserve" || created.Status != "To do" ||
 		created.DueAt == nil || !created.DueAt.Equal(start.Add(24*time.Hour)) ||
 		created.Checklists[0].Entries[0].Checked {
 		t.Fatalf("new recurrence is not a reset copy: %+v", created)
@@ -188,11 +188,11 @@ func TestApplyStatusTransitionCreatesNextTaskOnceAndCopiesChecklistReset(t *test
 func TestApplyStatusTransitionRequiresEntryAndRespectsPausedRule(t *testing.T) {
 	start := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	repository := newCompletionRepository(start)
-	item := completionItem(1, "À faire")
+	item := completionItem(1, "To do")
 	item.StatusChangedAt = start
 	repository.items[item.ID] = item
 	rule := completionRule(start, recurrence.NewTask)
-	rule.TriggerStatus = "À tester"
+	rule.TriggerStatus = "In review"
 	rule.Paused = true
 	rule.CreatedAt = start.Add(-time.Hour)
 	service := newCompletionService(
@@ -204,7 +204,7 @@ func TestApplyStatusTransitionRequiresEntryAndRespectsPausedRule(t *testing.T) {
 
 	edited := item
 
-	edited.Description = "Contenu modifié sans changement de statut"
+	edited.Description = "Content changed without a status change"
 	if _, triggered, err := service.ApplyStatusTransition(
 		context.Background(),
 		"owner",
@@ -233,7 +233,7 @@ func TestApplyStatusTransitionRequiresEntryAndRespectsPausedRule(t *testing.T) {
 
 func completionItem(version uint64, status string) productivity.Item {
 	return productivity.Item{
-		ID: "item-1", ListID: "list-1", OwnerID: "owner", Type: "Tâche",
+		ID: "item-1", ListID: "list-1", OwnerID: "owner", Type: "Task",
 		Title: "Nettoyer", Status: status, Version: version,
 		CreatedAt: time.Date(2025, 12, 1, 0, 0, 0, 0, time.UTC),
 	}
@@ -280,8 +280,8 @@ func newCompletionRepository(now time.Time) *completionRepository {
 			ID: "list-1", OwnerID: "owner", Name: "Entretien",
 			Domain: "maintenance", Version: 1,
 			Statuses: []productivity.ListStatus{
-				{Name: "À faire", Group: productivity.StatusActive},
-				{Name: "Terminé", Group: productivity.StatusDone},
+				{Name: "To do", Group: productivity.StatusActive},
+				{Name: "Done", Group: productivity.StatusDone},
 			},
 			CreatedAt: now, UpdatedAt: now,
 		},
@@ -515,13 +515,13 @@ func timePointer(value time.Time) *time.Time {
 func TestRecurrenceResetsChecklists(t *testing.T) {
 	start := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	ticked := []productivity.Checklist{{
-		ID: "checklist", Name: "Étapes",
+		ID: "checklist", Name: "Steps",
 		Entries: []productivity.ChecklistEntry{{ID: "entry", Text: "Purger", Checked: true}},
 	}}
 
 	for _, strategy := range []recurrence.Strategy{recurrence.ReuseTask, recurrence.NewTask} {
 		repository := newCompletionRepository(start)
-		item := completionItem(1, "À faire")
+		item := completionItem(1, "To do")
 		item.Checklists = ticked
 		repository.items[item.ID] = item
 		rules := &completionRuleRepository{rule: completionRule(start, strategy)}
@@ -535,7 +535,7 @@ func TestRecurrenceResetsChecklists(t *testing.T) {
 		next := updated
 		if strategy == recurrence.NewTask {
 			if !updated.Checklists[0].Entries[0].Checked {
-				t.Fatalf("l'occurrence terminée doit garder ses cases cochées: %+v", updated.Checklists)
+				t.Fatalf("a completed occurrence must keep its boxes checked: %+v", updated.Checklists)
 			}
 
 			for _, candidate := range repository.items {
@@ -547,7 +547,7 @@ func TestRecurrenceResetsChecklists(t *testing.T) {
 
 		if len(next.Checklists) != 1 || len(next.Checklists[0].Entries) != 1 ||
 			next.Checklists[0].Entries[0].Checked || next.Checklists[0].Entries[0].Text != "Purger" {
-			t.Fatalf("%s: checklist non réinitialisée: %+v", strategy, next.Checklists)
+			t.Fatalf("%s: checklist was not reset: %+v", strategy, next.Checklists)
 		}
 	}
 }
@@ -556,10 +556,10 @@ func TestCompleteUsesOnlyConfiguredTerminalStatuses(t *testing.T) {
 	now := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	repository := newCompletionRepository(now)
 	repository.list.Statuses = []productivity.ListStatus{
-		{Name: "À faire", Group: productivity.StatusActive},
+		{Name: "To do", Group: productivity.StatusActive},
 		{Name: "Clos", Group: productivity.StatusClosed},
 	}
-	item := completionItem(1, "À faire")
+	item := completionItem(1, "To do")
 	repository.items[item.ID] = item
 	service := New(
 		productivity.NewOrganizationService(repository, completionClock{now: now}),
@@ -576,10 +576,10 @@ func TestCompleteUsesOnlyConfiguredTerminalStatuses(t *testing.T) {
 
 	repository.items[item.ID] = item
 	if _, err = service.Complete(context.Background(), "owner", item.ID, 1, now); err == nil {
-		t.Fatal("une liste sans statut final ne doit pas recevoir un statut inventé")
+		t.Fatal("a list without a final status must not receive an invented status")
 	}
 
 	if repository.items[item.ID].Version != 1 {
-		t.Fatal("l’élément a été modifié malgré le refus")
+		t.Fatal("the item changed despite the refusal")
 	}
 }

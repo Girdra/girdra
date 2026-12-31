@@ -7,9 +7,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
-	"github.com/danielgtaylor/huma/v2"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 type githubReconciliationInput struct {
@@ -31,14 +34,15 @@ type githubWebhookEventQuery struct {
 }
 
 type githubWebhookEventDTO struct {
-	DeliveryID  string `json:"deliveryId"`
-	Event       string `json:"event"`
-	Repository  string `json:"repository"`
-	Status      string `json:"status"`
-	Attempts    int    `json:"attempts"`
-	LastError   string `json:"lastError,omitempty"`
-	ReceivedAt  string `json:"receivedAt"`
-	ProcessedAt string `json:"processedAt,omitempty"`
+	DeliveryID      string          `json:"deliveryId"`
+	Event           string          `json:"event"`
+	Repository      string          `json:"repository"`
+	Status          string          `json:"status"`
+	Attempts        int             `json:"attempts"`
+	LastError       string          `json:"lastError,omitempty"`
+	LastErrorDetail *message.Detail `json:"lastErrorDetail,omitempty"`
+	ReceivedAt      string          `json:"receivedAt"`
+	ProcessedAt     string          `json:"processedAt,omitempty"`
 }
 
 type githubWebhookEventsOutput struct {
@@ -77,7 +81,7 @@ type githubActionsOutput struct {
 type githubSyncErrorDTO struct {
 	ID         string `json:"id"`
 	Repository string `json:"repository,omitempty"`
-	Message    string `json:"message"`
+	message.Detail
 	OccurredAt string `json:"occurredAt"`
 }
 
@@ -164,16 +168,13 @@ func (h *Handler) reconcileGitHub(
 	}
 
 	if h.githubPullRequests == nil || h.organization == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Synchronisation GitHub indisponible.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubSyncUnavailable)
 	}
 
 	repository := normalizeGitHubRepository(in.Body.Repository)
 	if strings.TrimSpace(in.Body.Repository) != "" {
 		if _, ok := allowedGitHubRepositories(connection)[repository]; !ok {
-			return nil, huma.NewError(
-				http.StatusUnprocessableEntity,
-				"Le dépôt sélectionné n’est pas autorisé par ce connecteur.",
-			)
+			return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRefused)
 		}
 	}
 
@@ -196,7 +197,7 @@ func (h *Handler) runGitHubReconciliation(
 	connection connector.Connector,
 	token, repository string,
 ) (githubSyncReport, error) {
-	// Même une synchronisation partielle peut avoir enregistré des projections.
+	// Even a partial synchronization may have saved projections.
 	defer h.notifyGitHubProjection(owner)
 
 	report := githubSyncReport{}
@@ -206,7 +207,7 @@ func (h *Handler) runGitHubReconciliation(
 		if err == nil {
 			h.runGitHubIssueSync(ctx, owner, connection, token, repositories, mappings, statusMappings, &report)
 		} else {
-			report.fail(repository, githubErrorMessage(err))
+			report.fail(repository, err)
 		}
 	}
 
@@ -219,20 +220,19 @@ func (h *Handler) runGitHubReconciliation(
 	return report, err
 }
 
-func githubErrorMessage(err error) string {
-	var status huma.StatusError
-	if errors.As(err, &status) {
-		if model, ok := status.(*huma.ErrorModel); ok && model.Detail != "" {
-			return model.Detail
-		}
+// codedDetail completes an English text of the API with its code, when it has one.
+func codedDetail(value message.Detail) *message.Detail {
+	if value.Code == "" {
+		return nil
 	}
 
-	return err.Error()
+	return &value
 }
 
 func (h *Handler) saveGitHubSyncError(
 	ctx context.Context,
-	connectorID, repository, message string,
+	connectorID, repository string,
+	detail message.Detail,
 ) {
 	if h.githubSyncErrors == nil {
 		return
@@ -244,7 +244,7 @@ func (h *Handler) saveGitHubSyncError(
 	}
 
 	_ = h.githubSyncErrors.Save(ctx, github.NewSyncError(
-		owner, connectorID, repository, message, nowUTC(),
+		owner, connectorID, repository, detail, nowUTC(),
 	))
 }
 
@@ -280,17 +280,15 @@ func (h *Handler) ReconcileGitHub(ctx context.Context) error {
 		report, runErr := githubSyncReport{}, tokenErr
 		if tokenErr == nil {
 			report, runErr = h.runGitHubReconciliation(ctx, owner, connection, token, "")
-		} else {
-			runErr = errors.New(githubErrorMessage(tokenErr))
 		}
 
 		if runErr != nil {
-			report.fail("", runErr.Error())
+			report.fail("", runErr)
 			failures = append(failures, runErr)
 		}
 
 		for _, failure := range report.Errors {
-			h.saveGitHubSyncError(ctx, connection.ID, failure.Repository, failure.Message)
+			h.saveGitHubSyncError(ctx, connection.ID, failure.Repository, failure.Detail)
 		}
 
 		h.githubRuns.finish(connection.ID, report, runErr != nil, nowUTC())
@@ -305,7 +303,7 @@ func (h *Handler) listGitHubWebhookEvents(
 ) (*githubWebhookEventsOutput, error) {
 	repository, ok := h.githubEvents.(github.ProcessingEventRepository)
 	if !ok {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Journal GitHub indisponible.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubLogUnavailable)
 	}
 
 	owner, _, _, err := h.githubConnectorContext(ctx, in.ID)
@@ -326,9 +324,10 @@ func (h *Handler) listGitHubWebhookEvents(
 
 		result = append(result, githubWebhookEventDTO{
 			DeliveryID: value.DeliveryID, Event: value.Event, Repository: value.Repository,
-			Status: string(value.Status), Attempts: value.Attempts, LastError: value.LastError,
-			ReceivedAt:  value.ReceivedAt.UTC().Format(time.RFC3339),
-			ProcessedAt: githubTime(value.ProcessedAt),
+			Status: string(value.Status), Attempts: value.Attempts, LastError: value.LastError.Message,
+			LastErrorDetail: codedDetail(value.LastError),
+			ReceivedAt:      value.ReceivedAt.UTC().Format(time.RFC3339),
+			ProcessedAt:     githubTime(value.ProcessedAt),
 		})
 	}
 
@@ -340,7 +339,7 @@ func (h *Handler) listGitHubSyncErrors(
 	in *githubSyncErrorsQuery,
 ) (*githubSyncErrorsOutput, error) {
 	if h.githubSyncErrors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Journal de synchronisation indisponible.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubLogUnavailable)
 	}
 
 	owner, _, _, err := h.githubConnectorContext(ctx, in.ID)
@@ -356,7 +355,7 @@ func (h *Handler) listGitHubSyncErrors(
 	result := make([]githubSyncErrorDTO, 0, len(values))
 	for _, value := range values {
 		result = append(result, githubSyncErrorDTO{
-			ID: value.ID, Repository: value.Repository, Message: value.Message,
+			ID: value.ID, Repository: value.Repository, Detail: value.Detail,
 			OccurredAt: value.OccurredAt.UTC().Format(time.RFC3339),
 		})
 	}

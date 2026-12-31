@@ -5,12 +5,14 @@ import (
 	"errors"
 	"net/http"
 	"slices"
-	"strings"
 	"time"
+
+	"github.com/danielgtaylor/huma/v2"
 
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/domain"
-	"github.com/danielgtaylor/huma/v2"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 type connectorDTO struct {
@@ -156,7 +158,7 @@ func (h *Handler) reencryptConnectors(
 	in *connectorWorkspaceQuery,
 ) (*connectorReencryptOutput, error) {
 	if h.connectors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Connecteurs indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ConnectorsUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -180,7 +182,7 @@ func (h *Handler) listConnectors(
 	in *connectorWorkspaceQuery,
 ) (*connectorListOutput, error) {
 	if h.connectors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Connecteurs indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ConnectorsUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -206,7 +208,7 @@ func (h *Handler) createConnector(
 	in *struct{ Body connectorInput },
 ) (*connectorOutput, error) {
 	if h.connectors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Connecteurs indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ConnectorsUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -246,7 +248,7 @@ func (h *Handler) updateConnector(
 	},
 ) (*connectorOutput, error) {
 	if h.connectors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Connecteurs indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ConnectorsUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -291,12 +293,7 @@ func (h *Handler) validateConnectorProviderConfig(
 	}
 
 	if !validGitHubCallbackPath(config["callbackUrl"]) {
-		return errors.Join(
-			connector.ErrInvalid,
-			errors.New(
-				"le callback GitHub doit utiliser /api/sso/callback ou /api/github/callback",
-			),
-		)
+		return message.GitHubCallbackPath.As(connector.ErrInvalid)
 	}
 
 	current := h.settings.Current()
@@ -304,10 +301,7 @@ func (h *Handler) validateConnectorProviderConfig(
 		config["callbackUrl"],
 		current.State.Settings.AppDomain,
 	) {
-		return errors.Join(
-			connector.ErrInvalid,
-			errors.New("le callback GitHub doit utiliser le domaine Girdra configuré"),
-		)
+		return message.GitHubCallbackDomain.As(connector.ErrInvalid)
 	}
 
 	return nil
@@ -319,7 +313,7 @@ func (h *Handler) archiveConnector(
 	restore bool,
 ) (*connectorOutput, error) {
 	if h.connectors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Connecteurs indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ConnectorsUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -348,7 +342,7 @@ func (h *Handler) verifyConnector(
 	},
 ) (*connectorOutput, error) {
 	if h.connectors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Connecteurs indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ConnectorsUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -367,36 +361,25 @@ func (h *Handler) verifyConnector(
 func connectorProblem(err error) error {
 	switch {
 	case errors.Is(err, connector.ErrNotFound), errors.Is(err, domain.ErrNotFound):
-		return huma.NewError(http.StatusNotFound, "Connecteur introuvable.")
+		return httpproblem.New(http.StatusNotFound, message.ConnectorNotFound)
 	case errors.Is(err, connector.ErrConflict), errors.Is(err, domain.ErrConflict):
-		return huma.NewError(http.StatusConflict, "La version du connecteur est obsolète.")
+		return httpproblem.New(http.StatusConflict, message.ConnectorConflict)
 	case errors.Is(err, connector.ErrInvalid), errors.Is(err, domain.ErrInvalid):
-		return huma.NewError(
-			http.StatusUnprocessableEntity,
-			connectorInvalidDetail(err),
-			err,
-		)
+		return httpproblem.From(http.StatusUnprocessableEntity, connectorInvalid(err), err)
 	case errors.Is(err, connector.ErrSecretEncryptionUnavailable):
-		return huma.NewError(
-			http.StatusServiceUnavailable,
-			"Le chiffrement des connecteurs n’est pas configuré : renseignez la clé maître dans Paramètres, section « Chiffrement des connecteurs ».",
-		)
+		return httpproblem.New(http.StatusServiceUnavailable, message.ConnectorKeyMissing)
 	default:
-		return huma.NewError(http.StatusInternalServerError, "Une erreur interne est survenue.")
+		return httpproblem.New(http.StatusInternalServerError, message.InternalError)
 	}
 }
 
-func connectorInvalidDetail(err error) string {
-	detail := strings.TrimSpace(err.Error())
-	detail = strings.ReplaceAll(detail, connector.ErrInvalid.Error(), "")
-	detail = strings.ReplaceAll(detail, domain.ErrInvalid.Error(), "")
-
-	detail = strings.Join(strings.Fields(detail), " ")
-	if detail == "" {
-		return "Les informations du connecteur sont invalides."
+// connectorInvalid keeps the text of a coded error. The others are technical.
+func connectorInvalid(err error) error {
+	if message.DetailOf(err).Code == "" {
+		return message.ConnectorInvalid.New()
 	}
 
-	return detail
+	return err
 }
 
 func cloneStringMap(value map[string]string) map[string]string {

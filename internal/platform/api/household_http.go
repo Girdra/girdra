@@ -8,12 +8,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/household"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/oidcclient"
 	"girdra.dev/girdra/internal/productivity"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 // ConfigureHousehold wires the members of the household.
@@ -64,7 +66,8 @@ type householdInviteOutput struct {
 	Body         struct {
 		Member     householdMemberBody `json:"member"`
 		MailSent   bool                `json:"mailSent"`
-		MailDetail string              `json:"mailDetail,omitempty"`
+		MailDetail string              `json:"mailDetail,omitempty" doc:"Why the e-mail was not sent, in English."`
+		MailError  *message.Detail     `json:"mailError,omitempty" doc:"Same reason, with its code."`
 		Link       string              `json:"link"`
 		// LinkExpiresAt is set when the link lets the member choose a password.
 		LinkExpiresAt *time.Time `json:"linkExpiresAt,omitempty"`
@@ -122,7 +125,13 @@ func (h *Handler) publicOrigin() string {
 func householdInviteResponse(result household.InviteResult, applications []oidcclient.Client) *householdInviteOutput {
 	output := &householdInviteOutput{CacheControl: cacheControlNoStore}
 	output.Body.Member = householdMemberResponse(result.Member, applications...)
-	output.Body.MailSent, output.Body.MailDetail = result.MailSent, result.MailDetail
+	output.Body.MailSent = result.MailSent
+
+	if result.MailProblem != nil {
+		detail := message.DetailOf(result.MailProblem)
+		output.Body.MailDetail, output.Body.MailError = detail.Message, codedDetail(detail)
+	}
+
 	output.Body.Link = result.Link
 
 	if !result.LinkExpiresAt.IsZero() {

@@ -9,6 +9,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 const (
@@ -91,23 +92,23 @@ func validateHierarchyPresentation(name, description, icon, color string, order 
 	}
 
 	if strings.TrimSpace(name) != name || len(name) > maxHierarchyNameLength {
-		return fmt.Errorf("%w: nom invalide (80 caractères au plus, sans espace en bordure)", domain.ErrInvalid)
+		return message.NameInvalid.As(domain.ErrInvalid)
 	}
 
 	if len(description) > maxHierarchyDescriptionLength {
-		return fmt.Errorf("%w: description trop longue", domain.ErrInvalid)
+		return message.DescriptionTooLong.As(domain.ErrInvalid)
 	}
 
 	if len(icon) > maxViewIconLength || !hierarchyIconPattern.MatchString(icon) {
-		return fmt.Errorf("%w: icône invalide", domain.ErrInvalid)
+		return message.IconInvalid.As(domain.ErrInvalid)
 	}
 
 	if !hierarchyColorPattern.MatchString(color) {
-		return fmt.Errorf("%w: couleur invalide", domain.ErrInvalid)
+		return message.ColorInvalid.As(domain.ErrInvalid)
 	}
 
 	if order < 0 || order > maxHierarchyOrder {
-		return fmt.Errorf("%w: ordre invalide", domain.ErrInvalid)
+		return message.OrderInvalid.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -123,7 +124,7 @@ func (s Space) Validate() error {
 	}
 
 	if !validItemOpenMode(NormalizeItemOpenMode(s.ItemOpenMode)) {
-		return fmt.Errorf("%w: mode d'ouverture d'item invalide", domain.ErrInvalid)
+		return message.OpenModeInvalid.As(domain.ErrInvalid)
 	}
 
 	if err := ValidateSlug(s.Slug); err != nil {
@@ -131,7 +132,7 @@ func (s Space) Validate() error {
 	}
 
 	if s.Version == 0 {
-		return fmt.Errorf("%w: version invalide", domain.ErrInvalid)
+		return message.VersionInvalid.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -143,7 +144,7 @@ func (f Folder) Validate() error {
 	}
 
 	if strings.TrimSpace(f.SpaceID) == "" {
-		return fmt.Errorf("%w: espace requis", domain.ErrInvalid)
+		return message.SpaceRequired.As(domain.ErrInvalid)
 	}
 
 	if err := validateHierarchyPresentation(f.Name, "", f.Icon, f.Color, f.Order); err != nil {
@@ -155,7 +156,7 @@ func (f Folder) Validate() error {
 	}
 
 	if f.Version == 0 {
-		return fmt.Errorf("%w: version invalide", domain.ErrInvalid)
+		return message.VersionInvalid.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -163,7 +164,7 @@ func (f Folder) Validate() error {
 
 func (s *OrganizationService) hierarchyRepository() (HierarchyRepository, error) {
 	if s.hierarchy == nil {
-		return nil, fmt.Errorf("%w: hiérarchie indisponible", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: hierarchy not available", domain.ErrInvalid)
 	}
 
 	return s.hierarchy, nil
@@ -438,7 +439,7 @@ func (s *OrganizationService) MoveFolder(
 	if !ok {
 		if originalSpaceID != spaceID {
 			return Folder{}, fmt.Errorf(
-				"%w: déplacement inter-espace indisponible sans transaction",
+				"%w: a move between spaces needs a transaction",
 				domain.ErrInvalid,
 			)
 		}
@@ -492,7 +493,7 @@ func (s *OrganizationService) requireActiveSpace(ctx context.Context, owner, id 
 	}
 
 	if space.IsArchived() {
-		return fmt.Errorf("%w: l'espace est archivé", domain.ErrArchived)
+		return message.SpaceArchived.As(domain.ErrArchived)
 	}
 
 	return nil
@@ -506,7 +507,7 @@ func (s *OrganizationService) resolvePlacement(
 ) (string, string, error) {
 	if s.hierarchy == nil {
 		if spaceID != "" || folderID != "" {
-			return "", "", fmt.Errorf("%w: hiérarchie indisponible", domain.ErrInvalid)
+			return "", "", fmt.Errorf("%w: hierarchy not available", domain.ErrInvalid)
 		}
 
 		return "", "", nil
@@ -544,11 +545,11 @@ func (s *OrganizationService) resolvePlacement(
 	}
 
 	if folder.IsArchived() {
-		return "", "", fmt.Errorf("%w: le dossier est archivé", domain.ErrArchived)
+		return "", "", message.FolderArchived.As(domain.ErrArchived)
 	}
 
 	if folder.SpaceID != spaceID {
-		return "", "", fmt.Errorf("%w: le dossier n'appartient pas à cet espace", domain.ErrInvalid)
+		return "", "", message.FolderInOtherSpace.As(domain.ErrInvalid)
 	}
 
 	return spaceID, folderID, nil
@@ -601,7 +602,7 @@ func (s *OrganizationService) MoveList(
 	}
 
 	if spaceID == "" && folderID == "" {
-		return OrganizationList{}, fmt.Errorf("%w: espace ou dossier de destination requis", domain.ErrInvalid)
+		return OrganizationList{}, message.DestinationRequired.As(domain.ErrInvalid)
 	}
 
 	list.SpaceID, list.FolderID, err = s.resolvePlacement(ctx, owner, spaceID, folderID)

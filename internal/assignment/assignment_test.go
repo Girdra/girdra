@@ -31,7 +31,7 @@ func (m members) Get(_ context.Context, id string) (household.Member, error) {
 	return household.Member{}, domain.ErrNotFound
 }
 
-// scopes opens list « courses » to Camille; Léa sees nothing.
+// The scope grants Camille access to the “courses” list; Lea sees nothing.
 type scopes struct{}
 
 func (scopes) ScopeForActor(_ context.Context, _ string, person actor.Actor) (*access.Scope, error) {
@@ -72,7 +72,7 @@ func (i *inbox) NotifyInboxEvent(_ context.Context, event notification.InboxEven
 
 var household3 = members{
 	"camille": {ID: "camille", OwnerID: owner, Email: "camille@girdra.test", Name: "Camille", Role: actor.RoleMember},
-	"lea":     {ID: "lea", OwnerID: owner, Email: "lea@girdra.test", Name: "Léa", Role: actor.RoleMember},
+	"lea":     {ID: "lea", OwnerID: owner, Email: "lea@girdra.test", Name: "Lea", Role: actor.RoleMember},
 	"admin":   {ID: "admin", OwnerID: owner, Email: "admin@girdra.test", Name: "Alex", Role: actor.RoleAdmin},
 }
 
@@ -85,7 +85,7 @@ func TestOnlyMembersWhoCanSeeTheItemCanBeAssigned(t *testing.T) {
 	}
 
 	err := service.CheckAssignees(context.Background(), item, []string{"lea"})
-	if !errors.Is(err, domain.ErrInvalid) || !strings.Contains(err.Error(), "Léa n'a pas accès") {
+	if !errors.Is(err, domain.ErrInvalid) || !strings.Contains(err.Error(), "Lea does not have access") {
 		t.Fatalf("a member without access must be refused: %v", err)
 	}
 
@@ -127,7 +127,7 @@ func TestNewAssigneesAreToldButNotTheAssigner(t *testing.T) {
 
 	first := box.events[0]
 	if first.UserID != owner || first.Type != "task.assigned" || first.Route != "/items/HS-9" ||
-		first.WorkspaceID != "maison" || first.Body != "Camille vous a assigné « Pain »." {
+		first.WorkspaceID != "maison" || first.Code != "assigned_by" || first.Params["member"] != "Camille" || first.Params["item"] != "Pain" {
 		t.Fatalf("owner event = %+v", first)
 	}
 
@@ -148,7 +148,7 @@ func TestCandidatesTellWhoCanSeeTheItem(t *testing.T) {
 	}
 
 	if !candidates[0].Access || !candidates[1].Access || candidates[2].Access {
-		t.Fatalf("admin and Camille see the item, Léa does not: %+v", candidates)
+		t.Fatalf("Alex and Camille can see the item; Lea cannot: %+v", candidates)
 	}
 }
 
@@ -173,7 +173,7 @@ func TestMentionedMembersAreToldButNotTheAuthor(t *testing.T) {
 	if event.UserID != "admin@girdra.test" || event.Type != "mention" || event.Route != "/items/HS-9" ||
 		event.SourceEventID != "mentioned/c1/2" || event.Context["commentId"] != "c1" ||
 		event.Context["listId"] != "courses" ||
-		event.Body != "Camille vous a mentionné dans un commentaire sur « Pain »." {
+		event.Code != "mentioned_by" || event.Params["member"] != "Camille" || event.Params["item"] != "Pain" {
 		t.Fatalf("mention event = %+v", event)
 	}
 }

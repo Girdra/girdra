@@ -41,7 +41,7 @@ func TestHouseholdApplicationAccessIsExplicitAndAudited(t *testing.T) {
 	archivedAt := now
 	applications := oidcclient.NewService(householdAppRegistry{applications: []oidcclient.Client{
 		{Key: "chores", Name: "Chores"},
-		{Key: "disabled", Name: "Désactivée", ArchivedAt: &archivedAt},
+		{Key: "disabled", Name: "Disabled", ArchivedAt: &archivedAt},
 	}})
 
 	server := testRouterWithRuntime(

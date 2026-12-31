@@ -80,7 +80,7 @@ func TestClientRevocationFailureIsAuditedWithoutReplacingRepositoryError(t *test
 	handler.revokeAuthorizedClient(requestContext)
 
 	if recorder.Code != http.StatusServiceUnavailable ||
-		!strings.Contains(recorder.Body.String(), "La révocation du client MCP a échoué") {
+		!strings.Contains(recorder.Body.String(), "The access of the MCP client could not be revoked.") {
 		t.Fatalf("repository error was hidden: status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
 
@@ -109,10 +109,10 @@ func TestConsentPageRendersScopedActionsAndEscapesClient(t *testing.T) {
 
 	content := page.String()
 	for _, want := range []string{
-		"Connexion MCP sécurisée",
-		"Consulter vos données Girdra",
-		"Créer et modifier vos données Girdra",
-		"Maintenir la connexion",
+		"Secure MCP connection",
+		"Read your Girdra data",
+		"Create and change your Girdra data",
+		"Stay connected without asking you again",
 		`name="csrf" value="csrf-token"`,
 		`name="decision" value="allow"`,
 		`name="decision" value="deny"`,

@@ -5,8 +5,11 @@ import (
 	"net/http"
 	"strings"
 
-	"girdra.dev/girdra/internal/actor"
 	"github.com/gin-gonic/gin"
+
+	"girdra.dev/girdra/internal/actor"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 // memberRoute is an API route opened to members who are not administrators.
@@ -132,10 +135,7 @@ func householdAccessGate() gin.HandlerFunc {
 		person, ok := actor.From(c.Request.Context())
 		if !ok || !actorMayUse(person, c.Request.Method, path) {
 			c.Header("Cache-Control", cacheControlNoStore)
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-				"title": http.StatusText(http.StatusForbidden), "status": http.StatusForbidden,
-				"detail": detailForbidden,
-			})
+			httpproblem.Abort(c, http.StatusForbidden, message.Forbidden)
 
 			return
 		}
@@ -150,7 +150,7 @@ func ownerOnly() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		person, ok := actor.From(c.Request.Context())
 		if !ok || person.Role != actor.RoleOwner {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"detail": detailForbidden})
+			httpproblem.Abort(c, http.StatusForbidden, message.Forbidden)
 
 			return
 		}

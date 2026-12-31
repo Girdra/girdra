@@ -4,11 +4,12 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/access"
 	"girdra.dev/girdra/internal/assignment"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/productivity"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 // ConfigureAssignment wires the members who may be assigned an item.
@@ -16,7 +17,7 @@ func ConfigureAssignment(h *Handler, service *assignment.Service) { h.assignment
 
 type assigneeCandidateBody struct {
 	MemberID string `json:"memberId"`
-	Access   bool   `json:"access"   doc:"Le membre voit déjà l'élément ; sinon il faut le lui partager avant de l'assigner."`
+	Access   bool   `json:"access"   doc:"The member already sees the item; otherwise share it before you assign it."`
 }
 
 type assigneeCandidatesOutput struct {

@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type WidgetKind string
@@ -71,17 +72,17 @@ type DashboardReadModel struct {
 
 func (d Dashboard) Validate(fieldsByList map[string]map[string]FormulaType) error {
 	if strings.TrimSpace(d.OwnerID) == "" || strings.TrimSpace(d.Name) == "" || d.Version == 0 {
-		return fmt.Errorf("%w: tableau de bord incomplet", domain.ErrInvalid)
+		return message.DashboardIncomplete.As(domain.ErrInvalid)
 	}
 
 	if len(d.ListIDs) == 0 || len(d.ListIDs) > maxConfiguredLists || len(d.Widgets) == 0 || len(d.Widgets) > 20 {
-		return fmt.Errorf("%w: listes ou widgets invalides", domain.ErrInvalid)
+		return message.DashboardInvalid.As(domain.ErrInvalid)
 	}
 
 	seenLists := map[string]bool{}
 	for _, id := range d.ListIDs {
 		if strings.TrimSpace(id) == "" || seenLists[id] {
-			return fmt.Errorf("%w: liste absente ou dupliquée", domain.ErrInvalid)
+			return message.DashboardListInvalid.As(domain.ErrInvalid)
 		}
 
 		seenLists[id] = true
@@ -104,7 +105,7 @@ func validateDashboardWidget(
 	seen map[string]bool,
 ) error {
 	if strings.TrimSpace(widget.ID) == "" || seen[widget.ID] || strings.TrimSpace(widget.Title) == "" {
-		return fmt.Errorf("%w: widget incomplet ou dupliqué", domain.ErrInvalid)
+		return message.WidgetInvalid.As(domain.ErrInvalid)
 	}
 
 	seen[widget.ID] = true
@@ -112,14 +113,14 @@ func validateDashboardWidget(
 	case WidgetCount, WidgetProgress, WidgetDeadline:
 	case WidgetSum, WidgetAverage:
 		if widget.Formula == nil && strings.TrimSpace(widget.Field) == "" {
-			return fmt.Errorf("%w: champ de widget requis", domain.ErrInvalid)
+			return message.WidgetFieldRequired.As(domain.ErrInvalid)
 		}
 	case WidgetDistribution:
 		if strings.TrimSpace(widget.Field) == "" {
-			return fmt.Errorf("%w: champ de widget requis", domain.ErrInvalid)
+			return message.WidgetFieldRequired.As(domain.ErrInvalid)
 		}
 	default:
-		return fmt.Errorf("%w: type de widget invalide", domain.ErrInvalid)
+		return message.WidgetTypeInvalid.As(domain.ErrInvalid)
 	}
 
 	if widget.Formula != nil {
@@ -131,13 +132,13 @@ func validateDashboardWidget(
 	if (widget.Kind == WidgetSum || widget.Kind == WidgetAverage) && widget.Formula == nil {
 		fieldType := commonFieldTypes(listIDs, fieldsByList)[widget.Field]
 		if fieldType != FormulaNumber && fieldType != FormulaAmount {
-			return fmt.Errorf("%w: champ numérique inconnu pour le widget", domain.ErrInvalid)
+			return message.WidgetNumberRequired.As(domain.ErrInvalid)
 		}
 	}
 
 	if widget.Kind == WidgetDistribution && !isBuiltinDistributionField(widget.Field) {
 		if _, exists := commonFieldTypes(listIDs, fieldsByList)[widget.Field]; !exists {
-			return fmt.Errorf("%w: champ de répartition inconnu", domain.ErrInvalid)
+			return message.WidgetBreakdownUnknown.As(domain.ErrInvalid)
 		}
 	}
 
@@ -150,7 +151,7 @@ func validateWidgetFormula(
 	fieldsByList map[string]map[string]FormulaType,
 ) error {
 	if widget.Kind != WidgetSum && widget.Kind != WidgetAverage {
-		return fmt.Errorf("%w: formule réservée aux widgets numériques", domain.ErrInvalid)
+		return message.WidgetFormulaNumber.As(domain.ErrInvalid)
 	}
 
 	commonTypes := commonFieldTypes(listIDs, fieldsByList)
@@ -159,7 +160,7 @@ func validateWidgetFormula(
 	}
 
 	if widget.Formula.ResultType != FormulaNumber && widget.Formula.ResultType != FormulaAmount {
-		return fmt.Errorf("%w: widget numérique exige une formule numérique", domain.ErrInvalid)
+		return message.WidgetFormulaNumber.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -203,7 +204,7 @@ func (s *Service) CreateDashboard(
 	widgets []DashboardWidget,
 ) (Dashboard, error) {
 	if s.dashboards == nil {
-		return Dashboard{}, fmt.Errorf("repository de tableaux de bord indisponible")
+		return Dashboard{}, fmt.Errorf("dashboard repository not available")
 	}
 
 	now := s.clock.Now().UTC()
@@ -221,7 +222,7 @@ func (s *Service) CreateDashboard(
 
 func (s *Service) ListDashboards(ctx context.Context, owner string) ([]Dashboard, error) {
 	if s.dashboards == nil {
-		return nil, fmt.Errorf("repository de tableaux de bord indisponible")
+		return nil, fmt.Errorf("dashboard repository not available")
 	}
 
 	return s.dashboards.ListDashboards(ctx, owner)
@@ -229,7 +230,7 @@ func (s *Service) ListDashboards(ctx context.Context, owner string) ([]Dashboard
 
 func (s *Service) GetProductivityDashboard(ctx context.Context, owner, id string) (Dashboard, error) {
 	if s.dashboards == nil {
-		return Dashboard{}, fmt.Errorf("repository de tableaux de bord indisponible")
+		return Dashboard{}, fmt.Errorf("dashboard repository not available")
 	}
 
 	return s.dashboards.GetDashboard(ctx, owner, id)
@@ -237,7 +238,7 @@ func (s *Service) GetProductivityDashboard(ctx context.Context, owner, id string
 
 func (s *Service) UpdateDashboard(ctx context.Context, dashboard Dashboard) (Dashboard, error) {
 	if s.dashboards == nil {
-		return Dashboard{}, fmt.Errorf("repository de tableaux de bord indisponible")
+		return Dashboard{}, fmt.Errorf("dashboard repository not available")
 	}
 
 	current, err := s.dashboards.GetDashboard(ctx, dashboard.OwnerID, dashboard.ID)
@@ -272,7 +273,7 @@ func (s *Service) ArchiveDashboard(
 	restore bool,
 ) (Dashboard, error) {
 	if s.dashboards == nil {
-		return Dashboard{}, fmt.Errorf("repository de tableaux de bord indisponible")
+		return Dashboard{}, fmt.Errorf("dashboard repository not available")
 	}
 
 	dashboard, err := s.dashboards.GetDashboard(ctx, owner, id)
@@ -364,7 +365,7 @@ func (s *Service) validateDashboard(ctx context.Context, dashboard Dashboard) er
 // demand. Its metrics are read-only and never become persisted business data.
 func (s *Service) BuildDashboardReadModel(ctx context.Context, owner, dashboardID string) (DashboardReadModel, error) {
 	if s.dashboards == nil || s.organization == nil {
-		return DashboardReadModel{}, fmt.Errorf("sources du tableau de bord indisponibles")
+		return DashboardReadModel{}, fmt.Errorf("dashboard sources not available")
 	}
 
 	dashboard, err := s.dashboards.GetDashboard(ctx, owner, dashboardID)
@@ -431,7 +432,7 @@ func (s *Service) BuildDashboardReadModel(ctx context.Context, owner, dashboardI
 		values = append(values, value)
 	}
 
-	// Le modèle de lecture désigne les listes sous leur identifiant canonique actuel.
+	// The read model names the lists by their current canonical ID.
 	dashboard.ListIDs = resolvedIDs
 
 	return DashboardReadModel{Dashboard: dashboard, Widgets: values}, nil
@@ -465,7 +466,7 @@ func (s *Service) resolveDashboardListItems(
 		}
 
 		if len(sources) != len(sourceRefs) {
-			return nil, fmt.Errorf("résolutions de sources incomplètes")
+			return nil, fmt.Errorf("incomplete source resolution")
 		}
 	}
 
@@ -508,11 +509,10 @@ func (s *Service) resolveDashboardListItems(
 
 const systemListPrefix = "system:"
 
-// resolveAccessibleList retrouve une liste par son identifiant. Les listes
-// métier ont perdu leur préfixe « system: » lors du passage aux identifiants
-// canoniques ; un tableau de bord enregistré avant ce renommage pointe encore
-// vers l'ancien identifiant. L'alias est accepté dans les deux sens, mais
-// l'identifiant exact reste prioritaire.
+// resolveAccessibleList finds a list by its ID. The built-in lists lost their
+// "system:" prefix when the IDs became canonical, but a dashboard saved before
+// still uses the old ID. The alias works in both directions, and an exact ID
+// comes first.
 func resolveAccessibleList(accessible map[string]OrganizationList, id string) (OrganizationList, bool) {
 	if list, ok := accessible[id]; ok {
 		return list, true
@@ -624,7 +624,7 @@ func evaluateNumericWidget(widget DashboardWidget, items []Item) (WidgetValue, e
 			if amountResult {
 				if amount > 0 && amountTotal > math.MaxInt64-amount ||
 					amount < 0 && amountTotal < math.MinInt64-amount {
-					return WidgetValue{}, fmt.Errorf("%w: débordement du total monétaire", domain.ErrInvalid)
+					return WidgetValue{}, message.TotalTooLarge.As(domain.ErrInvalid)
 				}
 
 				amountTotal += amount
@@ -650,7 +650,7 @@ func evaluateNumericWidget(widget DashboardWidget, items []Item) (WidgetValue, e
 	}
 
 	if math.IsInf(out.Value, 0) || math.IsNaN(out.Value) {
-		return WidgetValue{}, fmt.Errorf("%w: résultat de widget invalide", domain.ErrInvalid)
+		return WidgetValue{}, message.WidgetResultInvalid.As(domain.ErrInvalid)
 	}
 
 	return out, nil
@@ -726,7 +726,7 @@ func numericItemValue(item Item, field string, formula *Formula) (float64, int64
 
 			value, err := EvaluateAmountFormula(formula.Expression, values)
 			if err != nil {
-				return 0, 0, false, fmt.Errorf("%w: calcul de formule monétaire impossible: %w", domain.ErrInvalid, err)
+				return 0, 0, false, fmt.Errorf("%w: %w", domain.ErrInvalid, err)
 			}
 
 			return 0, value, true, nil

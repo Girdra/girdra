@@ -36,7 +36,7 @@ type viewNode struct {
 // MatchView keeps the items a saved view shows, in their original order:
 // the completed filters of its expression and, when set, the closed items hidden.
 // closedStatuses are the statuses of the done and closed groups of the list.
-// me is the assignee ID of the person who reads the view, for « Assigné à moi ».
+// me is the assignee ID of the person who reads the view, for “assigned to me”.
 func MatchView(config ViewConfiguration, items []Item, closedStatuses []string, now time.Time, me string) []Item {
 	expression := viewExpression(config)
 	parents := make(map[string]string, len(items))
@@ -495,7 +495,7 @@ func matchesCustomFieldFilter(item Item, filter ViewFilter) bool {
 }
 
 func matchesFieldValues(fieldValue *CustomValue, texts, values []string) bool {
-	// An unchecked box has no text: « Non » matches it.
+	// An unchecked box has no text: “No” matches it.
 	if slices.Contains(values, filterFalse) && len(texts) == 0 {
 		return true
 	}

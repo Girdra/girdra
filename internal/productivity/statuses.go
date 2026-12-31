@@ -8,6 +8,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // StatusGroup tells what a status means for the work: still going, done but kept
@@ -188,7 +189,7 @@ func validateItemStatus(list OrganizationList, status string) error {
 		}
 	}
 
-	return fmt.Errorf("%w: statut « %s » absent de la liste « %s »", domain.ErrInvalid, status, list.Name)
+	return message.StatusNotInList.As(domain.ErrInvalid, "status", status, "list", list.Name)
 }
 
 // Keep legacy values on ordinary edits, but validate every status change or move.
@@ -206,7 +207,7 @@ func validateItemStatusChange(current Item, next *Item, list OrganizationList) e
 
 func validateListStatuses(statuses []ListStatus) error {
 	if len(statuses) > maxListStatuses {
-		return fmt.Errorf("%w: %d statuts au plus par liste", domain.ErrInvalid, maxListStatuses)
+		return message.StatusesLimit.As(domain.ErrInvalid, "max", maxListStatuses)
 	}
 
 	names, ids := map[string]bool{}, map[string]bool{}
@@ -214,34 +215,30 @@ func validateListStatuses(statuses []ListStatus) error {
 	for _, status := range statuses {
 		name := strings.TrimSpace(status.Name)
 		if name == "" || name != status.Name || len(name) > maxStatusNameLength {
-			return fmt.Errorf(
-				"%w: nom de statut invalide (%d caractères au plus)",
-				domain.ErrInvalid,
-				maxStatusNameLength,
-			)
+			return message.StatusNameInvalid.As(domain.ErrInvalid, "max", maxStatusNameLength)
 		}
 
 		key := strings.ToLower(name)
 		if names[key] {
-			return fmt.Errorf("%w: le statut « %s » existe déjà", domain.ErrInvalid, name)
+			return message.StatusDuplicate.As(domain.ErrInvalid, "status", name)
 		}
 
 		names[key] = true
 
 		if status.ID == "" || ids[status.ID] {
-			return fmt.Errorf("%w: identifiant de statut manquant ou dupliqué", domain.ErrInvalid)
+			return fmt.Errorf("%w: missing or duplicate status ID", domain.ErrInvalid)
 		}
 
 		ids[status.ID] = true
 
 		if !statusColorPattern.MatchString(status.Color) {
-			return fmt.Errorf("%w: couleur de statut invalide", domain.ErrInvalid)
+			return message.ColorInvalid.As(domain.ErrInvalid)
 		}
 
 		switch status.Group {
 		case StatusActive, StatusDone, StatusClosed:
 		default:
-			return fmt.Errorf("%w: groupe de statut invalide", domain.ErrInvalid)
+			return message.StatusGroupInvalid.As(domain.ErrInvalid)
 		}
 	}
 

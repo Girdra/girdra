@@ -6,16 +6,16 @@ import (
 	"strconv"
 	"time"
 
-	"girdra.dev/girdra/internal/securityaudit"
 	"github.com/gin-gonic/gin"
+
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
+	"girdra.dev/girdra/internal/securityaudit"
 )
 
 func (h *Handler) listSecurityAudit(c *gin.Context) {
 	if h.securityAudit == nil {
-		c.AbortWithStatusJSON(
-			http.StatusServiceUnavailable,
-			gin.H{keyDetail: "Le journal d'audit n'est pas configuré."},
-		)
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.AuditNotConfigured)
 
 		return
 	}
@@ -31,10 +31,7 @@ func (h *Handler) listSecurityAudit(c *gin.Context) {
 	if value := c.Query("limit"); value != "" {
 		limit, err := strconv.Atoi(value)
 		if err != nil || limit < 1 || limit > 100 {
-			c.AbortWithStatusJSON(
-				http.StatusBadRequest,
-				gin.H{keyDetail: "Le nombre d'événements doit être compris entre 1 et 100."},
-			)
+			httpproblem.Abort(c, http.StatusBadRequest, message.AuditLimitInvalid)
 
 			return
 		}
@@ -46,10 +43,7 @@ func (h *Handler) listSecurityAudit(c *gin.Context) {
 		if value := c.Query(key); value != "" {
 			parsed, err := time.Parse(time.RFC3339, value)
 			if err != nil {
-				c.AbortWithStatusJSON(
-					http.StatusBadRequest,
-					gin.H{keyDetail: "Les dates doivent suivre le format RFC 3339."},
-				)
+				httpproblem.Abort(c, http.StatusBadRequest, message.AuditDateInvalid)
 
 				return
 			}
@@ -60,7 +54,7 @@ func (h *Handler) listSecurityAudit(c *gin.Context) {
 
 	events, err := h.securityAudit.List(c.Request.Context(), fmt.Sprint(owner), filter)
 	if err != nil {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{keyDetail: "Le filtre du journal d'audit est invalide."})
+		httpproblem.Abort(c, http.StatusBadRequest, message.AuditFilterInvalid)
 
 		return
 	}

@@ -7,13 +7,15 @@ import (
 	"fmt"
 	"time"
 
+	"go.uber.org/zap"
+
 	"girdra.dev/girdra/internal/attachment"
 	"girdra.dev/girdra/internal/document"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/platform/disk"
 	"girdra.dev/girdra/internal/platform/s3"
 	"girdra.dev/girdra/internal/settings"
-	"go.uber.org/zap"
 )
 
 const probeTimeout = 10 * time.Second
@@ -48,7 +50,7 @@ func (p *Provider) StoreFor(_ context.Context, backend string) (document.BlobSto
 	case document.BackendS3:
 		snapshot := p.settings.Current()
 		if snapshot == nil {
-			return nil, errors.Join(domain.ErrInvalid, errors.New("object storage is not configured"))
+			return nil, message.StorageNotConfigured.As(domain.ErrInvalid)
 		}
 
 		return openS3(snapshot.State.Settings)
@@ -59,7 +61,7 @@ func (p *Provider) StoreFor(_ context.Context, backend string) (document.BlobSto
 
 func openS3(value settings.RuntimeSettings) (document.BlobStore, error) {
 	if value.ObjectStorageEndpoint == "" {
-		return nil, errors.Join(domain.ErrInvalid, errors.New("object storage is not configured"))
+		return nil, message.StorageNotConfigured.As(domain.ErrInvalid)
 	}
 
 	store, err := s3.New(s3Config(value))
@@ -104,11 +106,7 @@ func (p *Provider) CheckStart(logger *zap.Logger) error {
 func (p *Provider) CheckChange(ctx context.Context, previous, next settings.RuntimeSettings) error {
 	if previous.ObjectStorageEnabled && !next.ObjectStorageEnabled {
 		if err := p.disk.Check(); err != nil {
-			return fmt.Errorf(
-				"%w: le dossier des fichiers n’est pas accessible en écriture, S3 ne peut pas être désactivé (%w)",
-				domain.ErrInvalid,
-				err,
-			)
+			return message.FilesDirectoryReadOnly.WrapAs(domain.ErrInvalid, err)
 		}
 	}
 
@@ -132,12 +130,7 @@ func (p *Provider) CheckChange(ctx context.Context, previous, next settings.Runt
 	// Files that are already unreachable do not block a repair of the settings.
 	if readErr := probe(ctx, next, key); readErr != nil && probe(ctx, previous, key) == nil {
 		// The cause is not wrapped: a missing object must not turn into a missing page.
-		return fmt.Errorf(
-			"%w: des documents sont enregistrés sur le stockage S3 actuel et ne seraient plus lisibles "+
-				"avec ces réglages. Copiez-les d’abord vers le nouveau stockage, avec les mêmes clés (%v)",
-			domain.ErrInvalid,
-			readErr,
-		)
+		return message.StorageDocumentsUnreadable.WrapAs(domain.ErrInvalid, errors.New(readErr.Error()))
 	}
 
 	return nil

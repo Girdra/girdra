@@ -13,10 +13,13 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
 	"github.com/NyeKo-ItL/jwt"
 	"github.com/gin-gonic/gin"
+
+	"girdra.dev/girdra/internal/actor"
+	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 const (
@@ -25,7 +28,6 @@ const (
 	accessTokenTTL      = 15 * time.Minute
 	accessTokenIssuer   = "girdra-api"
 	accessTokenAudience = "girdra-web"
-	keyDetail           = "detail"
 )
 
 type RefreshTokenRecord struct {
@@ -284,7 +286,7 @@ func (m *Manager) refresh(c *gin.Context) {
 	if runtime.settings.AuthDisabled {
 		access, expires, err := m.accessToken(
 			"development@local",
-			"Développement",
+			"Development",
 			"",
 			time.Now().UTC(),
 		)
@@ -303,10 +305,7 @@ func (m *Manager) refresh(c *gin.Context) {
 	}
 
 	if m.refreshRepository == nil {
-		c.AbortWithStatusJSON(
-			http.StatusNotImplemented,
-			gin.H{keyDetail: "Le renouvellement JWT n'est pas configuré."},
-		)
+		httpproblem.Abort(c, http.StatusNotImplemented, message.SessionsUnavailable)
 
 		return
 	}
@@ -455,10 +454,7 @@ func (m *Manager) activeSessions(c *gin.Context) {
 
 	repository, ok := m.refreshRepository.(SessionRepository)
 	if !ok {
-		c.AbortWithStatusJSON(
-			http.StatusNotImplemented,
-			gin.H{keyDetail: "La gestion des sessions n'est pas configurée."},
-		)
+		httpproblem.Abort(c, http.StatusNotImplemented, message.SessionsUnavailable)
 
 		return
 	}
@@ -501,10 +497,7 @@ func (m *Manager) revokeSession(c *gin.Context) {
 
 	repository, ok := m.refreshRepository.(SessionRepository)
 	if !ok {
-		c.AbortWithStatusJSON(
-			http.StatusNotImplemented,
-			gin.H{keyDetail: "La gestion des sessions n'est pas configurée."},
-		)
+		httpproblem.Abort(c, http.StatusNotImplemented, message.SessionsUnavailable)
 
 		return
 	}
@@ -514,10 +507,7 @@ func (m *Manager) revokeSession(c *gin.Context) {
 			c.Request.Context(), strings.ToLower(claims.Email), "user",
 			"session.revoke", "session-family", "started",
 		); err != nil {
-			c.AbortWithStatusJSON(
-				http.StatusServiceUnavailable,
-				gin.H{keyDetail: "La déconnexion est indisponible tant que le journal de sécurité ne répond pas."},
-			)
+			httpproblem.Abort(c, http.StatusServiceUnavailable, message.AuditUnavailable)
 
 			return
 		}
@@ -596,14 +586,14 @@ func (m *Manager) revokeOIDCAccountSession(c *gin.Context, email, id string) {
 }
 
 func sessionMetadata(c *gin.Context, secret, deviceID string, trustedProxy bool) SessionMetadata {
-	device := "Navigateur"
+	device := "Browser"
 
 	agent := strings.ToLower(c.Request.UserAgent())
 	switch {
 	case strings.Contains(agent, "iphone") || strings.Contains(agent, "android"):
 		device = "Mobile"
 	case strings.Contains(agent, "ipad") || strings.Contains(agent, "tablet"):
-		device = "Tablette"
+		device = "Tablet"
 	case strings.Contains(agent, "windows"):
 		device = "Windows"
 	case strings.Contains(agent, "macintosh") || strings.Contains(agent, "mac os"):

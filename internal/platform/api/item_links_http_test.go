@@ -15,7 +15,7 @@ func TestItemLinksHTTPCreateReciprocalURLValidationAndOptimisticArchive(t *testi
 
 	repository.items["item-a"] = productivity.Item{
 		ID: "item-a", PublicID: "HS-1", OwnerID: "development@local", ListID: "list-a",
-		Type: "task", Title: "Premier", Status: "À faire", Version: 1,
+		Type: "task", Title: "First", Status: "To do", Version: 1,
 	}
 	repository.items["item-b"] = productivity.Item{
 		ID: "item-b", PublicID: "HS-2", OwnerID: "development@local", ListID: "list-b",
@@ -32,7 +32,7 @@ func TestItemLinksHTTPCreateReciprocalURLValidationAndOptimisticArchive(t *testi
 	}
 
 	if response.StatusCode != http.StatusOK {
-		t.Fatalf("création de relation: statut %d", response.StatusCode)
+		t.Fatalf("relation creation: status %d", response.StatusCode)
 	}
 
 	var created productivity.ItemLink
@@ -43,7 +43,7 @@ func TestItemLinksHTTPCreateReciprocalURLValidationAndOptimisticArchive(t *testi
 	_ = response.Body.Close()
 
 	if created.Version != 1 || created.Target == nil || created.Target.PublicID != "HS-2" {
-		t.Fatalf("réponse de création: %+v", created)
+		t.Fatalf("creation response: %+v", created)
 	}
 
 	response, err = client.Get(server.URL + "/api/v1/items/item-b/links")
@@ -59,7 +59,7 @@ func TestItemLinksHTTPCreateReciprocalURLValidationAndOptimisticArchive(t *testi
 	_ = response.Body.Close()
 
 	if len(reciprocal) != 1 || !reciprocal[0].Inverse || reciprocal[0].TargetItemID != "item-a" {
-		t.Fatalf("relation réciproque = %+v", reciprocal)
+		t.Fatalf("reciprocal relation = %+v", reciprocal)
 	}
 
 	response, err = client.Post(
@@ -97,7 +97,7 @@ func TestItemLinksHTTPRejectInvalidExternalURL(t *testing.T) {
 	defer server.Close()
 
 	repository.items["item-a"] = productivity.Item{
-		ID: "item-a", OwnerID: "development@local", ListID: "list-a", Type: "task", Title: "Premier",
+		ID: "item-a", OwnerID: "development@local", ListID: "list-a", Type: "task", Title: "First",
 	}
 
 	response, err := server.Client().Post(
@@ -110,7 +110,7 @@ func TestItemLinksHTTPRejectInvalidExternalURL(t *testing.T) {
 
 	_ = response.Body.Close()
 	if response.StatusCode != http.StatusUnprocessableEntity {
-		t.Fatalf("URL invalide acceptée, statut %d", response.StatusCode)
+		t.Fatalf("invalid URL was accepted, status %d", response.StatusCode)
 	}
 }
 
@@ -137,7 +137,7 @@ func TestItemLinkBadgesHTTPRejectCycleAndCountBlockers(t *testing.T) {
 
 	_ = response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		t.Fatalf("création de dépendance: statut %d", response.StatusCode)
+		t.Fatalf("dependency creation: status %d", response.StatusCode)
 	}
 
 	response, err = client.Post(
@@ -150,7 +150,7 @@ func TestItemLinkBadgesHTTPRejectCycleAndCountBlockers(t *testing.T) {
 
 	_ = response.Body.Close()
 	if response.StatusCode < http.StatusBadRequest || response.StatusCode >= http.StatusInternalServerError {
-		t.Fatalf("cycle accepté: statut %d", response.StatusCode)
+		t.Fatalf("cycle was accepted: status %d", response.StatusCode)
 	}
 
 	response, err = client.Get(server.URL + "/api/v1/item-link-badges?listId=list-a&itemIds=item-a,item-b")

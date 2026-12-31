@@ -17,18 +17,20 @@ import (
 	"sync"
 	"time"
 
+	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/gin-gonic/gin"
+	"golang.org/x/oauth2"
+
 	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/notification"
 	"girdra.dev/girdra/internal/platform/config"
 	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
 	"girdra.dev/girdra/internal/setup"
-	"github.com/coreos/go-oidc/v3/oidc"
-	"github.com/gin-gonic/gin"
-	"golang.org/x/oauth2"
 )
 
 const (
@@ -296,16 +298,16 @@ func (m *Manager) notifyNewDevice(ctx context.Context, email string, metadata Se
 		return errors.New("security notification service is not configured")
 	}
 
-	body := "Une nouvelle connexion a été détectée depuis " + metadata.Device + "."
+	code, params := "new_device", map[string]string{"device": metadata.Device}
 	if metadata.ApproxIP != "" {
-		body += " Adresse réseau approximative : " + metadata.ApproxIP + "."
+		code, params["address"] = "new_device_address", metadata.ApproxIP
 	}
 
 	_, err := m.notifications.Notify(notifyCtx, notification.Notification{
 		UserID: email, Type: "security.new_device",
 		Severity: notification.SeverityWarning,
-		Title:    "Nouvelle connexion détectée",
-		Body:     body,
+		Code:     code,
+		Params:   params,
 		Route:    "/settings",
 	}, true)
 
@@ -412,7 +414,7 @@ func (m *Manager) Middleware() gin.HandlerFunc {
 
 		if runtime.settings.AuthDisabled {
 			c.Set("user_email", developmentEmail)
-			ctx := actor.With(c.Request.Context(), actor.Owner(developmentEmail, "Développement", ""))
+			ctx := actor.With(c.Request.Context(), actor.Owner(developmentEmail, "Development", ""))
 			c.Request = c.Request.WithContext(WithScopes(ctx, []string{scopeRead, scopeWrite}))
 			c.Next()
 
@@ -1051,26 +1053,16 @@ func (m *Manager) setDeviceCookie(c *gin.Context, value string, maxAge int) {
 
 func setupRequired(c *gin.Context) {
 	c.Header("Content-Type", "application/problem+json")
-	httpproblem.Abort(
-		c,
-		http.StatusServiceUnavailable,
-		"Configuration requise",
-		"La configuration d’exécution doit être initialisée avant d’utiliser l’application.",
-	)
+	httpproblem.Abort(c, http.StatusServiceUnavailable, message.SetupRequired)
 }
 
 func unauthorized(c *gin.Context) {
-	httpproblem.Abort(
-		c,
-		http.StatusUnauthorized,
-		"Non authentifié",
-		"Une session valide est requise.",
-	)
+	httpproblem.Abort(c, http.StatusUnauthorized, message.Unauthenticated)
 }
 
 func serverError(c *gin.Context, err error) {
 	_ = c.Error(err)
-	httpproblem.Abort(c, http.StatusInternalServerError, "Erreur interne", "")
+	httpproblem.Abort(c, http.StatusInternalServerError, message.InternalError)
 }
 
 func randomToken() (string, error) {

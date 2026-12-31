@@ -155,7 +155,7 @@ func (p publicAddress) save(ctx context.Context, next settings.RuntimeSettings) 
 }
 
 func refusedAddress(err error) error {
-	return fmt.Errorf("address refused, nothing changed: %s", domain.UserMessage(err))
+	return fmt.Errorf("address refused, nothing changed: %s", domain.Detail(err).Message)
 }
 
 // addressWarnings lists what this instance uses and that the new address breaks.

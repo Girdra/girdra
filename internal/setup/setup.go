@@ -8,16 +8,17 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
-	"fmt"
 	"strings"
 	"sync"
 
+	"go.uber.org/zap"
+
 	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
 	"girdra.dev/girdra/internal/starter"
-	"go.uber.org/zap"
 )
 
 var (
@@ -130,7 +131,7 @@ func (s *Service) Complete(ctx context.Context, request Request) error {
 	}
 
 	if errors.Is(err, domain.ErrConflict) {
-		return fmt.Errorf("%w: this e-mail address already has an account in the database", domain.ErrInvalid)
+		return message.SetupEmailTaken.As(domain.ErrInvalid)
 	}
 
 	if err != nil {

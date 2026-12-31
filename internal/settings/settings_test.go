@@ -269,7 +269,7 @@ func TestControllerAtomicReloadAndLastKnownGood(t *testing.T) {
 
 	current := controller.Current()
 	if current.State.Settings.Version != 2 || current.ObservedVersion != 3 ||
-		current.Refresh.LastError == "" {
+		current.Refresh.LastError.Message == "" {
 		t.Fatalf("last-known-good not retained: %+v", current)
 	}
 }

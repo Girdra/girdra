@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // ViewKind describes the presentation of organization items. The UI chooses
@@ -106,21 +107,21 @@ func ValidateViewConfiguration(config ViewConfiguration) error {
 	switch config.Kind {
 	case ViewList, ViewTable, ViewCards, ViewCalendar, ViewBoard:
 	default:
-		return fmt.Errorf("%w: type de vue invalide", errInvalidProductivityView)
+		return message.ViewTypeInvalid.As(errInvalidProductivityView)
 	}
 
 	if len(config.ListIDs) != 1 {
-		return fmt.Errorf("%w: cette interface prend en charge une seule liste par vue", errInvalidProductivityView)
+		return message.ViewOneList.As(errInvalidProductivityView)
 	}
 
 	seenLists := make(map[string]struct{}, len(config.ListIDs))
 	for _, id := range config.ListIDs {
 		if strings.TrimSpace(id) == "" {
-			return fmt.Errorf("%w: identifiant de liste vide", errInvalidProductivityView)
+			return message.ListRequired.As(errInvalidProductivityView)
 		}
 
 		if _, exists := seenLists[id]; exists {
-			return fmt.Errorf("%w: liste dupliquée", errInvalidProductivityView)
+			return message.ListDuplicate.As(errInvalidProductivityView)
 		}
 
 		seenLists[id] = struct{}{}
@@ -128,20 +129,20 @@ func ValidateViewConfiguration(config ViewConfiguration) error {
 
 	if len(config.Columns) > maxConfiguredColumns || len(config.Filters) > maxConfiguredFilters ||
 		len(config.Sorts) > maxConfiguredSorts {
-		return fmt.Errorf("%w: configuration trop volumineuse", errInvalidProductivityView)
+		return message.ViewTooLarge.As(errInvalidProductivityView)
 	}
 
 	if config.FilterExpression != nil && (len(config.Filters) != 0 || config.FilterLogic != "") {
-		return fmt.Errorf("%w: expression de filtres incompatible avec les filtres plats", errInvalidProductivityView)
+		return fmt.Errorf("%w: the filter expression does not match the flat filters", errInvalidProductivityView)
 	}
 
 	if len(config.VisibleStatuses) > maxListStatuses {
-		return fmt.Errorf("%w: trop de colonnes Board visibles", errInvalidProductivityView)
+		return message.ViewTooManyColumns.As(errInvalidProductivityView)
 	}
 
 	if config.Density != configurationDensityComfortable &&
 		config.Density != configurationDensityCompact {
-		return fmt.Errorf("%w: densité invalide", errInvalidProductivityView)
+		return message.ViewDensityInvalid.As(errInvalidProductivityView)
 	}
 
 	return validateViewControls(config)
@@ -185,7 +186,7 @@ const (
 
 func validateViewControls(config ViewConfiguration) error {
 	if config.FilterLogic != "" && config.FilterLogic != FilterLogicAnd && config.FilterLogic != FilterLogicOr {
-		return fmt.Errorf("%w: logique de filtres non prise en charge", errInvalidProductivityView)
+		return message.ViewFilterUnsupported.As(errInvalidProductivityView)
 	}
 
 	if config.FilterExpression != nil {
@@ -195,34 +196,34 @@ func validateViewControls(config ViewConfiguration) error {
 		}
 
 		if nodes > maxViewFilterNodes || filters > maxViewFilters {
-			return fmt.Errorf("%w: expression de filtres trop volumineuse", errInvalidProductivityView)
+			return message.ViewTooManyFilters.As(errInvalidProductivityView)
 		}
 	}
 
 	for _, column := range config.Columns {
 		if !supportedViewColumn(column.Field) {
-			return fmt.Errorf("%w: champ de colonne non pris en charge", errInvalidProductivityView)
+			return message.ViewColumnUnsupported.As(errInvalidProductivityView)
 		}
 	}
 
 	if len(config.Filters) > maxViewFilters || len(config.Sorts) > maxViewSorts {
-		return fmt.Errorf("%w: nombre de filtres ou tris non pris en charge", errInvalidProductivityView)
+		return message.ViewTooManyFilters.As(errInvalidProductivityView)
 	}
 
 	for _, filter := range config.Filters {
 		if !supportedViewFilter(filter) {
-			return fmt.Errorf("%w: filtre non pris en charge", errInvalidProductivityView)
+			return message.ViewFilterUnsupported.As(errInvalidProductivityView)
 		}
 	}
 
 	seenSorts := make(map[string]struct{}, len(config.Sorts))
 	for _, sort := range config.Sorts {
 		if !supportedListViewSort(sort.Field) || (sort.Direction != sortAscending && sort.Direction != sortDescending) {
-			return fmt.Errorf("%w: tri non pris en charge", errInvalidProductivityView)
+			return message.ViewSortUnsupported.As(errInvalidProductivityView)
 		}
 
 		if _, exists := seenSorts[sort.Field]; exists {
-			return fmt.Errorf("%w: tri dupliqué", errInvalidProductivityView)
+			return message.ViewSortDuplicate.As(errInvalidProductivityView)
 		}
 
 		seenSorts[sort.Field] = struct{}{}
@@ -232,14 +233,14 @@ func validateViewControls(config ViewConfiguration) error {
 	case "", itemStatusField, itemTypeField, itemDueAtField:
 	default:
 		if !isCustomFieldRef(config.GroupBy) {
-			return fmt.Errorf("%w: regroupement non pris en charge", errInvalidProductivityView)
+			return message.ViewGroupUnsupported.As(errInvalidProductivityView)
 		}
 	}
 
 	switch config.Children {
 	case "", ChildrenSeparate, ChildrenGrouped, ChildrenTree, ChildrenRoots:
 	default:
-		return fmt.Errorf("%w: affichage des sous-items non pris en charge", errInvalidProductivityView)
+		return message.ViewSubitemsUnsupported.As(errInvalidProductivityView)
 	}
 
 	return nil
@@ -247,12 +248,12 @@ func validateViewControls(config ViewConfiguration) error {
 
 func validateViewFilterExpression(expression ViewFilterExpression) (int, int, error) {
 	if expression.Logic != FilterLogicAnd && expression.Logic != FilterLogicOr {
-		return 0, 0, fmt.Errorf("%w: logique racine de l’expression invalide", errInvalidProductivityView)
+		return 0, 0, message.ViewFilterGroupInvalid.As(errInvalidProductivityView)
 	}
 
 	nodes, filters := 1+len(expression.Groups)+len(expression.Filters), len(expression.Filters)
 	if nodes > maxViewFilterNodes || filters > maxViewFilters {
-		return nodes, filters, fmt.Errorf("%w: expression de filtres trop volumineuse", errInvalidProductivityView)
+		return nodes, filters, message.ViewTooManyFilters.As(errInvalidProductivityView)
 	}
 
 	groups, err := indexFilterExpressionGroups(expression)
@@ -275,11 +276,11 @@ func indexFilterExpressionGroups(expression ViewFilterExpression) (map[string]Vi
 		if strings.TrimSpace(group.ID) == "" || len(group.ID) > maxCustomFieldRefLen ||
 			(group.Logic != FilterLogicAnd && group.Logic != FilterLogicOr) ||
 			!claimFilterExpressionOrder(orders, group.ParentID, group.Order) {
-			return nil, fmt.Errorf("%w: groupe de filtres invalide", errInvalidProductivityView)
+			return nil, message.ViewFilterGroupInvalid.As(errInvalidProductivityView)
 		}
 
 		if _, exists := groups[group.ID]; exists {
-			return nil, fmt.Errorf("%w: identifiant de groupe dupliqué", errInvalidProductivityView)
+			return nil, message.ViewFilterGroupInvalid.As(errInvalidProductivityView)
 		}
 
 		groups[group.ID] = group
@@ -289,14 +290,14 @@ func indexFilterExpressionGroups(expression ViewFilterExpression) (map[string]Vi
 		viewFilter := ViewFilter{Field: filter.Field, Operator: filter.Operator, Values: filter.Values}
 		if !supportedViewFilter(viewFilter) ||
 			!claimFilterExpressionOrder(orders, filter.ParentID, filter.Order) {
-			return nil, fmt.Errorf("%w: filtre non pris en charge dans l’expression", errInvalidProductivityView)
+			return nil, message.ViewFilterUnsupported.As(errInvalidProductivityView)
 		}
 	}
 
 	for _, group := range expression.Groups {
 		if group.ParentID != "" {
 			if _, exists := groups[group.ParentID]; !exists {
-				return nil, fmt.Errorf("%w: parent de groupe introuvable", errInvalidProductivityView)
+				return nil, message.ViewFilterGroupInvalid.As(errInvalidProductivityView)
 			}
 		}
 	}
@@ -304,7 +305,7 @@ func indexFilterExpressionGroups(expression ViewFilterExpression) (map[string]Vi
 	for _, filter := range expression.Filters {
 		if filter.ParentID != "" {
 			if _, exists := groups[filter.ParentID]; !exists {
-				return nil, fmt.Errorf("%w: parent de filtre introuvable", errInvalidProductivityView)
+				return nil, message.ViewFilterGroupInvalid.As(errInvalidProductivityView)
 			}
 		}
 	}
@@ -342,7 +343,7 @@ func validateFilterExpressionDepth(groups map[string]ViewFilterGroup) error {
 		}
 
 		if visiting[id] {
-			return 0, fmt.Errorf("%w: cycle dans les groupes de filtres", errInvalidProductivityView)
+			return 0, message.ViewFilterGroupInvalid.As(errInvalidProductivityView)
 		}
 
 		visiting[id] = true
@@ -361,7 +362,7 @@ func validateFilterExpressionDepth(groups map[string]ViewFilterGroup) error {
 		visiting[id] = false
 
 		if depth > maxViewFilterDepth {
-			return 0, fmt.Errorf("%w: profondeur de groupe excessive", errInvalidProductivityView)
+			return 0, message.ViewFilterGroupTooDeep.As(errInvalidProductivityView)
 		}
 
 		depths[id] = depth
@@ -564,11 +565,11 @@ var errInvalidProductivityView = domain.ErrInvalid
 // list's field type allow-list before the read model evaluates it.
 func ValidateFormula(formula Formula, fields map[string]FormulaType) error {
 	if strings.TrimSpace(formula.Name) == "" || !validFormulaType(formula.ResultType) {
-		return fmt.Errorf("%w: formule sans nom ou type invalide", errInvalidProductivityView)
+		return message.FormulaNameRequired.As(errInvalidProductivityView)
 	}
 
 	if len(formula.Expression) == 0 || len(formula.Expression) > maxFormulaNodes {
-		return fmt.Errorf("%w: formule trop complexe", errInvalidProductivityView)
+		return message.FormulaTooComplex.As(errInvalidProductivityView)
 	}
 
 	stack := make([]FormulaType, 0, maxFormulaStack)
@@ -579,12 +580,12 @@ func ValidateFormula(formula Formula, fields map[string]FormulaType) error {
 		}
 
 		if len(stack) > maxFormulaStack {
-			return fmt.Errorf("%w: pile de formule trop profonde", errInvalidProductivityView)
+			return message.FormulaTooComplex.As(errInvalidProductivityView)
 		}
 	}
 
 	if len(stack) != 1 || stack[0] != formula.ResultType {
-		return fmt.Errorf("%w: type de résultat incohérent", errInvalidProductivityView)
+		return message.FormulaTypeMismatch.As(errInvalidProductivityView)
 	}
 
 	return nil
@@ -599,29 +600,29 @@ func applyFormulaInstruction(
 	case FormulaField:
 		fieldType, exists := fields[instruction.Field]
 		if !exists || !validFormulaType(fieldType) {
-			return fmt.Errorf("%w: champ de formule inconnu", errInvalidProductivityView)
+			return message.FormulaFieldUnknown.As(errInvalidProductivityView)
 		}
 
 		*stack = append(*stack, fieldType)
 	case FormulaConst:
 		if (instruction.Type != FormulaNumber && instruction.Type != FormulaAmount) ||
 			math.IsNaN(instruction.Constant) || math.IsInf(instruction.Constant, 0) {
-			return fmt.Errorf("%w: constante de formule invalide", errInvalidProductivityView)
+			return message.FormulaConstantInvalid.As(errInvalidProductivityView)
 		}
 
 		if instruction.Type == FormulaAmount && instruction.AmountConstant == nil &&
 			(math.Trunc(instruction.Constant) != instruction.Constant || math.Abs(instruction.Constant) > maxExactInteger) {
-			return fmt.Errorf("%w: constante monétaire hors centimes entiers", errInvalidProductivityView)
+			return message.FormulaConstantCents.As(errInvalidProductivityView)
 		}
 
 		if instruction.Type != FormulaAmount && instruction.AmountConstant != nil {
-			return fmt.Errorf("%w: constante monétaire sur un champ non monétaire", errInvalidProductivityView)
+			return message.FormulaTypeMixed.As(errInvalidProductivityView)
 		}
 
 		*stack = append(*stack, instruction.Type)
 	case FormulaAdd, FormulaSub, FormulaMul, FormulaDiv:
 		if len(*stack) < 2 {
-			return fmt.Errorf("%w: formule mal formée", errInvalidProductivityView)
+			return message.FormulaInvalid.As(errInvalidProductivityView)
 		}
 
 		values := *stack
@@ -629,16 +630,16 @@ func applyFormulaInstruction(
 		*stack = values[:len(values)-2]
 
 		if left != right || (left != FormulaNumber && left != FormulaAmount) {
-			return fmt.Errorf("%w: types incompatibles dans la formule", errInvalidProductivityView)
+			return message.FormulaTypeMixed.As(errInvalidProductivityView)
 		}
 
 		if left == FormulaAmount && (instruction.Op == FormulaMul || instruction.Op == FormulaDiv) {
-			return fmt.Errorf("%w: les montants ne se multiplient ni ne se divisent", errInvalidProductivityView)
+			return message.FormulaAmountOperation.As(errInvalidProductivityView)
 		}
 
 		*stack = append(*stack, left)
 	default:
-		return fmt.Errorf("%w: opérateur de formule interdit", errInvalidProductivityView)
+		return message.FormulaOperatorRefused.As(errInvalidProductivityView)
 	}
 
 	return nil
@@ -652,7 +653,7 @@ func validFormulaType(value FormulaType) bool {
 // server-side read model. Amounts remain integer minor units.
 func EvaluateFormula(expression []FormulaInstruction, values map[string]float64) (float64, error) {
 	if len(expression) == 0 || len(expression) > maxFormulaNodes {
-		return 0, fmt.Errorf("%w: formule trop complexe", errInvalidProductivityView)
+		return 0, message.FormulaTooComplex.As(errInvalidProductivityView)
 	}
 
 	stack := make([]float64, 0, maxFormulaStack)
@@ -662,7 +663,7 @@ func EvaluateFormula(expression []FormulaInstruction, values map[string]float64)
 		case FormulaField:
 			value, exists := values[instruction.Field]
 			if !exists {
-				return 0, fmt.Errorf("%w: valeur de champ absente", errInvalidProductivityView)
+				return 0, message.FormulaValueMissing.As(errInvalidProductivityView)
 			}
 
 			stack = append(stack, value)
@@ -670,7 +671,7 @@ func EvaluateFormula(expression []FormulaInstruction, values map[string]float64)
 			stack = append(stack, instruction.Constant)
 		case FormulaAdd, FormulaSub, FormulaMul, FormulaDiv:
 			if len(stack) < 2 {
-				return 0, fmt.Errorf("%w: formule mal formée", errInvalidProductivityView)
+				return 0, message.FormulaInvalid.As(errInvalidProductivityView)
 			}
 
 			right, left := stack[len(stack)-1], stack[len(stack)-2]
@@ -687,32 +688,32 @@ func EvaluateFormula(expression []FormulaInstruction, values map[string]float64)
 				value = left * right
 			case FormulaDiv:
 				if right == 0 {
-					return 0, fmt.Errorf("%w: division par zéro", errInvalidProductivityView)
+					return 0, message.FormulaDivisionByZero.As(errInvalidProductivityView)
 				}
 
 				value = left / right
 			}
 
 			if math.IsNaN(value) || math.IsInf(value, 0) {
-				return 0, fmt.Errorf("%w: résultat non fini", errInvalidProductivityView)
+				return 0, message.FormulaResultInvalid.As(errInvalidProductivityView)
 			}
 
 			stack = append(stack, value)
 		default:
-			return 0, fmt.Errorf("%w: opérateur de formule interdit", errInvalidProductivityView)
+			return 0, message.FormulaOperatorRefused.As(errInvalidProductivityView)
 		}
 
 		if len(stack) > maxFormulaStack {
-			return 0, fmt.Errorf("%w: pile de formule trop profonde", errInvalidProductivityView)
+			return 0, message.FormulaTooComplex.As(errInvalidProductivityView)
 		}
 	}
 
 	if len(stack) != 1 {
-		return 0, fmt.Errorf("%w: formule mal formée", errInvalidProductivityView)
+		return 0, message.FormulaInvalid.As(errInvalidProductivityView)
 	}
 
 	if math.IsNaN(stack[0]) || math.IsInf(stack[0], 0) {
-		return 0, fmt.Errorf("%w: résultat non fini", errInvalidProductivityView)
+		return 0, message.FormulaResultInvalid.As(errInvalidProductivityView)
 	}
 
 	return stack[0], nil
@@ -722,7 +723,7 @@ func EvaluateFormula(expression []FormulaInstruction, values map[string]float64)
 // monetary values to floating point.
 func EvaluateAmountFormula(expression []FormulaInstruction, values map[string]int64) (int64, error) {
 	if len(expression) == 0 || len(expression) > maxFormulaNodes {
-		return 0, fmt.Errorf("%w: formule monétaire trop complexe", errInvalidProductivityView)
+		return 0, message.FormulaTooComplex.As(errInvalidProductivityView)
 	}
 
 	stack := make([]int64, 0, maxFormulaStack)
@@ -732,7 +733,7 @@ func EvaluateAmountFormula(expression []FormulaInstruction, values map[string]in
 		case FormulaField:
 			value, exists := values[instruction.Field]
 			if !exists {
-				return 0, fmt.Errorf("%w: valeur monétaire absente", errInvalidProductivityView)
+				return 0, message.FormulaValueMissing.As(errInvalidProductivityView)
 			}
 
 			stack = append(stack, value)
@@ -744,11 +745,11 @@ func EvaluateAmountFormula(expression []FormulaInstruction, values map[string]in
 				math.Abs(instruction.Constant) <= maxExactInteger:
 				stack = append(stack, int64(instruction.Constant))
 			default:
-				return 0, fmt.Errorf("%w: constante monétaire imprécise", errInvalidProductivityView)
+				return 0, message.FormulaConstantCents.As(errInvalidProductivityView)
 			}
 		case FormulaAdd, FormulaSub:
 			if len(stack) < 2 {
-				return 0, fmt.Errorf("%w: formule monétaire mal formée", errInvalidProductivityView)
+				return 0, message.FormulaInvalid.As(errInvalidProductivityView)
 			}
 
 			right, left := stack[len(stack)-1], stack[len(stack)-2]
@@ -756,17 +757,17 @@ func EvaluateAmountFormula(expression []FormulaInstruction, values map[string]in
 
 			value, ok := checkedAmountArithmetic(left, right, instruction.Op)
 			if !ok {
-				return 0, fmt.Errorf("%w: débordement de formule monétaire", errInvalidProductivityView)
+				return 0, message.TotalTooLarge.As(errInvalidProductivityView)
 			}
 
 			stack = append(stack, value)
 		default:
-			return 0, fmt.Errorf("%w: opération interdite sur les montants", errInvalidProductivityView)
+			return 0, message.FormulaAmountOperation.As(errInvalidProductivityView)
 		}
 	}
 
 	if len(stack) != 1 {
-		return 0, fmt.Errorf("%w: formule monétaire mal formée", errInvalidProductivityView)
+		return 0, message.FormulaInvalid.As(errInvalidProductivityView)
 	}
 
 	return stack[0], nil

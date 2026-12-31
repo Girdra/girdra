@@ -16,6 +16,7 @@ import (
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
 	"girdra.dev/girdra/internal/itemcompletion"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/platform/config"
 	platformgithub "girdra.dev/girdra/internal/platform/github"
 	"girdra.dev/girdra/internal/productivity"
@@ -185,7 +186,7 @@ func (*memoryActionsWebhookEvents) MarkProcessed(context.Context, string, time.T
 	return nil
 }
 
-func (*memoryActionsWebhookEvents) MarkFailed(context.Context, string, string, time.Time) error {
+func (*memoryActionsWebhookEvents) MarkFailed(context.Context, string, message.Detail, time.Time) error {
 	return nil
 }
 
@@ -580,7 +581,7 @@ func TestGitHubReconcileRunsInBackgroundAndKeepsPullRequestsWhenIssuesFail(t *te
 
 	finished := fixture.waitFinished(t)
 	if finished.Status != githubSyncPartial || finished.PullRequests != 2 || len(finished.Errors) != 1 ||
-		!strings.Contains(finished.Errors[0].Message, "Issues GitHub inaccessibles") {
+		!strings.Contains(finished.Errors[0].Message, "The GitHub issues cannot be read") {
 		t.Fatalf("finished run = %#v", finished)
 	}
 
@@ -1191,7 +1192,8 @@ func TestGitHubConnectorWithoutRefreshTokenAsksForReconnection(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if response.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(problem.Detail, "reconnectez") {
+	if response.StatusCode != http.StatusUnprocessableEntity ||
+		!strings.Contains(problem.Detail, "Reconnect the GitHub connector") {
 		t.Fatalf("status = %d, detail = %q", response.StatusCode, problem.Detail)
 	}
 }

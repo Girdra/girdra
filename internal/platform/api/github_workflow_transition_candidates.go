@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -11,6 +10,7 @@ import (
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/productivity"
 )
 
@@ -44,7 +44,7 @@ func (h *Handler) workflowTransitionCandidates(
 ) ([]workflowTransitionCandidate, error) {
 	pulls, err := h.githubPullRequests.List(ctx, owner, workspace, github.PullRequestFilter{Repository: repository})
 	if err != nil {
-		return nil, fmt.Errorf("pull requests GitHub illisibles pour les transitions de workflow : %w", err)
+		return nil, message.GitHubProjectionUnreadable.Wrap(err)
 	}
 
 	sources := map[string]bool{}
@@ -110,10 +110,12 @@ func (h *Handler) workflowTransitionCandidates(
 		// without retrying the delivery: a retry would not create the item
 		// and would delay the other cards.
 		for _, publicID := range missing {
-			h.saveGitHubSyncError(ctx, connection.ID, repository, fmt.Sprintf(
-				"Item Girdra %s référencé par la PR #%d introuvable pour la transition du workflow.",
-				publicID, pull.Number,
-			))
+			h.saveGitHubSyncError(
+				ctx,
+				connection.ID,
+				repository,
+				message.DetailOf(message.GitHubTransitionItemMissing.New("item", publicID, "number", pull.Number)),
+			)
 		}
 
 		for _, candidate := range movable {
@@ -163,7 +165,7 @@ func (l *workflowItemLookup) get(ctx context.Context, publicID string) (producti
 	}
 
 	if err != nil {
-		return productivity.Item{}, false, fmt.Errorf("lecture de l’item Girdra %s impossible : %w", publicID, err)
+		return productivity.Item{}, false, message.GitHubTransitionFailed.Wrap(err, "item", publicID)
 	}
 
 	l.values[publicID] = item
@@ -214,12 +216,12 @@ func (c *githubRunCommitComparer) contains(ctx context.Context, commit string) (
 
 	parts := strings.SplitN(c.repository, "/", 2)
 	if len(parts) != 2 {
-		return false, errors.New("dépôt GitHub invalide pour la comparaison des commits")
+		return false, message.GitHubRepositoryInvalid.New()
 	}
 
 	comparison, err := c.handler.githubAPIClient().CompareCommits(ctx, c.token, parts[0], parts[1], commit, c.head)
 	if err != nil {
-		return false, fmt.Errorf("comparaison des commits du workflow et de la Pull Request impossible : %w", err)
+		return false, message.GitHubComparisonFailed.Wrap(err)
 	}
 
 	result := slices.Contains([]string{"ahead", "identical"}, comparison.Status)

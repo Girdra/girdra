@@ -9,8 +9,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-// financialIntegrationDatabaseForTest ouvre une base MongoDB temporaire dédiée
-// (index créés, base supprimée au nettoyage).
+// financialIntegrationDatabaseForTest opens a dedicated temporary MongoDB database (indexes are created and the database is dropped during cleanup).
 func financialIntegrationDatabaseForTest(
 	t *testing.T,
 ) (*Database, context.Context, func()) {

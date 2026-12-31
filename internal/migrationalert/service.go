@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"strconv"
 	"time"
 	"uuid"
@@ -14,6 +13,7 @@ import (
 	"girdra.dev/girdra/internal/job"
 	"girdra.dev/girdra/internal/mailer"
 	"girdra.dev/girdra/internal/mailqueue"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/platform/migrations"
 	"girdra.dev/girdra/internal/settings"
 )
@@ -111,19 +111,17 @@ func (s *Service) NotifyMigrationFailure(
 
 	mailID := uuid.NewV7().String()
 
+	values := map[string]string{
+		"name": failure.Name, "version": strconv.Itoa(failure.Version),
+		"previous": strconv.Itoa(failure.PreviousVersion), "deployment": deployment,
+		"application": failure.AppVersion, "reference": fingerprint,
+	}
+
 	mailValue := mailqueue.Mail{
 		ID: mailID, From: snapshotFrom(s.settings), Recipients: snapshotRecipients(s.settings),
-		Subject: fmt.Sprintf("Échec de migration Girdra (v%d)", failure.Version),
-		Body: fmt.Sprintf(
-			"La migration %s (version %d, précédente %d) a échoué sur le déploiement %s (application %s). Référence de diagnostic : %s. Une intervention opérateur est requise.",
-			failure.Name,
-			failure.Version,
-			failure.PreviousVersion,
-			deployment,
-			failure.AppVersion,
-			fingerprint,
-		),
-		Status: mailqueue.StatusQueued, ScheduledAt: now, DeduplicationKey: key, CreatedAt: now, UpdatedAt: now,
+		Subject: message.Text("mail.migration_failed.subject", values),
+		Body:    message.Text("mail.migration_failed.body", values),
+		Status:  mailqueue.StatusQueued, ScheduledAt: now, DeduplicationKey: key, CreatedAt: now, UpdatedAt: now,
 	}
 
 	created, err := s.mails.EnqueueUnique(ctx, mailValue)
@@ -174,16 +172,12 @@ func (s *Service) enqueueDrain(
 
 func (s *Service) HandleJob(ctx context.Context, _ job.Job) error {
 	if s.settings == nil {
-		return errors.New(
-			"alertes de migration désactivées ou configuration indisponible",
-		)
+		return errors.New("migration alerts are off or the configuration is not available")
 	}
 
 	snapshot := s.settings.Current()
 	if snapshot == nil || !snapshot.State.Settings.MigrationAlertsEnabled {
-		return errors.New(
-			"alertes de migration désactivées ou configuration indisponible",
-		)
+		return errors.New("migration alerts are off or the configuration is not available")
 	}
 
 	cfg := mailer.Config{

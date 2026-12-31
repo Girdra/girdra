@@ -12,6 +12,7 @@ import (
 
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/productivity"
 )
 
@@ -33,7 +34,7 @@ func (h *Handler) applySuccessfulWorkflowStatusRules(
 
 	listMappings, err := decodeGitHubListMappings(connection.Config[githubRepositoryListMappingsConfigKey])
 	if err != nil {
-		return fmt.Errorf("mapping GitHub des listes invalide: %w", err)
+		return message.GitHubMappingInvalid.New()
 	}
 
 	listID := listMappings[repository]
@@ -45,7 +46,7 @@ func (h *Handler) applySuccessfulWorkflowStatusRules(
 		connection.Config[githubRepositoryWorkflowStatusMappingsConfigKey],
 	)
 	if err != nil {
-		return fmt.Errorf("règles de transition GitHub Actions invalides: %w", err)
+		return message.GitHubRulesInvalid.New()
 	}
 
 	rules := activeGitHubWorkflowStatusRules(ruleMappings[repository])
@@ -99,7 +100,8 @@ func (h *Handler) applySuccessfulWorkflowStatusRules(
 
 func (h *Handler) applyFirstMatchingWorkflowRule(
 	ctx context.Context,
-	owner, listID string,
+	owner string,
+	_ string,
 	list productivity.OrganizationList,
 	item productivity.Item,
 	publicID string,
@@ -116,25 +118,20 @@ func (h *Handler) applyFirstMatchingWorkflowRule(
 
 		comments, err := h.organization.SearchItemComments(ctx, owner, item.ID, marker, false, "", 100)
 		if err != nil {
-			return fmt.Errorf("historique de l’item %s illisible : %w", publicID, err)
+			return message.GitHubTransitionFailed.Wrap(err, "item", publicID)
 		}
 
 		commentExists := pageHasCommentMarker(comments.Items, marker)
 
 		target, ok := githubStatusByID(list, rule.TargetStatusID)
 		if !ok {
-			return fmt.Errorf(
-				"statut cible %s absent de la liste %s pour l’item %s",
-				rule.TargetStatusID,
-				listID,
-				publicID,
-			)
+			return message.GitHubTransitionStatusMissing.New("item", publicID)
 		}
 
 		if err := h.applyWorkflowStatusTransition(
 			ctx, owner, item, target, run, workflows, rule, marker, commentExists,
 		); err != nil {
-			return fmt.Errorf("transition de l’item %s impossible : %w", publicID, err)
+			return message.GitHubTransitionFailed.Wrap(err, "item", publicID)
 		}
 
 		return nil
@@ -155,7 +152,7 @@ func applicableGitHubWorkflowRules(
 
 	for _, rule := range rules {
 		if err := validateGitHubWorkflowStatusRules(list, workflows, []githubWorkflowStatusRule{rule}); err != nil {
-			failures = append(failures, fmt.Errorf("règle de statut invalide pour %s : %w", repository, err))
+			failures = append(failures, message.GitHubRulesRefused.Wrap(err, "repository", repository))
 
 			continue
 		}
@@ -302,7 +299,7 @@ func (h *Handler) applyWorkflowStatusTransition(
 
 		comment, err = h.organization.CreateItemComment(ctx, owner, item.ID, body)
 		if err != nil {
-			return fmt.Errorf("activité du workflow non enregistrée : %w", err)
+			return fmt.Errorf("the workflow activity was not saved: %w", err)
 		}
 	}
 
@@ -312,7 +309,10 @@ func (h *Handler) applyWorkflowStatusTransition(
 			if _, archiveErr := h.organization.ArchiveItemComment(
 				ctx, owner, before.ID, comment.ID, comment.Version, false,
 			); archiveErr != nil {
-				return errors.Join(err, fmt.Errorf("activité de transition refusée non archivée : %w", archiveErr))
+				return errors.Join(
+					err,
+					fmt.Errorf("the activity of the refused transition was not archived: %w", archiveErr),
+				)
 			}
 		}
 
@@ -349,7 +349,7 @@ func githubWorkflowTransitionComment(
 	}
 
 	return fmt.Sprintf(
-		"Déplacé de **%s** à **%s** par le workflow %s (exécution [#%d](%s)).",
+		"Moved from **%s** to **%s** by the workflow %s (run [#%d](%s)).",
 		from, to, strings.Join(names, ", "), run.RunNumber, safeGitHubRunURL(run.URL),
 	) + "\n\n<!-- " + marker + " -->"
 }

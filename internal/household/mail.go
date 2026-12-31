@@ -7,6 +7,7 @@ import (
 
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/mailer"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/settings"
 )
 
@@ -44,7 +45,7 @@ func (m *SMTPInvitationMailer) SendRecoveryLink(
 	return m.send(ctx, email, RecoveryMessage(link, expiresAt))
 }
 
-func (m *SMTPInvitationMailer) send(ctx context.Context, to string, message mailer.Alert) error {
+func (m *SMTPInvitationMailer) send(ctx context.Context, to string, alert mailer.Alert) error {
 	if m == nil || m.settings == nil {
 		return ErrMailUnavailable
 	}
@@ -68,51 +69,40 @@ func (m *SMTPInvitationMailer) send(ctx context.Context, to string, message mail
 	sendCtx, cancel := context.WithTimeout(ctx, invitationSendTimeout)
 	defer cancel()
 
-	return sender.SendAlert(sendCtx, message)
+	return sender.SendAlert(sendCtx, alert)
 }
 
-// RoleLabel is the French name of a role.
-func RoleLabel(role actor.Role) string {
+// roleLabel is the name of a role in an e-mail.
+func roleLabel(role actor.Role) string {
 	switch role {
-	case actor.RoleOwner:
-		return "propriétaire"
-	case actor.RoleAdmin:
-		return "administrateur"
-	case actor.RoleReader:
-		return "lecture seule"
+	case actor.RoleOwner, actor.RoleAdmin, actor.RoleReader:
+		return message.Text("role."+string(role), nil)
 	default:
-		return "membre"
+		return message.Text("role.member", nil)
 	}
 }
 
 // InvitationMessage is the text of an invitation e-mail.
 func InvitationMessage(invitation Invitation) mailer.Alert {
-	instructions := "Ouvrez " + invitation.Link + " puis connectez-vous avec cette adresse : " +
-		invitation.To + ".\n\n"
-	if !invitation.ExpiresAt.IsZero() {
-		instructions = "Choisissez votre mot de passe avec ce lien personnel, " +
-			expiryText(invitation.ExpiresAt) + " :\n" + invitation.Link + "\n\n" +
-			"Vous vous connecterez ensuite avec cette adresse : " + invitation.To + ".\n\n"
+	values := map[string]string{
+		"inviter": invitation.InvitedBy, "role": roleLabel(invitation.Role),
+		"link": invitation.Link, "email": invitation.To,
 	}
 
-	return mailer.Alert{
-		Subject: invitation.InvitedBy + " vous invite dans son foyer Girdra",
-		Body: invitation.InvitedBy + " vous invite à rejoindre son foyer sur Girdra, avec le rôle « " +
-			RoleLabel(invitation.Role) + " ».\n\n" + instructions +
-			"Vous verrez les espaces, listes et éléments qui vous sont partagés.",
+	body := "mail.invitation.body"
+	if !invitation.ExpiresAt.IsZero() {
+		body, values["expiry"] = "mail.invitation.body_with_password", expiryText(invitation.ExpiresAt)
 	}
+
+	return mailer.Alert{Subject: message.Text("mail.invitation.subject", values), Body: message.Text(body, values)}
 }
 
 // RecoveryMessage is the text of a password recovery e-mail.
 func RecoveryMessage(link string, expiresAt time.Time) mailer.Alert {
 	return mailer.Alert{
-		Subject: "Choisir un nouveau mot de passe Girdra",
-		Body: "Choisissez un nouveau mot de passe avec ce lien personnel, " +
-			expiryText(expiresAt) + " :\n" + link + "\n\n" +
-			"Si vous n’avez rien demandé, ignorez ce message : votre mot de passe ne change pas.",
+		Subject: message.Text("mail.recovery.subject", nil),
+		Body:    message.Text("mail.recovery.body", map[string]string{"link": link, "expiry": expiryText(expiresAt)}),
 	}
 }
 
-func expiryText(at time.Time) string {
-	return "utilisable une seule fois avant le " + at.UTC().Format("02/01/2006 à 15:04") + " (UTC)"
-}
+func expiryText(at time.Time) string { return at.UTC().Format("2006-01-02 15:04 UTC") }

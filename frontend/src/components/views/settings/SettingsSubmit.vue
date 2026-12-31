@@ -16,6 +16,7 @@ import {
 import { settingsViewKey } from '@/components/views/viewContexts'
 import { t } from '@/i18n'
 import { formatDate } from '@/i18n/format'
+import { serverMessage } from '@/lib/api/messages'
 
 const localBindings = {
   t,
@@ -61,7 +62,9 @@ export default defineComponent({
       <p class="text-muted-foreground">
         {{ t('settings.submit.updated', { date: formatDate(current.updatedAt) }) }}
       </p>
-      <p v-if="current.refresh.error" class="text-destructive">{{ current.refresh.error }}</p>
+      <p v-if="current.refresh.error" class="text-destructive">
+        {{ serverMessage(current.refresh.errorDetail, current.refresh.error) }}
+      </p>
     </div>
     <Button type="submit" class="min-h-11 w-full sm:w-auto" :disabled="saving"
       ><Save class="size-4" />{{

@@ -14,7 +14,7 @@ func TestOrganizationListClosingStatusIDRoundTrips(t *testing.T) {
 
 	got := organizationListFromDTO(organizationListToDTO(list))
 	if got.PullRequestClosingStatusID != list.PullRequestClosingStatusID {
-		t.Fatalf("statut de clôture PR perdu dans le DTO : got %q, want %q",
+		t.Fatalf("pull request closing status lost in DTO: got %q, want %q",
 			got.PullRequestClosingStatusID, list.PullRequestClosingStatusID)
 	}
 }

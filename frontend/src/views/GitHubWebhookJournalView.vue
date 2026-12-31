@@ -4,7 +4,8 @@ import Card from '@/components/ui/Card.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import { api } from '@/lib/api'
-import type { Connector, GitHubSyncError, GitHubWebhookEvent } from '@/types/api'
+import type { ApiErrorBody, Connector, GitHubSyncError, GitHubWebhookEvent } from '@/types/api'
+import { serverMessage } from '@/lib/api/messages'
 import { t } from '@/i18n'
 import { formatDate } from '@/i18n/format'
 
@@ -22,6 +23,7 @@ type GitHubJournalEntry = {
   receivedAt: string
   attempts?: number
   detail?: string
+  detailError?: ApiErrorBody
 }
 
 const statusOptions = [
@@ -68,6 +70,7 @@ function webhookEntry(event: GitHubWebhookEvent): GitHubJournalEntry {
     receivedAt: event.receivedAt,
     attempts: event.attempts,
     detail: event.lastError,
+    detailError: event.lastErrorDetail,
   }
 }
 
@@ -79,6 +82,7 @@ function syncErrorEntry(event: GitHubSyncError): GitHubJournalEntry {
     status: 'failed',
     receivedAt: event.occurredAt,
     detail: event.message,
+    detailError: event,
   }
 }
 
@@ -171,7 +175,9 @@ onMounted(() => void load())
               <td class="px-4 py-3">{{ event.event }}</td>
               <td class="px-4 py-3">{{ statusLabel(event.status) }}</td>
               <td class="px-4 py-3">{{ event.attempts ?? '—' }}</td>
-              <td class="max-w-md px-4 py-3">{{ event.detail || '—' }}</td>
+              <td class="max-w-md px-4 py-3">
+                {{ serverMessage(event.detailError, event.detail) || '—' }}
+              </td>
             </tr>
           </tbody>
         </table>

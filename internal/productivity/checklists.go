@@ -6,6 +6,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // Checklists are a component of an item: they live inside the item document,
@@ -20,7 +21,7 @@ const (
 
 // ChecklistEntry is one line to tick in an item checklist.
 type ChecklistEntry struct {
-	ID      string `json:"id"      required:"false" doc:"Vide pour une nouvelle ligne."`
+	ID      string `json:"id"      required:"false" doc:"Empty for a new line."`
 	Text    string `json:"text"`
 	Checked bool   `json:"checked" required:"false"`
 }
@@ -28,7 +29,7 @@ type ChecklistEntry struct {
 // Checklist is a named, ordered list of entries inside an item. The slice
 // order is the display order.
 type Checklist struct {
-	ID      string           `json:"id"      required:"false" doc:"Vide pour une nouvelle checklist."`
+	ID      string           `json:"id"      required:"false" doc:"Empty for a new checklist."`
 	Name    string           `json:"name"    required:"false"`
 	Entries []ChecklistEntry `json:"entries" required:"false"`
 }
@@ -65,7 +66,7 @@ func NormalizeChecklists(checklists []Checklist) ([]Checklist, error) {
 	}
 
 	if len(checklists) > maxChecklistsPerItem {
-		return nil, fmt.Errorf("%w: %d checklists au plus par item", domain.ErrInvalid, maxChecklistsPerItem)
+		return nil, message.ChecklistsLimit.As(domain.ErrInvalid, "max", maxChecklistsPerItem)
 	}
 
 	seen := map[string]bool{}
@@ -78,11 +79,11 @@ func NormalizeChecklists(checklists []Checklist) ([]Checklist, error) {
 		}
 
 		if len([]rune(name)) > maxChecklistNameLength {
-			return nil, fmt.Errorf("%w: nom de checklist trop long", domain.ErrInvalid)
+			return nil, message.ChecklistNameTooLong.As(domain.ErrInvalid)
 		}
 
 		if len(checklist.Entries) > maxChecklistEntries {
-			return nil, fmt.Errorf("%w: %d lignes au plus par checklist", domain.ErrInvalid, maxChecklistEntries)
+			return nil, message.ChecklistLinesLimit.As(domain.ErrInvalid, "max", maxChecklistEntries)
 		}
 
 		id, err := checklistIdentifier(checklist.ID, seen)
@@ -95,7 +96,7 @@ func NormalizeChecklists(checklists []Checklist) ([]Checklist, error) {
 		for _, entry := range checklist.Entries {
 			text := strings.TrimSpace(entry.Text)
 			if text == "" || len([]rune(text)) > maxChecklistEntryLength {
-				return nil, fmt.Errorf("%w: ligne de checklist vide ou trop longue", domain.ErrInvalid)
+				return nil, message.ChecklistLineInvalid.As(domain.ErrInvalid)
 			}
 
 			entryID, err := checklistIdentifier(entry.ID, seen)
@@ -119,7 +120,7 @@ func checklistIdentifier(id string, seen map[string]bool) (string, error) {
 	}
 
 	if len(id) > 100 || seen[id] {
-		return "", fmt.Errorf("%w: identifiant de checklist invalide ou dupliqué", domain.ErrInvalid)
+		return "", fmt.Errorf("%w: invalid or duplicate checklist ID", domain.ErrInvalid)
 	}
 
 	seen[id] = true

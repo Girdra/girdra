@@ -61,7 +61,7 @@ func TestProductivityRepositoryBulkItemUpdateIsAtomicAndVersioned(t *testing.T) 
 	}
 
 	for index := range items {
-		items[index].Title = "Modifié"
+		items[index].Title = "Updated"
 		items[index].Version = 2
 		items[index].UpdatedAt = now.Add(time.Minute)
 	}
@@ -85,10 +85,10 @@ func TestProductivityRepositoryBulkItemUpdateIsAtomicAndVersioned(t *testing.T) 
 
 	stale := []productivity.Item{stored[0], stored[1]}
 	stale[0].Version = 2 // stale CAS: expects stored version 1
-	stale[0].Title = "Ne doit pas être écrit"
+	stale[0].Title = "Must not be written"
 	stale[1].Version = 3
 
-	stale[1].Title = "Doit être annulé avec le lot"
+	stale[1].Title = "Must be canceled with the batch"
 	if err = repo.BulkUpdateItems(ctx, stale); !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("stale bulk error = %v, want conflict", err)
 	}
@@ -99,7 +99,7 @@ func TestProductivityRepositoryBulkItemUpdateIsAtomicAndVersioned(t *testing.T) 
 	}
 
 	for _, item := range stored {
-		if item.Title != "Modifié" || item.Version != 2 {
+		if item.Title != "Updated" || item.Version != 2 {
 			t.Fatalf("stale bulk partially committed: %+v", item)
 		}
 	}

@@ -12,6 +12,7 @@ import (
 
 	"girdra.dev/girdra/internal/document"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/technical"
 )
 
@@ -269,7 +270,7 @@ func validateBlob(blob document.Blob) error {
 	}
 
 	if blob.Content == nil {
-		return fmt.Errorf("%w: file content is required", domain.ErrInvalid)
+		return message.FileEmpty.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -289,10 +290,7 @@ func prepareBlob(blob document.Blob) (document.Blob, error) {
 
 	contentType := DetectContentType(header[:size])
 	if contentType == "" {
-		return document.Blob{}, fmt.Errorf(
-			"%w: formats autorisés : PDF, JPEG, PNG, WebP et GIF",
-			domain.ErrInvalid,
-		)
+		return document.Blob{}, message.FileTypeRefused.As(domain.ErrInvalid)
 	}
 
 	blob.ContentType = contentType
@@ -350,7 +348,7 @@ func (s *Service) Rename(
 	}
 
 	if strings.ContainsAny(filename, `/\`) || len(filename) > 255 {
-		return Attachment{}, fmt.Errorf("%w: invalid filename", domain.ErrInvalid)
+		return Attachment{}, message.FileNameInvalid.As(domain.ErrInvalid)
 	}
 
 	attachment, err := s.repository.Get(ctx, id)

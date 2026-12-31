@@ -10,7 +10,7 @@ func TestDeadlineAdapterDispatchesOnlyDueMatchingWorkflowsIdempotently(t *testin
 	w := validWorkflow()
 	w.Triggers = []Trigger{{Kind: Deadline, Source: "task", Event: "due"}}
 	w.Variables = nil
-	w.Actions[0].Parameters = map[string]Value{"text": {Type: String, Literal: "Échéance"}}
+	w.Actions[0].Parameters = map[string]Value{"text": {Type: String, Literal: "Due date"}}
 	repository := &memoryRepository{workflow: w, executions: map[string]Execution{}}
 	calls := 0
 	service := NewService(

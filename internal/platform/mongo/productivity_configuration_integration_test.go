@@ -19,7 +19,7 @@ func TestProductivityConfigurationMongoVersionedCRUD(t *testing.T) {
 	task := productivity.TaskType{
 		ID: "task-type-it", OwnerID: "owner-it", WorkspaceID: "workspace-it",
 		Name: "Action", SingularName: "Action", PluralName: "Actions",
-		Statuses: []string{"À faire", "Terminé"}, Fields: []string{"priority"},
+		Statuses: []string{"To do", "Done"}, Fields: []string{"priority"},
 		Version: 1, CreatedAt: now, UpdatedAt: now,
 	}
 	if err := repo.CreateTaskType(ctx, task); err != nil {
@@ -31,7 +31,7 @@ func TestProductivityConfigurationMongoVersionedCRUD(t *testing.T) {
 		t.Fatalf("read task type = %#v, %v", got, err)
 	}
 
-	got.Name, got.Version = "Action modifiée", 2
+	got.Name, got.Version = "Updated action", 2
 	if err := repo.UpdateTaskType(ctx, got); err != nil {
 		t.Fatalf("versioned task type update: %v", err)
 	}

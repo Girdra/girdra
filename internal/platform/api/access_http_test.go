@@ -119,7 +119,7 @@ func TestMembersOnlySeeAndChangeWhatIsShared(t *testing.T) {
 		ID: "chantier", OwnerID: owner, Name: "Chantier", SpaceID: "maison", Domain: "personal", Version: 1,
 	}
 	repo.lists["impots"] = productivity.OrganizationList{
-		ID: "impots", OwnerID: owner, Name: "Impôts", SpaceID: "bureau", Domain: "personal", Version: 1,
+		ID: "impots", OwnerID: owner, Name: "Taxes", SpaceID: "bureau", Domain: "personal", Version: 1,
 	}
 
 	for _, value := range []productivity.Item{
@@ -127,7 +127,7 @@ func TestMembersOnlySeeAndChangeWhatIsShared(t *testing.T) {
 		{ID: "plan", ParentID: "cuisine", Title: "Plan de travail"},
 		{ID: "salon", Title: "Salon"},
 	} {
-		value.OwnerID, value.ListID, value.Type, value.Status, value.Version = owner, "chantier", "task", "À faire", 1
+		value.OwnerID, value.ListID, value.Type, value.Status, value.Version = owner, "chantier", "task", "To do", 1
 		repo.items[value.ID] = value
 	}
 
@@ -243,7 +243,7 @@ func TestMemberSeesOnlyTheItemsOfASharedView(t *testing.T) {
 
 	for _, value := range []productivity.Item{
 		{ID: "cuisine", Title: "Cuisine", Status: "En cours"},
-		{ID: "devis", ParentID: "cuisine", Title: "Devis", Status: "À faire"},
+		{ID: "devis", ParentID: "cuisine", Title: "Estimate", Status: "To do"},
 		{ID: "salon", Title: "Salon", Status: "En cours"},
 	} {
 		value.OwnerID, value.ListID, value.Type, value.Version = owner, "chantier", "task", 1
@@ -255,11 +255,11 @@ func TestMemberSeesOnlyTheItemsOfASharedView(t *testing.T) {
 		Status: household.StatusActive, Version: 1,
 	}}}
 	views := memorySharedViews{"todo": {
-		ID: "todo", OwnerID: owner, Name: "À faire",
+		ID: "todo", OwnerID: owner, Name: "To do",
 		Location: &productivity.ViewLocation{Level: productivity.ViewLocationList, ID: "chantier"},
 		Configuration: &productivity.ViewConfiguration{
 			Kind: productivity.ViewList, ListIDs: []string{"chantier"},
-			Filters: []productivity.ViewFilter{{Field: "status", Operator: "in", Values: []string{"À faire"}}},
+			Filters: []productivity.ViewFilter{{Field: "status", Operator: "in", Values: []string{"To do"}}},
 		},
 	}}
 	ConfigureAccess(handler, access.NewService(
@@ -312,7 +312,7 @@ func TestAssigneesMustSeeTheItem(t *testing.T) {
 		ID: "courses", OwnerID: owner, Name: "Courses", SpaceID: "maison", Domain: "personal", Version: 1,
 	}
 	repo.items["lait"] = productivity.Item{
-		ID: "lait", OwnerID: owner, ListID: "courses", Type: "task", Title: "Lait", Status: "À faire", Version: 1,
+		ID: "lait", OwnerID: owner, ListID: "courses", Type: "task", Title: "Milk", Status: "To do", Version: 1,
 	}
 
 	members := &memoryHouseholdMembers{values: []household.Member{{

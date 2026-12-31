@@ -13,6 +13,7 @@ import { itemParam } from '@/lib/locations'
 import { sourcePath } from '@/lib/sourceLinks'
 import type { GirdraNotification } from '@/types/api'
 import { t } from '@/i18n'
+import { notificationText } from '@/lib/api/messages'
 
 /**
  * The item of a notification, opened next to the Inbox. It is read when displayed and never copied
@@ -48,6 +49,22 @@ async function load() {
 watch(() => props.notification.id, load, { immediate: true })
 
 const meta = computed(() => eventMeta(props.notification.type))
+const title = computed(() =>
+  notificationText(
+    props.notification.code,
+    'title',
+    props.notification.params,
+    props.notification.title,
+  ),
+)
+const body = computed(() =>
+  notificationText(
+    props.notification.code,
+    'body',
+    props.notification.params,
+    props.notification.body,
+  ),
+)
 const link = computed(() => {
   if (props.notification.route) return props.notification.route
   const found = item.value
@@ -70,7 +87,7 @@ const link = computed(() => {
           <component :is="meta.icon" class="size-3.5" aria-hidden="true" />
           {{ meta.label }} · {{ relativeTime(notification.createdAt) }}
         </p>
-        <h2 class="ds-title-md break-words">{{ notification.title }}</h2>
+        <h2 class="ds-title-md break-words">{{ title }}</h2>
       </div>
       <Button
         variant="ghost"
@@ -82,8 +99,8 @@ const link = computed(() => {
         <X class="size-4" aria-hidden="true" />
       </Button>
     </header>
-    <p v-if="notification.body" class="ds-body break-words text-fg-secondary">
-      {{ notification.body }}
+    <p v-if="body" class="ds-body break-words text-fg-secondary">
+      {{ body }}
     </p>
 
     <SkeletonRow v-if="state === 'loading'" :count="3" />

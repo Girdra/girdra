@@ -16,9 +16,9 @@ type ProductivitySourceResolver struct {
 	db      *Database
 }
 
-// NewGenericProductivitySourceResolver résout uniquement les items génériques
-// et les options du référentiel. Les références d'anciens domaines métier
-// retirés du produit restent lisibles et sont signalées indisponibles.
+// NewGenericProductivitySourceResolver only resolves items and options.
+// References to domains that no longer exist in the product stay readable and
+// are reported as unavailable.
 func NewGenericProductivitySourceResolver(
 	options option.Repository,
 	db *Database,

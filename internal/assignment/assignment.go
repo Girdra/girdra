@@ -9,13 +9,13 @@ package assignment
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strconv"
 
 	"girdra.dev/girdra/internal/access"
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/household"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/notification"
 	"girdra.dev/girdra/internal/ownerscope"
 	"girdra.dev/girdra/internal/productivity"
@@ -72,7 +72,7 @@ func (s *Service) CheckAssignees(ctx context.Context, item productivity.Item, ad
 
 		member, err := s.members.Get(ctx, id)
 		if errors.Is(err, domain.ErrNotFound) {
-			return fmt.Errorf("%w: membre inconnu", domain.ErrInvalid)
+			return message.MemberUnknown.As(domain.ErrInvalid)
 		}
 
 		if err != nil {
@@ -80,7 +80,7 @@ func (s *Service) CheckAssignees(ctx context.Context, item productivity.Item, ad
 		}
 
 		if member.IsArchived() {
-			return fmt.Errorf("%w: %s n'est plus membre du foyer", domain.ErrInvalid, displayName(member))
+			return message.MemberRevoked.As(domain.ErrInvalid, "member", displayName(member))
 		}
 
 		visible, err := s.canSee(ctx, item, member.Actor())
@@ -89,9 +89,7 @@ func (s *Service) CheckAssignees(ctx context.Context, item productivity.Item, ad
 		}
 
 		if !visible {
-			return fmt.Errorf(
-				"%w: %s n'a pas accès à cet élément ; partagez-le d'abord", domain.ErrInvalid, displayName(member),
-			)
+			return message.MemberWithoutAccess.As(domain.ErrInvalid, "member", displayName(member))
 		}
 	}
 
@@ -170,14 +168,11 @@ func (s *Service) canSee(ctx context.Context, item productivity.Item, person act
 // assigned them. A failure to notify never fails the change.
 func (s *Service) AssigneesAdded(ctx context.Context, item productivity.Item, added []string) {
 	s.tell(ctx, item, added, func(by string) notification.InboxEvent {
-		body := fmt.Sprintf("« %s » vous est assigné.", item.Title)
-		if by != "" {
-			body = fmt.Sprintf("%s vous a assigné « %s ».", by, item.Title)
-		}
+		code, params := textBy("assigned", by, item)
 
 		return notification.InboxEvent{
 			SourceEventID: "assigned/" + item.ID + "/" + strconv.FormatUint(item.Version, 10),
-			Type:          "task.assigned", Title: "Élément assigné", Body: body,
+			Type:          "task.assigned", Code: code, Params: params,
 		}
 	})
 }
@@ -197,17 +192,23 @@ func (s *Service) MembersMentioned(
 	added []string,
 ) {
 	s.tell(ctx, item, added, func(by string) notification.InboxEvent {
-		body := fmt.Sprintf("Vous êtes mentionné dans un commentaire sur « %s ».", item.Title)
-		if by != "" {
-			body = fmt.Sprintf("%s vous a mentionné dans un commentaire sur « %s ».", by, item.Title)
-		}
+		code, params := textBy("mentioned", by, item)
 
 		return notification.InboxEvent{
 			SourceEventID: "mentioned/" + comment.ID + "/" + strconv.FormatUint(comment.Version, 10),
-			Type:          "mention", Title: "Mention", Body: body,
+			Type:          "mention", Code: code, Params: params,
 			Context: map[string]string{"commentId": comment.ID},
 		}
 	})
+}
+
+// textBy returns the text code that names the person who acted, when known.
+func textBy(code, by string, item productivity.Item) (string, map[string]string) {
+	if by == "" {
+		return code, map[string]string{"item": item.Title}
+	}
+
+	return code + "_by", map[string]string{"item": item.Title, "member": by}
 }
 
 // tell sends the event built by event to each member of ids but the person

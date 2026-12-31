@@ -6,11 +6,14 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/platform/auth"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/tools"
 	"girdra.dev/girdra/internal/workflow"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 type toolInvocationBody struct {
@@ -34,47 +37,47 @@ type toolCatalogOutput struct {
 func (h *Handler) registerTools(api huma.API) {
 	huma.Register(api, huma.Operation{
 		Method: http.MethodGet, Path: "/api/v1/tools/catalog", OperationID: "list-tools",
-		Summary: "Lister les outils et leurs contrats", DefaultStatus: http.StatusOK,
+		Summary: "List the tools and their contracts", DefaultStatus: http.StatusOK,
 		Tags: []string{"Tools"},
 	}, func(context.Context, *struct{}) (*toolCatalogOutput, error) {
 		return &toolCatalogOutput{Body: h.tools.Catalog()}, nil
 	})
 	huma.Register(api, huma.Operation{
 		Method: http.MethodPost, Path: "/api/v1/tools", OperationID: "invoke-tool",
-		Summary: "Exécuter un outil enregistré", DefaultStatus: http.StatusOK,
+		Summary: "Run a registered tool", DefaultStatus: http.StatusOK,
 		Tags: []string{"Tools"},
 	}, h.invokeTool)
 }
 
 func (h *Handler) invokeTool(ctx context.Context, input *toolInvocationInput) (*toolInvocationOutput, error) {
 	if strings.TrimSpace(input.Body.WorkspaceID) == "" || strings.TrimSpace(input.Body.IdempotencyKey) == "" {
-		return nil, huma.Error400BadRequest("L’espace de travail et la clé d’idempotence sont requis.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.ToolInputRequired)
 	}
 
 	ownerID, err := h.currentUserID()
 	if err != nil {
-		return nil, huma.Error401Unauthorized("Utilisateur authentifié introuvable.")
+		return nil, httpproblem.New(http.StatusUnauthorized, message.Unauthenticated)
 	}
 
 	contract, ok := h.tools.Contract(input.Body.Name)
 	if !ok {
-		return nil, huma.Error404NotFound("Outil inconnu.")
+		return nil, httpproblem.New(http.StatusNotFound, message.ToolUnknown)
 	}
 
 	if !auth.HasScope(ctx, contract.Scope) {
-		return nil, huma.Error403Forbidden("L’autorisation requise pour cet outil est absente.")
+		return nil, httpproblem.New(http.StatusForbidden, message.ToolForbidden)
 	}
 
 	if h.toolWorkspaces == nil {
-		return nil, huma.Error503ServiceUnavailable("La validation de l’espace de travail est indisponible.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.Unavailable)
 	}
 
 	if _, err := h.toolWorkspaces.GetSpace(ctx, ownerID, input.Body.WorkspaceID); err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
-			return nil, huma.Error404NotFound("Espace de travail introuvable.")
+			return nil, httpproblem.New(http.StatusNotFound, message.SpaceNotFound)
 		}
 
-		return nil, huma.Error400BadRequest("L’espace de travail n’est pas accessible.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.SpaceUnavailable)
 	}
 
 	result, err := h.tools.Invoke(ctx, input.Body.Name, workflow.ToolRequest{
@@ -86,15 +89,13 @@ func (h *Handler) invokeTool(ctx context.Context, input *toolInvocationInput) (*
 	if err != nil {
 		switch {
 		case errors.Is(err, context.Canceled):
-			return nil, huma.Error408RequestTimeout("La requête a été interrompue.")
+			return nil, httpproblem.New(http.StatusRequestTimeout, message.RequestCanceled)
 		case errors.Is(err, domain.ErrConflict), strings.Contains(strings.ToLower(err.Error()), "version conflict"):
-			return nil, huma.Error409Conflict("La version a changé. Rechargez la ressource avant de réessayer.")
+			return nil, httpproblem.New(http.StatusConflict, message.Conflict)
 		case errors.Is(err, domain.ErrNotFound):
-			return nil, huma.Error404NotFound("Ressource introuvable.")
+			return nil, httpproblem.New(http.StatusNotFound, message.NotFound)
 		default:
-			return nil, huma.Error400BadRequest(
-				"Les données de l’opération sont invalides ou la ressource n’est pas accessible.",
-			)
+			return nil, httpproblem.New(http.StatusBadRequest, message.ToolFailed)
 		}
 	}
 

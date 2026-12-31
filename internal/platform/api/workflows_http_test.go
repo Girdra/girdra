@@ -202,7 +202,7 @@ func TestWorkflowHTTPContract(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	statusAgePayload := `{"workspaceId":"space-1","name":"Relancer les items bloqués","triggers":[{"kind":"status_age","source":"productivity","event":"status_age","status":"En cours","days":3,"locationId":"list-1","conditions":[{"field":"type","equals":"task"}]}],"variables":[],"actions":[{"tool":"notify","parameters":{"title":{"type":"string","literal":"Relance"},"body":{"type":"string","literal":"Un item est resté en cours."}}}],"retry":{"maxAttempts":1,"initialDelay":0,"maxDelay":0},"version":1}`
+	statusAgePayload := `{"workspaceId":"space-1","name":"Retry blocked items","triggers":[{"kind":"status_age","source":"productivity","event":"status_age","status":"In progress","days":3,"locationId":"list-1","conditions":[{"field":"type","equals":"task"}]}],"variables":[],"actions":[{"tool":"notify","parameters":{"title":{"type":"string","literal":"Reminder"},"body":{"type":"string","literal":"An item has stayed in progress."}}}],"retry":{"maxAttempts":1,"initialDelay":0,"maxDelay":0},"version":1}`
 
 	status, raw = call(http.MethodPost, "/api/v1/workflows", statusAgePayload)
 	if status != http.StatusCreated {
@@ -234,7 +234,7 @@ func TestWorkflowHTTPContract(t *testing.T) {
 		t.Fatalf("foreign workspace list status=%d", status)
 	}
 
-	body := `{"workspaceId":"space-1","name":"Rappel modifié","triggers":[{"kind":"command","source":"api","event":"run"}],"variables":[{"name":"subject","type":"string"}],"actions":[{"tool":"notify","parameters":{"text":{"type":"string","reference":"$subject"}}}],"retry":{"maxAttempts":1,"initialDelay":0,"maxDelay":0},"version":1}`
+	body := `{"workspaceId":"space-1","name":"Updated reminder","triggers":[{"kind":"command","source":"api","event":"run"}],"variables":[{"name":"subject","type":"string"}],"actions":[{"tool":"notify","parameters":{"text":{"type":"string","reference":"$subject"}}}],"retry":{"maxAttempts":1,"initialDelay":0,"maxDelay":0},"version":1}`
 
 	status, raw = call(http.MethodPut, "/api/v1/workflows/"+created.ID+"?workspaceId=space-1", body)
 	if status != http.StatusOK || !strings.Contains(string(raw), `"version":2`) {

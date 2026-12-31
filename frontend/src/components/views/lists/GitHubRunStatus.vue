@@ -27,6 +27,7 @@ import {
   runTone,
 } from '@/lib/githubRuns'
 import type { GitHubActionsOverview } from '@/types/api'
+import { serverMessage } from '@/lib/api/messages'
 import { t } from '@/i18n'
 
 /**
@@ -226,7 +227,9 @@ useLiveRefresh(
       {{ t('runs.loading') }}
     </p>
     <template v-else-if="overview">
-      <p v-if="overview.warning" class="ds-caption text-fg-warning">{{ overview.warning }}</p>
+      <p v-if="overview.warning" class="ds-caption text-fg-warning">
+        {{ serverMessage(overview.warningDetail, overview.warning) }}
+      </p>
 
       <section
         v-if="current"

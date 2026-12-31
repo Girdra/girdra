@@ -179,7 +179,7 @@ func TestNotifyMigrationFailurePersistsCorrelatedDeduplicatedAlert(
 			)
 		}
 
-		for _, expected := range []string{"version 2", "précédente 1", "production:girdra", "build-42"} {
+		for _, expected := range []string{"version 2", "previous version 1", "production:girdra", "build-42"} {
 			if !strings.Contains(value.Body, expected) {
 				t.Errorf("alert body = %q, missing %q", value.Body, expected)
 			}

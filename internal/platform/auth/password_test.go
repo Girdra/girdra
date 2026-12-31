@@ -14,6 +14,7 @@ import (
 	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/account/accounttest"
 	"girdra.dev/girdra/internal/actor"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
 	"github.com/gin-gonic/gin"
@@ -612,7 +613,7 @@ func TestPasswordChangeReportsSessionsLeftOpen(t *testing.T) {
 		`{"currentPassword":"`+testPassword+`","newPassword":"another long password"}`, f.bearer())
 	f.wantStatus(http.StatusInternalServerError, status, body)
 
-	if body["detail"] != sessionsLeftMessage {
+	if body["code"] != message.PasswordSessionsLeft.ID() {
 		t.Fatalf("body = %v", body)
 	}
 }

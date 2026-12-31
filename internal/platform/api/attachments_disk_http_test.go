@@ -106,7 +106,7 @@ func TestDiskAttachmentsKeepTheChecksOfTheAPI(t *testing.T) {
 
 	content := []byte("%PDF-1.7\ncontent")
 
-	response := uploadFile(t, server.URL, "../../étude \"1\".pdf", content)
+	response := uploadFile(t, server.URL, "../../study \"1\".pdf", content)
 	if response.StatusCode != http.StatusCreated {
 		t.Fatalf("upload status = %d", response.StatusCode)
 	}

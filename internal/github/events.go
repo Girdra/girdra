@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 	"time"
+
+	"girdra.dev/girdra/internal/message"
 )
 
 type WebhookEventStatus string
@@ -26,7 +28,7 @@ type WebhookEvent struct {
 	Payload        []byte
 	Status         WebhookEventStatus
 	Attempts       int
-	LastError      string
+	LastError      message.Detail
 	LockedUntil    *time.Time
 	ReceivedAt     time.Time
 	ProcessedAt    *time.Time
@@ -40,7 +42,7 @@ type ProcessingEventRepository interface {
 	EventRepository
 	ClaimPending(context.Context, time.Time, time.Duration) (WebhookEvent, error)
 	MarkProcessed(context.Context, string, time.Time) error
-	MarkFailed(context.Context, string, string, time.Time) error
+	MarkFailed(context.Context, string, message.Detail, time.Time) error
 	List(context.Context, string, string) ([]WebhookEvent, error)
 }
 
@@ -59,7 +61,7 @@ type LatestEventRepository interface {
 }
 
 type PermanentFailureEventRepository interface {
-	MarkPermanentlyFailed(context.Context, string, string, time.Time) error
+	MarkPermanentlyFailed(context.Context, string, message.Detail, time.Time) error
 }
 
 var ErrWebhookEventNotFound = errors.New("GitHub webhook event not found")

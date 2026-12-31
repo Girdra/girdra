@@ -51,7 +51,7 @@ func (s *Services) recurrenceTools() {
 	add(
 		s,
 		"girdra_save_recurrence_rule",
-		"Crée ou modifie une règle de récurrence versionnée.",
+		"Create or update a recurrence rule with a version check.",
 		mcpauth.ScopeWrite,
 		false,
 		false,
@@ -107,7 +107,7 @@ func (s *Services) recurrenceTools() {
 	add(
 		s,
 		"girdra_generate_recurrence_occurrence",
-		"Génère l'occurrence prévue de façon idempotente.",
+		"Generate the planned occurrence. Calling it again has no effect.",
 		mcpauth.ScopeWrite,
 		false,
 		false,

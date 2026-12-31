@@ -47,7 +47,7 @@ func WithSettingsSnapshot(
 func require(ctx context.Context, scope string) error {
 	t, ok := ctx.Value(tokenKey{}).(mcpauth.Token)
 	if !ok || !mcpauth.HasScope(t, scope) {
-		return fmt.Errorf("autorisation %s requise", scope)
+		return fmt.Errorf("scope %s required", scope)
 	}
 
 	return nil
@@ -158,16 +158,16 @@ func (s *Services) invokeSharedTool(
 
 	token, ok := ctx.Value(tokenKey{}).(mcpauth.Token)
 	if !ok {
-		return nil, errors.New("session MCP requise")
+		return nil, errors.New("MCP session required")
 	}
 
 	if s.organization == nil {
-		return nil, errors.New("validation de l’espace de travail indisponible")
+		return nil, errors.New("space validation is not available")
 	}
 
 	workspace, _ := input["workspaceId"].(string)
 	if _, err := s.organization.GetSpace(ctx, token.Subject, workspace); err != nil {
-		return nil, errors.New("espace de travail introuvable ou inaccessible")
+		return nil, errors.New("space not found or not accessible")
 	}
 
 	idempotencyKey, _ := input["idempotencyKey"].(string)
@@ -306,7 +306,7 @@ func add[In any](
 ) {
 	inputSchema, err := jsonschema.For[In](nil)
 	if err != nil {
-		panic(fmt.Errorf("schéma MCP %s : %w", name, err))
+		panic(fmt.Errorf("MCP schema %s: %w", name, err))
 	}
 
 	s.registerTool(registeredTool{
@@ -315,7 +315,7 @@ func add[In any](
 		invoke: func(ctx context.Context, _ *sdk.CallToolRequest, raw json.RawMessage) (any, error) {
 			var input In
 			if err := json.Unmarshal(raw, &input); err != nil {
-				return nil, fmt.Errorf("arguments invalides pour %s : %w", name, err)
+				return nil, fmt.Errorf("invalid arguments for %s: %w", name, err)
 			}
 
 			scoped, err := ownerScopedContext(ctx, scope)
@@ -426,12 +426,12 @@ func addWithToolResult[In any](
 
 func (s *Services) recordToolAudit(ctx context.Context, name, outcome string) error {
 	if s.securityAudit == nil {
-		return errors.New("journal d’audit MCP non configuré")
+		return errors.New("the MCP audit log is not configured")
 	}
 
 	token, ok := ctx.Value(tokenKey{}).(mcpauth.Token)
 	if !ok || token.Subject == "" {
-		return errors.New("contexte d’audit MCP non authentifié")
+		return errors.New("unauthenticated MCP audit context")
 	}
 
 	auditCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)

@@ -10,12 +10,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/notification"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/settings"
-	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -35,13 +38,6 @@ const (
 	outcomeStarted        = "started"
 	outcomeSuccess        = "success"
 	outcomeFailure        = "failure"
-
-	invalidLinkMessage   = "Ce lien n’est plus valable. Demandez-en un nouveau."
-	invalidBodyMessage   = "La requête est invalide."
-	auditDownMessage     = "Le mot de passe ne peut pas changer tant que le journal de sécurité ne répond pas."
-	sessionsLeftMessage  = "Le mot de passe est changé, mais les autres sessions n’ont pas pu être fermées."
-	invalidLoginMessage  = "Adresse e-mail ou mot de passe incorrect."
-	wrongPasswordMessage = "Le mot de passe actuel est incorrect." //nolint:gosec // G101: a message, not a secret.
 )
 
 // RecoveryMailer sends the link that replaces a lost password.
@@ -104,7 +100,7 @@ func (m *Manager) requirePasswords(c *gin.Context) {
 func (m *Manager) requireOrigin(c *gin.Context) {
 	runtime := m.runtime()
 	if runtime == nil || !validSignInOrigin(c.GetHeader("Origin"), runtime) {
-		abortDetail(c, http.StatusForbidden, originDeniedMessage)
+		httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 	}
 }
 
@@ -183,7 +179,7 @@ func (m *Manager) passwordLogin(c *gin.Context) {
 	email := account.NormalizeEmail(input.Email)
 	if email == "" || len(email) > maxEmailLength || (input.ReturnTo != "" &&
 		!validOIDCReturn(input.ReturnTo) && !validOAuthReturn(input.ReturnTo)) {
-		abortDetail(c, http.StatusBadRequest, invalidBodyMessage)
+		httpproblem.Abort(c, http.StatusBadRequest, message.RequestInvalid)
 
 		return
 	}
@@ -196,7 +192,7 @@ func (m *Manager) passwordLogin(c *gin.Context) {
 	person, err := m.authenticatePassword(c, runtime, email, input.Password)
 	if errors.Is(err, account.ErrInvalidCredentials) {
 		m.auditPassword(c, m.knownEmail(c.Request.Context(), runtime, email), auditPasswordLogin, outcomeFailure)
-		abortDetail(c, http.StatusUnauthorized, invalidLoginMessage)
+		httpproblem.Abort(c, http.StatusUnauthorized, message.CredentialsWrong)
 
 		return
 	}
@@ -310,8 +306,7 @@ func takeAttempt(c *gin.Context, limiter *account.Limiter, key string) bool {
 
 	seconds := int(retryAfter.Seconds()) + 1
 	c.Header("Retry-After", strconv.Itoa(seconds))
-	abortDetail(c, http.StatusTooManyRequests,
-		"Trop de tentatives. Réessayez dans "+strconv.Itoa((seconds+59)/60)+" min.")
+	httpproblem.Abort(c, http.StatusTooManyRequests, message.AttemptsExceeded, "minutes", (seconds+59)/60)
 
 	return false
 }
@@ -353,7 +348,7 @@ type changePasswordInput struct {
 func (m *Manager) changePassword(c *gin.Context) {
 	runtime := m.runtime()
 	if runtime.settings.AuthDisabled {
-		abortDetail(c, http.StatusConflict, "La connexion est désactivée sur cette instance.")
+		httpproblem.Abort(c, http.StatusConflict, message.SignInDisabled)
 
 		return
 	}
@@ -371,7 +366,7 @@ func (m *Manager) changePassword(c *gin.Context) {
 	if m.recordAccountAudit(
 		c.Request.Context(), email, auditPasswordChange, auditResourcePassword, outcomeStarted,
 	) != nil {
-		abortDetail(c, http.StatusServiceUnavailable, auditDownMessage)
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.PasswordAuditUnavailable)
 
 		return
 	}
@@ -389,7 +384,7 @@ func (m *Manager) changePassword(c *gin.Context) {
 		m.auditPassword(c, email, auditPasswordChange, outcomeFailure)
 
 		_ = c.Error(err)
-		abortDetail(c, http.StatusInternalServerError, sessionsLeftMessage)
+		httpproblem.Abort(c, http.StatusInternalServerError, message.PasswordSessionsLeft)
 
 		return
 	}
@@ -417,7 +412,7 @@ func (m *Manager) confirmHolder(c *gin.Context, email, current string) bool {
 			return true
 		}
 
-		abortDetail(c, http.StatusForbidden, "Reconnectez-vous avant de définir un mot de passe.")
+		httpproblem.Abort(c, http.StatusForbidden, message.PasswordRecentSignIn)
 
 		return false
 	}
@@ -430,7 +425,7 @@ func (m *Manager) confirmHolder(c *gin.Context, email, current string) bool {
 	err = m.accounts.Authenticate(c.Request.Context(), email, current)
 	if errors.Is(err, account.ErrInvalidCredentials) {
 		m.auditPassword(c, email, auditPasswordChange, outcomeFailure)
-		abortDetail(c, http.StatusUnprocessableEntity, wrongPasswordMessage)
+		httpproblem.Abort(c, http.StatusUnprocessableEntity, message.PasswordWrong)
 
 		return false
 	}
@@ -529,7 +524,7 @@ func (m *Manager) redeemPasswordLink(c *gin.Context) {
 	if m.recordAccountAudit(
 		c.Request.Context(), link.Email, auditPasswordLink, auditResourcePassword, outcomeStarted,
 	) != nil {
-		abortDetail(c, http.StatusServiceUnavailable, auditDownMessage)
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.PasswordAuditUnavailable)
 
 		return
 	}
@@ -549,7 +544,7 @@ func (m *Manager) redeemPasswordLink(c *gin.Context) {
 		m.auditPassword(c, link.Email, auditPasswordLink, outcomeFailure)
 
 		_ = c.Error(err)
-		abortDetail(c, http.StatusInternalServerError, sessionsLeftMessage)
+		httpproblem.Abort(c, http.StatusInternalServerError, message.PasswordSessionsLeft)
 
 		return
 	}
@@ -571,14 +566,14 @@ func (m *Manager) requestRecovery(c *gin.Context) {
 	}
 
 	if !m.canMailRecovery(runtime) {
-		abortDetail(c, http.StatusConflict, "Aucun serveur d’envoi d’e-mails n’est configuré.")
+		httpproblem.Abort(c, http.StatusConflict, message.MailNotConfigured)
 
 		return
 	}
 
 	email := account.NormalizeEmail(input.Email)
 	if email == "" || len(email) > maxEmailLength {
-		abortDetail(c, http.StatusBadRequest, invalidBodyMessage)
+		httpproblem.Abort(c, http.StatusBadRequest, message.RequestInvalid)
 
 		return
 	}
@@ -643,8 +638,7 @@ func (m *Manager) notifyPasswordChange(ctx context.Context, email string) {
 
 	_, _ = m.notifications.Notify(notifyCtx, notification.Notification{
 		UserID: email, Type: "security.password", Severity: notification.SeverityWarning,
-		Title: "Mot de passe modifié",
-		Body:  "Le mot de passe de votre compte Girdra a été modifié et les autres sessions sont fermées.",
+		Code:  "password_changed",
 		Route: "/settings/account",
 	}, true)
 }
@@ -652,9 +646,9 @@ func (m *Manager) notifyPasswordChange(ctx context.Context, email string) {
 func refusePassword(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, account.ErrInvalidLink):
-		abortDetail(c, http.StatusNotFound, invalidLinkMessage)
+		httpproblem.Abort(c, http.StatusNotFound, message.PasswordLinkInvalid)
 	case errors.Is(err, domain.ErrInvalid):
-		abortDetail(c, http.StatusUnprocessableEntity, domain.UserMessage(err))
+		httpproblem.AbortError(c, http.StatusUnprocessableEntity, err)
 	default:
 		serverError(c, err)
 	}
@@ -662,14 +656,10 @@ func refusePassword(c *gin.Context, err error) {
 
 func bindJSON(c *gin.Context, target any) bool {
 	if err := c.ShouldBindJSON(target); err != nil {
-		abortDetail(c, http.StatusBadRequest, invalidBodyMessage)
+		httpproblem.Abort(c, http.StatusBadRequest, message.RequestInvalid)
 
 		return false
 	}
 
 	return true
-}
-
-func abortDetail(c *gin.Context, status int, detail string) {
-	c.AbortWithStatusJSON(status, gin.H{keyDetail: detail})
 }

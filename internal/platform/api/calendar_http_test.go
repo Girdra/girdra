@@ -72,7 +72,7 @@ func (calendarOrganizationStub) ListItems(
 	due := time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
 
 	return []productivity.Item{{
-		ID: "a", PublicID: "HS-9", Title: "Changer le filtre", Status: "Non commencé", DueAt: &due,
+		ID: "a", PublicID: "HS-9", Title: "Change the filter", Status: "Not started", DueAt: &due,
 		Description: "secret description",
 	}}, nil
 }
@@ -178,7 +178,7 @@ func TestCalendarHTTPPublishesPrivateRevocableFeed(t *testing.T) {
 
 	if response.StatusCode != http.StatusOK ||
 		!strings.HasPrefix(response.Header.Get("Content-Type"), "text/calendar") ||
-		!strings.Contains(string(body), "SUMMARY:Changer le filtre") ||
+		!strings.Contains(string(body), "SUMMARY:Change the filter") ||
 		!strings.Contains(string(body), "https://maison.example/items/HS-9") ||
 		strings.Contains(string(body), "secret description") ||
 		response.Header.Get("X-Robots-Tag") == "" {

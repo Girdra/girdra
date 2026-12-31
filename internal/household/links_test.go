@@ -75,7 +75,7 @@ func TestInvitationGivesAPasswordLinkWithoutMailServer(t *testing.T) {
 	service, accounts := linkFixture(t, nil)
 
 	result := invite(t, service)
-	if result.MailSent || result.MailDetail == "" || result.LinkExpiresAt.IsZero() {
+	if result.MailSent || result.MailProblem == nil || result.LinkExpiresAt.IsZero() {
 		t.Fatalf("result = %+v", result)
 	}
 
@@ -95,7 +95,7 @@ func TestInvitationMailHoldsThePasswordLink(t *testing.T) {
 	}
 
 	message := household.InvitationMessage(mails.sent[0])
-	if !strings.Contains(message.Body, result.Link) || !strings.Contains(message.Body, "une seule fois") {
+	if !strings.Contains(message.Body, result.Link) || !strings.Contains(message.Body, "works once") {
 		t.Fatalf("body = %s", message.Body)
 	}
 }

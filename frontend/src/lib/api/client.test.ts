@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, downloadBlob, friendlyMessage, request, STALE_MESSAGE } from './client'
+import { notificationText, serverMessage } from './messages'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -24,10 +25,37 @@ describe('readable error messages', () => {
     expect(friendlyMessage(409)).toBe(STALE_MESSAGE)
   })
 
-  it('keeps the server message for a business validation, except a generic one', () => {
-    expect(friendlyMessage(422, 'The name is already used.')).toBe('The name is already used.')
-    expect(friendlyMessage(422, 'validation failed')).toContain('is not valid')
-    expect(friendlyMessage(400)).toContain('is not valid')
+  it('uses a translated stable code and falls back to the server detail for an unknown code', () => {
+    expect(friendlyMessage(422, 'server fallback', 'invalid_data')).toContain(
+      'Some information is not valid',
+    )
+    expect(friendlyMessage(422, 'The name is already used.', 'unknown_code')).toBe(
+      'The name is already used.',
+    )
+    expect(
+      friendlyMessage(422, 'Invalid checklist ID', 'server_detail', {
+        detail: 'Invalid checklist ID',
+      }),
+    ).toBe('Invalid checklist ID')
+    expect(friendlyMessage(422)).toContain('is not valid')
+    expect(friendlyMessage(400, 'Validation failed', 'invalid_data')).toContain(
+      'Some information is not valid',
+    )
+  })
+
+  it('translates structured messages shown outside the HTTP error path', () => {
+    expect(serverMessage({ code: 'invalid_data', message: 'fallback' })).toContain(
+      'Some information is not valid',
+    )
+    expect(serverMessage({ code: 'unknown_code', message: 'The server detail' })).toBe(
+      'The server detail',
+    )
+    expect(
+      notificationText('assigned_by', 'body', { member: 'Alex', item: 'Review' }, 'fallback'),
+    ).toBe('Alex assigned “Review” to you.')
+    expect(notificationText(undefined, 'body', {}, 'Written by a person')).toBe(
+      'Written by a person',
+    )
   })
 
   it('translates an error answer of the server', async () => {
@@ -41,10 +69,10 @@ describe('readable error messages', () => {
       status: 409,
       message: STALE_MESSAGE,
     })
-    respond(422, { detail: 'Invalid interval' })
+    respond(422, { code: 'invalid_data', detail: 'Invalid interval' })
     await expect(request('/v1/items')).rejects.toMatchObject({
       status: 422,
-      message: 'Invalid interval',
+      message: expect.stringContaining('Some information is not valid'),
     })
   })
 

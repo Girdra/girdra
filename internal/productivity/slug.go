@@ -2,11 +2,11 @@ package productivity
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // MaxSlugLength bounds the readable address segment of a space, folder or list.
@@ -33,18 +33,15 @@ func ValidateSlug(value string) error {
 	}
 
 	if len(value) > MaxSlugLength {
-		return fmt.Errorf("%w: adresse trop longue (%d caractères maximum)", domain.ErrInvalid, MaxSlugLength)
+		return message.SlugTooLong.As(domain.ErrInvalid, "max", MaxSlugLength)
 	}
 
 	if !slugPattern.MatchString(value) {
-		return fmt.Errorf(
-			"%w: adresse invalide : lettres minuscules sans accent, chiffres et tirets uniquement",
-			domain.ErrInvalid,
-		)
+		return message.SlugInvalid.As(domain.ErrInvalid)
 	}
 
 	if slugUUIDPattern.MatchString(value) {
-		return fmt.Errorf("%w: adresse invalide : elle ne peut pas ressembler à un identifiant", domain.ErrInvalid)
+		return message.SlugLooksLikeID.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -77,7 +74,7 @@ func slugTaken(slug, selfID string, siblings []slugSibling) bool {
 }
 
 func slugConflict(slug string) error {
-	return fmt.Errorf("%w: l'adresse « %s » est déjà utilisée à ce niveau", domain.ErrInvalid, slug)
+	return message.SlugTaken.As(domain.ErrInvalid, "slug", slug)
 }
 
 // spaceSlugSiblings lists the active spaces of the owner: space slugs are unique per owner.

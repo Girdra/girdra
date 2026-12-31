@@ -9,6 +9,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type Option struct {
@@ -59,7 +60,7 @@ func (o Option) Validate() error {
 	}
 
 	if o.Order < 0 {
-		return fmt.Errorf("%w: order must be non-negative", domain.ErrInvalid)
+		return message.OrderInvalid.As(domain.ErrInvalid)
 	}
 
 	if o.Active == o.IsArchived() {
@@ -184,10 +185,7 @@ func (s *Service) Update(
 	}
 
 	if candidate.Type != current.Type {
-		return Option{}, fmt.Errorf(
-			"%w: option type cannot change",
-			domain.ErrInvalid,
-		)
+		return Option{}, message.OptionTypeFixed.As(domain.ErrInvalid)
 	}
 
 	candidate.Version++
@@ -253,10 +251,7 @@ func (s *Service) changeArchive(
 		}
 
 		if used {
-			return Option{}, fmt.Errorf(
-				"%w: option is used by an active resource",
-				domain.ErrConflict,
-			)
+			return Option{}, message.OptionInUse.As(domain.ErrConflict)
 		}
 
 		err = o.ArchiveAt(s.clock.Now())
@@ -314,12 +309,7 @@ func ValidateReference(
 	}
 
 	if !o.Active || o.IsArchived() || o.Type != optionType {
-		return fmt.Errorf(
-			"%w: option %q is not an active %s",
-			domain.ErrInvalid,
-			id,
-			optionType,
-		)
+		return message.OptionUnavailable.As(domain.ErrInvalid, "option", id, "type", optionType)
 	}
 
 	return nil

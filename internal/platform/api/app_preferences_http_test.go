@@ -175,7 +175,7 @@ func TestAppPreferencesHTTPKeepsGitHubChoicesApartFromPins(t *testing.T) {
 		t.Fatalf("home preferences = %+v", home.Home)
 	}
 
-	// Un client qui n'envoie que les apps épinglées ne perd ni GitHub ni l'accueil.
+	// A client that sends only its pinned apps keeps GitHub and Home.
 	pinned := decode(putAppPreferences(t, server.URL, `{"version":3,"pinned":["github"]}`))
 	if len(pinned.Pinned) != 1 || pinned.GitHub.PullRequestFilters.State != "open" ||
 		len(pinned.GitHub.PinnedWorkflows) != 1 || pinned.Home.Widgets[0] != "to-process" {

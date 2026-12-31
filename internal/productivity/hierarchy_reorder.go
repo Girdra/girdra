@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type HierarchyOrderTarget struct {
@@ -41,11 +42,11 @@ func validateHierarchyOrderTargets(
 	for index, target := range targets {
 		if strings.TrimSpace(target.ID) == "" || target.Version == 0 ||
 			target.Order < 0 || target.Order > maxHierarchyOrder {
-			return fmt.Errorf("%w: cible de réordonnancement invalide", domain.ErrInvalid)
+			return message.OrderInvalid.As(domain.ErrInvalid)
 		}
 
 		if _, exists := seen[target.ID]; exists {
-			return fmt.Errorf("%w: cible de réordonnancement dupliquée", domain.ErrInvalid)
+			return message.OrderInvalid.As(domain.ErrInvalid)
 		}
 
 		seen[target.ID] = struct{}{}
@@ -66,7 +67,7 @@ func validateHierarchyOrderTargets(
 		}
 
 		if parent != currentParent || subParent != currentSubParent {
-			return fmt.Errorf("%w: éléments de plusieurs emplacements", domain.ErrInvalid)
+			return message.ReorderMixedPlaces.As(domain.ErrInvalid)
 		}
 	}
 
@@ -86,12 +87,12 @@ func (s *OrganizationService) ReorderHierarchy(
 	}
 
 	if len(targets) == 0 || len(targets) > 1000 {
-		return nil, fmt.Errorf("%w: lot de réordonnancement invalide", domain.ErrInvalid)
+		return nil, message.OrderInvalid.As(domain.ErrInvalid)
 	}
 
 	reorderer, ok := s.repository.(HierarchyReorderRepository)
 	if !ok {
-		return nil, fmt.Errorf("%w: réordonnancement hiérarchique indisponible", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: hierarchy reordering not available", domain.ErrInvalid)
 	}
 
 	var err error
@@ -104,7 +105,7 @@ func (s *OrganizationService) ReorderHierarchy(
 	case HierarchyOrderLists:
 		err = s.reorderLists(ctx, owner, targets, reorderer)
 	default:
-		return nil, fmt.Errorf("%w: niveau de réordonnancement inconnu", domain.ErrInvalid)
+		return nil, message.OrderInvalid.As(domain.ErrInvalid)
 	}
 
 	if err != nil {

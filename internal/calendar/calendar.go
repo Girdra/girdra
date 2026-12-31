@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/productivity"
 )
 
@@ -182,7 +183,7 @@ func (s *Service) Configure(
 
 func (s *Service) normalizeLists(ctx context.Context, owner string, raw []string) ([]string, error) {
 	if len(raw) > MaxLists {
-		return nil, fmt.Errorf("%w: at most %d calendar lists", domain.ErrInvalid, MaxLists)
+		return nil, message.CalendarListsLimit.As(domain.ErrInvalid, "max", MaxLists)
 	}
 
 	listIDs := make([]string, 0, len(raw))
@@ -414,7 +415,7 @@ func eventFor(
 	title = strings.TrimSpace(title)
 
 	if title == "" {
-		title = "Sans titre"
+		title = "Untitled"
 	}
 
 	return Event{

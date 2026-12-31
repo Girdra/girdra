@@ -9,17 +9,18 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"girdra.dev/girdra/internal/calendar"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/ownerscope"
-	"github.com/gin-gonic/gin"
 )
 
 // CalendarFeedPathPrefix is the public, unauthenticated prefix of the
 // subscription URLs; the secret token is the next path segment.
 const CalendarFeedPathPrefix = "/api/calendar/"
 
-// ConfigureCalendar wires the "Calendrier" app (iCal subscription feed).
+// ConfigureCalendar wires the calendar app (iCal subscription feed).
 func ConfigureCalendar(h *Handler, service *calendar.Service) { h.calendar = service }
 
 type calendarFeedBody struct {

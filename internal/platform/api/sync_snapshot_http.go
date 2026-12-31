@@ -12,11 +12,13 @@ import (
 	"sync"
 	"time"
 
-	"girdra.dev/girdra/internal/platform/httpproblem"
-	"girdra.dev/girdra/internal/productivity"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
+
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
+	"girdra.dev/girdra/internal/productivity"
 )
 
 const (
@@ -149,7 +151,7 @@ func RegisterSyncSnapshot(
 
 		workspaceID := c.Query("workspaceId")
 		if workspaceID == "" {
-			httpproblem.Abort(c, http.StatusBadRequest, "Paramètre invalide", "workspaceId est requis.")
+			httpproblem.Abort(c, http.StatusBadRequest, message.SpaceRequired)
 
 			return
 		}
@@ -157,12 +159,7 @@ func RegisterSyncSnapshot(
 		entry, ok := refresher.request(ownerID, workspaceID)
 		if !ok {
 			c.Header("Retry-After", "1")
-			httpproblem.Abort(
-				c,
-				http.StatusServiceUnavailable,
-				"Instantané temporairement indisponible",
-				"L’instantané est en cours de préparation ; réessayez dans un instant.",
-			)
+			httpproblem.Abort(c, http.StatusServiceUnavailable, message.SyncPreparing)
 
 			return
 		}
@@ -186,12 +183,7 @@ func RegisterSyncSnapshot(
 		if !compressed {
 			reader, gzipErr := gzip.NewReader(bytes.NewReader(entry.body))
 			if gzipErr != nil {
-				httpproblem.Abort(
-					c,
-					http.StatusInternalServerError,
-					"Erreur interne",
-					"Impossible de lire l’instantané compressé.",
-				)
+				httpproblem.Abort(c, http.StatusInternalServerError, message.SyncUnreadable)
 
 				return
 			}
@@ -200,12 +192,7 @@ func RegisterSyncSnapshot(
 
 			closeErr := reader.Close()
 			if gzipErr != nil || closeErr != nil {
-				httpproblem.Abort(
-					c,
-					http.StatusInternalServerError,
-					"Erreur interne",
-					"Impossible de lire l’instantané compressé.",
-				)
+				httpproblem.Abort(c, http.StatusInternalServerError, message.SyncUnreadable)
 
 				return
 			}

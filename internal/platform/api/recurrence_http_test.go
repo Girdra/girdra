@@ -166,7 +166,7 @@ func TestRecurrenceRulesHTTPValidatesAndPersistsTriggerStatus(t *testing.T) {
 		recurrenceHTTPOrganizationRepository{
 			list: productivity.OrganizationList{
 				ID:       "list-1",
-				Statuses: []productivity.ListStatus{{Name: "À tester"}},
+				Statuses: []productivity.ListStatus{{Name: "In review"}},
 			},
 		},
 		fixedClock{},
@@ -178,7 +178,7 @@ func TestRecurrenceRulesHTTPValidatesAndPersistsTriggerStatus(t *testing.T) {
 	body := `{"workspaceId":"space-1","target":"task","targetId":"item-1","listId":"list-1",` +
 		`"title":"Relever","timezone":"UTC","strategy":"new_task","frequency":"weekly",` +
 		`"interval":1,"weekdays":[1],"startAt":"2026-03-02T08:00:00Z",` +
-		`"triggerStatus":"À tester"}`
+		`"triggerStatus":"In review"}`
 
 	var created recurrenceRuleBody
 	if status := callJSON(
@@ -188,12 +188,12 @@ func TestRecurrenceRulesHTTPValidatesAndPersistsTriggerStatus(t *testing.T) {
 		"/api/v1/recurrence-rules",
 		body,
 		&created,
-	); status != http.StatusOK || created.TriggerStatus != "À tester" ||
+	); status != http.StatusOK || created.TriggerStatus != "In review" ||
 		created.Strategy != recurrence.NewTask {
-		t.Fatalf("règle par statut: status=%d body=%+v", status, created)
+		t.Fatalf("status rule: status=%d body=%+v", status, created)
 	}
 
-	invalid := bytes.ReplaceAll([]byte(body), []byte("À tester"), []byte("Statut supprimé"))
+	invalid := bytes.ReplaceAll([]byte(body), []byte("In review"), []byte("Deleted status"))
 	if status := callJSON(
 		t,
 		server,
@@ -202,7 +202,7 @@ func TestRecurrenceRulesHTTPValidatesAndPersistsTriggerStatus(t *testing.T) {
 		string(invalid),
 		nil,
 	); status != http.StatusUnprocessableEntity {
-		t.Fatalf("un statut absent de la liste doit être refusé: status=%d", status)
+		t.Fatalf("a status missing from the list must be refused: status=%d", status)
 	}
 }
 
@@ -225,7 +225,7 @@ func TestRecurrenceRulesHTTPLifecycleAndLink(t *testing.T) {
 	); status != http.StatusOK ||
 		created.ID == "" ||
 		created.Strategy != "reuse_task" {
-		t.Fatalf("création: status=%d body=%+v", status, created)
+		t.Fatalf("creation: status=%d body=%+v", status, created)
 	}
 
 	var replay struct{ ID string }
@@ -244,13 +244,13 @@ func TestRecurrenceRulesHTTPLifecycleAndLink(t *testing.T) {
 	if status := callJSON(t, server, http.MethodGet,
 		"/api/v1/recurrence-rules?target=task&targetId=item-1", "", &found); status != http.StatusOK ||
 		len(found) != 1 || found[0].ID != created.ID || found[0].Strategy != recurrence.ReuseTask {
-		t.Fatalf("la règle doit se retrouver par son item: status=%d %+v", status, found)
+		t.Fatalf("rule must be found by its item: status=%d %+v", status, found)
 	}
 
 	var other []recurrenceRuleBody
 	if status := callJSON(t, server, http.MethodGet,
 		"/api/v1/recurrence-rules?target=task&targetId=autre", "", &other); status != http.StatusOK || len(other) != 0 {
-		t.Fatalf("un autre item n'a aucune règle: status=%d %+v", status, other)
+		t.Fatalf("another item has no rule: status=%d %+v", status, other)
 	}
 
 	var paused recurrenceRuleBody
@@ -261,7 +261,7 @@ func TestRecurrenceRulesHTTPLifecycleAndLink(t *testing.T) {
 
 	if status := callJSON(t, server, http.MethodPost, "/api/v1/recurrence-rules/"+created.ID+"/resume",
 		`{"version":1}`, nil); status != http.StatusConflict {
-		t.Fatalf("une version périmée doit être refusée: status=%d", status)
+		t.Fatalf("a stale version must be refused: status=%d", status)
 	}
 
 	var resumed recurrenceRuleBody
@@ -280,7 +280,7 @@ func TestRecurrenceRulesHTTPLifecycleAndLink(t *testing.T) {
 	if status := callJSON(t, server, http.MethodGet,
 		"/api/v1/recurrence-rules?target=task&targetId=item-1&archived=false", "", &active); status != http.StatusOK ||
 		len(active) != 0 {
-		t.Fatalf("une règle archivée n'est plus active: status=%d %+v", status, active)
+		t.Fatalf("an archived rule is no longer active: status=%d %+v", status, active)
 	}
 
 	var restored recurrenceRuleBody
@@ -308,7 +308,7 @@ func TestRecurrencePreviewHTTPComputesServerSide(t *testing.T) {
 		&preview,
 	); status != http.StatusOK ||
 		len(preview.Occurrences) != 3 {
-		t.Fatalf("aperçu: status=%d %+v", status, preview)
+		t.Fatalf("preview: status=%d %+v", status, preview)
 	}
 
 	want := []string{"2026-03-02T08:00:00Z", "2026-03-05T08:00:00Z", "2026-03-09T08:00:00Z"}
@@ -329,7 +329,7 @@ func TestRecurrencePreviewHTTPComputesServerSide(t *testing.T) {
 		invalid,
 		nil,
 	); status != http.StatusUnprocessableEntity {
-		t.Fatalf("un brouillon invalide doit être refusé: status=%d", status)
+		t.Fatalf("an invalid draft must be refused: status=%d", status)
 	}
 }
 
@@ -353,7 +353,7 @@ func callJSON(t *testing.T, server *httptest.Server, method, path, body string, 
 	raw, _ := io.ReadAll(response.Body)
 	if into != nil && response.StatusCode < http.StatusMultipleChoices {
 		if err := json.Unmarshal(raw, into); err != nil {
-			t.Fatalf("réponse illisible %s: %v", raw, err)
+			t.Fatalf("unreadable response %s: %v", raw, err)
 		}
 	}
 

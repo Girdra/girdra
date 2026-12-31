@@ -1,5 +1,7 @@
 package api
 
+// French status labels are intentional: GitHub closing rules must use status groups, not displayed names.
+
 import (
 	"testing"
 

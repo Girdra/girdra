@@ -270,7 +270,7 @@ func TestTaskTypeHTTPCreateUpdateArchiveRestore(t *testing.T) {
 		t.Fatalf("empty task type arrays must be serialized as arrays: %s", raw)
 	}
 
-	body := `{"workspaceId":"space-1","name":"Action modifiée","statuses":["À faire"],"fields":["priorité"],"active":true,"version":1}`
+	body := `{"workspaceId":"space-1","name":"Updated action","statuses":["To do"],"fields":["priority"],"active":true,"version":1}`
 	request, _ := http.NewRequest(http.MethodPut, server.URL+"/api/v1/task-types/"+created.ID, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 
@@ -289,7 +289,7 @@ func TestTaskTypeHTTPCreateUpdateArchiveRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if updated.Name != "Action modifiée" || updated.Version != 2 {
+	if updated.Name != "Updated action" || updated.Version != 2 {
 		t.Fatalf("bad update response: %#v", updated)
 	}
 
@@ -375,7 +375,7 @@ func TestTaskTypeHTTPReplaceAndArchive(t *testing.T) {
 	}
 
 	source := create("Bug", true)
-	target := create("Tâche", false)
+	target := create("Task", false)
 
 	invalidRequest, _ := http.NewRequest(
 		http.MethodPost,
@@ -847,7 +847,7 @@ func TestProductivityInstallHTTPIsIdempotentAndPreservesListCustomization(t *tes
 
 	repository.list.Commands = append(
 		repository.list.Commands,
-		productivity.ListCommand{ID: "custom", Label: "Personnalisée", Kind: "open-list", TargetID: "other"},
+		productivity.ListCommand{ID: "custom", Label: "Custom", Kind: "open-list", TargetID: "other"},
 	)
 	customStatus := []productivity.ListStatus{{Name: "Mon statut", Group: productivity.StatusActive}}
 	repository.list.Statuses = customStatus

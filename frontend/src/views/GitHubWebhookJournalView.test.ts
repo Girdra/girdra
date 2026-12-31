@@ -29,12 +29,28 @@ const events = [
     lastError: 'Girdra item HS-771 was not found.',
     receivedAt: '2026-12-05T10:00:00Z',
   },
+  {
+    deliveryId: 'delivery-coded-failure',
+    event: 'workflow_run',
+    repository: 'acme/girdra',
+    status: 'failed',
+    attempts: 2,
+    lastError: 'legacy fallback',
+    lastErrorDetail: {
+      code: 'github_transition_item_missing',
+      message: 'legacy fallback',
+      params: { item: 'HS-771', number: '9' },
+    },
+    receivedAt: '2026-12-05T10:30:00Z',
+  },
 ]
 const syncErrors = [
   {
     id: 'sync-error-1',
     repository: 'acme/girdra',
+    code: 'github_issue_not_synced',
     message: 'Girdra item HS-771 was not found for the workflow transition.',
+    params: { number: '771', reason: 'workflow transition failed' },
     occurredAt: '2026-12-05T11:00:00Z',
   },
 ]
@@ -55,6 +71,10 @@ describe('GitHubWebhookJournalView', () => {
     expect(wrapper.text()).toContain('Accepted')
     expect(wrapper.text()).toContain('Error')
     expect(wrapper.text()).toContain('Girdra item HS-771 was not found.')
+    expect(wrapper.text()).toContain(
+      'Pull request #9 mentions the item HS-771, which does not exist.',
+    )
+    expect(wrapper.text()).toContain('Issue #771 was not synchronized: workflow transition failed')
 
     const filter = wrapper.findComponent(SelectField)
     filter.vm.$emit('update:modelValue', 'failed')

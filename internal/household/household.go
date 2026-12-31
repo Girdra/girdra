@@ -11,7 +11,6 @@ package household
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/mail"
 	"strings"
 	"sync"
@@ -21,6 +20,7 @@ import (
 	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/ownerscope"
 )
 
@@ -38,7 +38,7 @@ const (
 )
 
 // ErrOwnerEmail rejects an invitation of the owner's own address.
-var ErrOwnerEmail = fmt.Errorf("%w: le propriétaire fait déjà partie du foyer", domain.ErrInvalid)
+var ErrOwnerEmail = message.OwnerAlreadyMember.As(domain.ErrInvalid)
 
 // ErrNotInvited means that an address is not a member of the household.
 var ErrNotInvited = actor.ErrNotInvited
@@ -191,12 +191,12 @@ func (s *Service) WithPasswordLinks(links PasswordLinks) *Service {
 func NormalizeEmail(value string) (string, error) {
 	email := strings.ToLower(strings.TrimSpace(value))
 	if email == "" || len(email) > maxEmailLength || strings.ContainsAny(email, " \r\n<>") {
-		return "", fmt.Errorf("%w: adresse e-mail invalide", domain.ErrInvalid)
+		return "", message.EmailInvalid.As(domain.ErrInvalid)
 	}
 
 	parsed, err := mail.ParseAddress(email)
 	if err != nil || parsed.Address != email || !strings.Contains(email[strings.LastIndex(email, "@")+1:], ".") {
-		return "", fmt.Errorf("%w: adresse e-mail invalide", domain.ErrInvalid)
+		return "", message.EmailInvalid.As(domain.ErrInvalid)
 	}
 
 	return email, nil
@@ -214,10 +214,11 @@ type InviteInput struct {
 
 // InviteResult holds the link to hand over, and tells whether it was e-mailed.
 type InviteResult struct {
-	Member     Member
-	MailSent   bool
-	MailDetail string
-	Link       string
+	Member   Member
+	MailSent bool
+	// MailProblem says why the e-mail was not sent.
+	MailProblem error
+	Link        string
 	// LinkExpiresAt is zero when Link is the plain sign-in address.
 	LinkExpiresAt time.Time
 }
@@ -253,7 +254,7 @@ func (s *Service) Invite(ctx context.Context, input InviteInput) (InviteResult, 
 	}
 
 	if !actor.ValidInvitableRole(input.Role) {
-		return InviteResult{}, fmt.Errorf("%w: rôle inconnu", domain.ErrInvalid)
+		return InviteResult{}, message.RoleUnknown.As(domain.ErrInvalid)
 	}
 
 	now := s.now()
@@ -262,7 +263,7 @@ func (s *Service) Invite(ctx context.Context, input InviteInput) (InviteResult, 
 
 	switch {
 	case err == nil && !member.IsArchived():
-		return InviteResult{}, fmt.Errorf("%w: cette adresse fait déjà partie du foyer", domain.ErrConflict)
+		return InviteResult{}, message.EmailAlreadyMember.As(domain.ErrConflict)
 	case err == nil:
 		if s.links != nil {
 			// The previous access is over: its password must not come back.
@@ -340,9 +341,9 @@ func (r InviteResult) withMail(err error) InviteResult {
 	case err == nil:
 		r.MailSent = true
 	case errors.Is(err, ErrMailUnavailable):
-		r.MailDetail = "Aucun serveur d’envoi d’e-mails n’est configuré."
+		r.MailProblem = message.MailNotConfigured.New()
 	default:
-		r.MailDetail = "L’e-mail n’a pas pu partir."
+		r.MailProblem = message.MailNotSent.New()
 	}
 
 	return r
@@ -460,7 +461,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Member, error)
 	}
 
 	if !actor.ValidInvitableRole(input.Role) {
-		return Member{}, fmt.Errorf("%w: rôle inconnu", domain.ErrInvalid)
+		return Member{}, message.RoleUnknown.As(domain.ErrInvalid)
 	}
 
 	member, err := s.repository.Get(ctx, owner, input.ID)
@@ -473,7 +474,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Member, error)
 	}
 
 	if member.Role == actor.RoleOwner {
-		return Member{}, fmt.Errorf("%w: le rôle du propriétaire ne change pas", domain.ErrInvalid)
+		return Member{}, message.OwnerRoleFixed.As(domain.ErrInvalid)
 	}
 
 	if member.Version != input.Version {
@@ -536,7 +537,7 @@ func (s *Service) Revoke(ctx context.Context, id string, version uint64) (Member
 	}
 
 	if member.Email == current.Email || member.Role == actor.RoleOwner {
-		return Member{}, fmt.Errorf("%w: impossible de retirer cet accès", domain.ErrInvalid)
+		return Member{}, message.AccessNotRemovable.As(domain.ErrInvalid)
 	}
 
 	if member.Version != version {

@@ -38,7 +38,7 @@ type Scope struct {
 
 	listSpaces  map[string]string
 	listFolders map[string]string
-	// me is the assignee ID of the person, for views filtered on « Assigné à moi ».
+	// me is the assignee ID of the person, for views filtered on “assigned to me”.
 	me string
 }
 

@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"girdra.dev/girdra/internal/message"
 )
 
 // A GitHub synchronization reads hundreds of Issues, Pull Requests, reviews and
@@ -40,11 +42,11 @@ type githubSyncReport struct {
 
 type githubSyncFailure struct {
 	Repository string
-	Message    string
+	Detail     message.Detail
 }
 
-func (r *githubSyncReport) fail(repository, message string) {
-	r.Errors = append(r.Errors, githubSyncFailure{Repository: repository, Message: message})
+func (r *githubSyncReport) fail(repository string, err error) {
+	r.Errors = append(r.Errors, githubSyncFailure{Repository: repository, Detail: message.DetailOf(err)})
 }
 
 type githubSyncRun struct {
@@ -132,13 +134,13 @@ type githubSyncRunDTO struct {
 
 type githubSyncRunFailureDTO struct {
 	Repository string `json:"repository,omitempty"`
-	Message    string `json:"message"`
+	message.Detail
 }
 
 func githubSyncRunView(run githubSyncRun) githubSyncRunDTO {
 	errors := make([]githubSyncRunFailureDTO, 0, len(run.Report.Errors))
 	for _, failure := range run.Report.Errors {
-		errors = append(errors, githubSyncRunFailureDTO(failure))
+		errors = append(errors, githubSyncRunFailureDTO{Repository: failure.Repository, Detail: failure.Detail})
 	}
 
 	result := githubSyncRunDTO{
@@ -179,11 +181,11 @@ func (h *Handler) startGitHubSync(
 
 		report, err := work(background)
 		if err != nil {
-			report.fail(repository, err.Error())
+			report.fail(repository, err)
 		}
 
 		for _, failure := range report.Errors {
-			h.saveGitHubSyncError(background, connectorID, failure.Repository, failure.Message)
+			h.saveGitHubSyncError(background, connectorID, failure.Repository, failure.Detail)
 		}
 
 		h.githubRuns.finish(connectorID, report, err != nil, nowUTC())

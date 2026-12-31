@@ -14,6 +14,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // ListVisibility controls who can see an organizational list. Sharing is
@@ -389,7 +390,7 @@ func (s *OrganizationService) validateItemPrefix(ctx context.Context, owner, pre
 	}
 
 	if !exists {
-		return fmt.Errorf("%w: préfixe non configuré", domain.ErrInvalid)
+		return message.PrefixMissing.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -456,7 +457,7 @@ func (l OrganizationList) Validate() error {
 	}
 
 	if mode := NormalizeItemOpenMode(l.ItemOpenMode); !validItemOpenMode(mode) {
-		return fmt.Errorf("%w: mode d'ouverture d'item invalide", domain.ErrInvalid)
+		return message.OpenModeInvalid.As(domain.ErrInvalid)
 	}
 
 	if err := ValidateSlug(l.Slug); err != nil {
@@ -475,7 +476,7 @@ func (l OrganizationList) Validate() error {
 		}
 
 		if !found {
-			return fmt.Errorf("%w: statut cible des PR invalide", domain.ErrInvalid)
+			return message.ClosingStatusInvalid.As(domain.ErrInvalid)
 		}
 	}
 
@@ -484,31 +485,31 @@ func (l OrganizationList) Validate() error {
 	}
 
 	if !validDomain(l.Domain) {
-		return fmt.Errorf("%w: domain invalide", domain.ErrInvalid)
+		return fmt.Errorf("%w: invalid domain", domain.ErrInvalid)
 	}
 
 	if l.Version == 0 {
-		return fmt.Errorf("%w: version invalide", domain.ErrInvalid)
+		return message.VersionInvalid.As(domain.ErrInvalid)
 	}
 
 	if l.Visibility != VisibilityPrivate && l.Visibility != VisibilityShared {
-		return fmt.Errorf("%w: visibilité invalide", domain.ErrInvalid)
+		return message.VisibilityInvalid.As(domain.ErrInvalid)
 	}
 
 	if l.Visibility == VisibilityShared && len(l.SharedWith) == 0 {
-		return fmt.Errorf("%w: partage vide", domain.ErrInvalid)
+		return message.ShareIncomplete.As(domain.ErrInvalid)
 	}
 
 	if l.FolderID != "" && l.SpaceID == "" {
-		return fmt.Errorf("%w: un dossier exige son espace", domain.ErrInvalid)
+		return message.SpaceRequired.As(domain.ErrInvalid)
 	}
 
 	if l.Order < 0 || l.Order > maxHierarchyOrder {
-		return fmt.Errorf("%w: ordre invalide", domain.ErrInvalid)
+		return message.OrderInvalid.As(domain.ErrInvalid)
 	}
 
 	if l.MaxItemDepth < 0 || l.MaxItemDepth > maxItemHierarchyDepth {
-		return fmt.Errorf("%w: profondeur maximale invalide", domain.ErrInvalid)
+		return message.DepthInvalid.As(domain.ErrInvalid)
 	}
 
 	if err := validateListStatuses(l.Statuses); err != nil {
@@ -522,34 +523,34 @@ func validateListCommands(commands []ListCommand) error {
 	seen, shortcuts := map[string]bool{}, map[string]bool{}
 	for _, command := range commands {
 		if strings.TrimSpace(command.ID) == "" || strings.TrimSpace(command.Label) == "" || seen[command.ID] {
-			return fmt.Errorf("%w: commande invalide ou identifiant dupliqué", domain.ErrInvalid)
+			return message.CommandInvalid.As(domain.ErrInvalid)
 		}
 
 		seen[command.ID] = true
 		switch command.Kind {
 		case "open-list", "create-item", "apply-view", "open-dashboard":
 		default:
-			return fmt.Errorf("%w: type de commande non autorisé", domain.ErrInvalid)
+			return message.CommandTypeRefused.As(domain.ErrInvalid)
 		}
 
 		if command.Kind == "create-item" && strings.TrimSpace(command.ItemType) == "" {
-			return fmt.Errorf("%w: type d’élément requis", domain.ErrInvalid)
+			return message.CommandTypeRequired.As(domain.ErrInvalid)
 		}
 
 		if (command.Kind == "apply-view" || command.Kind == "open-dashboard") &&
 			strings.TrimSpace(command.TargetID) == "" {
-			return fmt.Errorf("%w: destination de commande requise", domain.ErrInvalid)
+			return message.CommandTargetRequired.As(domain.ErrInvalid)
 		}
 
 		key := normalizeListCommandShortcut(command.Shortcut)
 		if key != "" {
 			if !listCommandShortcutPattern.MatchString(key) ||
 				key == "ctrl+k" || key == "meta+k" || key == "escape" || key == "?" {
-				return fmt.Errorf("%w: raccourci invalide ou réservé", domain.ErrInvalid)
+				return message.ShortcutInvalid.As(domain.ErrInvalid)
 			}
 
 			if !command.Archived && shortcuts[key] {
-				return fmt.Errorf("%w: collision de raccourci", domain.ErrInvalid)
+				return message.ShortcutTaken.As(domain.ErrInvalid)
 			}
 
 			if !command.Archived {
@@ -580,7 +581,7 @@ func (i Item) Validate() error {
 	}
 
 	if strings.TrimSpace(i.ListID) == "" {
-		return fmt.Errorf("%w: liste requise", domain.ErrInvalid)
+		return message.ListRequired.As(domain.ErrInvalid)
 	}
 
 	if err := domain.RequireText("title", i.Title); err != nil {
@@ -588,26 +589,26 @@ func (i Item) Validate() error {
 	}
 
 	if strings.TrimSpace(i.Type) == "" {
-		return fmt.Errorf("%w: type requis", domain.ErrInvalid)
+		return message.ItemTypeRequired.As(domain.ErrInvalid)
 	}
 
 	if i.Version == 0 {
-		return fmt.Errorf("%w: version invalide", domain.ErrInvalid)
+		return message.VersionInvalid.As(domain.ErrInvalid)
 	}
 
 	if i.IdempotencyKey != "" &&
 		(strings.TrimSpace(i.IdempotencyKey) != i.IdempotencyKey || len(i.IdempotencyKey) > 200) {
-		return fmt.Errorf("%w: clé d’idempotence invalide", domain.ErrInvalid)
+		return fmt.Errorf("%w: invalid idempotency key", domain.ErrInvalid)
 	}
 
 	if i.ParentID == i.ID && i.ParentID != "" {
-		return fmt.Errorf("%w: un item ne peut pas être son propre parent", domain.ErrInvalid)
+		return message.ParentIsSelf.As(domain.ErrInvalid)
 	}
 
 	if i.Resource != nil && (!validDomain(i.Resource.Domain) || strings.TrimSpace(i.Resource.ID) == "" ||
 		strings.TrimSpace(i.Resource.Domain) != i.Resource.Domain ||
 		strings.TrimSpace(i.Resource.ID) != i.Resource.ID) {
-		return fmt.Errorf("%w: ressource métier invalide", domain.ErrInvalid)
+		return fmt.Errorf("%w: invalid resource", domain.ErrInvalid)
 	}
 
 	for _, value := range i.Fields {
@@ -625,7 +626,7 @@ func (f FieldDefinition) Validate() error {
 	}
 
 	if strings.TrimSpace(f.ListID) == "" || strings.TrimSpace(f.Name) == "" {
-		return fmt.Errorf("%w: définition incomplète", domain.ErrInvalid)
+		return message.FieldDefinitionIncomplete.As(domain.ErrInvalid)
 	}
 
 	switch f.Type {
@@ -640,11 +641,11 @@ func (f FieldDefinition) Validate() error {
 		FieldRelation,
 		FieldPullRequest:
 	default:
-		return fmt.Errorf("%w: type de champ invalide", domain.ErrInvalid)
+		return message.FieldTypeInvalid.As(domain.ErrInvalid)
 	}
 
 	if f.Version == 0 {
-		return fmt.Errorf("%w: version invalide", domain.ErrInvalid)
+		return message.VersionInvalid.As(domain.ErrInvalid)
 	}
 
 	if f.Default != nil {
@@ -654,18 +655,18 @@ func (f FieldDefinition) Validate() error {
 	}
 
 	if (f.Type == FieldSelect || f.Type == FieldMultiSelect) && len(f.Options) == 0 {
-		return fmt.Errorf("%w: choix requis pour ce type de champ", domain.ErrInvalid)
+		return message.FieldOptionsRequired.As(domain.ErrInvalid)
 	}
 
 	if f.Type == FieldTags {
 		seen := make(map[string]struct{}, len(f.Options))
 		for _, tag := range f.Options {
 			if strings.TrimSpace(tag) == "" || tag != strings.TrimSpace(tag) {
-				return fmt.Errorf("%w: nom de tag invalide", domain.ErrInvalid)
+				return message.TagNameInvalid.As(domain.ErrInvalid)
 			}
 
 			if _, exists := seen[tag]; exists {
-				return fmt.Errorf("%w: tag dupliqué", domain.ErrInvalid)
+				return message.TagDuplicate.As(domain.ErrInvalid)
 			}
 
 			seen[tag] = struct{}{}
@@ -685,7 +686,7 @@ func validateCustomValue(value CustomValue) error {
 		strings.TrimSpace(relation.ID) == "" ||
 		strings.TrimSpace(relation.Domain) != relation.Domain ||
 		strings.TrimSpace(relation.ID) != relation.ID {
-		return fmt.Errorf("%w: valeur de relation invalide", domain.ErrInvalid)
+		return message.FieldRelationInvalid.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -693,43 +694,43 @@ func validateCustomValue(value CustomValue) error {
 
 func validateFieldValue(field FieldDefinition, value CustomValue) error {
 	if value.Type != field.Type {
-		return fmt.Errorf("%w: type de valeur différent de la définition", domain.ErrInvalid)
+		return message.FieldValueTypeInvalid.As(domain.ErrInvalid)
 	}
 
 	switch field.Type {
 	case FieldNumber:
 		if value.Number == nil || math.IsNaN(*value.Number) || math.IsInf(*value.Number, 0) {
-			return fmt.Errorf("%w: nombre invalide", domain.ErrInvalid)
+			return message.NumberInvalid.As(domain.ErrInvalid)
 		}
 	case FieldAmount:
 		if value.Amount == nil {
-			return fmt.Errorf("%w: montant invalide", domain.ErrInvalid)
+			return message.AmountInvalid.As(domain.ErrInvalid)
 		}
 	case FieldDate:
 		if value.Date == nil {
-			return fmt.Errorf("%w: date invalide", domain.ErrInvalid)
+			return message.DateInvalid.As(domain.ErrInvalid)
 		}
 	case FieldCheckbox:
 		if value.Checkbox == nil {
-			return fmt.Errorf("%w: case à cocher invalide", domain.ErrInvalid)
+			return message.FieldValueTypeInvalid.As(domain.ErrInvalid)
 		}
 	case FieldSelect:
 		if !containsFieldOption(field.Options, value.Option) {
-			return fmt.Errorf("%w: choix invalide", domain.ErrInvalid)
+			return message.OptionInvalid.As(domain.ErrInvalid)
 		}
 	case FieldMultiSelect:
 		if len(value.Options) == 0 {
-			return fmt.Errorf("%w: choix multiples invalide", domain.ErrInvalid)
+			return message.OptionInvalid.As(domain.ErrInvalid)
 		}
 
 		seen := make(map[string]struct{}, len(value.Options))
 		for _, option := range value.Options {
 			if !containsFieldOption(field.Options, option) {
-				return fmt.Errorf("%w: choix multiple invalide", domain.ErrInvalid)
+				return message.OptionInvalid.As(domain.ErrInvalid)
 			}
 
 			if _, exists := seen[option]; exists {
-				return fmt.Errorf("%w: choix multiple dupliqué", domain.ErrInvalid)
+				return message.OptionDuplicate.As(domain.ErrInvalid)
 			}
 
 			seen[option] = struct{}{}
@@ -738,7 +739,7 @@ func validateFieldValue(field FieldDefinition, value CustomValue) error {
 		return validateTagValues(field.Options, value.Options)
 	case FieldRelation:
 		if value.Relation == nil {
-			return fmt.Errorf("%w: relation absente", domain.ErrInvalid)
+			return message.FieldRelationMissing.As(domain.ErrInvalid)
 		}
 
 		return validateCustomValue(value)
@@ -751,11 +752,11 @@ func validateTagValues(allowed, selected []string) error {
 	seen := make(map[string]struct{}, len(selected))
 	for _, tag := range selected {
 		if !containsFieldOption(allowed, tag) {
-			return fmt.Errorf("%w: tag invalide", domain.ErrInvalid)
+			return message.TagInvalid.As(domain.ErrInvalid)
 		}
 
 		if _, exists := seen[tag]; exists {
-			return fmt.Errorf("%w: tag dupliqué", domain.ErrInvalid)
+			return message.TagDuplicate.As(domain.ErrInvalid)
 		}
 
 		seen[tag] = struct{}{}
@@ -999,7 +1000,7 @@ func (s *OrganizationService) validateCommandShortcuts(
 			}
 
 			if _, exists := shortcuts[normalizeListCommandShortcut(command.Shortcut)]; exists {
-				return fmt.Errorf("%w: collision de raccourci entre listes", domain.ErrInvalid)
+				return message.ShortcutTakenElsewhere.As(domain.ErrInvalid)
 			}
 		}
 	}
@@ -1080,11 +1081,11 @@ func (s *OrganizationService) CreateItem(ctx context.Context, owner, listID stri
 	}
 
 	if list.Capability == ListCapabilityProjected {
-		return Item{}, fmt.Errorf("%w: une liste projetée est en lecture seule", domain.ErrInvalid)
+		return Item{}, message.ListReadOnly.As(domain.ErrInvalid)
 	}
 
 	if item.Resource != nil && item.Resource.Domain != list.Domain {
-		return Item{}, fmt.Errorf("%w: domaine de référence différent de la liste", domain.ErrInvalid)
+		return Item{}, fmt.Errorf("%w: the domain of the reference differs from the list", domain.ErrInvalid)
 	}
 
 	// Validate before allocating a public identifier.
@@ -1327,7 +1328,7 @@ func (s *OrganizationService) resolveItemsBatch(
 		}
 
 		if len(sources) != len(pending) {
-			return nil, fmt.Errorf("résolutions de sources incomplètes")
+			return nil, fmt.Errorf("incomplete source resolution")
 		}
 
 		for index, resolution := range pending {
@@ -1464,11 +1465,11 @@ func (s *OrganizationService) validateItemParent(ctx context.Context, owner, lis
 
 	for depth := 0; current != ""; depth++ {
 		if depth >= maxItemHierarchyDepth {
-			return fmt.Errorf("%w: profondeur maximale dépassée", domain.ErrInvalid)
+			return message.DepthExceeded.As(domain.ErrInvalid)
 		}
 
 		if seen[current] {
-			return fmt.Errorf("%w: cycle dans la hiérarchie", domain.ErrInvalid)
+			return message.ParentCycle.As(domain.ErrInvalid)
 		}
 
 		seen[current] = true
@@ -1476,11 +1477,11 @@ func (s *OrganizationService) validateItemParent(ctx context.Context, owner, lis
 
 		parent, err := s.repository.GetItem(ctx, owner, current)
 		if err != nil {
-			return fmt.Errorf("%w: parent introuvable", domain.ErrInvalid)
+			return message.ParentNotFound.As(domain.ErrInvalid)
 		}
 
 		if parent.ListID != listID || parent.IsArchived() {
-			return fmt.Errorf("%w: parent hors liste ou archivé", domain.ErrInvalid)
+			return message.ParentUnavailable.As(domain.ErrInvalid)
 		}
 
 		current = parent.ParentID
@@ -1532,7 +1533,7 @@ func (s *OrganizationService) validateItemParent(ctx context.Context, owner, lis
 	}
 
 	if parentDepth+1+subtreeDepth > maxDepth {
-		return fmt.Errorf("%w: profondeur maximale dépassée", domain.ErrInvalid)
+		return message.DepthExceeded.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -1563,7 +1564,7 @@ func (s *OrganizationService) SetItemParent(
 	}
 
 	if list.Capability == ListCapabilityProjected {
-		return Item{}, fmt.Errorf("%w: une liste projetée est en lecture seule", domain.ErrInvalid)
+		return Item{}, message.ListReadOnly.As(domain.ErrInvalid)
 	}
 
 	if err = s.validateItemParent(ctx, owner, item.ListID, item.ID, parentID); err != nil {
@@ -1721,7 +1722,7 @@ func (s *OrganizationService) UpdateItem(ctx context.Context, item Item) (Item, 
 	}
 
 	if sourceList.Capability == ListCapabilityProjected {
-		return Item{}, fmt.Errorf("%w: une liste projetée est en lecture seule", domain.ErrInvalid)
+		return Item{}, message.ListReadOnly.As(domain.ErrInvalid)
 	}
 
 	list := sourceList
@@ -1732,12 +1733,12 @@ func (s *OrganizationService) UpdateItem(ctx context.Context, item Item) (Item, 
 		}
 
 		if list.Capability == ListCapabilityProjected {
-			return Item{}, fmt.Errorf("%w: une liste projetée est en lecture seule", domain.ErrInvalid)
+			return Item{}, message.ListReadOnly.As(domain.ErrInvalid)
 		}
 	}
 
 	if item.Resource != nil && item.Resource.Domain != list.Domain {
-		return Item{}, fmt.Errorf("%w: domaine de référence différent de la liste", domain.ErrInvalid)
+		return Item{}, fmt.Errorf("%w: the domain of the reference differs from the list", domain.ErrInvalid)
 	}
 
 	if err = validateItemStatusChange(cur, &item, list); err != nil {
@@ -1841,11 +1842,11 @@ func (s *OrganizationService) BulkUpdateItems(
 	}
 
 	if strings.TrimSpace(listID) == "" || len(targets) == 0 || len(targets) > 1000 {
-		return nil, fmt.Errorf("%w: liste ou sélection bulk invalide", domain.ErrInvalid)
+		return nil, message.SelectionInvalid.As(domain.ErrInvalid)
 	}
 
 	if itemBulkChangesEmpty(changes) && !itemBulkTargetsHaveOrder(targets) {
-		return nil, fmt.Errorf("%w: aucune modification fournie", domain.ErrInvalid)
+		return nil, message.SelectionUnchanged.As(domain.ErrInvalid)
 	}
 
 	list, err := s.repository.GetOrganizationList(ctx, owner, listID)
@@ -1854,7 +1855,7 @@ func (s *OrganizationService) BulkUpdateItems(
 	}
 
 	if list.Capability == ListCapabilityProjected {
-		return nil, fmt.Errorf("%w: une liste projetée est en lecture seule", domain.ErrInvalid)
+		return nil, message.ListReadOnly.As(domain.ErrInvalid)
 	}
 
 	if changes.Status != nil {
@@ -1891,7 +1892,7 @@ func (s *OrganizationService) BulkUpdateItems(
 
 	for _, current := range currentItems {
 		if current.ListID != listID || current.Resource != nil {
-			return nil, fmt.Errorf("%w: la sélection contient un item non modifiable de cette liste", domain.ErrInvalid)
+			return nil, message.SelectionReadOnly.As(domain.ErrInvalid)
 		}
 
 		if current.IsArchived() {
@@ -1949,11 +1950,11 @@ func indexItemBulkTargets(targets []ItemVersion) ([]string, map[string]ItemVersi
 	wanted := make(map[string]ItemVersion, len(targets))
 	for index, target := range targets {
 		if strings.TrimSpace(target.ID) == "" || target.Version == 0 {
-			return nil, nil, fmt.Errorf("%w: item ou version invalide", domain.ErrInvalid)
+			return nil, nil, message.SelectionInvalid.As(domain.ErrInvalid)
 		}
 
 		if _, exists := wanted[target.ID]; exists {
-			return nil, nil, fmt.Errorf("%w: item dupliqué dans la sélection", domain.ErrInvalid)
+			return nil, nil, message.SelectionInvalid.As(domain.ErrInvalid)
 		}
 
 		ids[index] = target.ID
@@ -2016,7 +2017,7 @@ func prepareBulkItem(
 
 		for id, value := range changes.Fields {
 			if strings.TrimSpace(id) == "" {
-				return Item{}, fmt.Errorf("%w: identifiant de champ invalide", domain.ErrInvalid)
+				return Item{}, message.FieldUnknown.As(domain.ErrInvalid)
 			}
 
 			if value == nil {
@@ -2163,7 +2164,7 @@ func (s *OrganizationService) ArchiveItem(
 	}
 
 	if list.Capability == ListCapabilityProjected {
-		return Item{}, fmt.Errorf("%w: une liste projetée est en lecture seule", domain.ErrInvalid)
+		return Item{}, message.ListReadOnly.As(domain.ErrInvalid)
 	}
 
 	if item.Version != version {
@@ -2192,7 +2193,7 @@ func (s *OrganizationService) CreateField(
 	field FieldDefinition,
 ) (FieldDefinition, error) {
 	if field.Type == FieldTags {
-		return FieldDefinition{}, fmt.Errorf("%w: le champ Tags est standard et déjà disponible", domain.ErrInvalid)
+		return FieldDefinition{}, message.FieldTagsStandard.As(domain.ErrInvalid)
 	}
 
 	field.ID, field.OwnerID, field.ListID, field.Version = uuid.NewV7().String(), owner, listID, 1
@@ -2388,7 +2389,7 @@ func (s *OrganizationService) UpdateField(ctx context.Context, field FieldDefini
 	if cur.ID == standardPriorityFieldID(cur.ListID) {
 		if field.ListID != cur.ListID || field.Type != FieldSelect ||
 			!reflect.DeepEqual(field.Options, cur.Options) {
-			return FieldDefinition{}, fmt.Errorf("%w: le champ Priorité standard est prédéfini", domain.ErrInvalid)
+			return FieldDefinition{}, message.FieldPriorityStandard.As(domain.ErrInvalid)
 		}
 
 		field.Name, field.Type, field.Options, field.Provenance = cur.Name, cur.Type, cur.Options, cur.Provenance
@@ -2419,7 +2420,7 @@ func (s *OrganizationService) validateStandardTagsUpdate(
 ) error {
 	if current.ID != standardTagsFieldID(current.ListID) ||
 		updated.ListID != current.ListID || updated.Type != FieldTags {
-		return fmt.Errorf("%w: champ Tags standard invalide", domain.ErrInvalid)
+		return message.FieldTagsInvalid.As(domain.ErrInvalid)
 	}
 
 	list, err := s.repository.GetOrganizationList(ctx, current.OwnerID, current.ListID)
@@ -2428,7 +2429,7 @@ func (s *OrganizationService) validateStandardTagsUpdate(
 	}
 
 	if list.Capability == ListCapabilityProjected {
-		return fmt.Errorf("%w: une liste projetée est en lecture seule", domain.ErrInvalid)
+		return message.ListReadOnly.As(domain.ErrInvalid)
 	}
 
 	items, err := s.repository.ListItems(ctx, current.OwnerID, current.ListID, OrganizationFilter{})
@@ -2443,18 +2444,14 @@ func (s *OrganizationService) validateStandardTagsUpdate(
 
 	for _, tag := range list.StandardTagsDefault {
 		if _, ok := allowed[tag]; !ok {
-			return fmt.Errorf("%w: le tag « %s » est utilisé par défaut", domain.ErrConflict, tag)
+			return message.TagIsDefault.As(domain.ErrConflict, "tag", tag)
 		}
 	}
 
 	for _, item := range items {
 		for _, tag := range item.Fields[current.ID].Options {
 			if _, ok := allowed[tag]; !ok {
-				return fmt.Errorf(
-					"%w: le tag « %s » est encore utilisé",
-					domain.ErrConflict,
-					tag,
-				)
+				return message.TagInUse.As(domain.ErrConflict, "tag", tag)
 			}
 		}
 	}
@@ -2486,7 +2483,7 @@ func (s *OrganizationService) ArchiveField(
 	}
 
 	if field.Type == FieldTags || field.ID == standardPriorityFieldID(field.ListID) {
-		return FieldDefinition{}, fmt.Errorf("%w: un champ standard ne peut pas être archivé", domain.ErrInvalid)
+		return FieldDefinition{}, message.FieldStandardKept.As(domain.ErrInvalid)
 	}
 
 	if restore {

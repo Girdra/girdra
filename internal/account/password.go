@@ -10,8 +10,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"girdra.dev/girdra/internal/domain"
 	"golang.org/x/crypto/argon2"
+
+	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 const (
@@ -138,15 +140,11 @@ func ValidatePassword(email, password string) error {
 
 	switch {
 	case !utf8.ValidString(password) || length > MaxPasswordLength:
-		return fmt.Errorf(
-			"%w: le mot de passe ne peut pas dépasser %d caractères", domain.ErrInvalid, MaxPasswordLength,
-		)
+		return message.PasswordTooLong.As(domain.ErrInvalid, "max", MaxPasswordLength)
 	case length < MinPasswordLength:
-		return fmt.Errorf(
-			"%w: le mot de passe doit contenir au moins %d caractères", domain.ErrInvalid, MinPasswordLength,
-		)
+		return message.PasswordTooShort.As(domain.ErrInvalid, "min", MinPasswordLength)
 	case strings.EqualFold(strings.TrimSpace(password), email):
-		return fmt.Errorf("%w: le mot de passe doit être différent de l’adresse e-mail", domain.ErrInvalid)
+		return message.PasswordIsEmail.As(domain.ErrInvalid)
 	default:
 		return nil
 	}

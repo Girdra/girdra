@@ -49,8 +49,8 @@ func TestEffectiveStatusesAreDefaultsExceptForProjectionLists(t *testing.T) {
 		t.Fatalf("defaults = %+v", got)
 	}
 
-	own := OrganizationList{ID: "list", Statuses: []ListStatus{{ID: "a", Name: "Idée", Group: StatusActive}}}
-	if got = own.EffectiveStatuses(); len(got) != 1 || got[0].Name != "Idée" {
+	own := OrganizationList{ID: "list", Statuses: []ListStatus{{ID: "a", Name: "Idea", Group: StatusActive}}}
+	if got = own.EffectiveStatuses(); len(got) != 1 || got[0].Name != "Idea" {
 		t.Fatalf("own statuses ignored: %+v", got)
 	}
 
@@ -70,7 +70,7 @@ func TestEffectiveStatusesAreDefaultsExceptForProjectionLists(t *testing.T) {
 
 func TestListStatusValidation(t *testing.T) {
 	service, _ := newStatusService()
-	ok := ListStatus{Name: "Idée", Group: StatusActive}
+	ok := ListStatus{Name: "Idea", Group: StatusActive}
 	tooMany := make([]ListStatus, maxListStatuses+1)
 
 	for i := range tooMany {
@@ -78,14 +78,14 @@ func TestListStatusValidation(t *testing.T) {
 	}
 
 	invalid := map[string][]ListStatus{
-		"nom vide": {{Name: " ", Group: StatusActive}},
-		"nom trop long": {{
+		"empty name": {{Name: " ", Group: StatusActive}},
+		"name too long": {{
 			Name: strings.Repeat("a", maxStatusNameLength+1), Group: StatusActive,
 		}},
-		"doublon insensible à la casse": {ok, {Name: "IDÉE", Group: StatusActive}},
-		"couleur":                       {{Name: "A", Group: StatusActive, Color: "rouge vif"}},
-		"groupe":                        {{Name: "A", Group: "autre"}},
-		"trop de statuts":               tooMany,
+		"case-insensitive duplicate": {ok, {Name: "IDEA", Group: StatusActive}},
+		"color":                      {{Name: "A", Group: StatusActive, Color: "bright red"}},
+		"group":                      {{Name: "A", Group: "other"}},
+		"too many statuses":          tooMany,
 	}
 
 	for name, statuses := range invalid {
@@ -103,43 +103,43 @@ func TestCreateListGivesNewStatusesAnIdentityAndTrimsNames(t *testing.T) {
 	list := newStatusList(
 		t,
 		service,
-		[]ListStatus{{Name: "  Idée ", Color: "#aabbcc"}, {Name: "Fait", Group: StatusDone}},
+		[]ListStatus{{Name: "  Idea ", Color: "#aabbcc"}, {Name: "Done", Group: StatusDone}},
 	)
 
-	if len(list.Statuses) != 2 || list.Statuses[0].ID == "" || list.Statuses[0].Name != "Idée" ||
+	if len(list.Statuses) != 2 || list.Statuses[0].ID == "" || list.Statuses[0].Name != "Idea" ||
 		list.Statuses[0].Group != StatusActive || list.Statuses[1].ID == list.Statuses[0].ID {
-		t.Fatalf("statuts normalisés inattendus: %+v", list.Statuses)
+		t.Fatalf("unexpected normalized statuses: %+v", list.Statuses)
 	}
 }
 
 func TestUpdateListKeepsStatusesWhenOmittedAndReplacesThemWhenSent(t *testing.T) {
 	service, _ := newStatusService()
 	ctx := context.Background()
-	list := newStatusList(t, service, []ListStatus{{Name: "Idée"}})
+	list := newStatusList(t, service, []ListStatus{{Name: "Idea"}})
 
 	kept, err := service.UpdateList(ctx, OrganizationList{
-		ID: list.ID, OwnerID: "owner", Name: "Renommée", Visibility: VisibilityPrivate, Domain: list.Domain, Version: 1,
+		ID: list.ID, OwnerID: "owner", Name: "Renamed", Visibility: VisibilityPrivate, Domain: list.Domain, Version: 1,
 	})
-	if err != nil || len(kept.Statuses) != 1 || kept.Statuses[0].Name != "Idée" {
+	if err != nil || len(kept.Statuses) != 1 || kept.Statuses[0].Name != "Idea" {
 		t.Fatalf("statuts perdus par une modification qui les omet: %+v, %v", kept.Statuses, err)
 	}
 
 	replaced, err := service.UpdateList(ctx, OrganizationList{
-		ID: list.ID, OwnerID: "owner", Name: "Renommée", Visibility: VisibilityPrivate, Domain: list.Domain, Version: 2,
-		Statuses: []ListStatus{{ID: list.Statuses[0].ID, Name: "Idée"}, {Name: "Prêt", Group: StatusDone}},
+		ID: list.ID, OwnerID: "owner", Name: "Renamed", Visibility: VisibilityPrivate, Domain: list.Domain, Version: 2,
+		Statuses: []ListStatus{{ID: list.Statuses[0].ID, Name: "Idea"}, {Name: "Ready", Group: StatusDone}},
 	})
 	if err != nil || len(replaced.Statuses) != 2 || replaced.Statuses[1].ID == "" {
-		t.Fatalf("statuts non remplacés: %+v, %v", replaced.Statuses, err)
+		t.Fatalf("statuses were not replaced: %+v, %v", replaced.Statuses, err)
 	}
 }
 
 func TestRenamingAStatusRenamesItsItemsIncludingArchivedOnes(t *testing.T) {
 	service, repo := newStatusService()
 	ctx := context.Background()
-	list := newStatusList(t, service, []ListStatus{{Name: "Idée"}, {Name: "Prêt"}})
-	idea := newStatusItem(t, service, list.ID, "A", "Idée")
-	ready := newStatusItem(t, service, list.ID, "B", "Prêt")
-	archived := newStatusItem(t, service, list.ID, "C", "Idée")
+	list := newStatusList(t, service, []ListStatus{{Name: "Idea"}, {Name: "Ready"}})
+	idea := newStatusItem(t, service, list.ID, "A", "Idea")
+	ready := newStatusItem(t, service, list.ID, "B", "Ready")
+	archived := newStatusItem(t, service, list.ID, "C", "Idea")
 	archivedItem := repo.items[archived.ID]
 	now := time.Now()
 	archivedItem.ArchivedAt = &now
@@ -148,24 +148,24 @@ func TestRenamingAStatusRenamesItsItemsIncludingArchivedOnes(t *testing.T) {
 	_, err := service.UpdateList(ctx, OrganizationList{
 		ID: list.ID, OwnerID: "owner", Name: "Travaux", Visibility: VisibilityPrivate, Domain: list.Domain, Version: 1,
 		Statuses: []ListStatus{
-			{ID: list.Statuses[0].ID, Name: "À étudier", Group: StatusActive},
-			{ID: list.Statuses[1].ID, Name: "Prêt", Group: StatusActive},
+			{ID: list.Statuses[0].ID, Name: "Under review", Group: StatusActive},
+			{ID: list.Statuses[1].ID, Name: "Ready", Group: StatusActive},
 		},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if repo.items[idea.ID].Status != "À étudier" || repo.items[archived.ID].Status != "À étudier" {
-		t.Fatalf("éléments non renommés: %q %q", repo.items[idea.ID].Status, repo.items[archived.ID].Status)
+	if repo.items[idea.ID].Status != "Under review" || repo.items[archived.ID].Status != "Under review" {
+		t.Fatalf("items were not renamed: %q %q", repo.items[idea.ID].Status, repo.items[archived.ID].Status)
 	}
 
-	if repo.items[ready.ID].Status != "Prêt" || repo.items[ready.ID].Version != 1 {
-		t.Fatalf("un élément d'un statut inchangé a été touché: %+v", repo.items[ready.ID])
+	if repo.items[ready.ID].Status != "Ready" || repo.items[ready.ID].Version != 1 {
+		t.Fatalf("an item with an unchanged status was modified: %+v", repo.items[ready.ID])
 	}
 
 	if repo.items[idea.ID].Version != 2 {
-		t.Fatalf("la version de l'élément renommé doit avancer: %d", repo.items[idea.ID].Version)
+		t.Fatalf("renamed item version must increase: %d", repo.items[idea.ID].Version)
 	}
 }
 
@@ -185,7 +185,7 @@ func TestRenamingADefaultStatusFollowsItemsOfAListWithoutStoredStatuses(t *testi
 	}
 
 	if repo.items[item.ID].Status != "En route" {
-		t.Fatalf("statut par défaut renommé sans suivre l'élément: %q", repo.items[item.ID].Status)
+		t.Fatalf("renamed default status did not update its item: %q", repo.items[item.ID].Status)
 	}
 }
 
@@ -203,7 +203,7 @@ func TestNewItemsGoAfterTheLastOneWithRoomToInsertBetween(t *testing.T) {
 	explicit, err := service.CreateItem(context.Background(), "owner", list.ID,
 		Item{Type: "task", Title: "C", Order: 7})
 	if err != nil || explicit.Order != 7 {
-		t.Fatalf("un rang explicite doit être respecté: %+v, %v", explicit, err)
+		t.Fatalf("explicit rank must be preserved: %+v, %v", explicit, err)
 	}
 }
 
@@ -219,7 +219,7 @@ func TestNewItemWithoutStatusStartsInTheFirstColumn(t *testing.T) {
 	chosen, err := service.CreateItem(context.Background(), "owner", list.ID,
 		Item{Type: "task", Title: "B", Status: "In progress"})
 	if err != nil || chosen.Status != "In progress" {
-		t.Fatalf("un statut explicite doit être respecté: %q, %v", chosen.Status, err)
+		t.Fatalf("explicit status must be preserved: %q, %v", chosen.Status, err)
 	}
 }
 
@@ -229,7 +229,7 @@ func TestBoardIsAnAcceptedViewKind(t *testing.T) {
 		GroupBy: "status", Density: configurationDensityComfortable,
 	}
 	if err := ValidateViewConfiguration(config); err != nil {
-		t.Fatalf("board refusé: %v", err)
+		t.Fatalf("board was refused: %v", err)
 	}
 }
 
@@ -243,16 +243,16 @@ func TestViewsAcceptCustomFieldColumnsAndSortsButRejectMalformedReferences(t *te
 	}
 
 	if err := ValidateViewConfiguration(config("field:abc-123", "field:abc-123")); err != nil {
-		t.Fatalf("champ ajouté refusé: %v", err)
+		t.Fatalf("added field was refused: %v", err)
 	}
 
 	for _, bad := range []string{"field:", "field:   ", "champ:abc", "field:" + strings.Repeat("x", 100)} {
 		if ValidateViewConfiguration(config(bad, "title")) == nil {
-			t.Fatalf("colonne %q acceptée", bad)
+			t.Fatalf("column %q was accepted", bad)
 		}
 
 		if ValidateViewConfiguration(config("title", bad)) == nil {
-			t.Fatalf("tri %q accepté", bad)
+			t.Fatalf("sort %q was accepted", bad)
 		}
 	}
 }
@@ -264,22 +264,22 @@ func TestItemStatusMustBelongToDestinationList(t *testing.T) {
 
 	destination, err := service.CreateList(ctx, "owner", OrganizationList{
 		OwnerID: "owner", Name: "Destination", Domain: "item", Visibility: VisibilityPrivate,
-		Statuses: []ListStatus{{Name: "Prévu", Group: StatusActive}},
+		Statuses: []ListStatus{{Name: "Planned", Group: StatusActive}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if _, err = service.CreateItem(ctx, "owner", source.ID, Item{
-		Type: "task", Title: "Invalide", Status: "À tester",
+		Type: "task", Title: "Invalid", Status: "In review",
 	}); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("création avec statut inconnu : %v", err)
+		t.Fatalf("creation with unknown status: %v", err)
 	}
 
 	item := newStatusItem(t, service, source.ID, "Valide", "In progress")
 	invalid := item
 
-	invalid.Status = "À tester"
+	invalid.Status = "In review"
 	if _, err = service.UpdateItem(ctx, invalid); !errors.Is(err, domain.ErrInvalid) {
 		t.Fatalf("modification avec statut inconnu : %v", err)
 	}
@@ -288,20 +288,20 @@ func TestItemStatusMustBelongToDestinationList(t *testing.T) {
 
 	moved.ListID = destination.ID
 	if _, err = service.UpdateItem(ctx, moved); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("déplacement avec statut absent de la destination : %v", err)
+		t.Fatalf("move with a status missing from the destination: %v", err)
 	}
 
-	badStatus := "À tester"
+	badStatus := "In review"
 	if _, err = service.BulkUpdateItems(ctx, "owner", source.ID,
 		[]ItemVersion{{ID: item.ID, Version: item.Version}}, ItemBulkChanges{Status: &badStatus},
 	); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("modification groupée avec statut inconnu : %v", err)
+		t.Fatalf("bulk update with unknown status: %v", err)
 	}
 
-	moved.Status = "Prévu"
+	moved.Status = "Planned"
 
 	result, err := service.UpdateItem(ctx, moved)
-	if err != nil || result.ListID != destination.ID || result.Status != "Prévu" {
-		t.Fatalf("déplacement valide : %+v, %v", result, err)
+	if err != nil || result.ListID != destination.ID || result.Status != "Planned" {
+		t.Fatalf("valid move: %+v, %v", result, err)
 	}
 }

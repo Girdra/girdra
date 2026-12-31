@@ -152,7 +152,7 @@ func TestDashboardReadModelEvaluatesTypedWidgetsServerSide(t *testing.T) {
 					ID:      "item-2",
 					ListID:  "list-1",
 					OwnerID: "owner",
-					Title:   "Réparer",
+					Title:   "Repair",
 					Status:  "todo",
 					DueAt:   &dueSooner,
 					Fields: map[string]CustomValue{
@@ -188,11 +188,11 @@ func TestDashboardReadModelEvaluatesTypedWidgetsServerSide(t *testing.T) {
 		[]string{"list-1"},
 		[]DashboardWidget{
 			{ID: "count", Title: "Items", Kind: WidgetCount},
-			{ID: "sum", Title: "Coût prévu", Kind: WidgetSum, Field: "cost"},
+			{ID: "sum", Title: "Planned cost", Kind: WidgetSum, Field: "cost"},
 			{ID: "progress", Title: "Progression", Kind: WidgetProgress},
-			{ID: "deadline", Title: "Prochaine échéance", Kind: WidgetDeadline},
+			{ID: "deadline", Title: "Next due date", Kind: WidgetDeadline},
 			{ID: "formula", Title: "Score", Kind: WidgetAverage, Field: "score", Formula: formula},
-			{ID: "distribution", Title: "Répartition", Kind: WidgetDistribution, Field: "phase"},
+			{ID: "distribution", Title: "Breakdown", Kind: WidgetDistribution, Field: "phase"},
 		},
 	)
 	if err != nil {
@@ -288,7 +288,7 @@ func TestDashboardArchiveRestoreUsesOptimisticVersion(t *testing.T) {
 
 	dashboard, err := service.CreateDashboard(
 		context.Background(), "owner", "Suivi", []string{"list-1"},
-		[]DashboardWidget{{ID: "count", Title: "Éléments", Kind: WidgetCount}},
+		[]DashboardWidget{{ID: "count", Title: "Items", Kind: WidgetCount}},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -321,7 +321,7 @@ func TestDashboardReadModelAcceptsLegacySystemListAlias(t *testing.T) {
 			"dash": {
 				ID: "dash", OwnerID: "owner", Name: "Achats", Version: 1,
 				ListIDs: []string{"system:achats"},
-				Widgets: []DashboardWidget{{ID: "count", Title: "Éléments", Kind: WidgetCount}},
+				Widgets: []DashboardWidget{{ID: "count", Title: "Items", Kind: WidgetCount}},
 			},
 		},
 		lists: map[string]OrganizationList{

@@ -82,7 +82,7 @@ type spaceUpdateInput struct {
 		Color        string                    `json:"color"`
 		Order        int                       `json:"order"`
 		ItemOpenMode productivity.ItemOpenMode `json:"itemOpenMode,omitempty"`
-		Slug         *string                   `json:"slug,omitempty" doc:"Absent pour conserver l'adresse ; vide pour revenir à l'identifiant."`
+		Slug         *string                   `json:"slug,omitempty" doc:"Absent keeps the address; empty goes back to the ID."`
 		Version      uint64                    `json:"version" minimum:"1"`
 	}
 }
@@ -105,7 +105,7 @@ type folderUpdateInput struct {
 		Icon    string  `json:"icon"`
 		Color   string  `json:"color"`
 		Order   int     `json:"order"`
-		Slug    *string `json:"slug,omitempty" doc:"Absent pour conserver l'adresse ; vide pour revenir à l'identifiant."`
+		Slug    *string `json:"slug,omitempty" doc:"Absent keeps the address; empty goes back to the ID."`
 		Version uint64  `json:"version" minimum:"1"`
 	}
 }

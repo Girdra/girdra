@@ -14,8 +14,8 @@ type healthBody struct {
 	Timestamp time.Time `json:"timestamp"`
 }
 
-// health expose aussi le SHA court du build : le déploiement et l'interface
-// s'en servent pour vérifier la version réellement en service.
+// health also gives the short commit SHA of the build: the deployment and the interface
+// use it to check which version runs.
 func health(version string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("Cache-Control", cacheControlNoStore)

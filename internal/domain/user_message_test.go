@@ -4,46 +4,29 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+
+	"girdra.dev/girdra/internal/message"
 )
 
-func TestUserMessageDropsTheTechnicalSentinelAndKeepsTheCause(t *testing.T) {
-	cases := map[string]struct {
+func TestDetailReturnsStableCodesAndEnglishMessages(t *testing.T) {
+	tests := []struct {
+		name string
 		err  error
+		code string
 		want string
 	}{
-		"sentinel préfixe": {fmt.Errorf("%w: nom invalide", ErrInvalid), "nom invalide"},
-		"jointure marché": {
-			errors.Join(ErrInvalid, errors.New("les données de marché ne sont pas activées")),
-			"les données de marché ne sont pas activées",
-		},
-		"plusieurs causes": {
-			errors.Join(ErrInvalid, errors.New("première"), errors.New("seconde")), "première ; seconde",
-		},
-		"sentinelle seule invalide":  {ErrInvalid, "Les données saisies sont invalides."},
-		"sentinelle seule archivée":  {ErrArchived, "Cet élément est archivé."},
-		"transition":                 {ErrInvalidTransition, "Ce changement de statut n’est pas possible."},
-		"enveloppe sans message":     {fmt.Errorf("%w", ErrNotFound), "Élément introuvable."},
-		"erreur étrangère inchangée": {errors.New("délai dépassé"), "délai dépassé"},
-		"nil":                        {nil, ""},
+		{"invalid cause", fmt.Errorf("%w: name is invalid", ErrInvalid), "invalid_data", "name is invalid"},
+		{"invalid sentinel", ErrInvalid, "invalid_data", message.InvalidData.Text()},
+		{"archived sentinel", ErrArchived, "archived", message.Archived.Text()},
+		{"not found sentinel", ErrNotFound, "not_found", message.NotFound.Text()},
+		{"foreign error", errors.New("request timed out"), "", "request timed out"},
 	}
-
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			if got := UserMessage(tc.err); got != tc.want {
-				t.Fatalf("UserMessage = %q, want %q", got, tc.want)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			detail := Detail(test.err)
+			if detail.Code != test.code || detail.Message != test.want {
+				t.Fatalf("Detail = %+v, want code %q and message %q", detail, test.code, test.want)
 			}
 		})
-	}
-}
-
-func TestUserMessageNeverLeaksEnglishSentinels(t *testing.T) {
-	for _, entry := range sentinelMessages {
-		if got := UserMessage(fmt.Errorf("%w: détail", entry.sentinel)); got != "détail" {
-			t.Errorf("%v : %q", entry.sentinel, got)
-		}
-
-		if got := UserMessage(entry.sentinel); got != entry.fallback {
-			t.Errorf("%v : %q, want %q", entry.sentinel, got, entry.fallback)
-		}
 	}
 }

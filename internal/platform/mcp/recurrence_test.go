@@ -102,7 +102,7 @@ func TestRecurrenceMCPUsesAuthenticatedOwnerAndPersistsRuleContract(t *testing.T
 		"route":"/lists/list",
 		"timezone":"UTC",
 		"strategy":"reuse_task",
-		"nextStatus":"À faire",
+		"nextStatus":"To do",
 		"frequency":"weekly",
 		"interval":2,
 		"weekdays":[1,5],
@@ -124,7 +124,7 @@ func TestRecurrenceMCPUsesAuthenticatedOwnerAndPersistsRuleContract(t *testing.T
 	if rule.ID == "" || rule.OwnerID != "authenticated-owner" || rule.WorkspaceID != "workspace" ||
 		rule.ItemID != "item" || rule.ListID != "list" || rule.Title != "Task" ||
 		rule.Body != "Details" || rule.Route != "/lists/list" || rule.Strategy != recurrence.ReuseTask ||
-		rule.NextStatus != "À faire" || rule.Frequency != recurrence.Weekly ||
+		rule.NextStatus != "To do" || rule.Frequency != recurrence.Weekly ||
 		rule.Interval != 2 || len(rule.Weekdays) != 2 || rule.Weekdays[0] != time.Monday ||
 		rule.Weekdays[1] != time.Friday {
 		t.Fatalf("MCP rule payload was not faithfully persisted: %+v", rule)

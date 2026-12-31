@@ -1,7 +1,6 @@
 package setup
 
 import (
-	"fmt"
 	"net"
 	"net/url"
 	"regexp"
@@ -9,6 +8,7 @@ import (
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // hostPattern accepts host names and IPv4 addresses. Browsers send
@@ -24,22 +24,20 @@ func ParsePublicAddress(raw string, allowHTTP bool) (*url.URL, error) {
 	parsed, err := url.Parse(strings.ToLower(strings.TrimSpace(raw)))
 	if err != nil || defaultPorts[parsed.Scheme] == "" ||
 		parsed.User != nil || strings.Trim(parsed.Path, "/") != "" || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return nil, invalidAddress("enter a full public address without a path, such as https://girdra.example.com")
+		return nil, message.AddressIncomplete.As(domain.ErrInvalid)
 	}
 
 	host, port := parsed.Hostname(), parsed.Port()
 	if len(host) > 253 || !hostPattern.MatchString(host) {
-		return nil, invalidAddress("the public address must contain a host name or an IPv4 address")
+		return nil, message.AddressHostInvalid.As(domain.ErrInvalid)
 	}
 
 	if number, portErr := strconv.ParseUint(port, 10, 16); port != "" && (portErr != nil || number == 0) {
-		return nil, invalidAddress("the port of the public address is not valid")
+		return nil, message.AddressPortInvalid.As(domain.ErrInvalid)
 	}
 
 	if parsed.Scheme != "https" && !allowHTTP && !loopback(host) {
-		return nil, invalidAddress(
-			"the public address must use HTTPS, unless ALLOW_INSECURE_HTTP=true is set on the web and API containers",
-		)
+		return nil, message.AddressHTTPSRequired.As(domain.ErrInvalid)
 	}
 
 	origin := &url.URL{Scheme: parsed.Scheme, Host: host}
@@ -49,8 +47,6 @@ func ParsePublicAddress(raw string, allowHTTP bool) (*url.URL, error) {
 
 	return origin, nil
 }
-
-func invalidAddress(message string) error { return fmt.Errorf("%w: %s", domain.ErrInvalid, message) }
 
 // loopback names the hosts that browsers and the web container accept over HTTP.
 func loopback(host string) bool {

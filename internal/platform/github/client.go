@@ -43,7 +43,7 @@ func (e *APIError) Error() string {
 	}
 
 	if e.AcceptedPermissions != "" {
-		value += " (permissions acceptées : " + e.AcceptedPermissions + ")"
+		value += " (accepted permissions: " + e.AcceptedPermissions + ")"
 	}
 
 	return value

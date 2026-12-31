@@ -5,11 +5,12 @@ import (
 	"errors"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/notification"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/notification"
 )
 
 type notificationDTO struct {
@@ -31,6 +32,8 @@ type notificationDTO struct {
 	ItemID        string            `bson:"item_id,omitempty"`
 	Context       map[string]string `bson:"context,omitempty"`
 	Category      string            `bson:"category,omitempty"`
+	Code          string            `bson:"code,omitempty"`
+	Params        map[string]string `bson:"params,omitempty"`
 }
 
 type inboxPreferencesDTO struct {
@@ -99,6 +102,8 @@ func toNotificationDTO(value notification.Notification) notificationDTO {
 		ItemID:        value.ItemID,
 		Context:       value.Context,
 		Category:      value.Category,
+		Code:          value.Code,
+		Params:        value.Params,
 	}
 }
 
@@ -122,6 +127,8 @@ func fromNotificationDTO(value notificationDTO) notification.Notification {
 		ItemID:        value.ItemID,
 		Context:       value.Context,
 		Category:      value.Category,
+		Code:          value.Code,
+		Params:        value.Params,
 	}
 }
 

@@ -11,10 +11,10 @@ import (
 
 func TestInstalledStatusesEndWithOneClosingColumn(t *testing.T) {
 	for name, test := range map[string]struct{ names, want []string }{
-		"no status":       {nil, []string{"Not started:active", "In progress:active", "Closed:closed"}},
-		"built-in names":  {defaultStatusNames(), []string{"Not started:active", "In progress:active", "Closed:closed"}},
-		"French type":     {[]string{"À faire", "Terminé"}, []string{"À faire:active", "Terminé:active", "Closed:closed"}},
-		"already closing": {[]string{"Open", "closed"}, []string{"Open:active", "Closed:closed"}},
+		"no status":              {nil, []string{"Not started:active", "In progress:active", "Closed:closed"}},
+		"built-in names":         {defaultStatusNames(), []string{"Not started:active", "In progress:active", "Closed:closed"}},
+		"user-supplied statuses": {[]string{"To do", "Done"}, []string{"To do:active", "Done:active", "Closed:closed"}},
+		"already closing":        {[]string{"Open", "closed"}, []string{"Open:active", "Closed:closed"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := []string{}
@@ -31,15 +31,15 @@ func TestInstalledStatusesEndWithOneClosingColumn(t *testing.T) {
 
 func TestSamplesFollowTheVocabularyOfTheList(t *testing.T) {
 	now := time.Date(2026, 3, 4, 15, 30, 0, 0, time.UTC)
-	priority := productivity.FieldDefinition{ID: "priority", Options: []string{"Haute", "Basse"}}
+	priority := productivity.FieldDefinition{ID: "priority", Options: []string{"High", "Low"}}
 	list := productivity.OrganizationList{Statuses: []productivity.ListStatus{
-		{ID: "a", Name: "Terminé", Group: productivity.StatusActive},
-		{ID: "b", Name: "Fini", Group: productivity.StatusDone},
+		{ID: "a", Name: "Done", Group: productivity.StatusActive},
+		{ID: "b", Name: "Finished", Group: productivity.StatusDone},
 	}}
 
 	active := sample{group: productivity.StatusActive, column: 1, priority: priorityHigh, dueIn: 2}.
 		item(list, priority, now)
-	if active.Status != "Terminé" || active.CompletedAt != nil || active.Fields["priority"].Option != "Basse" ||
+	if active.Status != "Done" || active.CompletedAt != nil || active.Fields["priority"].Option != "Low" ||
 		!active.DueAt.Equal(time.Date(2026, 3, 6, 0, 0, 0, 0, time.UTC)) {
 		t.Errorf("active sample = %+v", active)
 	}

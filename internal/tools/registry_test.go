@@ -45,7 +45,7 @@ func TestCatalogIsSortedAndPublishesContracts(t *testing.T) {
 	}
 
 	if _, ok := registry.Resolve("missing"); ok {
-		t.Fatal("un outil non enregistré ne doit pas être résolu")
+		t.Fatal("unregistered tool must not be resolved")
 	}
 }
 
@@ -54,12 +54,12 @@ func TestNewRejectsDuplicateNamesAndInvalidScopes(t *testing.T) {
 
 	valid := Definition{Contract: Contract{Name: "sample", Scope: "girdra.read"}, Execute: run}
 	if _, err := New(valid, valid); err == nil {
-		t.Fatal("un nom dupliqué doit être rejeté")
+		t.Fatal("duplicate name must be rejected")
 	}
 
 	valid.Scope = "admin"
 	if _, err := New(valid); err == nil {
-		t.Fatal("un scope inconnu doit être rejeté")
+		t.Fatal("unknown scope must be rejected")
 	}
 }
 

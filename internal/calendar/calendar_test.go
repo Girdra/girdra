@@ -1,5 +1,7 @@
 package calendar
 
+// TestEventsDoNotDependOnFrenchAndCustomStatusNames intentionally uses localized labels to verify that calendar behavior follows status groups.
+
 import (
 	"context"
 	"errors"
@@ -99,56 +101,56 @@ func fixture() memoryOrganization {
 	return memoryOrganization{
 		lists: map[string]productivity.OrganizationList{
 			"travaux": {
-				ID: "travaux", OwnerID: owner, Name: "Travaux",
+				ID: "travaux", OwnerID: owner, Name: "Work",
 				Statuses: []productivity.ListStatus{
-					{Name: "À faire", Group: productivity.StatusActive},
-					{Name: "Fait", Group: productivity.StatusDone},
-					{Name: "Abandonné", Group: productivity.StatusClosed},
+					{Name: "To do", Group: productivity.StatusActive},
+					{Name: "Done", Group: productivity.StatusDone},
+					{Name: "Canceled", Group: productivity.StatusClosed},
 				},
 			},
-			"courses": {ID: "courses", OwnerID: owner, Name: "Courses"},
+			"courses": {ID: "courses", OwnerID: owner, Name: "Shopping"},
 			"ancienne": {
-				ID: "ancienne", OwnerID: owner, Name: "Ancienne",
+				ID: "ancienne", OwnerID: owner, Name: "Old list",
 				Archive: domain.Archive{ArchivedAt: archivedAt},
 			},
-			"autre": {ID: "autre", OwnerID: "other@example.test", Name: "Autre"},
+			"autre": {ID: "autre", OwnerID: "other@example.test", Name: "Other"},
 		},
 		items: map[string][]productivity.Item{
 			"travaux": {
 				{
-					ID: "a", PublicID: "HS-1", Title: "Peindre, salon; étage", Status: "À faire",
+					ID: "a", PublicID: "HS-1", Title: "Paint, living room; floor", Status: "To do",
 					DueAt: day("2026-12-03T00:00:00Z"), Version: 4, UpdatedAt: *day("2026-11-20T10:00:00Z"),
 				},
-				{ID: "b", Title: "Terminé", Status: "Fait", DueAt: day("2026-12-01T00:00:00Z")},
-				{ID: "c", Title: "Abandonné", Status: "Abandonné", DueAt: day("2026-12-01T00:00:00Z")},
-				{ID: "d", Title: "Sans échéance", Status: "À faire"},
+				{ID: "b", Title: "Completed", Status: "Done", DueAt: day("2026-12-01T00:00:00Z")},
+				{ID: "c", Title: "Canceled", Status: "Canceled", DueAt: day("2026-12-01T00:00:00Z")},
+				{ID: "d", Title: "No due date", Status: "To do"},
 				{
-					ID: "e", Title: "Archivé", Status: "À faire", DueAt: day("2026-12-01T00:00:00Z"),
+					ID: "e", Title: "Archived", Status: "To do", DueAt: day("2026-12-01T00:00:00Z"),
 					Archive: domain.Archive{ArchivedAt: archivedAt},
 				},
 				{
-					ID: "f", PublicID: "HS-2", Title: "Plombier", Status: "À faire",
+					ID: "f", PublicID: "HS-2", Title: "Plumber", Status: "To do",
 					DueAt: day("2026-12-02T08:30:00Z"),
 				},
 				{
-					ID: "g", Title: "Complété", Status: "À faire", DueAt: day("2026-12-01T00:00:00Z"),
+					ID: "g", Title: "Completed", Status: "To do", DueAt: day("2026-12-01T00:00:00Z"),
 					CompletedAt: day("2026-11-29T00:00:00Z"),
 				},
 			},
 			"courses": {
-				{ID: "h", Title: "Pain", Status: "Clôturé", DueAt: day("2026-12-01T00:00:00Z")},
+				{ID: "h", Title: "Bread", Status: "Closed", DueAt: day("2026-12-01T00:00:00Z")},
 				{
-					ID: "i", Title: "", Status: "Non commencé",
-					Source: &productivity.ResolvedSource{Title: "Contrat box", Date: day("2026-12-10T00:00:00Z")},
+					ID: "i", Title: "", Status: "Not started",
+					Source: &productivity.ResolvedSource{Title: "Box contract", Date: day("2026-12-10T00:00:00Z")},
 				},
 				{
-					ID: "j", Title: "Entretien fait", Status: "Non commencé",
+					ID: "j", Title: "Maintenance done", Status: "Not started",
 					Source: &productivity.ResolvedSource{
 						Date: day("2026-12-10T00:00:00Z"), StatusGroup: productivity.StatusDone,
 					},
 				},
 			},
-			"ancienne": {{ID: "k", Title: "Ancienne", Status: "Non commencé", DueAt: day("2026-12-01T00:00:00Z")}},
+			"ancienne": {{ID: "k", Title: "Old", Status: "Not started", DueAt: day("2026-12-01T00:00:00Z")}},
 		},
 	}
 }
@@ -261,7 +263,7 @@ func TestEventsKeepOnlyOpenDeadlinesOfActiveChosenLists(t *testing.T) {
 		t.Fatalf("events = %v, want f,a,i (sorted by due date)", got)
 	}
 
-	if events[0].AllDay || !events[1].AllDay || events[2].Title != "Contrat box" || events[1].ListName != "Travaux" {
+	if events[0].AllDay || !events[1].AllDay || events[2].Title != "Box contract" || events[1].ListName != "Work" {
 		t.Fatalf("unexpected events: %#v", events)
 	}
 }
@@ -278,18 +280,18 @@ func TestRenderPublishesStandardCalendar(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := string(Render(feed, events, RenderOptions{BaseURL: "https://maison.example/", UIDDomain: "maison.example"}))
+	body := string(Render(feed, events, RenderOptions{BaseURL: "https://home.example/", UIDDomain: "home.example"}))
 
 	for _, want := range []string{
 		"BEGIN:VCALENDAR\r\nVERSION:2.0\r\n",
 		"REFRESH-INTERVAL;VALUE=DURATION:PT1H\r\n",
 		"X-PUBLISHED-TTL:PT1H\r\n",
-		"UID:a@maison.example\r\n",
-		"SUMMARY:Peindre\\, salon\\; étage\r\n",
+		"UID:a@home.example\r\n",
+		"SUMMARY:Paint\\, living room\\; floor\r\n",
 		"DTSTART;VALUE=DATE:20261203\r\nDTEND;VALUE=DATE:20261204\r\n",
 		"DTSTART:20261202T083000Z\r\nDURATION:PT30M\r\n",
-		"URL;VALUE=URI:https://maison.example/items/HS-1\r\n",
-		"DESCRIPTION:HS-1 · Travaux\\nhttps://maison.example/items/HS-1\r\n",
+		"URL;VALUE=URI:https://home.example/items/HS-1\r\n",
+		"DESCRIPTION:HS-1 · Work\\nhttps://home.example/items/HS-1\r\n",
 		"SEQUENCE:4\r\n",
 		"TRIGGER:-PT15H\r\n",
 		"TRIGGER:-PT30M\r\n",
@@ -301,7 +303,7 @@ func TestRenderPublishesStandardCalendar(t *testing.T) {
 	}
 
 	if again := string(
-		Render(feed, events, RenderOptions{BaseURL: "https://maison.example/", UIDDomain: "maison.example"}),
+		Render(feed, events, RenderOptions{BaseURL: "https://home.example/", UIDDomain: "home.example"}),
 	); again != body {
 		t.Fatal("render must be deterministic so the ETag is stable")
 	}
@@ -341,11 +343,11 @@ func TestAlarmTriggers(t *testing.T) {
 func TestWriteLineFoldsWithoutSplittingRunes(t *testing.T) {
 	var out strings.Builder
 
-	value := "SUMMARY:" + strings.Repeat("é", 80)
+	value := "SUMMARY:" + strings.Repeat("\u00e9", 80)
 	folded := string(
 		Render(
 			Feed{},
-			[]Event{{UID: "x", Title: strings.Repeat("é", 80), Due: *day("2026-12-01T00:00:00Z"), AllDay: true}},
+			[]Event{{UID: "x", Title: strings.Repeat("\u00e9", 80), Due: *day("2026-12-01T00:00:00Z"), AllDay: true}},
 			RenderOptions{},
 		),
 	)
@@ -367,7 +369,7 @@ func TestWriteLineFoldsWithoutSplittingRunes(t *testing.T) {
 	}
 }
 
-func TestEventsDoNotDependOnStatusNames(t *testing.T) {
+func TestEventsDoNotDependOnFrenchAndCustomStatusNames(t *testing.T) {
 	for name, names := range map[string][3]string{
 		"English": {"To do", "Done", "Closed"},
 		"French":  {"À faire", "Terminé", "Fermé"},

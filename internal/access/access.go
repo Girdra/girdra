@@ -22,6 +22,7 @@ import (
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/household"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/ownerscope"
 	"girdra.dev/girdra/internal/productivity"
 )
@@ -175,7 +176,7 @@ func (s *Service) view(ctx context.Context, owner, id string) (productivity.Save
 	location := view.EffectiveLocation()
 	if view.IsArchived() || location == nil || location.Level != productivity.ViewLocationList || location.ID == "" ||
 		view.Configuration == nil {
-		return productivity.SavedView{}, "", fmt.Errorf("%w: seule une vue de liste se partage", domain.ErrInvalid)
+		return productivity.SavedView{}, "", message.ViewNotShareable.As(domain.ErrInvalid)
 	}
 
 	return view, location.ID, nil
@@ -213,7 +214,7 @@ func (s *Service) Share(ctx context.Context, input GrantInput) (Grant, error) {
 
 	input.ResourceID = strings.TrimSpace(input.ResourceID)
 	if !validLevel(input.Level) || input.ResourceID == "" || !validPermission(input.Permission) {
-		return Grant{}, fmt.Errorf("%w: partage incomplet", domain.ErrInvalid)
+		return Grant{}, message.ShareIncomplete.As(domain.ErrInvalid)
 	}
 
 	if err = s.checkMember(ctx, input.MemberID, input.Permission); err != nil {
@@ -260,10 +261,10 @@ func (s *Service) checkMember(ctx context.Context, memberID string, permission P
 
 	switch member.Role {
 	case actor.RoleOwner, actor.RoleAdmin:
-		return fmt.Errorf("%w: un administrateur voit déjà tout le foyer", domain.ErrInvalid)
+		return message.AdminSeesEverything.As(domain.ErrInvalid)
 	case actor.RoleReader:
 		if permission == PermissionEdit {
-			return fmt.Errorf("%w: un membre en lecture seule ne peut rien modifier", domain.ErrInvalid)
+			return message.ReaderCannotEdit.As(domain.ErrInvalid)
 		}
 	}
 
@@ -278,7 +279,7 @@ func (s *Service) Update(ctx context.Context, id string, permission Permission, 
 	}
 
 	if !validPermission(permission) {
-		return Grant{}, fmt.Errorf("%w: droit inconnu", domain.ErrInvalid)
+		return Grant{}, message.PermissionUnknown.As(domain.ErrInvalid)
 	}
 
 	grant, err := s.repository.Get(ctx, owner, id)
@@ -348,7 +349,7 @@ func (s *Service) ListForResource(ctx context.Context, level Level, resourceID s
 	}
 
 	if !validLevel(level) || strings.TrimSpace(resourceID) == "" {
-		return nil, fmt.Errorf("%w: ressource inconnue", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: unknown resource", domain.ErrInvalid)
 	}
 
 	chain, err := s.ancestors(ctx, owner, level, resourceID)

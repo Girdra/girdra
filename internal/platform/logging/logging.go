@@ -10,11 +10,13 @@ import (
 	"syscall"
 	"time"
 
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/platform/httpproblem"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
+
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/config"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 func NewLogger(lc fx.Lifecycle, cfg config.Config) (*zap.Logger, error) {
@@ -152,12 +154,7 @@ func Recovery(logger *zap.Logger) gin.HandlerFunc {
 					zap.String("path", LoggedPath(c.Request.URL.Path)),
 					zap.String("client_ip", c.ClientIP()),
 				)
-				httpproblem.Abort(
-					c,
-					http.StatusInternalServerError,
-					"Erreur interne",
-					"",
-				)
+				httpproblem.Abort(c, http.StatusInternalServerError, message.InternalError)
 			}
 		}()
 

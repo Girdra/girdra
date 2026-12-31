@@ -11,7 +11,7 @@ import (
 
 func TestCommentMentionsAreReadByID(t *testing.T) {
 	body := "Merci @[Camille](member:m-1) et @[Nico](member:owner), cc @[Camille R.](member:m-1) " +
-		"[lien](member:m-2) @[Léa](member:bad id)"
+		"[lien](member:m-2) @[Lea](member:bad id)"
 
 	if got := CommentMentions(body); !slices.Equal(got, []string{"m-1", "owner"}) {
 		t.Fatalf("mentions = %v", got)
@@ -64,7 +64,7 @@ func TestOnlyNewMentionsOfACommentAreChecked(t *testing.T) {
 		t.Fatalf("mentioned = %v", recorder.mentioned)
 	}
 
-	if _, err = service.CreateItemComment(ctx, "owner", "item", "@[Léa](member:lea)"); !errors.Is(
+	if _, err = service.CreateItemComment(ctx, "owner", "item", "@[Lea](member:lea)"); !errors.Is(
 		err, domain.ErrInvalid,
 	) {
 		t.Fatalf("a refused mention must fail the comment: %v", err)

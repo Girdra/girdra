@@ -21,20 +21,20 @@ func TestMatchViewFollowsTheFiltersOfTheWebClient(t *testing.T) {
 	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 	items := []Item{
 		{
-			ID: "a", Title: "Acheter du pain", Status: "En cours", Type: "task",
+			ID: "a", Title: "Acheter du pain", Status: "In progress", Type: "task",
 			DueAt: ptr(time.Date(2026, 12, 2, 23, 30, 0, 0, time.UTC)),
 			Fields: map[string]CustomValue{
 				"price": {Type: FieldAmount, Amount: ptr(int64(1250))},
-				"tags":  {Type: FieldTags, Options: []string{"Maison"}},
+				"tags":  {Type: FieldTags, Options: []string{"Home"}},
 			},
 		},
 		{
-			ID: "b", Title: "Peindre", Status: "Clôturé", Type: "task", IsParent: true,
+			ID: "b", Title: "Color", Status: "Done", Type: "task", IsParent: true,
 			CompletedAt: ptr(now.Add(-48 * time.Hour)),
 			Fields:      map[string]CustomValue{"done": {Type: FieldCheckbox, Checkbox: ptr(true)}},
 		},
-		{ID: "c", Title: "Sous-tâche", Status: "Non commencé", ParentID: "b", Depth: 1, ParentType: "task"},
-		{ID: "d", Title: "Petite sous-tâche", ParentID: "c", Depth: 2, Assignees: []string{"camille", "owner"}},
+		{ID: "c", Title: "Sub-item", Status: "Not started", ParentID: "b", Depth: 1, ParentType: "task"},
+		{ID: "d", Title: "Small sub-item", ParentID: "c", Depth: 2, Assignees: []string{"camille", "owner"}},
 	}
 
 	cases := []struct {
@@ -59,7 +59,7 @@ func TestMatchViewFollowsTheFiltersOfTheWebClient(t *testing.T) {
 		{
 			"status in",
 			ViewConfiguration{
-				Filters: []ViewFilter{{Field: "status", Operator: "in", Values: []string{"En cours", "Clôturé"}}},
+				Filters: []ViewFilter{{Field: "status", Operator: "in", Values: []string{"In progress", "Done"}}},
 			},
 			nil,
 			[]string{"a", "b"},
@@ -117,7 +117,7 @@ func TestMatchViewFollowsTheFiltersOfTheWebClient(t *testing.T) {
 			[]string{"a"},
 		},
 		{
-			"unchecked box matches « Non »",
+			"unchecked box matches the localized no label",
 			ViewConfiguration{Filters: []ViewFilter{{Field: "field:done", Operator: "eq", Values: []string{"false"}}}},
 			nil,
 			[]string{"a", "c", "d"},
@@ -125,7 +125,7 @@ func TestMatchViewFollowsTheFiltersOfTheWebClient(t *testing.T) {
 		{
 			"tags contain",
 			ViewConfiguration{
-				Filters: []ViewFilter{{Field: "field:tags", Operator: "contains", Values: []string{"mais"}}},
+				Filters: []ViewFilter{{Field: "field:tags", Operator: "contains", Values: []string{"home"}}},
 			},
 			nil,
 			[]string{"a"},
@@ -145,7 +145,7 @@ func TestMatchViewFollowsTheFiltersOfTheWebClient(t *testing.T) {
 		{
 			"hide closed by status group, or completion without status",
 			ViewConfiguration{HideClosed: true},
-			[]string{"Clôturé"},
+			[]string{"Done"},
 			[]string{"a", "c", "d"},
 		},
 		{
@@ -167,8 +167,8 @@ func TestMatchViewFollowsTheFiltersOfTheWebClient(t *testing.T) {
 				Groups: []ViewFilterGroup{{ID: "g1", Logic: FilterLogicOr, Order: 1}},
 				Filters: []ViewFilterExpressionFilter{
 					{Order: 0, Field: "hasParent", Operator: "eq", Values: []string{"true"}},
-					{ParentID: "g1", Order: 0, Field: "title", Operator: "contains", Values: []string{"petite"}},
-					{ParentID: "g1", Order: 1, Field: "status", Operator: "in", Values: []string{"Non commencé"}},
+					{ParentID: "g1", Order: 0, Field: "title", Operator: "contains", Values: []string{"small"}},
+					{ParentID: "g1", Order: 1, Field: "status", Operator: "in", Values: []string{"Not started"}},
 				},
 			}},
 			nil,
@@ -189,14 +189,14 @@ func TestMatchViewFollowsTheFiltersOfTheWebClient(t *testing.T) {
 func TestClosedStatusesComeFromDoneAndClosedGroups(t *testing.T) {
 	list := OrganizationList{Statuses: []ListStatus{
 		{
-			Name:  "À faire",
+			Name:  "To do",
 			Group: StatusActive,
 		},
-		{Name: "Fait", Group: StatusDone},
-		{Name: "Abandonné", Group: StatusClosed},
+		{Name: "Done", Group: StatusDone},
+		{Name: "Canceled", Group: StatusClosed},
 	}}
 
-	if got := list.ClosedStatuses(); !slices.Equal(got, []string{"Fait", "Abandonné"}) {
+	if got := list.ClosedStatuses(); !slices.Equal(got, []string{"Done", "Canceled"}) {
 		t.Fatalf("closed statuses = %v", got)
 	}
 }

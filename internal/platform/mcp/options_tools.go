@@ -29,7 +29,7 @@ func (s *Services) optionTools() {
 	add(
 		s,
 		"girdra_list_options",
-		"Liste le référentiel Girdra.",
+		"List the options of Girdra.",
 		mcpauth.ScopeRead,
 		true,
 		false,
@@ -43,7 +43,7 @@ func (s *Services) optionTools() {
 	add(
 		s,
 		"girdra_get_option",
-		"Lit une option.",
+		"Read an option.",
 		mcpauth.ScopeRead,
 		true,
 		false,
@@ -52,7 +52,7 @@ func (s *Services) optionTools() {
 	add(
 		s,
 		"girdra_create_option",
-		"Crée une option.",
+		"Create an option.",
 		mcpauth.ScopeWrite,
 		false,
 		false,
@@ -63,7 +63,7 @@ func (s *Services) optionTools() {
 	add(
 		s,
 		"girdra_update_option",
-		"Modifie une option avec version optimiste.",
+		"Update an option with a version check.",
 		mcpauth.ScopeWrite,
 		false,
 		false,
@@ -83,7 +83,7 @@ func (s *Services) optionTools() {
 	add(
 		s,
 		"girdra_archive_option",
-		"Archive une option.",
+		"Archive an option.",
 		mcpauth.ScopeWrite,
 		false,
 		true,
@@ -92,7 +92,7 @@ func (s *Services) optionTools() {
 	add(
 		s,
 		"girdra_restore_option",
-		"Restaure une option.",
+		"Restore an option.",
 		mcpauth.ScopeWrite,
 		false,
 		false,

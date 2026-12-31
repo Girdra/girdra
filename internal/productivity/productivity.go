@@ -10,11 +10,12 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type ResourceRef struct {
-	Domain string `json:"domain" jsonschema:"Domaine de la ressource référencée."`
-	ID     string `json:"id"     jsonschema:"Identifiant explicite de la ressource."`
+	Domain string `json:"domain" jsonschema:"Domain of the referenced resource."`
+	ID     string `json:"id"     jsonschema:"Explicit ID of the resource."`
 }
 
 const followUpListDomain = "follow_up_list"
@@ -176,22 +177,22 @@ func (v ItemTemplate) Validate() error {
 
 	if strings.TrimSpace(v.WorkspaceID) == "" || strings.TrimSpace(v.Name) == "" ||
 		strings.TrimSpace(v.ItemType) == "" || v.Version == 0 {
-		return fmt.Errorf("%w: modèle d’item invalide", domain.ErrInvalid)
+		return message.ItemTemplateInvalid.As(domain.ErrInvalid)
 	}
 
 	if v.RecurrenceFrequency != "" {
 		if v.RecurrenceFrequency != "daily" && v.RecurrenceFrequency != "weekly" &&
 			v.RecurrenceFrequency != "monthly" && v.RecurrenceFrequency != "yearly" ||
 			v.RecurrenceInterval < 1 {
-			return fmt.Errorf("%w: récurrence de modèle invalide", domain.ErrInvalid)
+			return message.ItemTemplateRecurrenceInvalid.As(domain.ErrInvalid)
 		}
 	} else if v.RecurrenceInterval != 0 {
-		return fmt.Errorf("%w: intervalle sans fréquence de modèle", domain.ErrInvalid)
+		return message.ItemTemplateFrequencyRequired.As(domain.ErrInvalid)
 	}
 
 	for _, relation := range v.Relations {
 		if !validDomain(relation.Domain) || strings.TrimSpace(relation.ID) == "" {
-			return fmt.Errorf("%w: relation invalide", domain.ErrInvalid)
+			return message.LinkTargetInvalid.As(domain.ErrInvalid)
 		}
 	}
 
@@ -206,7 +207,7 @@ func (v TaskType) Validate() error {
 	if strings.TrimSpace(v.WorkspaceID) == "" || strings.TrimSpace(v.Name) == "" ||
 		strings.TrimSpace(v.SingularName) == "" || strings.TrimSpace(v.PluralName) == "" ||
 		v.Order < 0 || v.Version == 0 {
-		return fmt.Errorf("%w: type de tâche invalide", domain.ErrInvalid)
+		return message.ItemTypeInvalid.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -235,7 +236,7 @@ func validateOwner(owner string) error {
 	}
 
 	if strings.TrimSpace(owner) != owner {
-		return fmt.Errorf("%w: ownerId invalide", domain.ErrInvalid)
+		return fmt.Errorf("%w: invalid ownerId", domain.ErrInvalid)
 	}
 
 	return nil
@@ -251,12 +252,12 @@ func (v SavedView) Validate() error {
 	}
 
 	if !validDomain(v.Domain) {
-		return fmt.Errorf("%w: domain invalide", domain.ErrInvalid)
+		return fmt.Errorf("%w: invalid domain", domain.ErrInvalid)
 	}
 
 	if v.Density != legacyDensityComfortable && v.Density != configurationDensityComfortable &&
 		v.Density != configurationDensityCompact {
-		return fmt.Errorf("%w: density invalide", domain.ErrInvalid)
+		return message.ViewDensityInvalid.As(domain.ErrInvalid)
 	}
 
 	if v.Configuration != nil {
@@ -270,7 +271,7 @@ func (v SavedView) Validate() error {
 	}
 
 	if v.Version == 0 {
-		return fmt.Errorf("%w: version invalide", domain.ErrInvalid)
+		return message.VersionInvalid.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -278,23 +279,23 @@ func (v SavedView) Validate() error {
 
 func (v SavedView) validatePresentation() error {
 	if v.Location != nil && !validViewLocation(*v.Location) {
-		return fmt.Errorf("%w: emplacement de vue invalide", domain.ErrInvalid)
+		return message.ViewPlaceInvalid.As(domain.ErrInvalid)
 	}
 
 	if v.IsTemplate() && (v.Default || v.Pinned) {
-		return fmt.Errorf("%w: un modèle de vue ne peut être ni par défaut ni épinglé", domain.ErrInvalid)
+		return message.ViewTemplateNotDefault.As(domain.ErrInvalid)
 	}
 
 	if len(v.Icon) > maxViewIconLength || !viewIconPattern.MatchString(v.Icon) {
-		return fmt.Errorf("%w: icône de vue invalide", domain.ErrInvalid)
+		return message.IconInvalid.As(domain.ErrInvalid)
 	}
 
 	if v.Order < 0 || v.Order > maxViewOrder {
-		return fmt.Errorf("%w: ordre de vue invalide", domain.ErrInvalid)
+		return message.OrderInvalid.As(domain.ErrInvalid)
 	}
 
 	if v.Default && v.EffectiveLocation() == nil {
-		return fmt.Errorf("%w: une vue par défaut exige un emplacement", domain.ErrInvalid)
+		return message.ViewDefaultPlaceRequired.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -344,16 +345,16 @@ func (v FollowUpList) Validate() error {
 	}
 
 	if !validDomain(v.Domain) {
-		return fmt.Errorf("%w: domain invalide", domain.ErrInvalid)
+		return fmt.Errorf("%w: invalid domain", domain.ErrInvalid)
 	}
 
 	if v.Version == 0 {
-		return fmt.Errorf("%w: version invalide", domain.ErrInvalid)
+		return message.VersionInvalid.As(domain.ErrInvalid)
 	}
 
 	for _, r := range v.Resources {
 		if !validDomain(r.Domain) || strings.TrimSpace(r.ID) == "" {
-			return fmt.Errorf("%w: ressource référencée invalide", domain.ErrInvalid)
+			return fmt.Errorf("%w: invalid referenced resource", domain.ErrInvalid)
 		}
 	}
 
@@ -515,7 +516,7 @@ func validateStandardViewIdentity(v SavedView) error {
 	if v.Configuration == nil || v.Configuration.Kind != kind ||
 		len(v.Configuration.ListIDs) != 1 || v.Configuration.ListIDs[0] != listID ||
 		location == nil || location.Level != ViewLocationList || location.ID != listID {
-		return fmt.Errorf("%w: identité et configuration de vue standard incohérentes", domain.ErrInvalid)
+		return fmt.Errorf("%w: the identity and the configuration of the standard view do not match", domain.ErrInvalid)
 	}
 
 	return nil
@@ -529,12 +530,12 @@ func (s *Service) EnsureStandardViews(ctx context.Context, owner, listID string)
 	}
 
 	if err := domain.RequireText("listId", listID); err != nil || strings.TrimSpace(listID) != listID {
-		return nil, fmt.Errorf("%w: listId invalide", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: invalid listId", domain.ErrInvalid)
 	}
 
 	initializer, ok := s.views.(StandardViewRepository)
 	if !ok {
-		return nil, fmt.Errorf("%w: initialisation atomique des vues indisponible", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: atomic view initialization not available", domain.ErrInvalid)
 	}
 
 	existing, err := s.views.ListViews(ctx, owner, Filter{})
@@ -689,9 +690,7 @@ func (s *Service) UpdateView(ctx context.Context, v SavedView) (SavedView, error
 	}
 
 	if cur.Protected && v.Protected {
-		return SavedView{}, fmt.Errorf(
-			"%w: vue protégée, retirez la protection avant de la modifier", domain.ErrInvalid,
-		)
+		return SavedView{}, message.ViewProtected.As(domain.ErrInvalid)
 	}
 
 	v.Version++
@@ -726,7 +725,7 @@ func (s *Service) UpdateView(ctx context.Context, v SavedView) (SavedView, error
 
 func (s *Service) ArchiveView(ctx context.Context, owner, id string, version uint64, restore bool) (SavedView, error) {
 	if IsStandardViewID(id) && !restore {
-		return SavedView{}, fmt.Errorf("%w: une vue standard ne peut pas être archivée", domain.ErrInvalid)
+		return SavedView{}, message.ViewStandardKept.As(domain.ErrInvalid)
 	}
 
 	v, err := s.views.GetView(ctx, owner, id)
@@ -747,9 +746,7 @@ func (s *Service) ArchiveView(ctx context.Context, owner, id string, version uin
 	}
 
 	if v.Protected && !restore {
-		return SavedView{}, fmt.Errorf(
-			"%w: vue protégée, retirez la protection avant de la supprimer", domain.ErrInvalid,
-		)
+		return SavedView{}, message.ViewProtected.As(domain.ErrInvalid)
 	}
 
 	if restore {

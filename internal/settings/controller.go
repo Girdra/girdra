@@ -10,6 +10,8 @@ import (
 
 	"go.uber.org/fx"
 	"go.uber.org/zap"
+
+	"girdra.dev/girdra/internal/message"
 )
 
 const PollInterval = 3 * time.Second
@@ -23,7 +25,7 @@ type State struct {
 type RefreshStatus struct {
 	LastAttemptAt *time.Time
 	LastSuccessAt *time.Time
-	LastError     string
+	LastError     message.Detail
 }
 
 type Snapshot struct {
@@ -125,7 +127,7 @@ func (c *Controller) Refresh(ctx context.Context) error {
 		next := *previous
 		next.Refresh.LastAttemptAt = &now
 		next.Refresh.LastSuccessAt = &now
-		next.Refresh.LastError = ""
+		next.Refresh.LastError = message.Detail{}
 		c.current.Store(&next)
 
 		return nil
@@ -234,7 +236,7 @@ func (c *Controller) storeRefreshFailureVersion(
 	next := *previous
 	next.ObservedVersion = version
 	next.Refresh.LastAttemptAt = &now
-	next.Refresh.LastError = "actualisation impossible"
+	next.Refresh.LastError = message.DetailOf(message.SettingsRefreshFailed.New())
 	c.current.Store(&next)
 	c.logger.Warn(
 		"runtime settings refresh failed; keeping last-known-good",

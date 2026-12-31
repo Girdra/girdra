@@ -24,8 +24,8 @@ func TestProductivityTaskTypeRetirementReplacesWorkspaceReferencesAtomically(t *
 	}
 
 	target := productivity.TaskType{
-		ID: "type-task", OwnerID: owner, WorkspaceID: workspace, Name: "Tâche",
-		SingularName: "Tâche", PluralName: "Tâches", Active: true,
+		ID: "type-task", OwnerID: owner, WorkspaceID: workspace, Name: "Task",
+		SingularName: "Task", PluralName: "Tasks", Active: true,
 		Version: 1, CreatedAt: now, UpdatedAt: now,
 	}
 	for _, taskType := range []productivity.TaskType{source, target} {
@@ -84,7 +84,7 @@ func TestProductivityBaseTaskTypeReplacementReplacesWorkspaceReferencesAtomicall
 	defaultCommandList := productivity.OrganizationList{
 		ID: "list-base-default", OwnerID: owner, Name: "legacy-create", Domain: "follow_up_list",
 		SpaceID: workspace, Commands: []productivity.ListCommand{{
-			ID: "create-default", Label: "Créer", Kind: "create-item",
+			ID: "create-default", Label: "Create", Kind: "create-item",
 		}},
 		Version: 1, CreatedAt: now, UpdatedAt: now,
 	}
@@ -174,27 +174,27 @@ func seedTaskTypeRetirementItems(
 	for _, item := range []productivity.Item{
 		{
 			ID: "item-active", OwnerID: owner, ListID: "list-retire", Type: source.Name, Title: "item-active",
-			Description: "conservée", Status: "À faire", Fields: map[string]productivity.CustomValue{
-				"field-note": {Type: productivity.FieldText, Text: "valeur conservée"},
+			Description: "preserved", Status: "To do", Fields: map[string]productivity.CustomValue{
+				"field-note": {Type: productivity.FieldText, Text: "valeur preserved"},
 			},
 			Version: 1, CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "item-archived", OwnerID: owner, ListID: "list-retire", Type: source.Name,
-			Title: "item-archived", Description: "conservée", Status: "À faire",
+			Title: "item-archived", Description: "preserved", Status: "To do",
 			Fields: map[string]productivity.CustomValue{
-				"field-note": {Type: productivity.FieldText, Text: "valeur conservée"},
+				"field-note": {Type: productivity.FieldText, Text: "valeur preserved"},
 			},
 			Version: 1, CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "item-other", OwnerID: owner, ListID: "list-other", Type: source.Name,
-			Title: "item-other", Description: "", Status: "À faire", Version: 1,
+			Title: "item-other", Description: "", Status: "To do", Version: 1,
 			CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "item-projected", OwnerID: owner, ListID: "list-projected", Type: source.Name,
-			Title: "item-projected", Description: "", Status: "À faire", Version: 1,
+			Title: "item-projected", Description: "", Status: "To do", Version: 1,
 			CreatedAt: now, UpdatedAt: now,
 		},
 	} {
@@ -230,16 +230,16 @@ func seedTaskTypeRetirementTemplates(
 	for _, template := range []productivity.ItemTemplate{
 		{
 			ID: "template-active", OwnerID: owner, WorkspaceID: workspace,
-			Name: "Modèle actif", ItemType: source.Name, Version: 1, CreatedAt: now, UpdatedAt: now,
+			Name: "Active template", ItemType: source.Name, Version: 1, CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "template-archived", OwnerID: owner, WorkspaceID: workspace,
-			Name: "Modèle archivé", ItemType: source.Name, Version: 1,
+			Name: "Archived template", ItemType: source.Name, Version: 1,
 			Archive: domain.Archive{ArchivedAt: &now}, CreatedAt: now, UpdatedAt: now,
 		},
 		{
 			ID: "template-other", OwnerID: owner, WorkspaceID: otherWorkspace,
-			Name: "Modèle autre espace", ItemType: source.Name, Version: 1, CreatedAt: now, UpdatedAt: now,
+			Name: "Template in another space", ItemType: source.Name, Version: 1, CreatedAt: now, UpdatedAt: now,
 		},
 	} {
 		if err := repo.CreateItemTemplate(ctx, template); err != nil {
@@ -336,7 +336,7 @@ func taskTypeRetirementWorkflow(
 		ID: id, OwnerID: owner, WorkspaceID: workspace, Name: id, Version: 1, Active: !archived,
 		Triggers: []workflow.Trigger{{
 			Kind: workflow.StatusAge, Source: "productivity", Event: "status_age",
-			Status: "À faire", Days: 1, LocationID: "list-retire",
+			Status: "To do", Days: 1, LocationID: "list-retire",
 			Conditions: []workflow.Condition{{Field: "type", Equals: source.Name}},
 		}},
 		Actions: []workflow.Action{{
@@ -366,8 +366,8 @@ func assertTaskTypeRetirementItems(
 
 	for _, id := range []string{"item-active", "item-archived"} {
 		item, err := repo.GetItem(ctx, owner, id)
-		if err != nil || item.Type != target.Name || item.Status != "À faire" ||
-			item.Description != "conservée" || item.Fields["field-note"].Text != "valeur conservée" {
+		if err != nil || item.Type != target.Name || item.Status != "To do" ||
+			item.Description != "preserved" || item.Fields["field-note"].Text != "valeur preserved" {
 			t.Fatalf("item %q was not safely transferred: %#v, %v", id, item, err)
 		}
 

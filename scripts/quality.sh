@@ -64,6 +64,7 @@ nginx_tests() {
 }
 
 "$ROOT_DIR/scripts/check-private-references.sh"
+"$ROOT_DIR/scripts/check-go-english.sh"
 (cd "$ROOT_DIR/frontend" && pnpm install --frozen-lockfile)
 
 for check in go_lint go_tests nginx_tests frontend_unit frontend_app; do

@@ -1,5 +1,7 @@
 package mongo
 
+// French search corpus is intentional: it verifies accent folding, stemming, excerpts, and field indexing.
+
 import (
 	"context"
 	"errors"
@@ -15,6 +17,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
+// This French search corpus covers accent folding, stems, excerpts, and indexed descriptions.
 func TestProductivitySearchMongoIndexesItemsAndAppliesOwnerAndStatusFilters(t *testing.T) {
 	db, ctx, cleanup := financialIntegrationDatabaseForTest(t)
 	t.Cleanup(cleanup)
@@ -755,8 +758,7 @@ func TestProductivitySearchRelatedValidationContinuesPastTwoHundredPartialTokens
 	}
 }
 
-// insertSearchJournalLists crée les listes rattachées à un espace : CreateItem
-// journalise chaque création d'item dans l'espace de sa liste.
+// insertSearchJournalLists creates lists attached to a space: CreateItem journals each item created in its list’s space.
 func insertSearchJournalLists(t *testing.T, ctx context.Context, db *Database, ownerLists ...[2]string) {
 	t.Helper()
 

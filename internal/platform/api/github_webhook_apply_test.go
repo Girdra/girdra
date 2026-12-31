@@ -359,7 +359,7 @@ func TestGitHubIssueWebhookCreatesThenUpdatesTheCard(t *testing.T) {
 		t,
 		fixture,
 		"issues",
-		`{"action":"opened","repository":{"full_name":"Acme/girdra"},"issue":{"number":3,"node_id":"I_3","title":"Fuite","body":"Sous l'évier","state":"open","html_url":"https://github.com/Acme/girdra/issues/3","created_at":"2026-11-26T10:00:00Z","updated_at":"2026-11-26T10:00:00Z","user":{"login":"Acme"}}}`,
+		`{"action":"opened","repository":{"full_name":"Acme/girdra"},"issue":{"number":3,"node_id":"I_3","title":"Fuite","body":"Under the sink","state":"open","html_url":"https://github.com/Acme/girdra/issues/3","created_at":"2026-11-26T10:00:00Z","updated_at":"2026-11-26T10:00:00Z","user":{"login":"Acme"}}}`,
 	)
 
 	link, err := fixture.issueLinks.GetByIssue(context.Background(), "development@local", "acme/girdra", 3)
@@ -371,11 +371,11 @@ func TestGitHubIssueWebhookCreatesThenUpdatesTheCard(t *testing.T) {
 		t,
 		fixture,
 		"issues",
-		`{"action":"closed","repository":{"full_name":"Acme/girdra"},"issue":{"number":3,"node_id":"I_3","title":"Fuite réparée","body":"Sous l'évier","state":"closed","html_url":"https://github.com/Acme/girdra/issues/3","created_at":"2026-11-26T10:00:00Z","updated_at":"2026-11-26T11:00:00Z","user":{"login":"Acme"}}}`,
+		`{"action":"closed","repository":{"full_name":"Acme/girdra"},"issue":{"number":3,"node_id":"I_3","title":"Leak fixed","body":"Under the sink","state":"closed","html_url":"https://github.com/Acme/girdra/issues/3","created_at":"2026-11-26T10:00:00Z","updated_at":"2026-11-26T11:00:00Z","user":{"login":"Acme"}}}`,
 	)
 
 	item := fixture.organization.items[link.ItemID]
-	if item.Title != "Fuite réparée" || item.Status != "Closed" {
+	if item.Title != "Leak fixed" || item.Status != "Closed" {
 		t.Fatalf("item = %+v", item)
 	}
 }

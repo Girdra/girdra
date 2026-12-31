@@ -4,10 +4,12 @@ import (
 	"context"
 	"time"
 
-	"girdra.dev/girdra/internal/github"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 )
 
 type GitHubSyncErrorRepository struct{ collection *mongo.Collection }
@@ -17,12 +19,14 @@ func NewGitHubSyncErrorRepository(db *Database) *GitHubSyncErrorRepository {
 }
 
 type githubSyncErrorDocument struct {
-	ID          string    `bson:"id"`
-	OwnerID     string    `bson:"owner_id"`
-	ConnectorID string    `bson:"connector_id"`
-	Repository  string    `bson:"repository,omitempty"`
-	Message     string    `bson:"message"`
-	OccurredAt  time.Time `bson:"occurred_at"`
+	ID          string `bson:"id"`
+	OwnerID     string `bson:"owner_id"`
+	ConnectorID string `bson:"connector_id"`
+	Repository  string `bson:"repository,omitempty"`
+	Message     string `bson:"message"`
+	// Errors saved by older versions have no detail.
+	Detail     *message.Detail `bson:"detail,omitempty"`
+	OccurredAt time.Time       `bson:"occurred_at"`
 }
 
 func (r *GitHubSyncErrorRepository) Save(ctx context.Context, value github.SyncError) error {
@@ -34,8 +38,13 @@ func (r *GitHubSyncErrorRepository) Save(ctx context.Context, value github.SyncE
 	}
 
 	_, err := r.collection.InsertOne(ctx, githubSyncErrorDocument{
-		ID: value.ID, OwnerID: value.OwnerID, ConnectorID: value.ConnectorID,
-		Repository: value.Repository, Message: value.Message, OccurredAt: value.OccurredAt.UTC(),
+		ID:          value.ID,
+		OwnerID:     value.OwnerID,
+		ConnectorID: value.ConnectorID,
+		Repository:  value.Repository,
+		Message:     value.Detail.Message,
+		Detail:      codedDetail(value.Detail),
+		OccurredAt:  value.OccurredAt.UTC(),
 	})
 
 	return mapError(err)
@@ -67,12 +76,29 @@ func (r *GitHubSyncErrorRepository) List(
 	for _, document := range documents {
 		values = append(values, github.SyncError{
 			ID: document.ID, OwnerID: document.OwnerID, ConnectorID: document.ConnectorID,
-			Repository: document.Repository, Message: document.Message,
+			Repository: document.Repository, Detail: storedDetail(document.Message, document.Detail),
 			OccurredAt: document.OccurredAt.UTC(),
 		})
 	}
 
 	return values, nil
+}
+
+// codedDetail returns the detail to store beside its text, or nil when it has no code.
+func codedDetail(value message.Detail) *message.Detail {
+	if value.Code == "" {
+		return nil
+	}
+
+	return &value
+}
+
+func storedDetail(text string, detail *message.Detail) message.Detail {
+	if detail == nil {
+		return message.Detail{Message: text}
+	}
+
+	return *detail
 }
 
 func githubSyncErrorIndexes() []mongo.IndexModel {

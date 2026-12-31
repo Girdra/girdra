@@ -6,6 +6,7 @@ import InlineAlert from '@/components/ds/InlineAlert.vue'
 import Button from '@/components/ui/Button.vue'
 import { api } from '@/lib/api'
 import type { GitHubAppGrant, GitHubPermissionGap } from '@/types/api'
+import { serverMessage } from '@/lib/api/messages'
 import { t } from '@/i18n'
 
 /**
@@ -145,5 +146,7 @@ onMounted(() => void load())
   <p v-else-if="grant && grant.checkable" class="text-xs text-muted-foreground">
     {{ t('githubApp.upToDate', { version: grant.manifestVersion }) }}
   </p>
-  <p v-else-if="grant?.reason" class="text-xs text-muted-foreground">{{ grant.reason }}</p>
+  <p v-else-if="grant?.reason" class="text-xs text-muted-foreground">
+    {{ serverMessage(grant.reasonDetail, grant.reason) }}
+  </p>
 </template>

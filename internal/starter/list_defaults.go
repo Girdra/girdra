@@ -2,11 +2,11 @@ package starter
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/productivity"
 )
 
@@ -51,7 +51,7 @@ func (s *Service) installListDefaults(ctx context.Context, owner, workspaceID, l
 	}
 
 	if workspaceID == "" || list.SpaceID != workspaceID {
-		return InstallReport{}, fmt.Errorf("%w: la liste n’appartient pas à l’espace indiqué", domain.ErrInvalid)
+		return InstallReport{}, message.ListInOtherSpace.As(domain.ErrInvalid)
 	}
 
 	report := InstallReport{WorkspaceID: workspaceID, ListID: listID, Actions: []InstallAction{}}

@@ -1,5 +1,7 @@
 package productivity
 
+// French and historical status labels are intentional: these tests ensure business rules rely on status groups, not displayed names.
+
 import (
 	"context"
 	"slices"

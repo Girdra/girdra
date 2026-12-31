@@ -83,7 +83,7 @@ func TestCreateRefusesInvalidInput(t *testing.T) {
 		"address":         {"not an address", password},
 		"display name":    {"Owner <owner@example.com>", password},
 		"short password":  {email, "eleven char"},
-		"long password":   {email, strings.Repeat("é", 257)},
+		"long password":   {email, strings.Repeat("\u00e9", 257)},
 		"same as address": {email, "OWNER@example.com"},
 		"invalid UTF-8":   {email, "a long enough \xff\xfe password"},
 	} {

@@ -16,13 +16,13 @@ func TestOrganizationListRequiresExplicitSharingMembers(t *testing.T) {
 		Version:    1,
 	}).Validate()
 	if err == nil || !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("la liste partagée vide doit être invalide: %v", err)
+		t.Fatalf("an empty shared list must be invalid: %v", err)
 	}
 }
 
 func TestOrganizationListValidatesItemOpenMode(t *testing.T) {
 	list := OrganizationList{
-		OwnerID: "owner", Name: "Tâches", Domain: "follow_up_list", Visibility: VisibilityPrivate, Version: 1,
+		OwnerID: "owner", Name: "Tasks", Domain: "follow_up_list", Visibility: VisibilityPrivate, Version: 1,
 	}
 	if err := list.Validate(); err != nil {
 		t.Fatalf("mode historique omis doit rester valide: %v", err)
@@ -31,33 +31,33 @@ func TestOrganizationListValidatesItemOpenMode(t *testing.T) {
 	for _, mode := range []ItemOpenMode{ItemOpenPanel, ItemOpenModal, ItemOpenFullscreen} {
 		list.ItemOpenMode = mode
 		if err := list.Validate(); err != nil {
-			t.Errorf("mode %q refusé: %v", mode, err)
+			t.Errorf("mode %q was refused: %v", mode, err)
 		}
 	}
 
 	list.ItemOpenMode = ItemOpenMode("window")
 	if err := list.Validate(); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("mode inconnu accepté: %v", err)
+		t.Fatalf("unknown mode was accepted: %v", err)
 	}
 }
 
 func TestOrganizationListValidatesPullRequestClosingStatus(t *testing.T) {
 	list := OrganizationList{
-		OwnerID: "owner", Name: "Développement", Domain: "follow_up_list",
+		OwnerID: "owner", Name: "Development", Domain: "follow_up_list",
 		Visibility: VisibilityPrivate, Version: 1,
 		Statuses: []ListStatus{
 			{ID: "doing", Name: "En cours", Group: StatusActive},
-			{ID: "testing", Name: "À tester", Group: StatusActive},
+			{ID: "testing", Name: "In review", Group: StatusActive},
 		},
 		PullRequestClosingStatusID: "testing",
 	}
 	if err := list.Validate(); err != nil {
-		t.Fatalf("statut de clôture PR existant rejeté: %v", err)
+		t.Fatalf("existing pull request closing status was rejected: %v", err)
 	}
 
 	list.PullRequestClosingStatusID = "missing"
 	if err := list.Validate(); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("statut de clôture PR absent accepté: %v", err)
+		t.Fatalf("missing pull request closing status was accepted: %v", err)
 	}
 }
 
@@ -73,12 +73,12 @@ func TestCustomFieldTypesAndAmountAreTyped(t *testing.T) {
 		Version: 1,
 	}
 	if err := field.Validate(); err != nil {
-		t.Fatalf("champ montant valide rejeté: %v", err)
+		t.Fatalf("valid amount field was rejected: %v", err)
 	}
 
 	field.Type = FieldType("currency")
 	if err := field.Validate(); err == nil {
-		t.Fatal("type de champ inconnu accepté")
+		t.Fatal("unknown field type was accepted")
 	}
 }
 
@@ -87,12 +87,12 @@ func TestCustomFieldChoiceTypesRequireOptions(t *testing.T) {
 		field := FieldDefinition{
 			OwnerID: "owner",
 			ListID:  "list",
-			Name:    "Étiquette",
+			Name:    "Label",
 			Type:    fieldType,
 			Version: 1,
 		}
 		if err := field.Validate(); err == nil {
-			t.Fatalf("le type %q accepte une définition sans choix", fieldType)
+			t.Fatalf("type %q accepted a definition without choices", fieldType)
 		}
 	}
 }
@@ -130,7 +130,7 @@ func TestItemRejectsUncontrolledResourceDomain(t *testing.T) {
 		Resource: &ResourceRef{Domain: "unknown", ID: "42"},
 	}
 	if err := item.Validate(); err == nil {
-		t.Fatal("ressource métier hors périmètre acceptée")
+		t.Fatal("out-of-scope business resource was accepted")
 	}
 }
 
@@ -138,17 +138,17 @@ func TestOrganizationListRejectsCommandAndShortcutCollisions(t *testing.T) {
 	list := OrganizationList{
 		OwnerID: "owner", Name: "Achats", Version: 1, Visibility: VisibilityPrivate,
 		Commands: []ListCommand{
-			{ID: "first", Label: "Créer", Kind: "create-item", ItemType: "purchase", Shortcut: "Alt+N"},
+			{ID: "first", Label: "Create", Kind: "create-item", ItemType: "purchase", Shortcut: "Alt+N"},
 			{ID: "second", Label: "Ouvrir", Kind: "open-list", Shortcut: "alt+n"},
 		},
 	}
 	if err := list.Validate(); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("collision clavier acceptée: %v", err)
+		t.Fatalf("keyboard collision was accepted: %v", err)
 	}
 
-	list.Commands = []ListCommand{{ID: "bad", Label: "Action non déclarée", Kind: "execute-anything"}}
+	list.Commands = []ListCommand{{ID: "bad", Label: "Undeclared action", Kind: "execute-anything"}}
 	if err := list.Validate(); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("commande non autorisée acceptée: %v", err)
+		t.Fatalf("unauthorized command was accepted: %v", err)
 	}
 }
 

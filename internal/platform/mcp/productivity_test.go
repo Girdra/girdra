@@ -201,20 +201,20 @@ func TestProductivityMCPScopesOwnersAndArchiveRestore(t *testing.T) {
 		items:      map[string][]productivity.Item{},
 	}
 	repo.orgLists["achats"] = productivity.OrganizationList{
-		ID: "achats", OwnerID: "owner-a", Name: "Achats", Version: 1,
+		ID: "achats", OwnerID: "owner-a", Name: "Purchases", Version: 1,
 	}
 	service := newProductivityMCP(repo)
 
 	dashboard := callMCPTool(t, service, mcpauth.Token{Subject: "owner-a", Scopes: []string{mcpauth.ScopeWrite}},
 		"girdra_create_productivity_dashboard",
-		`{"name":"Achats","listIds":["achats"],"widgets":[{"id":"count","title":"Éléments","kind":"count"}]}`)
+		`{"name":"Purchases","listIds":["achats"],"widgets":[{"id":"count","title":"Items","kind":"count"}]}`)
 	if strings.Contains(dashboard, "isError") || len(repo.dashboards) != 1 {
 		t.Fatalf("dashboard create failed: %s", dashboard)
 	}
 
 	dashboardList := callMCPTool(t, service, mcpauth.Token{Subject: "owner-a", Scopes: []string{mcpauth.ScopeRead}},
 		"girdra_list_productivity_dashboards", `{}`)
-	if strings.Contains(dashboardList, "isError") || !strings.Contains(dashboardList, "Achats") {
+	if strings.Contains(dashboardList, "isError") || !strings.Contains(dashboardList, "Purchases") {
 		t.Fatalf("dashboard list failed: %s", dashboardList)
 	}
 
@@ -272,9 +272,9 @@ func TestProductivityMCPScopesOwnersAndArchiveRestore(t *testing.T) {
 		service,
 		mcpauth.Token{Subject: "owner-a", Scopes: []string{mcpauth.ScopeRead}},
 		"girdra_create_saved_view",
-		`{"name":"Achats","domain":"purchases","filters":{},"sort":"","groupBy":"","density":"compact"}`,
+		`{"name":"Purchases","domain":"purchases","filters":{},"sort":"","groupBy":"","density":"compact"}`,
 	)
-	if !strings.Contains(denied, "autorisation girdra.write requise") {
+	if !strings.Contains(denied, "scope girdra.write required") {
 		t.Fatalf("write scope was not enforced: %s", denied)
 	}
 
@@ -283,7 +283,7 @@ func TestProductivityMCPScopesOwnersAndArchiveRestore(t *testing.T) {
 		service,
 		mcpauth.Token{Subject: "owner-a", Scopes: []string{mcpauth.ScopeWrite}},
 		"girdra_create_follow_up_list",
-		`{"name":"À faire","description":"","domain":"purchases","order":1,"resources":[{"domain":"purchases","id":"purchase-1"}]}`,
+		`{"name":"To do","description":"","domain":"purchases","order":1,"resources":[{"domain":"purchases","id":"purchase-1"}]}`,
 	)
 	if strings.Contains(created, "isError") {
 		t.Fatalf("create failed: %s", created)

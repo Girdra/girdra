@@ -128,7 +128,7 @@ func TestNotifyOccurrenceReplayCreatesOnlyOneNotification(t *testing.T) {
 	event := RecurrenceOccurrence{
 		RuleID: "rule-1", OccurrenceAt: now.Add(-time.Hour), DueAt: now.Add(-time.Hour),
 		UserID: "owner@example.com", WorkspaceID: "workspace-1", ItemID: "item-1",
-		Title: "Échéance", Body: "À faire", Route: "/lists",
+		Title: "Due date", Body: "To do", Route: "/lists",
 	}
 
 	first, err := service.NotifyOccurrence(context.Background(), event)
@@ -162,7 +162,7 @@ func TestNotifyOccurrenceWaitsForDueDateAndSnooze(t *testing.T) {
 	event := RecurrenceOccurrence{
 		RuleID: "rule-1", OccurrenceAt: now, DueAt: now.Add(time.Hour), UserID: "owner@example.com",
 		WorkspaceID: "workspace-1", ItemID: "item-1",
-		Title: "Échéance", Body: "À faire",
+		Title: "Due date", Body: "To do",
 	}
 
 	value, err := service.NotifyOccurrence(context.Background(), event)
@@ -189,7 +189,7 @@ func TestNotifyOccurrenceCreatesNotificationForMissedDeadline(t *testing.T) {
 		RuleID: "rule-1", OccurrenceAt: now.Add(-48 * time.Hour),
 		DueAt: now.Add(-24 * time.Hour), UserID: "owner@example.com",
 		WorkspaceID: "workspace-1", ItemID: "item-1",
-		Title: "Échéance manquée", Body: "À faire",
+		Title: "Missed due date", Body: "To do",
 	})
 	if err != nil {
 		t.Fatalf("notify missed deadline: %v", err)
@@ -208,7 +208,7 @@ func TestNotifyInboxEventIsIdempotentAndKeepsItemContext(t *testing.T) {
 		SourceEventID: "comment:42:mention:owner@example.com",
 		UserID:        "OWNER@example.com", Type: "mention", WorkspaceID: "workspace-1",
 		ItemID: "item-1", Context: map[string]string{"listId": "list-1"},
-		Title: "Mention", Body: "Vous avez été mentionné", Route: "/lists?itemId=item-1",
+		Title: "Mention", Body: "You were mentioned", Route: "/lists?itemId=item-1",
 		CreatedAt: now,
 	}
 
@@ -240,7 +240,7 @@ func TestNotifyInboxEventClassifiesChangesAsOther(t *testing.T) {
 	for _, eventType := range []string{"status.changed", "field.changed", "assignee.changed", "share", "reaction", "follower.added"} {
 		value, err := service.NotifyInboxEvent(context.Background(), InboxEvent{
 			SourceEventID: "event-" + eventType, UserID: "owner@example.com",
-			Type: eventType, WorkspaceID: "workspace-1", ItemID: "item-1", Title: "Activité", Body: "Contexte",
+			Type: eventType, WorkspaceID: "workspace-1", ItemID: "item-1", Title: "Activity", Body: "Context",
 		})
 		if err != nil {
 			t.Fatalf("%s: %v", eventType, err)

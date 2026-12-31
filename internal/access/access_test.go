@@ -121,17 +121,16 @@ func (m members) Get(_ context.Context, id string) (household.Member, error) {
 	return value, nil
 }
 
-// hierarchy is "Maison" › "Travaux" › "Chantier", plus "Courses" directly in
-// "Maison", and a separate space "Bureau" with "Impôts".
+// The hierarchy is “Home” › “Work” › “Project”, with “Shopping” directly in “Home” and a separate “Office” space for “Taxes”.
 type hierarchy struct{}
 
 var (
-	spaces  = []productivity.Space{{ID: "maison", Name: "Maison"}, {ID: "bureau", Name: "Bureau"}}
-	folders = []productivity.Folder{{ID: "travaux", SpaceID: "maison", Name: "Travaux"}}
+	spaces  = []productivity.Space{{ID: "maison", Name: "Home"}, {ID: "bureau", Name: "Office"}}
+	folders = []productivity.Folder{{ID: "travaux", SpaceID: "maison", Name: "Work"}}
 	lists   = []productivity.OrganizationList{
-		{ID: "chantier", SpaceID: "maison", FolderID: "travaux", Name: "Chantier"},
-		{ID: "courses", SpaceID: "maison", Name: "Courses"},
-		{ID: "impots", SpaceID: "bureau", Name: "Impôts"},
+		{ID: "chantier", SpaceID: "maison", FolderID: "travaux", Name: "Project"},
+		{ID: "courses", SpaceID: "maison", Name: "Shopping"},
+		{ID: "impots", SpaceID: "bureau", Name: "Taxes"},
 	}
 	amount = int64(1200)
 	items  = []productivity.Item{
@@ -481,7 +480,7 @@ var savedViews = views{
 		Configuration: &productivity.ViewConfiguration{Kind: productivity.ViewList, ListIDs: []string{"courses"}},
 	},
 	"model": {
-		ID: "model", Name: "Modèle", Location: &productivity.ViewLocation{Level: productivity.ViewLocationTemplate},
+		ID: "model", Name: "Template", Location: &productivity.ViewLocation{Level: productivity.ViewLocationTemplate},
 		Configuration: &productivity.ViewConfiguration{Kind: productivity.ViewList},
 	},
 }
@@ -561,7 +560,7 @@ func TestOnlyListViewsCanBeShared(t *testing.T) {
 	share(t, service, "camille", access.LevelList, "chantier", access.PermissionRead)
 
 	entries, err = service.ListForResource(asOwner(), access.LevelView, "devis-view")
-	if err != nil || len(entries) != 1 || !entries[0].Inherited || entries[0].SourceName != "Chantier" {
+	if err != nil || len(entries) != 1 || !entries[0].Inherited || entries[0].SourceName != "Project" {
 		t.Fatalf("the list share should show as inherited on its views: %+v, %v", entries, err)
 	}
 }

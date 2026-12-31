@@ -11,13 +11,14 @@ import (
 	"testing"
 	"time"
 
+	"go.uber.org/zap"
+
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/itemcompletion"
 	"girdra.dev/girdra/internal/platform/auth"
 	"girdra.dev/girdra/internal/platform/config"
 	"girdra.dev/girdra/internal/productivity"
 	"girdra.dev/girdra/internal/settings"
-	"go.uber.org/zap"
 )
 
 func TestOrganizationHTTPViewTotalsAreScopedToActiveListItems(t *testing.T) {
@@ -27,15 +28,15 @@ func TestOrganizationHTTPViewTotalsAreScopedToActiveListItems(t *testing.T) {
 	one, two, other := int64(1250), int64(250), int64(9000)
 	repo.lists["list-1"] = productivity.OrganizationList{ID: "list-1", OwnerID: "development@local"}
 	repo.items["one"] = productivity.Item{
-		ID: "one", ListID: "list-1", OwnerID: "development@local", Status: "À faire",
+		ID: "one", ListID: "list-1", OwnerID: "development@local", Status: "To do",
 		Fields: map[string]productivity.CustomValue{"price": {Type: productivity.FieldAmount, Amount: &one}},
 	}
 	repo.items["two"] = productivity.Item{
-		ID: "two", ListID: "list-1", OwnerID: "development@local", Status: "À faire",
+		ID: "two", ListID: "list-1", OwnerID: "development@local", Status: "To do",
 		Fields: map[string]productivity.CustomValue{"price": {Type: productivity.FieldAmount, Amount: &two}},
 	}
 	repo.items["elsewhere"] = productivity.Item{
-		ID: "elsewhere", ListID: "other-list", OwnerID: "development@local", Status: "À faire",
+		ID: "elsewhere", ListID: "other-list", OwnerID: "development@local", Status: "To do",
 		Fields: map[string]productivity.CustomValue{"price": {Type: productivity.FieldAmount, Amount: &other}},
 	}
 
@@ -63,7 +64,7 @@ func TestOrganizationHTTPViewTotalsAreScopedToActiveListItems(t *testing.T) {
 		t.Fatalf("total = %+v", total)
 	}
 
-	if total := result.Groups["À faire"]["field:price"]; total.SumCents != 1500 || total.Count != 2 {
+	if total := result.Groups["To do"]["field:price"]; total.SumCents != 1500 || total.Count != 2 {
 		t.Fatalf("group total = %+v", total)
 	}
 }
@@ -79,13 +80,13 @@ func TestOrganizationHTTPCompletesGenericItem(t *testing.T) {
 		OwnerID: "development@local",
 		Version: 1,
 		Statuses: []productivity.ListStatus{
-			{Name: "À faire", Group: productivity.StatusActive},
-			{Name: "Terminé", Group: productivity.StatusDone},
+			{Name: "To do", Group: productivity.StatusActive},
+			{Name: "Done", Group: productivity.StatusDone},
 		},
 	}
 	repo.items["item-1"] = productivity.Item{
 		ID: "item-1", ListID: "list-1", OwnerID: "development@local",
-		Type: "Tâche", Title: "Nettoyer le filtre", Status: "À faire",
+		Type: "Task", Title: "Clear the filter", Status: "To do",
 		Version: 1, CreatedAt: now, UpdatedAt: now,
 	}
 
@@ -109,7 +110,7 @@ func TestOrganizationHTTPCompletesGenericItem(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if result.Status != "Terminé" || result.CompletedAt == nil || result.Version != 2 {
+	if result.Status != "Done" || result.CompletedAt == nil || result.Version != 2 {
 		t.Fatalf("unexpected completion response: %+v", result)
 	}
 }
@@ -129,11 +130,11 @@ func TestOrganizationHTTPUpdatesPullRequestClosingStatus(t *testing.T) {
 	defer server.Close()
 
 	repo.lists["list-1"] = productivity.OrganizationList{
-		ID: "list-1", OwnerID: "development@local", Name: "Développement",
+		ID: "list-1", OwnerID: "development@local", Name: "Development",
 		Domain: "follow_up_list", Visibility: productivity.VisibilityPrivate, Version: 1,
 		Statuses: []productivity.ListStatus{
 			{ID: "doing", Name: "In progress", Group: productivity.StatusActive},
-			{ID: "testing", Name: "À tester", Group: productivity.StatusActive},
+			{ID: "testing", Name: "In review", Group: productivity.StatusActive},
 		},
 	}
 
@@ -141,7 +142,7 @@ func TestOrganizationHTTPUpdatesPullRequestClosingStatus(t *testing.T) {
 		http.MethodPut,
 		server.URL+"/api/v1/lists/list-1",
 		strings.NewReader(
-			`{"name":"Développement","description":"","domain":"follow_up_list","icon":"","color":"","visibility":"private","sharedWith":[],"pullRequestClosingStatusId":"testing","version":1}`,
+			`{"name":"Development","description":"","domain":"follow_up_list","icon":"","color":"","visibility":"private","sharedWith":[],"pullRequestClosingStatusId":"testing","version":1}`,
 		),
 	)
 	if err != nil {
@@ -167,7 +168,7 @@ func TestOrganizationHTTPUpdatesPullRequestClosingStatus(t *testing.T) {
 	}
 
 	if result.PullRequestClosingStatusID != "testing" || result.Version != 2 {
-		t.Fatalf("configuration de clôture PR non retournée: %+v", result)
+		t.Fatalf("pull request closing configuration was not returned: %+v", result)
 	}
 }
 
@@ -205,10 +206,10 @@ func TestRelationChoicesSupportGenericItems(t *testing.T) {
 	}
 	repo.items["boiler"] = productivity.Item{
 		ID: "boiler", PublicID: "HS-000123", OwnerID: "development@local", ListID: "inventory",
-		Title: "Chaudière", Type: "task", Version: 1,
+		Title: "Boiler", Type: "task", Version: 1,
 	}
 
-	response, err := server.Client().Get(server.URL + "/api/v1/relation-choices?domain=item&q=chaudi%C3%A8re")
+	response, err := server.Client().Get(server.URL + "/api/v1/relation-choices?domain=item&q=boiler")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +239,7 @@ func TestRelationChoicesSupportGenericItems(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(choices) != 1 || !strings.Contains(choices[0].Label, "Chaudière") {
+	if len(choices) != 1 || !strings.Contains(choices[0].Label, "Boiler") {
 		t.Fatalf("recherche par identifiant public = %+v", choices)
 	}
 }
@@ -444,7 +445,7 @@ func (organizationHTTPSourceResolver) ResolveSource(
 	ref productivity.ResourceRef,
 ) (productivity.ResolvedSource, error) {
 	if ref.ID == "archived" {
-		return productivity.ResolvedSource{Available: true, Archived: true, Title: "Archivé"}, nil
+		return productivity.ResolvedSource{Available: true, Archived: true, Title: "Archived"}, nil
 	}
 
 	if ref.ID == "missing" {
@@ -455,7 +456,7 @@ func (organizationHTTPSourceResolver) ResolveSource(
 	occurredAt := time.Date(2026, time.March, 4, 12, 0, 0, 0, time.UTC)
 
 	return productivity.ResolvedSource{
-		Available: true, Title: "Titre métier courant", Amount: &amount, Date: &occurredAt,
+		Available: true, Title: "Current business title", Amount: &amount, Date: &occurredAt,
 	}, nil
 }
 
@@ -837,7 +838,7 @@ func TestOrganizationHTTPBulkUpdateAppliesOnePatchToVersionedSelection(t *testin
 
 	itemIDs := make([]string, 0, 2)
 
-	for _, title := range []string{"Premier", "Deuxième"} {
+	for _, title := range []string{"First", "Second"} {
 		response, createErr := client.Post(
 			server.URL+"/api/v1/items?listId="+list.ID,
 			"application/json",
@@ -944,7 +945,7 @@ func TestOrganizationHTTPCRUDArchiveRestoreAndIsolation(t *testing.T) {
 	}
 
 	if len(listBody.Commands) != 1 || listBody.Commands[0].Kind != "open-list" {
-		t.Fatalf("commandes non persistées/lues via REST: %+v", listBody.Commands)
+		t.Fatalf("commands were not persisted/read through REST: %+v", listBody.Commands)
 	}
 
 	update, err := http.NewRequest(
@@ -977,7 +978,7 @@ func TestOrganizationHTTPCRUDArchiveRestoreAndIsolation(t *testing.T) {
 	_ = response.Body.Close()
 
 	if listBody.Version != 2 || listBody.Commands[0].Shortcut != "alt+n" {
-		t.Fatalf("commande/version après modification REST: %+v", listBody)
+		t.Fatalf("command/version after REST update: %+v", listBody)
 	}
 
 	response, err = client.Get(server.URL + "/api/v1/lists")
@@ -1065,7 +1066,7 @@ func TestOrganizationHTTPCRUDArchiveRestoreAndIsolation(t *testing.T) {
 	response, err = client.Post(
 		server.URL+"/api/v1/items?listId="+listBody.ID,
 		"application/json",
-		strings.NewReader(`{"type":"task","title":"Sous-tâche"}`),
+		strings.NewReader(`{"type":"task","title":"Sub-item"}`),
 	)
 	if err != nil || response.StatusCode != http.StatusOK {
 		t.Fatalf("create child status=%v err=%v", response.StatusCode, err)
@@ -1166,7 +1167,7 @@ func TestOrganizationHTTPCRUDArchiveRestoreAndIsolation(t *testing.T) {
 	}
 
 	if resolvedTarget == nil || resolvedTarget.Source == nil ||
-		!resolvedTarget.Source.Available || resolvedTarget.Source.Title != "Titre métier courant" {
+		!resolvedTarget.Source.Available || resolvedTarget.Source.Title != "Current business title" {
 		t.Fatalf("HTTP source resolution missing or stale: %+v", resolvedItems)
 	}
 
@@ -1250,7 +1251,7 @@ func TestOrganizationHTTPCRUDArchiveRestoreAndIsolation(t *testing.T) {
 	for _, readItem := range readItems {
 		if readItem.Resource != nil && readItem.Resource.ID == "purchase-1" &&
 			readItem.Source != nil && readItem.Source.Available &&
-			readItem.Source.Title == "Titre métier courant" {
+			readItem.Source.Title == "Current business title" {
 			purchaseItemResolved = true
 		}
 	}
@@ -1485,7 +1486,7 @@ func TestOrganizationHTTPReplaysItemCreationWithIdempotencyKey(t *testing.T) {
 		response, err := server.Client().Post(
 			server.URL+"/api/v1/items?listId="+list.ID,
 			"application/json",
-			strings.NewReader(`{"type":"Tâche","title":"Réviser la chaudière","idempotencyKey":"maintenance-plan-1"}`),
+			strings.NewReader(`{"type":"Task","title":"Review the boiler","idempotencyKey":"maintenance-plan-1"}`),
 		)
 		if err != nil {
 			t.Fatal(err)
@@ -1506,7 +1507,7 @@ func TestOrganizationHTTPReplaysItemCreationWithIdempotencyKey(t *testing.T) {
 	if (firstStatus != http.StatusOK && firstStatus != http.StatusCreated) ||
 		secondStatus != firstStatus || replay.ID != first.ID || len(repo.items) != 1 {
 		t.Fatalf(
-			"rejeu non idempotent: premier statut=%d, second statut=%d, premier=%+v, rejeu=%+v, stockés=%d",
+			"replay is not idempotent: first status=%d, second status=%d, first=%+v, replay=%+v, stored=%d",
 			firstStatus,
 			secondStatus,
 			first,
@@ -1541,24 +1542,24 @@ func TestOrganizationHTTPRejectsIdempotencyKeyCollision(t *testing.T) {
 		return response.StatusCode
 	}
 
-	first := `{"type":"task","title":"Acheter du lait","description":"entier","fields":{"prix":{"type":"amount","amount":250}},"idempotencyKey":"offline-create-1"}`
+	first := `{"type":"task","title":"Buy milk","description":"entier","fields":{"price":{"type":"amount","amount":250}},"idempotencyKey":"offline-create-1"}`
 	if status := post(first); status != http.StatusCreated && status != http.StatusOK {
-		t.Fatalf("création initiale status=%d", status)
+		t.Fatalf("initial creation status=%d", status)
 	}
 
-	collision := `{"type":"task","title":"Acheter du lait","description":"demi-écrémé","fields":{"prix":{"type":"amount","amount":275}},"idempotencyKey":"offline-create-1"}`
+	collision := `{"type":"task","title":"Buy milk","description":"semi-skimmed","fields":{"price":{"type":"amount","amount":275}},"idempotencyKey":"offline-create-1"}`
 	if status := post(collision); status != http.StatusConflict {
-		t.Fatalf("collision de clé status=%d, attendu 409", status)
+		t.Fatalf("key collision status=%d, want 409", status)
 	}
 
 	if len(repo.items) != 1 {
-		t.Fatalf("la collision a créé un item en double: %d", len(repo.items))
+		t.Fatalf("the collision created a duplicate item: %d", len(repo.items))
 	}
 
 	for _, item := range repo.items {
-		if item.Description != "entier" || item.Fields["prix"].Amount == nil ||
-			*item.Fields["prix"].Amount != 250 {
-			t.Fatalf("la collision a modifié l’intention initiale: %+v", item)
+		if item.Description != "entier" || item.Fields["price"].Amount == nil ||
+			*item.Fields["price"].Amount != 250 {
+			t.Fatalf("the collision changed the original intent: %+v", item)
 		}
 	}
 }
@@ -1572,7 +1573,7 @@ func TestOrganizationHTTPRejectsConcurrentIdempotencyKeyCollision(t *testing.T) 
 	}
 	repo.lists[list.ID] = list
 	originalIntent := organizationItemCreateBody{
-		Type: "task", Title: "Acheter du lait", Description: "entier",
+		Type: "task", Title: "Buy milk", Description: "entier",
 		IdempotencyKey: "concurrent-offline-create",
 	}
 
@@ -1595,7 +1596,7 @@ func TestOrganizationHTTPRejectsConcurrentIdempotencyKeyCollision(t *testing.T) 
 		server.URL+"/api/v1/items?listId="+list.ID,
 		"application/json",
 		strings.NewReader(
-			`{"type":"task","title":"Acheter du lait","description":"demi-écrémé","idempotencyKey":"concurrent-offline-create"}`,
+			`{"type":"task","title":"Buy milk","description":"semi-skimmed","idempotencyKey":"concurrent-offline-create"}`,
 		),
 	)
 	if err != nil {
@@ -1604,11 +1605,11 @@ func TestOrganizationHTTPRejectsConcurrentIdempotencyKeyCollision(t *testing.T) 
 	defer func() { _ = response.Body.Close() }()
 
 	if response.StatusCode != http.StatusConflict {
-		t.Fatalf("collision après course concurrente status=%d, attendu 409", response.StatusCode)
+		t.Fatalf("collision after concurrent race: status=%d, want 409", response.StatusCode)
 	}
 
 	if len(repo.items) != 1 || repo.items["item-1"].Description != "entier" {
-		t.Fatalf("la collision concurrente a modifié l’item existant: %+v", repo.items)
+		t.Fatalf("the concurrent collision changed the existing item: %+v", repo.items)
 	}
 }
 
@@ -1616,9 +1617,9 @@ func TestOrganizationItemCreateFingerprintBindsAllCreateIntentFields(t *testing.
 	amount := int64(250)
 	changedAmount := int64(275)
 	base := organizationItemCreateBody{
-		Type: "task", Title: "Acheter du lait", Description: "entier",
+		Type: "task", Title: "Buy milk", Description: "entier",
 		Fields: map[string]productivity.CustomValue{
-			"prix": {Type: "amount", Amount: &amount},
+			"price": {Type: "amount", Amount: &amount},
 		},
 	}
 
@@ -1634,12 +1635,12 @@ func TestOrganizationItemCreateFingerprintBindsAllCreateIntentFields(t *testing.
 
 	changed := []organizationItemCreateBody{
 		{Type: "bug", Title: base.Title, Description: base.Description, Fields: base.Fields},
-		{Type: base.Type, Title: base.Title, Description: "demi-écrémé", Fields: base.Fields},
+		{Type: base.Type, Title: base.Title, Description: "semi-skimmed", Fields: base.Fields},
 		{Type: base.Type, Title: "Acheter du beurre", Description: base.Description, Fields: base.Fields},
 		{
 			Type: base.Type, Title: base.Title, Description: base.Description,
 			Fields: map[string]productivity.CustomValue{
-				"prix": {Type: "amount", Amount: &changedAmount},
+				"price": {Type: "amount", Amount: &changedAmount},
 			},
 		},
 		{
@@ -1670,7 +1671,7 @@ func TestOrganizationHTTPOfflineReplayRejectsStaleItemVersion(t *testing.T) {
 	}
 	repo.items["item-1"] = productivity.Item{
 		ID: "item-1", ListID: "list-1", OwnerID: "development@local",
-		Type: "task", Title: "Acheter du lait", Fields: map[string]productivity.CustomValue{},
+		Type: "task", Title: "Buy milk", Fields: map[string]productivity.CustomValue{},
 		ShowPullRequestBadge: true, Version: 1, CreatedAt: now, UpdatedAt: now,
 	}
 
@@ -1700,16 +1701,16 @@ func TestOrganizationHTTPOfflineReplayRejectsStaleItemVersion(t *testing.T) {
 		return response.StatusCode
 	}
 
-	if status := put("Acheter du lait bio"); status != http.StatusOK {
-		t.Fatalf("première mise à jour versionnée: statut=%d", status)
+	if status := put("Buy milk bio"); status != http.StatusOK {
+		t.Fatalf("first versioned update: status=%d", status)
 	}
 
-	if status := put("Acheter du lait entier"); status != http.StatusConflict {
-		t.Fatalf("rejeu hors ligne avec version obsolète: statut=%d, attendu 409", status)
+	if status := put("Buy milk entier"); status != http.StatusConflict {
+		t.Fatalf("offline replay with stale version: status=%d, want 409", status)
 	}
 
-	if got := repo.items["item-1"]; got.Title != "Acheter du lait bio" || got.Version != 2 {
-		t.Fatalf("la mise à jour en conflit a écrasé la version courante: %+v", got)
+	if got := repo.items["item-1"]; got.Title != "Buy milk bio" || got.Version != 2 {
+		t.Fatalf("the conflicting update overwrote the current version: %+v", got)
 	}
 }
 
@@ -2026,7 +2027,7 @@ func TestOrganizationHTTPHierarchyLifecycle(t *testing.T) {
 	if got := call(
 		http.MethodPost,
 		"/api/v1/lists",
-		`{"name":"Liste conservée","folderId":"`+folder.ID+`"}`,
+		`{"name":"Preserved list","folderId":"`+folder.ID+`"}`,
 		&descendant,
 	); got != http.StatusOK {
 		t.Fatalf("create descendant list = %d", got)
@@ -2213,7 +2214,7 @@ func TestOrganizationHTTPStatusesDefaultsEditingAndItemRank(t *testing.T) {
 
 	if len(list.Statuses) != 3 || list.Statuses[0].Name != "Not started" ||
 		list.Statuses[2].Name != "Closed" || list.Statuses[2].Group != productivity.StatusClosed {
-		t.Fatalf("une liste sans statut propre doit exposer les statuts par défaut: %+v", list.Statuses)
+		t.Fatalf("a list without its own statuses must expose the default statuses: %+v", list.Statuses)
 	}
 
 	var first, second struct {
@@ -2231,7 +2232,7 @@ func TestOrganizationHTTPStatusesDefaultsEditingAndItemRank(t *testing.T) {
 	call(http.MethodPost, "/api/v1/items?listId="+list.ID, `{"type":"task","title":"Poser"}`, &second)
 
 	if first.Order == 0 || second.Order <= first.Order {
-		t.Fatalf("le rang doit croître à la création: %d puis %d", first.Order, second.Order)
+		t.Fatalf("rank must increase on creation: %d then %d", first.Order, second.Order)
 	}
 
 	var edited organizationListBody
@@ -2239,27 +2240,27 @@ func TestOrganizationHTTPStatusesDefaultsEditingAndItemRank(t *testing.T) {
 		http.MethodPut,
 		"/api/v1/lists/"+list.ID,
 		`{"name":"Travaux","description":"","domain":"follow_up_list","icon":"","color":"","visibility":"private","sharedWith":[],`+
-			`"statuses":[{"id":"`+list.Statuses[0].ID+`","name":"Idée","color":"gray","group":"active"},`+
-			`{"id":"`+list.Statuses[1].ID+`","name":"En route","color":"blue","group":"active"},{"name":"Livré","group":"done"}],"version":1}`,
+			`"statuses":[{"id":"`+list.Statuses[0].ID+`","name":"Idea","color":"gray","group":"active"},`+
+			`{"id":"`+list.Statuses[1].ID+`","name":"In progress","color":"blue","group":"active"},{"name":"Delivered","group":"done"}],"version":1}`,
 		&edited,
 	); got != http.StatusOK {
 		t.Fatalf("update statuses = %d", got)
 	}
 
-	if len(edited.Statuses) != 3 || edited.Statuses[2].ID == "" || edited.Statuses[1].Name != "En route" {
-		t.Fatalf("statuts modifiés inattendus: %+v", edited.Statuses)
+	if len(edited.Statuses) != 3 || edited.Statuses[2].ID == "" || edited.Statuses[1].Name != "In progress" {
+		t.Fatalf("unexpected updated statuses: %+v", edited.Statuses)
 	}
 
 	renamed := false
 
 	for _, item := range repo.items {
 		if item.ListID == list.ID && item.Title == "Peindre" {
-			renamed = item.Status == "En route"
+			renamed = item.Status == "In progress"
 		}
 	}
 
 	if !renamed {
-		t.Fatal("l'élément du statut renommé doit suivre le nouveau nom")
+		t.Fatal("the item’s status must follow the renamed status")
 	}
 
 	if got := call(
@@ -2313,7 +2314,7 @@ func TestOrganizationHTTPChecklistsAreKeptAndExposeProgress(t *testing.T) {
 
 	status, raw := put(
 		`{"listId":"list-1","type":"task","title":"Entretien","description":"","status":"","order":0,"dueAt":null,"completedAt":null,"owner":"","fields":{},` +
-			`"checklists":[{"name":"Chaudière","entries":[{"text":"Purger","checked":true},{"text":"Filtre"},{"text":"Joint"}]}],"version":1}`,
+			`"checklists":[{"name":"Boiler","entries":[{"text":"Drain","checked":true},{"text":"Filter"},{"text":"Seal"}]}],"version":1}`,
 	)
 	if status != http.StatusOK {
 		t.Fatalf("status=%d body=%s", status, raw)
@@ -2326,7 +2327,7 @@ func TestOrganizationHTTPChecklistsAreKeptAndExposeProgress(t *testing.T) {
 
 	if len(saved.Checklists) != 1 || saved.Checklists[0].Entries[0].ID == "" || saved.ChecklistProgress == nil ||
 		*saved.ChecklistProgress != (productivity.ChecklistProgress{Done: 1, Total: 3}) {
-		t.Fatalf("checklist non enregistrée: %s", raw)
+		t.Fatalf("checklist was not saved: %s", raw)
 	}
 
 	status, raw = put(
@@ -2342,7 +2343,7 @@ func TestOrganizationHTTPChecklistsAreKeptAndExposeProgress(t *testing.T) {
 	}
 
 	if len(kept.Checklists) != 1 || kept.ChecklistProgress == nil || kept.ChecklistProgress.Total != 3 {
-		t.Fatalf("une modification sans checklist les a effacées: %s", raw)
+		t.Fatalf("an update without a checklist cleared them: %s", raw)
 	}
 }
 
@@ -2355,11 +2356,11 @@ func TestOrganizationHTTPRejectsUnknownItemStatus(t *testing.T) {
 	}
 	repo.items["item-1"] = productivity.Item{
 		ID: "item-1", ListID: "list-1", OwnerID: "development@local",
-		Type: "task", Title: "Travail", Status: "In progress", Version: 1,
+		Type: "task", Title: "Work", Status: "In progress", Version: 1,
 	}
 
 	request, err := http.NewRequest(http.MethodPut, server.URL+"/api/v1/items/item-1",
-		strings.NewReader(`{"listId":"list-1","type":"task","title":"Travail","status":"À tester","version":1}`))
+		strings.NewReader(`{"listId":"list-1","type":"task","title":"Work","status":"In review","version":1}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2378,7 +2379,7 @@ func TestOrganizationHTTPRejectsUnknownItemStatus(t *testing.T) {
 	}
 
 	if item := repo.items["item-1"]; item.Status != "In progress" || item.Version != 1 {
-		t.Fatalf("élément modifié malgré le refus : %+v", item)
+		t.Fatalf("item changed despite the refusal: %+v", item)
 	}
 }
 
@@ -2392,7 +2393,7 @@ func TestOrganizationHTTPSummaryListOmitsDescriptionsAndUpdateKeepsThem(t *testi
 	}
 	repo.items["item-1"] = productivity.Item{
 		ID: "item-1", ListID: "list-1", OwnerID: "development@local", Type: "task",
-		Title: "Carte", Description: "Longue description", Fields: map[string]productivity.CustomValue{},
+		Title: "Carte", Description: "Long description", Fields: map[string]productivity.CustomValue{},
 		ShowPullRequestBadge: true, Version: 1, CreatedAt: now, UpdatedAt: now,
 	}
 
@@ -2415,12 +2416,12 @@ func TestOrganizationHTTPSummaryListOmitsDescriptionsAndUpdateKeepsThem(t *testi
 		return items
 	}
 
-	if items := list(""); len(items) != 1 || items[0].Description != "Longue description" {
-		t.Fatalf("la liste complète doit garder la description: %+v", items)
+	if items := list(""); len(items) != 1 || items[0].Description != "Long description" {
+		t.Fatalf("full list must retain the description: %+v", items)
 	}
 
 	if items := list("&summary=true"); len(items) != 1 || items[0].Description != "" || items[0].Title != "Carte" {
-		t.Fatalf("la liste allégée doit omettre seulement la description: %+v", items)
+		t.Fatalf("compact list must omit only the description: %+v", items)
 	}
 
 	put := func(body string) organizationItemBody {
@@ -2451,14 +2452,14 @@ func TestOrganizationHTTPSummaryListOmitsDescriptionsAndUpdateKeepsThem(t *testi
 	}
 
 	renamed := put(
-		`{"listId":"list-1","type":"task","title":"Renommée","status":"","order":0,"dueAt":null,"completedAt":null,"owner":"","fields":{},"version":1}`,
+		`{"listId":"list-1","type":"task","title":"Renamed","status":"","order":0,"dueAt":null,"completedAt":null,"owner":"","fields":{},"version":1}`,
 	)
-	if renamed.Description != "Longue description" || renamed.Title != "Renommée" {
-		t.Fatalf("une description absente doit être conservée: %+v", renamed)
+	if renamed.Description != "Long description" || renamed.Title != "Renamed" {
+		t.Fatalf("an omitted description must be preserved: %+v", renamed)
 	}
 
 	cleared := put(
-		`{"listId":"list-1","type":"task","title":"Renommée","description":"","status":"","order":0,"dueAt":null,"completedAt":null,"owner":"","fields":{},"version":2}`,
+		`{"listId":"list-1","type":"task","title":"Renamed","description":"","status":"","order":0,"dueAt":null,"completedAt":null,"owner":"","fields":{},"version":2}`,
 	)
 	if cleared.Description != "" {
 		t.Fatalf("une description vide doit rester un effacement explicite: %+v", cleared)

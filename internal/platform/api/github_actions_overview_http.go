@@ -7,10 +7,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 	platformgithub "girdra.dev/girdra/internal/platform/github"
-	"github.com/danielgtaylor/huma/v2"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 const (
@@ -54,16 +57,21 @@ type githubNextRunDTO struct {
 }
 
 type githubActionsOverviewDTO struct {
-	Repository string                `json:"repository"`
-	Source     string                `json:"source"               enum:"local,webhooks"`
-	SyncedAt   string                `json:"syncedAt,omitempty"`
-	WorkflowID int64                 `json:"workflowId,omitempty"`
-	Workflows  []githubWorkflowDTO   `json:"workflows"`
-	Current    *githubActionRunDTO   `json:"current,omitempty"`
-	Progress   *githubRunProgressDTO `json:"progress,omitempty"`
-	Latest     *githubActionRunDTO   `json:"latest,omitempty"`
-	Next       *githubNextRunDTO     `json:"next,omitempty"`
-	Warning    string                `json:"warning,omitempty"`
+	Repository    string                `json:"repository"`
+	Source        string                `json:"source"                  enum:"local,webhooks"`
+	SyncedAt      string                `json:"syncedAt,omitempty"`
+	WorkflowID    int64                 `json:"workflowId,omitempty"`
+	Workflows     []githubWorkflowDTO   `json:"workflows"`
+	Current       *githubActionRunDTO   `json:"current,omitempty"`
+	Progress      *githubRunProgressDTO `json:"progress,omitempty"`
+	Latest        *githubActionRunDTO   `json:"latest,omitempty"`
+	Next          *githubNextRunDTO     `json:"next,omitempty"`
+	Warning       string                `json:"warning,omitempty"`
+	WarningDetail *message.Detail       `json:"warningDetail,omitempty"`
+}
+
+func (o *githubActionsOverviewDTO) setWarning(code message.Code) {
+	o.Warning, o.WarningDetail = code.Text(), &message.Detail{Code: code.ID(), Message: code.Text()}
 }
 
 type githubActionsOverviewOutput struct {
@@ -95,22 +103,25 @@ func (h *Handler) githubActionsTarget(
 
 	repositoryName := normalizeGitHubRepository(rawRepository)
 	if repositoryName == "" || !connection.AllowsRepository(repositoryName) {
-		return "", connector.Connector{}, "", huma.NewError(
-			http.StatusUnprocessableEntity, "Le dépôt n’est pas autorisé par ce connecteur.",
+		return "", connector.Connector{}, "", httpproblem.New(
+			http.StatusUnprocessableEntity,
+			message.GitHubRepositoryRefused,
 		)
 	}
 
 	mappings, err := decodeGitHubListMappings(connection.Config[githubRepositoryListMappingsConfigKey])
 	if err != nil {
-		return "", connector.Connector{}, "", huma.NewError(
-			http.StatusUnprocessableEntity, "Le mapping GitHub est invalide.",
+		return "", connector.Connector{}, "", httpproblem.New(
+			http.StatusUnprocessableEntity,
+			message.GitHubMappingInvalid,
 		)
 	}
 
 	listID := strings.TrimSpace(rawListID)
 	if listID == "" || mappings[repositoryName] != listID {
-		return "", connector.Connector{}, "", huma.NewError(
-			http.StatusUnprocessableEntity, "Le dépôt n’est pas relié à cette liste.",
+		return "", connector.Connector{}, "", httpproblem.New(
+			http.StatusUnprocessableEntity,
+			message.GitHubRepositoryNotLinked,
 		)
 	}
 
@@ -129,7 +140,7 @@ func (h *Handler) webhookActionRuns(
 ) ([]github.ActionRun, error) {
 	repository, ok := h.githubEvents.(github.ProcessingEventRepository)
 	if !ok {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Journal GitHub indisponible.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubLogUnavailable)
 	}
 
 	var (
@@ -167,7 +178,7 @@ func (h *Handler) getGitHubActionsOverview(
 	}
 
 	if h.githubActions == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Exécutions GitHub indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubRunsUnavailable)
 	}
 
 	catalog, err := h.githubActions.GetWorkflows(ctx, owner, repositoryName)
@@ -197,7 +208,7 @@ func (h *Handler) getGitHubActionsOverview(
 		Workflows: mergeWorkflows(catalog.Workflows, runs), SyncedAt: githubTimeString(catalog.SyncedAt),
 	}
 	if catalog.SyncedAt.IsZero() {
-		result.Warning = "Les workflows n’ont pas encore pu être lus sur GitHub : affichage des exécutions reçues par webhook."
+		result.setWarning(message.GitHubWorkflowsPending)
 	}
 
 	current, latest := github.SelectRuns(runsNewestFirst(runs), in.WorkflowID)
@@ -264,8 +275,9 @@ func (h *Handler) webhookActionsOverview(
 	result := githubActionsOverviewDTO{
 		Repository: repositoryName, WorkflowID: in.WorkflowID, Source: githubOverviewSourceWebhooks,
 		Workflows: workflowsFromRuns(runs),
-		Warning:   "GitHub est injoignable : affichage des dernières exécutions reçues par webhook.",
 	}
+	result.setWarning(message.GitHubUnreachable)
+
 	current, latest := github.SelectRuns(runsNewestFirst(runs), in.WorkflowID)
 	result.Current, result.Latest = actionRunDTOPointer(current), actionRunDTOPointer(latest)
 

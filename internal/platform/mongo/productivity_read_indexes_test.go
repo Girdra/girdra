@@ -1,5 +1,7 @@
 package mongo
 
+// French search text is intentional: the excerpt and highlight must preserve accented content.
+
 import (
 	"reflect"
 	"strings"
@@ -228,10 +230,10 @@ func TestItemCommentCursorRoundTripsStableSortPosition(t *testing.T) {
 	}
 
 	if decoded.ID != "comment-42" || !decoded.CreatedAt.Equal(createdAt) {
-		t.Fatalf("curseur décodé=%+v", decoded)
+		t.Fatalf("decoded cursor = %+v", decoded)
 	}
 
 	if _, err = decodeItemCommentCursor("invalid"); err == nil {
-		t.Fatal("curseur invalide accepté")
+		t.Fatal("invalid cursor was accepted")
 	}
 }

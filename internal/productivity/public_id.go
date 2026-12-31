@@ -1,11 +1,11 @@
 package productivity
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 const (
@@ -26,10 +26,7 @@ var (
 
 func ValidateItemPrefix(prefix string) error {
 	if !itemPrefixPattern.MatchString(prefix) {
-		return fmt.Errorf(
-			"%w: préfixe requis (2 à 10 lettres/chiffres ASCII, première lettre obligatoire, majuscules)",
-			domain.ErrInvalid,
-		)
+		return message.PrefixInvalid.As(domain.ErrInvalid)
 	}
 
 	return nil

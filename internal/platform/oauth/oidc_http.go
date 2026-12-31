@@ -143,7 +143,7 @@ func (h *Handler) oidcAuthorizeGET(c *gin.Context) {
 	person, ok := actor.From(c.Request.Context())
 	if !ok || c.Query("response_type") != oidcResponseTypeCode ||
 		len(request.State) > 1024 {
-		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Requête d’autorisation invalide.")
+		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Invalid authorization request.")
 
 		return
 	}
@@ -157,7 +157,7 @@ func (h *Handler) oidcAuthorizeGET(c *gin.Context) {
 			c, person.Email,
 			strings.TrimPrefix(request.ClientID, "app:"), "failure",
 		) {
-			oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "Le journal de sécurité est indisponible.")
+			oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "The security log is not available.")
 
 			return
 		}
@@ -168,7 +168,7 @@ func (h *Handler) oidcAuthorizeGET(c *gin.Context) {
 	}
 
 	if err != nil || request.Nonce == "" || len(request.Nonce) > 1024 {
-		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Requête d’autorisation invalide.")
+		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Invalid authorization request.")
 
 		return
 	}
@@ -179,7 +179,7 @@ func (h *Handler) oidcAuthorizeGET(c *gin.Context) {
 		Scope: strings.Join(scopes, " "), Nonce: request.Nonce,
 	})
 	if err != nil {
-		oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "Le consentement est indisponible.")
+		oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "The consent is not available.")
 
 		return
 	}
@@ -194,7 +194,7 @@ func (h *Handler) oidcAuthorizeGET(c *gin.Context) {
 func (h *Handler) oidcAuthorizePOST(c *gin.Context) {
 	tx, err := h.sessions.ConsumeConsent(c, c.PostForm("csrf"))
 	if err != nil || !strings.HasPrefix(tx.ClientID, "app:") {
-		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Transaction de consentement invalide.")
+		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Invalid consent transaction.")
 
 		return
 	}
@@ -206,7 +206,7 @@ func (h *Handler) oidcAuthorizePOST(c *gin.Context) {
 
 	destination, err := url.Parse(request.RedirectURI)
 	if err != nil {
-		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "URI de redirection invalide.")
+		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Invalid redirect URI.")
 
 		return
 	}
@@ -217,7 +217,7 @@ func (h *Handler) oidcAuthorizePOST(c *gin.Context) {
 		appKey := strings.TrimPrefix(request.ClientID, "app:")
 		if !h.auditOIDC(c, person.Email, appKey, "started") ||
 			!h.auditOIDC(c, person.Email, appKey, "failure") {
-			oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "Le journal de sécurité est indisponible.")
+			oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "The security log is not available.")
 
 			return
 		}
@@ -229,7 +229,7 @@ func (h *Handler) oidcAuthorizePOST(c *gin.Context) {
 
 	person, ok := actor.From(c.Request.Context())
 	if !ok {
-		oauthError(c, http.StatusUnauthorized, "login_required", "Connexion requise.")
+		oauthError(c, http.StatusUnauthorized, "login_required", "Sign-in required.")
 
 		return
 	}
@@ -243,7 +243,7 @@ func (h *Handler) oidcAuthorizePOST(c *gin.Context) {
 			c, person.Email,
 			strings.TrimPrefix(request.ClientID, "app:"), "failure",
 		) {
-			oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "Le journal de sécurité est indisponible.")
+			oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "The security log is not available.")
 
 			return
 		}
@@ -260,7 +260,7 @@ func (h *Handler) oidcAuthorizePOST(c *gin.Context) {
 	}
 
 	if !h.auditOIDC(c, person.Email, client.Key, "started") {
-		oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "Le journal de sécurité est indisponible.")
+		oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "The security log is not available.")
 
 		return
 	}
@@ -295,21 +295,21 @@ func (h *Handler) oidcToken(c *gin.Context) {
 			c,
 			http.StatusBadRequest,
 			oauthErrorInvalidRequest,
-			"Les paramètres de jeton doivent être envoyés dans le corps.",
+			"Send the token parameters in the body.",
 		)
 
 		return
 	}
 
 	if err := c.Request.ParseForm(); err != nil {
-		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Requête de jeton invalide.")
+		oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Invalid token request.")
 
 		return
 	}
 
 	clientID := c.PostForm("client_id")
 	if !h.auditOIDCClient(c, "oidc.token.issue", clientID, "started") {
-		oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "Le journal de sécurité est indisponible.")
+		oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "The security log is not available.")
 
 		return
 	}
@@ -335,7 +335,7 @@ func (h *Handler) oidcToken(c *gin.Context) {
 
 	if err != nil {
 		_ = h.auditOIDCClient(c, "oidc.token.issue", clientID, "failure")
-		oauthError(c, http.StatusBadRequest, "invalid_grant", "Autorisation invalide ou expirée.")
+		oauthError(c, http.StatusBadRequest, "invalid_grant", "Invalid or expired authorization.")
 
 		return
 	}
@@ -402,7 +402,7 @@ func (h *Handler) oidcRevocations(c *gin.Context) {
 	if raw := c.Query("cursor"); raw != "" {
 		parsed, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil || parsed < 0 {
-			oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Curseur invalide.")
+			oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Invalid cursor.")
 
 			return
 		}
@@ -415,7 +415,7 @@ func (h *Handler) oidcRevocations(c *gin.Context) {
 	if raw := c.Query("limit"); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 1 {
-			oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Limite invalide.")
+			oauthError(c, http.StatusBadRequest, oauthErrorInvalidRequest, "Invalid limit.")
 
 			return
 		}
@@ -425,7 +425,7 @@ func (h *Handler) oidcRevocations(c *gin.Context) {
 
 	page, err := h.oidcProvider.Revocations(c.Request.Context(), clientKey, subject, cursor, limit)
 	if err != nil {
-		oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "Réconciliation indisponible.")
+		oauthError(c, http.StatusServiceUnavailable, oauthErrorServer, "The reconciliation is not available.")
 
 		return
 	}
@@ -447,7 +447,7 @@ func (h *Handler) oidcRevocationAck(c *gin.Context) {
 	)
 	if err != nil {
 		// Do not reveal whether another application owns this event ID.
-		oauthError(c, http.StatusNotFound, oauthErrorInvalidRequest, "Événement introuvable.")
+		oauthError(c, http.StatusNotFound, oauthErrorInvalidRequest, "Event not found.")
 
 		return
 	}
@@ -575,7 +575,7 @@ func (h *Handler) oidcRevoke(c *gin.Context) {
 	if !auditReady {
 		c.AbortWithStatusJSON(
 			http.StatusServiceUnavailable,
-			gin.H{keyError: oauthErrorServer, "error_description": "Le journal de sécurité est indisponible."},
+			gin.H{keyError: oauthErrorServer, "error_description": "The security log is not available."},
 		)
 
 		return
@@ -594,7 +594,7 @@ func (h *Handler) oidcRevoke(c *gin.Context) {
 }
 
 func (h *Handler) oidcAccessDenied(c *gin.Context, clientID string, person actor.Actor) {
-	name := "cette application"
+	name := "this application"
 
 	if strings.HasPrefix(clientID, "app:") {
 		if client, err := h.applications.Get(c.Request.Context(), strings.TrimPrefix(clientID, "app:")); err == nil {
@@ -667,16 +667,16 @@ func oidcRedirectError(c *gin.Context, destination *url.URL, state, code string)
 }
 
 var oidcConsent = template.Must(template.New("oidc-consent").Parse(`<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Autoriser {{.Client}}</title></head>
-<body><main><h1>Autoriser {{.Client}}</h1><p>Cette application demande l’accès suivant :</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Authorize {{.Client}}</title></head>
+<body><main><h1>Authorize {{.Client}}</h1><p>This application asks for the following access:</p>
 <ul>{{range .Scopes}}<li>{{.}}</li>{{end}}</ul>
 <form method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<button type="submit" name="decision" value="allow">Autoriser l’accès</button>
-<button type="submit" name="decision" value="deny">Refuser</button></form></main></body></html>`))
+<button type="submit" name="decision" value="allow">Allow access</button>
+<button type="submit" name="decision" value="deny">Deny</button></form></main></body></html>`))
 
 var oidcDenied = template.Must(template.New("oidc-denied").Parse(`<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Accès refusé</title></head>
-<body><main><h1>Accès non autorisé</h1><p>Votre compte n’a pas accès à {{.Name}}.</p></main></body></html>`))
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Access denied</title></head>
+<body><main><h1>Access denied</h1><p>Your account does not have access to {{.Name}}.</p></main></body></html>`))
 
 // Bound public registration traffic globally before allocating per-IP windows.
 func (h *Handler) registrationRateLimit(c *gin.Context) {

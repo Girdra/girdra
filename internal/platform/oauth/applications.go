@@ -7,9 +7,12 @@ import (
 	"net/url"
 	"strings"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/oidcclient"
 	"github.com/gin-gonic/gin"
+
+	"girdra.dev/girdra/internal/actor"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/oidcclient"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 type applicationInput struct {
@@ -37,7 +40,7 @@ type credentialGrantPolicyInput struct {
 func (h *Handler) applicationRoleAccess(c *gin.Context) {
 	person, ok := actor.From(c.Request.Context())
 	if !ok || !person.IsAdmin() {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: "Accès réservé à un administrateur."})
+		httpproblem.Abort(c, http.StatusForbidden, message.AdminOnly)
 
 		return
 	}
@@ -45,7 +48,7 @@ func (h *Handler) applicationRoleAccess(c *gin.Context) {
 	snapshot := h.runtime.Current()
 	if snapshot == nil || !applicationOrigin(c.GetHeader("Origin"),
 		snapshot.State.Settings.PublicOrigin()) {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: "Origine refusée."})
+		httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 
 		return
 	}
@@ -56,7 +59,7 @@ func (h *Handler) applicationRoleAccess(c *gin.Context) {
 func (h *Handler) ownerApplicationAccess(c *gin.Context) {
 	person, ok := actor.From(c.Request.Context())
 	if !ok || person.Role != actor.RoleOwner {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: "Accès réservé au propriétaire."})
+		httpproblem.Abort(c, http.StatusForbidden, message.OwnerOnly)
 
 		return
 	}
@@ -69,7 +72,7 @@ func (h *Handler) ownerApplicationAccess(c *gin.Context) {
 	snapshot := h.runtime.Current()
 	if snapshot == nil || !applicationOrigin(c.GetHeader("Origin"),
 		snapshot.State.Settings.PublicOrigin()) {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: "Origine refusée."})
+		httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 
 		return
 	}
@@ -96,15 +99,15 @@ func applicationOrigin(origin, public string) bool {
 func applicationError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, oidcclient.ErrInvalid):
-		c.JSON(http.StatusBadRequest, gin.H{keyDetail: "Nom, clé ou URI de redirection invalide."})
+		httpproblem.Abort(c, http.StatusBadRequest, message.ApplicationInvalid)
 	case errors.Is(err, oidcclient.ErrNotFound):
-		c.JSON(http.StatusNotFound, gin.H{keyDetail: "Application introuvable."})
+		httpproblem.Abort(c, http.StatusNotFound, message.ApplicationNotFound)
 	case errors.Is(err, oidcclient.ErrRoleInUse):
-		c.JSON(http.StatusConflict, gin.H{keyDetail: "Ce rôle applicatif est encore utilisé."})
+		httpproblem.Abort(c, http.StatusConflict, message.ApplicationRoleInUse)
 	case errors.Is(err, oidcclient.ErrConflict):
-		c.JSON(http.StatusConflict, gin.H{keyDetail: "Application déjà enregistrée ou modifiée ailleurs."})
+		httpproblem.Abort(c, http.StatusConflict, message.ApplicationConflict)
 	default:
-		c.JSON(http.StatusServiceUnavailable, gin.H{keyDetail: "Gestion des applications indisponible."})
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.ApplicationsUnavailable)
 	}
 }
 

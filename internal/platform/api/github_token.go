@@ -3,14 +3,14 @@ package api
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"girdra.dev/girdra/internal/connector"
+	"girdra.dev/girdra/internal/message"
 	platformgithub "girdra.dev/girdra/internal/platform/github"
-	"github.com/danielgtaylor/huma/v2"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 // githubAccessExpiresAtConfig mirrors the connector key in which the
@@ -40,10 +40,7 @@ func (h *Handler) githubAccessToken(
 ) (connector.Connector, string, error) {
 	token := strings.TrimSpace(connection.Secrets["accessToken"])
 	if token == "" {
-		return connection, "", huma.NewError(
-			http.StatusUnprocessableEntity,
-			"Le connecteur GitHub doit être autorisé avant sa configuration.",
-		)
+		return connection, "", httpproblem.New(http.StatusUnprocessableEntity, message.GitHubAuthorizationRequired)
 	}
 
 	expiresAt, err := time.Parse(time.RFC3339, strings.TrimSpace(connection.Config[githubAccessExpiresAtConfig]))
@@ -85,10 +82,7 @@ func (h *Handler) githubAccessToken(
 	if err != nil {
 		// The refresh token has already been rotated by GitHub: without saving
 		// it, the next call could not refresh again.
-		return connection, "", huma.NewError(
-			http.StatusConflict,
-			"Le jeton GitHub renouvelé n’a pas pu être enregistré. Réessayez.",
-		)
+		return connection, "", httpproblem.New(http.StatusConflict, message.GitHubTokenNotSaved)
 	}
 
 	return updated, grant.AccessToken, nil
@@ -96,54 +90,36 @@ func (h *Handler) githubAccessToken(
 
 // githubCallFailure describes a failed GitHub call for the synchronization
 // journal; an expired authorization gets the action the person must take.
-func githubCallFailure(prefix string, err error) error {
+func githubCallFailure(code message.Code, err error) error {
 	if errors.Is(err, platformgithub.ErrUnauthorized) {
-		return fmt.Errorf("%s : %s", prefix, githubErrorMessage(githubAuthorizationExpired()))
+		return code.Wrap(message.GitHubAuthorizationExpired.As(err))
 	}
 
-	var apiErr *platformgithub.APIError
-	if errors.As(err, &apiErr) {
-		if advice := githubAPIErrorAdvice(apiErr); advice != "" {
-			return fmt.Errorf("%s : %s (%w)", prefix, advice, err)
-		}
+	if apiErr, ok := errors.AsType[*platformgithub.APIError](err); ok {
+		return code.Wrap(githubAPIError(apiErr))
 	}
 
-	return fmt.Errorf("%s : %w", prefix, err)
+	return code.Wrap(err)
 }
 
-// githubAPIErrorAdvice turns a GitHub refusal into the action the person can
-// take; an empty string leaves the raw GitHub error alone.
-func githubAPIErrorAdvice(err *platformgithub.APIError) string {
+// githubAPIError turns a GitHub refusal into the action the person can take.
+func githubAPIError(err *platformgithub.APIError) error {
 	switch {
+	case err.RateLimited && err.RetryAt.IsZero():
+		return message.GitHubRateLimited.As(err)
 	case err.RateLimited:
-		advice := "limite d’appels GitHub atteinte"
-		if !err.RetryAt.IsZero() {
-			advice += ", nouvel essai possible après " + err.RetryAt.UTC().Format("15:04") + " UTC"
-		}
-
-		return advice
-	case err.MissingPermission():
-		permission := err.AcceptedPermissions
-		if permission == "" {
-			permission = "requise"
-		}
-
-		return "l’App GitHub n’a pas la permission " + permission + " sur ce dépôt. " +
-			"Ajoutez-la dans les réglages de l’App GitHub (Permissions & events), " +
-			"puis acceptez la nouvelle permission sur l’installation " +
-			"(GitHub → Settings → Applications → Installed GitHub Apps → Configure)"
+		return message.GitHubRateLimitedUntil.As(err, "time", err.RetryAt.UTC().Format("15:04"))
+	case err.MissingPermission() && err.AcceptedPermissions != "":
+		return message.GitHubPermissionMissing.As(err, "permission", err.AcceptedPermissions)
 	case err.StatusCode == http.StatusForbidden:
-		return "GitHub refuse l’accès à ce dépôt avec ce compte"
+		return message.GitHubAccessRefused.As(err)
 	case err.StatusCode == http.StatusNotFound:
-		return "dépôt introuvable ou non couvert par l’installation de l’App GitHub"
+		return message.GitHubRepositoryMissing.As(err)
 	default:
-		return ""
+		return message.GitHubCallFailed.As(err, "detail", err)
 	}
 }
 
 func githubAuthorizationExpired() error {
-	return huma.NewError(
-		http.StatusUnprocessableEntity,
-		"L’autorisation GitHub a expiré : reconnectez le connecteur GitHub dans les paramètres.",
-	)
+	return httpproblem.New(http.StatusUnprocessableEntity, message.GitHubAuthorizationExpired)
 }

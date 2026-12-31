@@ -282,7 +282,7 @@ type organizationMCPSourceResolver struct{}
 func (organizationMCPSourceResolver) ResolveSource(
 	_ context.Context, _ string, _ productivity.ResourceRef,
 ) (productivity.ResolvedSource, error) {
-	return productivity.ResolvedSource{Available: true, Title: "Titre métier MCP"}, nil
+	return productivity.ResolvedSource{Available: true, Title: "MCP business title"}, nil
 }
 
 func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
@@ -300,10 +300,10 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		service,
 		mcpauth.Token{Subject: "owner-a", Scopes: []string{mcpauth.ScopeRead}},
 		"girdra_create_list",
-		`{"name":"Privée","description":"","domain":"purchases","icon":"","color":"","visibility":"private","sharedWith":[]}`,
+		`{"name":"Private","description":"","domain":"purchases","icon":"","color":"","visibility":"private","sharedWith":[]}`,
 	)
 	if !strings.Contains(denied, "girdra.write") {
-		t.Fatalf("scope écriture non appliqué: %s", denied)
+		t.Fatalf("write scope was not enforced: %s", denied)
 	}
 
 	created := callMCPTool(
@@ -314,7 +314,7 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		`{"name":"Achats","description":"","domain":"purchases","icon":"","color":"","visibility":"private","sharedWith":[],"commands":[{"id":"open","label":"Ouvrir","kind":"open-list"}]}`,
 	)
 	if strings.Contains(created, "isError") || len(repo.lists) != 1 {
-		t.Fatalf("création échouée: %s", created)
+		t.Fatalf("creation failed: %s", created)
 	}
 
 	for _, list := range repo.lists {
@@ -333,10 +333,10 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		service,
 		mcpauth.Token{Subject: "owner-a", Scopes: []string{mcpauth.ScopeWrite}},
 		"girdra_create_item",
-		`{"listId":"`+list.ID+`","type":"resource","title":"Copie éventuelle","description":"","status":"todo","order":0,"dueAt":"2026-11-15T09:30:00Z","owner":"","sourceRef":{"domain":"purchases","id":"purchase-1"}}`,
+		`{"listId":"`+list.ID+`","type":"resource","title":"Potential copy","description":"","status":"todo","order":0,"dueAt":"2026-11-15T09:30:00Z","owner":"","sourceRef":{"domain":"purchases","id":"purchase-1"}}`,
 	)
 	if strings.Contains(createdItem, "isError") {
-		t.Fatalf("création de lien MCP échouée: %s", createdItem)
+		t.Fatalf("MCP link creation failed: %s", createdItem)
 	}
 
 	for _, item := range repo.items {
@@ -352,7 +352,7 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		"girdra_list_items",
 		`{"listId":"`+list.ID+`"}`,
 	)
-	if !strings.Contains(readItems, "Titre métier MCP") || !strings.Contains(readItems, "sourceRef") {
+	if !strings.Contains(readItems, "MCP business title") || !strings.Contains(readItems, "sourceRef") {
 		t.Fatalf("MCP read did not reuse source resolution: %s", readItems)
 	}
 
@@ -364,8 +364,8 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		`{"operation":"list_items","input":{"listId":"`+list.ID+`"}}`,
 	)
 	if strings.Contains(aggregateRead, "isError") ||
-		!strings.Contains(aggregateRead, "Titre métier MCP") {
-		t.Fatalf("outil groupé MCP n’a pas relayé la lecture typée : %s", aggregateRead)
+		!strings.Contains(aggregateRead, "MCP business title") {
+		t.Fatalf("grouped MCP tool did not forward the typed read: %s", aggregateRead)
 	}
 
 	invalidOperation := callMCPTool(
@@ -376,7 +376,7 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		`{"operation":"delete_item","input":{}}`,
 	)
 	if !strings.Contains(invalidOperation, "isError") {
-		t.Fatalf("operation inconnue acceptée par le schéma MCP : %s", invalidOperation)
+		t.Fatalf("unknown operation was accepted by the MCP schema: %s", invalidOperation)
 	}
 
 	writeDenied := callMCPTool(
@@ -387,7 +387,7 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		`{"operation":"create_item","input":{"listId":"`+list.ID+`","type":"task","title":"Interdit","description":"","status":"todo","order":0,"owner":""}}`,
 	)
 	if !strings.Contains(writeDenied, "isError") {
-		t.Fatalf("outil groupé a permis une écriture avec le scope read : %s", writeDenied)
+		t.Fatalf("grouped tool allowed a write with read scope: %s", writeDenied)
 	}
 
 	updated := callMCPTool(
@@ -399,7 +399,7 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 	)
 	if strings.Contains(updated, "isError") || repo.lists[list.ID].Commands[0].Shortcut != "alt+n" ||
 		repo.lists[list.ID].PullRequestClosingStatusID != "default:done" {
-		t.Fatalf("mise à jour des commandes MCP échouée: %s", updated)
+		t.Fatalf("MCP command update failed: %s", updated)
 	}
 
 	read := callMCPTool(
@@ -410,7 +410,7 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		`{}`,
 	)
 	if !strings.Contains(read, "alt+n") {
-		t.Fatalf("lecture des commandes via MCP échouée: %s", read)
+		t.Fatalf("reading commands through MCP failed: %s", read)
 	}
 
 	hidden := callMCPTool(
@@ -421,7 +421,7 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		`{}`,
 	)
 	if strings.Contains(hidden, list.ID) {
-		t.Fatalf("isolation non appliquée: %s", hidden)
+		t.Fatalf("isolation was not enforced: %s", hidden)
 	}
 
 	archived := callMCPTool(
@@ -432,7 +432,7 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 		`{"id":"`+list.ID+`","version":2}`,
 	)
 	if strings.Contains(archived, "isError") || !repo.lists[list.ID].IsArchived() {
-		t.Fatalf("archivage échoué: %s", archived)
+		t.Fatalf("archive failed: %s", archived)
 	}
 
 	stale := callMCPTool(
@@ -444,7 +444,7 @@ func TestOrganizationMCPScopesIsolationAndVersion(t *testing.T) {
 	)
 	if !strings.Contains(stale, "conflit") && !strings.Contains(stale, "Conflict") &&
 		!strings.Contains(stale, "conflict") {
-		t.Fatalf("conflit non exposé: %s", stale)
+		t.Fatalf("conflict was not exposed: %s", stale)
 	}
 }
 
@@ -467,7 +467,7 @@ func TestItemLinksMCPShareOwnerAndVersionRules(t *testing.T) {
 	created := callMCPTool(t, service, write, "girdra_create_item_link",
 		`{"itemId":"a","kind":"blocks","targetItemId":"b"}`)
 	if strings.Contains(created, `"isError":true`) || len(repo.links) != 1 {
-		t.Fatalf("création MCP du lien échouée: %s", created)
+		t.Fatalf("MCP link creation failed: %s", created)
 	}
 
 	var link productivity.ItemLink
@@ -483,12 +483,12 @@ func TestItemLinksMCPShareOwnerAndVersionRules(t *testing.T) {
 	updated := callMCPTool(t, service, write, "girdra_update_item_link",
 		`{"itemId":"a","linkId":"`+link.ID+`","kind":"blocks","targetItemId":"b","version":1}`)
 	if strings.Contains(updated, `"isError":true`) || repo.links[link.ID].Version != 2 {
-		t.Fatalf("mise à jour MCP versionnée échouée: %s", updated)
+		t.Fatalf("versioned MCP update failed: %s", updated)
 	}
 
 	removed := callMCPTool(t, service, write, "girdra_archive_item_link",
 		`{"itemId":"b","linkId":"`+link.ID+`","version":2}`)
 	if strings.Contains(removed, `"isError":true`) || repo.links[link.ID].ArchivedAt == nil {
-		t.Fatalf("retrait MCP depuis la cible échoué: %s", removed)
+		t.Fatalf("MCP removal from the target failed: %s", removed)
 	}
 }

@@ -25,8 +25,11 @@ import (
 	"girdra.dev/girdra/internal/household"
 	"girdra.dev/girdra/internal/itemcompletion"
 	"girdra.dev/girdra/internal/live"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/recurrence"
+
+	"go.uber.org/zap"
 
 	"girdra.dev/girdra/internal/migrationalert"
 	"girdra.dev/girdra/internal/notification"
@@ -46,17 +49,12 @@ import (
 	"girdra.dev/girdra/internal/starter"
 	"girdra.dev/girdra/internal/tools"
 	"girdra.dev/girdra/internal/workflow"
-	"go.uber.org/zap"
 )
 
 const (
 	workflowTag = "Workflows"
 	// cacheControlNoStore keeps authenticated and per-user payloads out of every cache.
 	cacheControlNoStore = "no-store"
-	// detailInternalError is the problem detail returned when no safe cause can be shown.
-	detailInternalError = "Une erreur interne est survenue."
-	// detailForbidden is returned when the connected member may not use a route.
-	detailForbidden     = "Cette action est réservée aux personnes à qui l’élément a été partagé ou aux administrateurs du foyer."
 	auditOutcomeFailure = "failure"
 	auditOutcomeSuccess = "success"
 	// secretModeKeep leaves a stored secret untouched on a runtime settings update.
@@ -64,7 +62,6 @@ const (
 	// schemeHTTP is only accepted for loopback callbacks and local development.
 	schemeHTTP  = "http"
 	schemeHTTPS = "https"
-	keyDetail   = "detail"
 )
 
 type toolWorkspaceValidator interface {
@@ -267,10 +264,7 @@ func (h *Handler) auditSensitiveRequest(c *gin.Context) bool {
 		return true
 	}
 
-	c.AbortWithStatusJSON(
-		http.StatusServiceUnavailable,
-		gin.H{keyDetail: "L’action est temporairement indisponible car le journal de sécurité ne répond pas."},
-	)
+	httpproblem.Abort(c, http.StatusServiceUnavailable, message.AuditUnavailable)
 
 	return false
 }
@@ -381,12 +375,7 @@ func validRuntimeSettingsRequest(c *gin.Context, authn *auth.Manager) bool {
 		return true
 	}
 
-	httpproblem.Abort(
-		c,
-		http.StatusForbidden,
-		"Origine refusée",
-		"L’origine de la requête ne correspond pas au domaine actif.",
-	)
+	httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 
 	return false
 }
@@ -518,7 +507,7 @@ func newRouter(
 			Type:         "http",
 			Scheme:       "bearer",
 			BearerFormat: "JWT",
-			Description:  "Jeton d’accès retourné par POST /api/auth/refresh après connexion à l’application.",
+			Description:  "Access token returned by POST /api/auth/refresh after sign-in.",
 		},
 	}
 	apiConfig.Security = []map[string][]string{{"bearerAuth": {}}}
@@ -573,39 +562,39 @@ func reg[I, O any](
 func openAPITags() []*huma.Tag {
 	return []*huma.Tag{
 		{
-			Name:        "Référentiel",
-			Description: "Options métier génériques.",
+			Name:        "Options",
+			Description: "Reusable options.",
 		},
 		{
 			Name:        "Notifications",
-			Description: "Notifications et souscriptions Web Push.",
+			Description: "Notifications and Web Push subscriptions.",
 		},
 		{
-			Name:        "Documents",
-			Description: "Métadonnées et archivage des pièces jointes.",
+			Name:        "Attachments",
+			Description: "Metadata and archiving of attachments.",
 		},
 		{
-			Name:        "Paramètres",
-			Description: "Configuration runtime de l’application.",
+			Name:        "Settings",
+			Description: "Runtime configuration of the application.",
 		},
-		{Name: "Utilisateurs", Description: "Comptes et accès aux applications et aux listes."},
+		{Name: "Members", Description: "Accounts and access to applications and lists."},
 	}
 }
 
 func openAPITagForPath(path string) string {
 	switch {
 	case strings.HasPrefix(path, "/api/v1/options"):
-		return "Référentiel"
+		return "Options"
 	case strings.HasPrefix(path, "/api/v1/notifications") || strings.HasPrefix(path, "/api/v1/notification-subscriptions"):
 		return "Notifications"
 	case strings.HasPrefix(path, "/api/v1/attachments"):
-		return "Documents"
+		return "Attachments"
 	case strings.HasPrefix(path, "/api/v1/household") || strings.HasPrefix(path, "/api/v1/access"):
-		return "Utilisateurs"
+		return "Members"
 	case strings.HasPrefix(path, "/api/v1/settings") || strings.HasPrefix(path, "/api/v1/apps"):
-		return "Paramètres"
+		return "Settings"
 	default:
-		return "Autres"
+		return "Other"
 	}
 }
 
@@ -619,26 +608,33 @@ func statusFor(operationID string) int {
 }
 
 func problem(err error) error {
-	status := http.StatusInternalServerError
-	detail := detailInternalError
+	return httpproblem.From(problemStatus(err), publicError(err), err)
+}
 
+// problemStatus is the HTTP status of a domain error.
+func problemStatus(err error) int {
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
-		status = http.StatusNotFound
-		detail = "Ressource introuvable."
+		return http.StatusNotFound
 	case errors.Is(err, domain.ErrConflict),
 		errors.Is(err, domain.ErrArchived),
 		errors.Is(err, domain.ErrNotArchived),
 		errors.Is(err, domain.ErrInvalidTransition):
-		status = http.StatusConflict
-		detail = domain.UserMessage(err)
+		return http.StatusConflict
 	case errors.Is(err, domain.ErrInvalid):
-		status = http.StatusUnprocessableEntity
-		detail = domain.UserMessage(err)
+		return http.StatusUnprocessableEntity
 	case errors.Is(err, domain.ErrForbidden):
-		status = http.StatusForbidden
-		detail = detailForbidden
+		return http.StatusForbidden
+	default:
+		return http.StatusInternalServerError
+	}
+}
+
+// publicError hides the cause of an internal error, which only the log gives.
+func publicError(err error) error {
+	if problemStatus(err) == http.StatusInternalServerError {
+		return message.InternalError.New()
 	}
 
-	return huma.NewError(status, detail, err)
+	return err
 }

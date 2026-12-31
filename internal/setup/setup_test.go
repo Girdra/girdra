@@ -7,15 +7,16 @@ import (
 	"strings"
 	"testing"
 
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
+
 	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/account/accounttest"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
 	"girdra.dev/girdra/internal/starter"
-	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
-	"go.uber.org/zap/zaptest/observer"
 )
 
 const (
@@ -282,7 +283,7 @@ func TestParsePublicAddress(t *testing.T) {
 		{"https://[fd00::1]", true, ""},
 		{"https://girdra.example.com:0", true, ""},
 		{"https://girdra.example.com:70000", true, ""},
-		{"https://tâches.example.com", true, ""},
+		{"https://t\u00e2ches.example.com", true, ""},
 	} {
 		got, err := ParsePublicAddress(test.raw, test.allowHTTP)
 

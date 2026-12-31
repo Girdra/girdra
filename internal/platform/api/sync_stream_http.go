@@ -14,7 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// syncStreamPollInterval est une variable pour que les tests raccourcissent le repli par polling.
+// syncStreamPollInterval is a variable so that the tests can shorten the polling fallback.
 var syncStreamPollInterval = 1500 * time.Millisecond
 
 const (

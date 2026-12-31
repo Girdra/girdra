@@ -12,13 +12,16 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/notification"
 	"github.com/NyeKo-ItL/jwt"
 	"github.com/gin-gonic/gin"
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
+
+	"girdra.dev/girdra/internal/actor"
+	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/notification"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 const (
@@ -26,7 +29,6 @@ const (
 	passkeyChallengeCookie = "girdra_passkey_flow" //nolint:gosec // G101: a cookie name, not a secret.
 	passkeyRegistration    = "registration"
 	passkeyLogin           = "login"
-	originDeniedMessage    = "L’origine de la requête est refusée."
 )
 
 var errPasskeyUnavailable = errors.New("passkey repository is not configured")
@@ -126,7 +128,7 @@ func webAuthnFor(appDomain, publicOrigin string) (*webauthn.WebAuthn, string, st
 
 	host = strings.TrimSuffix(host, ".")
 	if host == "" || strings.ContainsAny(host, "/:@?#") {
-		return nil, "", "", errors.New("domaine Girdra invalide pour WebAuthn")
+		return nil, "", "", errors.New("invalid Girdra domain for WebAuthn")
 	}
 
 	// Scope Girdra credentials to the configured environment host. In
@@ -173,7 +175,7 @@ func (m *Manager) passkeyConfig() (*webauthn.WebAuthn, string, string, error) {
 	}
 
 	if runtime.production && !strings.HasPrefix(origin, "https://") {
-		return nil, "", "", errors.New("WebAuthn exige une origine HTTPS en production")
+		return nil, "", "", errors.New("WebAuthn needs an HTTPS origin in production")
 	}
 
 	return provider, rpID, origin, nil
@@ -188,7 +190,7 @@ func (m *Manager) beginPasskeyRegistration(c *gin.Context) {
 	}
 
 	if !m.validPasskeyOrigin(c) {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: originDeniedMessage})
+		httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 
 		return
 	}
@@ -237,10 +239,7 @@ func (m *Manager) beginPasskeyRegistration(c *gin.Context) {
 	}
 
 	if err := m.recordPasskeyAudit(c, email, "account.passkey.enroll", "started"); err != nil {
-		c.AbortWithStatusJSON(
-			http.StatusServiceUnavailable,
-			gin.H{keyDetail: "L’enregistrement est indisponible tant que le journal de sécurité ne répond pas."},
-		)
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.AuditUnavailable)
 
 		return
 	}
@@ -274,7 +273,7 @@ func (m *Manager) finishPasskeyRegistration(c *gin.Context) {
 	}
 
 	if !m.validPasskeyOrigin(c) {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: originDeniedMessage})
+		httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 
 		return
 	}
@@ -290,7 +289,7 @@ func (m *Manager) finishPasskeyRegistration(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 256<<10)
 	if err := c.ShouldBindJSON(&input); err != nil || len(input.Credential) == 0 ||
 		!validPasskeyName(input.DisplayName) {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{keyDetail: "Les informations du passkey sont invalides."})
+		httpproblem.Abort(c, http.StatusBadRequest, message.PasskeyInvalid)
 
 		return
 	}
@@ -299,10 +298,7 @@ func (m *Manager) finishPasskeyRegistration(c *gin.Context) {
 		c, passkeyRegistration, strings.ToLower(claims.Email), input.ChallengeID,
 	)
 	if err != nil {
-		c.AbortWithStatusJSON(
-			http.StatusUnauthorized,
-			gin.H{keyDetail: "Le défi de sécurité a expiré ou a déjà été utilisé."},
-		)
+		httpproblem.Abort(c, http.StatusUnauthorized, message.PasskeyChallengeExpired)
 
 		return
 	}
@@ -328,7 +324,7 @@ func (m *Manager) finishPasskeyRegistration(c *gin.Context) {
 
 	parsed, err := protocol.ParseCredentialCreationResponseBytes(input.Credential)
 	if err != nil {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{keyDetail: "La réponse de l’authentificateur est invalide."})
+		httpproblem.Abort(c, http.StatusBadRequest, message.PasskeyResponseInvalid)
 
 		return
 	}
@@ -336,7 +332,7 @@ func (m *Manager) finishPasskeyRegistration(c *gin.Context) {
 	credential, err := provider.CreateCredential(user, session, parsed)
 	if err != nil {
 		m.auditPasskey(c, email, "account.passkey.enroll", "failure")
-		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{keyDetail: "La vérification du passkey a échoué."})
+		httpproblem.Abort(c, http.StatusUnauthorized, message.PasskeyNotVerified)
 
 		return
 	}
@@ -360,7 +356,7 @@ func (m *Manager) finishPasskeyRegistration(c *gin.Context) {
 		m.auditPasskey(c, email, "account.passkey.enroll", "failure")
 
 		if errors.Is(err, domain.ErrConflict) {
-			c.AbortWithStatusJSON(http.StatusConflict, gin.H{keyDetail: "Ce passkey est déjà associé à un compte."})
+			httpproblem.Abort(c, http.StatusConflict, message.PasskeyAlreadyUsed)
 
 			return
 		}
@@ -374,8 +370,7 @@ func (m *Manager) finishPasskeyRegistration(c *gin.Context) {
 	m.notifyPasskeyChange(
 		c.Request.Context(),
 		email,
-		"Nouvelle clé d’accès ajoutée",
-		"Une nouvelle clé d’accès a été enregistrée sur votre compte Girdra.",
+		"passkey_added",
 	)
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusCreated, gin.H{"credential": safePasskey(record)})
@@ -414,7 +409,7 @@ func (m *Manager) renamePasskey(c *gin.Context) {
 	}
 
 	if !m.validPasskeyOrigin(c) {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: originDeniedMessage})
+		httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 
 		return
 	}
@@ -425,19 +420,13 @@ func (m *Manager) renamePasskey(c *gin.Context) {
 
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 256<<10)
 	if err := c.ShouldBindJSON(&input); err != nil || !validPasskeyName(input.DisplayName) {
-		c.AbortWithStatusJSON(
-			http.StatusBadRequest,
-			gin.H{keyDetail: "Le nom du passkey doit contenir de 1 à 80 caractères."},
-		)
+		httpproblem.Abort(c, http.StatusBadRequest, message.PasskeyNameInvalid)
 
 		return
 	}
 
 	if err := m.recordPasskeyAudit(c, claims.Email, "account.passkey.rename", "started"); err != nil {
-		c.AbortWithStatusJSON(
-			http.StatusServiceUnavailable,
-			gin.H{keyDetail: "Le renommage est indisponible tant que le journal de sécurité ne répond pas."},
-		)
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.AuditUnavailable)
 
 		return
 	}
@@ -459,8 +448,7 @@ func (m *Manager) renamePasskey(c *gin.Context) {
 	m.notifyPasskeyChange(
 		c.Request.Context(),
 		claims.Email,
-		"Clé d’accès renommée",
-		"Le nom d’une clé d’accès de votre compte Girdra a été modifié.",
+		"passkey_renamed",
 	)
 	c.Status(http.StatusNoContent)
 }
@@ -474,26 +462,20 @@ func (m *Manager) deletePasskey(c *gin.Context) {
 	}
 
 	if !m.validPasskeyOrigin(c) {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: originDeniedMessage})
+		httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 
 		return
 	}
 
 	if !m.recentAuthentication(c, claims.Email) {
 		m.auditPasskey(c, claims.Email, "account.passkey.delete", "failure")
-		c.AbortWithStatusJSON(
-			http.StatusForbidden,
-			gin.H{keyDetail: "Reconnectez-vous avant de supprimer ce passkey."},
-		)
+		httpproblem.Abort(c, http.StatusForbidden, message.PasskeyRecentSignIn)
 
 		return
 	}
 
 	if err := m.recordPasskeyAudit(c, claims.Email, "account.passkey.delete", "started"); err != nil {
-		c.AbortWithStatusJSON(
-			http.StatusServiceUnavailable,
-			gin.H{keyDetail: "La suppression est indisponible tant que le journal de sécurité ne répond pas."},
-		)
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.AuditUnavailable)
 
 		return
 	}
@@ -505,10 +487,7 @@ func (m *Manager) deletePasskey(c *gin.Context) {
 		case errors.Is(err, domain.ErrNotFound):
 			c.Status(http.StatusNotFound)
 		case errors.Is(err, domain.ErrConflict):
-			c.AbortWithStatusJSON(
-				http.StatusConflict,
-				gin.H{keyDetail: "Ajoutez un autre moyen de connexion avant de supprimer ce passkey."},
-			)
+			httpproblem.Abort(c, http.StatusConflict, message.PasskeyLastMethod)
 		default:
 			serverError(c, err)
 		}
@@ -520,8 +499,7 @@ func (m *Manager) deletePasskey(c *gin.Context) {
 	m.notifyPasskeyChange(
 		c.Request.Context(),
 		claims.Email,
-		"Clé d’accès supprimée",
-		"Une clé d’accès a été supprimée de votre compte Girdra.",
+		"passkey_deleted",
 	)
 	c.Status(http.StatusNoContent)
 }
@@ -574,8 +552,7 @@ func (m *Manager) deleteMemberPasskeys(c *gin.Context) {
 	m.auditPasskey(c, claims.Email, "account.passkey.member_delete", "success")
 
 	if count > 0 {
-		m.notifyPasskeyChange(c.Request.Context(), memberEmail,
-			"Clés d’accès révoquées", "Le propriétaire du foyer a révoqué les clés d’accès de votre compte Girdra.")
+		m.notifyPasskeyChange(c.Request.Context(), memberEmail, "passkeys_revoked")
 	}
 
 	c.JSON(http.StatusOK, gin.H{"removed": count})
@@ -593,7 +570,7 @@ func (m *Manager) beginPasskeyLogin(c *gin.Context) {
 	}
 
 	if !m.validPasskeyOrigin(c) {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: originDeniedMessage})
+		httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 
 		return
 	}
@@ -650,7 +627,7 @@ func (m *Manager) finishPasskeyLogin(c *gin.Context) {
 	}
 
 	if !m.validPasskeyOrigin(c) {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{keyDetail: originDeniedMessage})
+		httpproblem.Abort(c, http.StatusForbidden, message.OriginMismatch)
 
 		return
 	}
@@ -680,10 +657,7 @@ func (m *Manager) finishPasskeyLogin(c *gin.Context) {
 	)
 	if err != nil {
 		m.auditPasskey(c, "", "account.passkey.login", "failure")
-		c.AbortWithStatusJSON(
-			http.StatusUnauthorized,
-			gin.H{keyDetail: "Le défi de connexion a expiré ou a déjà été utilisé."},
-		)
+		httpproblem.Abort(c, http.StatusUnauthorized, message.PasskeyChallengeExpired)
 
 		return
 	}
@@ -1002,7 +976,7 @@ func publicKeyOptions(options any, challengeID string) gin.H {
 	return result
 }
 
-func (m *Manager) notifyPasskeyChange(ctx context.Context, email, title, body string) {
+func (m *Manager) notifyPasskeyChange(ctx context.Context, email, code string) {
 	if m.notifications == nil {
 		return
 	}
@@ -1012,6 +986,6 @@ func (m *Manager) notifyPasskeyChange(ctx context.Context, email, title, body st
 
 	_, _ = m.notifications.Notify(notifyCtx, notification.Notification{
 		UserID: email, Type: "security.passkey", Severity: notification.SeverityWarning,
-		Title: title, Body: body, Route: "/settings",
+		Code: code, Route: "/settings",
 	}, true)
 }

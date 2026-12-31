@@ -17,6 +17,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type Status string
@@ -175,7 +176,7 @@ func validateGitHubConfig(config map[string]string) error {
 
 	for _, key := range []string{"appId", "clientId", "callbackUrl"} {
 		if strings.TrimSpace(config[key]) == "" {
-			return fmt.Errorf("le champ GitHub %q est obligatoire", key)
+			return message.GitHubFieldRequired.New("field", key)
 		}
 	}
 
@@ -183,14 +184,14 @@ func validateGitHubConfig(config map[string]string) error {
 	if err != nil || callback.Host == "" ||
 		(callback.Path != "/api/github/callback" && callback.Path != "/api/sso/callback") ||
 		callback.RawQuery != "" || callback.Fragment != "" {
-		return errors.New("l’URL de callback GitHub est invalide")
+		return message.GitHubCallbackInvalid.New()
 	}
 
 	if callback.Scheme != "https" &&
 		(callback.Hostname() != "localhost" &&
 			callback.Hostname() != "127.0.0.1" &&
 			callback.Hostname() != "::1") {
-		return errors.New("l’URL de callback GitHub doit utiliser HTTPS")
+		return message.GitHubCallbackHTTPS.New()
 	}
 
 	return nil

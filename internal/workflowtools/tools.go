@@ -118,18 +118,18 @@ func (r Registry) Tools() tools.Registry {
 	definitions := []tools.Definition{}
 	if r.items != nil {
 		definitions = append(definitions,
-			definition(ItemFieldMutation, "Modifier un champ d’item", toolFunc(r.updateField)),
-			definition(ItemStatusChange, "Modifier le statut d’un item", toolFunc(r.changeStatus)),
-			definition(ItemAssigneesChange, "Assigner un item à des membres", toolFunc(r.changeAssignees)),
-			definition(ItemArchive, "Archiver un item", toolFunc(r.archive)),
-			definition(ItemRestore, "Restaurer un item", toolFunc(r.restore)),
+			definition(ItemFieldMutation, "Change a field of an item", toolFunc(r.updateField)),
+			definition(ItemStatusChange, "Change the status of an item", toolFunc(r.changeStatus)),
+			definition(ItemAssigneesChange, "Assign an item to members", toolFunc(r.changeAssignees)),
+			definition(ItemArchive, "Archive an item", toolFunc(r.archive)),
+			definition(ItemRestore, "Restore an item", toolFunc(r.restore)),
 		)
 	}
 
 	if r.inbox != nil {
 		definitions = append(
 			definitions,
-			definition(InboxNotify, "Créer une notification", toolFunc(r.notify)),
+			definition(InboxNotify, "Create a notification", toolFunc(r.notify)),
 		)
 	}
 
@@ -138,7 +138,7 @@ func (r Registry) Tools() tools.Registry {
 			definitions,
 			definition(
 				GitHubCloseLinkedItems,
-				"Clôturer les cartes liées à une Pull Request GitHub",
+				"Complete the items linked to a GitHub pull request",
 				toolFunc(r.closeGitHubLinkedItems),
 			),
 		)
@@ -479,7 +479,7 @@ func (r Registry) closeGitHubLinkedItems(
 
 	number, numberOK := numberParam(req.Parameters, "pullRequestNumber")
 	if !repositoryOK || !statusOK || !numberOK || r.githubIssues == nil || r.githubPulls == nil {
-		return nil, errors.New("repository, pullRequestNumber et status sont requis")
+		return nil, errors.New("repository, pullRequestNumber and status are required")
 	}
 
 	return r.run(ctx, req, func() (any, error) {

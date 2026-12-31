@@ -8,11 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/github"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
+
+	"girdra.dev/girdra/internal/connector"
+	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
+	platformgithub "girdra.dev/girdra/internal/platform/github"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 const (
@@ -48,12 +51,12 @@ func (h *Handler) authorizeGitHub(
 	in *githubAuthorizeInput,
 ) (*githubAuthorizeOutput, error) {
 	if h.connectors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Connecteurs indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ConnectorsUnavailable)
 	}
 
 	current := h.settings.Current()
 	if current == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Configuration indisponible.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.SettingsUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -63,7 +66,7 @@ func (h *Handler) authorizeGitHub(
 
 	connection, err := h.connectors.Get(ctx, owner, in.ConnectorID)
 	if err != nil || connection.Provider != githubProvider || connection.ArchivedAt != nil {
-		return nil, huma.NewError(http.StatusNotFound, "Connecteur GitHub introuvable.")
+		return nil, httpproblem.New(http.StatusNotFound, message.ConnectorNotFound)
 	}
 
 	clientID := connection.Config["clientId"]
@@ -71,21 +74,15 @@ func (h *Handler) authorizeGitHub(
 
 	callbackURL := connection.Config["callbackUrl"]
 	if clientID == "" || clientSecret == "" || callbackURL == "" {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Le connecteur GitHub est incomplet.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubConnectorIncomplete)
 	}
 
 	if !validGitHubCallbackPath(callbackURL) {
-		return nil, huma.NewError(
-			http.StatusUnprocessableEntity,
-			"Le callback GitHub doit utiliser /api/sso/callback ou /api/github/callback.",
-		)
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubCallbackPath)
 	}
 
 	if !validGitHubCallbackForRuntime(callbackURL, current.State.Settings.AppDomain) {
-		return nil, huma.NewError(
-			http.StatusUnprocessableEntity,
-			"Le callback GitHub ne correspond pas au domaine Girdra.",
-		)
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubCallbackDomain)
 	}
 
 	workspace := ""
@@ -99,7 +96,7 @@ func (h *Handler) authorizeGitHub(
 	}
 
 	if !validLocalReturnTo(returnTo) {
-		return nil, huma.NewError(http.StatusBadRequest, "Adresse de retour invalide.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.ReturnAddressInvalid)
 	}
 
 	state, encoded, err := github.NewOAuthState(
@@ -111,7 +108,7 @@ func (h *Handler) authorizeGitHub(
 		time.Now().UTC(),
 	)
 	if err != nil {
-		return nil, huma.NewError(http.StatusInternalServerError, "Impossible de préparer la connexion GitHub.")
+		return nil, httpproblem.New(http.StatusInternalServerError, message.GitHubConnectionFailed)
 	}
 
 	client := platformgithub.Client{
@@ -127,7 +124,7 @@ func (h *Handler) authorizeGitHub(
 		[]string{"read:user", "repo"},
 	)
 	if err != nil {
-		return nil, huma.NewError(http.StatusInternalServerError, "Impossible de préparer la connexion GitHub.")
+		return nil, httpproblem.New(http.StatusInternalServerError, message.GitHubConnectionFailed)
 	}
 
 	cookie := (&http.Cookie{ //nolint:gosec // Secure is enabled for HTTPS callbacks; local development may use HTTP.
@@ -148,7 +145,7 @@ func (h *Handler) authorizeGitHub(
 func (h *Handler) githubCallback(c *gin.Context) {
 	current := h.settings.Current()
 	if current == nil || h.connectors == nil {
-		http.Error(c.Writer, "Configuration indisponible.", http.StatusServiceUnavailable)
+		http.Error(c.Writer, message.SettingsUnavailable.Text(), http.StatusServiceUnavailable)
 
 		return
 	}
@@ -157,7 +154,11 @@ func (h *Handler) githubCallback(c *gin.Context) {
 
 	stateCookie, err := c.Cookie(githubOAuthStateCookie)
 	if err != nil {
-		http.Error(c.Writer, "État GitHub invalide.", http.StatusBadRequest)
+		http.Error(
+			c.Writer,
+			"This GitHub sign-in is invalid or has expired. Start again from the connector settings.",
+			http.StatusBadRequest,
+		)
 
 		return
 	}
@@ -172,7 +173,11 @@ func (h *Handler) githubCallback(c *gin.Context) {
 	clearGitHubOAuthCookie(c)
 
 	if err != nil {
-		http.Error(c.Writer, "État GitHub invalide.", http.StatusBadRequest)
+		http.Error(
+			c.Writer,
+			"This GitHub sign-in is invalid or has expired. Start again from the connector settings.",
+			http.StatusBadRequest,
+		)
 
 		return
 	}

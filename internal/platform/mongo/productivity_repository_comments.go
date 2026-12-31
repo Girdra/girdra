@@ -8,10 +8,11 @@ import (
 	"regexp"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/productivity"
 )
 
 type itemCommentDTO struct {
@@ -161,12 +162,12 @@ func encodeItemCommentCursor(comment productivity.ItemComment) string {
 func decodeItemCommentCursor(value string) (itemCommentCursor, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(value)
 	if err != nil {
-		return itemCommentCursor{}, fmt.Errorf("%w: curseur de commentaires invalide", domain.ErrInvalid)
+		return itemCommentCursor{}, fmt.Errorf("%w: invalid comment cursor", domain.ErrInvalid)
 	}
 
 	var cursor itemCommentCursor
 	if err = json.Unmarshal(raw, &cursor); err != nil || cursor.ID == "" || cursor.CreatedAt.IsZero() {
-		return itemCommentCursor{}, fmt.Errorf("%w: curseur de commentaires invalide", domain.ErrInvalid)
+		return itemCommentCursor{}, fmt.Errorf("%w: invalid comment cursor", domain.ErrInvalid)
 	}
 
 	return cursor, nil

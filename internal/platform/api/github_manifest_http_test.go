@@ -76,7 +76,7 @@ func TestGitHubManifestStartRefusesWithoutConnectorEncryptionKey(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(body.Detail, "Chiffrement des connecteurs") {
+	if !strings.Contains(body.Detail, "The encryption of connectors is not configured") {
 		t.Fatalf("detail = %q, want a pointer to the encryption setting", body.Detail)
 	}
 

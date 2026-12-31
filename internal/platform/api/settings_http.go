@@ -2,8 +2,6 @@ package api
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -12,14 +10,16 @@ import (
 
 	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/settings"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 type runtimeRefreshBody struct {
-	LastAttemptAt *time.Time `json:"lastAttemptAt,omitempty"`
-	LastSuccessAt *time.Time `json:"lastSuccessAt,omitempty"`
-	Error         string     `json:"error,omitempty"`
+	LastAttemptAt *time.Time      `json:"lastAttemptAt,omitempty"`
+	LastSuccessAt *time.Time      `json:"lastSuccessAt,omitempty"`
+	Error         string          `json:"error,omitempty"`
+	ErrorDetail   *message.Detail `json:"errorDetail,omitempty"`
 }
 type runtimeSettingsBody struct {
 	OIDCIssuer                          string   `json:"oidcIssuer"`
@@ -168,7 +168,8 @@ func (h *Handler) runtimeView() runtimeSettingsBody {
 		Refresh: runtimeRefreshBody{
 			LastAttemptAt: snapshot.Refresh.LastAttemptAt,
 			LastSuccessAt: snapshot.Refresh.LastSuccessAt,
-			Error:         snapshot.Refresh.LastError,
+			Error:         snapshot.Refresh.LastError.Message,
+			ErrorDetail:   codedDetail(snapshot.Refresh.LastError),
 		},
 	}
 }
@@ -189,17 +190,11 @@ func (h *Handler) updateRuntimeSettings(
 ) (*runtimeSettingsOutput, error) {
 	current := h.settings.Current()
 	if current == nil {
-		return nil, huma.NewError(
-			http.StatusServiceUnavailable,
-			"Configuration indisponible.",
-		)
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.SettingsUnavailable)
 	}
 
 	if in.Body.Version != current.ObservedVersion {
-		return nil, huma.NewError(
-			http.StatusConflict,
-			"La configuration a été modifiée ailleurs.",
-		)
+		return nil, httpproblem.New(http.StatusConflict, message.SettingsConflict)
 	}
 
 	clientSecret, err := applySecret(
@@ -367,9 +362,7 @@ func (h *Handler) checkSignInSettings(ctx context.Context, current, next setting
 
 		next.OIDCIssuer = strings.TrimSpace(next.OIDCIssuer)
 		if err := h.checkIssuer(ctx, next.EffectiveOIDCIssuer()); err != nil {
-			return fmt.Errorf(
-				"%w: le fournisseur OIDC ne répond pas à cette adresse d’émetteur", domain.ErrInvalid,
-			)
+			return message.OIDCIssuerUnreachable.As(domain.ErrInvalid)
 		}
 
 		return nil
@@ -386,9 +379,7 @@ func (h *Handler) checkSignInSettings(ctx context.Context, current, next setting
 	}
 
 	if !configured {
-		return fmt.Errorf(
-			"%w: sans fournisseur OIDC, le propriétaire doit d’abord avoir un mot de passe", domain.ErrInvalid,
-		)
+		return message.OwnerPasswordRequired.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -400,18 +391,12 @@ func applySecret(update secretUpdate, current string) (string, error) {
 		return current, nil
 	case "replace":
 		if update.Value == "" {
-			return "", errors.Join(
-				domain.ErrInvalid,
-				errors.New("la nouvelle valeur secrète est requise"),
-			)
+			return "", message.SecretRequired.As(domain.ErrInvalid)
 		}
 
 		return update.Value, nil
 	default:
-		return "", errors.Join(
-			domain.ErrInvalid,
-			errors.New("le mode du secret doit être keep ou replace"),
-		)
+		return "", message.SecretModeInvalid.As(domain.ErrInvalid)
 	}
 }
 

@@ -7,6 +7,7 @@ import { eventMeta, notificationMenu, relativeTime, snoozeChoices } from '@/lib/
 import { cn } from '@/lib/utils'
 import type { GirdraNotification, InboxTab } from '@/types/api'
 import { t } from '@/i18n'
+import { notificationText } from '@/lib/api/messages'
 
 /**
  * An Inbox notification: unread in bold with a dot, event, context, time and quick actions. It
@@ -22,6 +23,22 @@ const emit = defineEmits<{
 }>()
 
 const meta = computed(() => eventMeta(props.notification.type))
+const title = computed(() =>
+  notificationText(
+    props.notification.code,
+    'title',
+    props.notification.params,
+    props.notification.title,
+  ),
+)
+const body = computed(() =>
+  notificationText(
+    props.notification.code,
+    'body',
+    props.notification.params,
+    props.notification.body,
+  ),
+)
 const unread = computed(() => !props.notification.readAt)
 const context = computed(
   () =>
@@ -47,7 +64,7 @@ const quick =
 
 <template>
   <ItemContextMenu
-    :label="t('inbox.row.actions', { title: notification.title })"
+    :label="t('inbox.row.actions', { title: title })"
     :entries="entries"
     @select="run"
   >
@@ -80,18 +97,16 @@ const quick =
             <span
               class="ds-body-sm min-w-0 flex-1 truncate max-sm:line-clamp-2 max-sm:whitespace-normal"
               :class="unread ? 'font-semibold text-foreground' : 'text-fg-secondary'"
-              :title="notification.title"
-              >{{ notification.title }}</span
+              :title="title"
+              >{{ title }}</span
             >
             <time class="ds-caption shrink-0 text-fg-tertiary" :datetime="notification.createdAt">{{
               relativeTime(notification.createdAt)
             }}</time>
           </span>
-          <span
-            v-if="notification.body"
-            class="ds-caption line-clamp-2 break-words text-fg-secondary"
-            >{{ notification.body }}</span
-          >
+          <span v-if="body" class="ds-caption line-clamp-2 break-words text-fg-secondary">{{
+            body
+          }}</span>
           <span class="ds-caption mt-0.5 flex min-w-0 items-center gap-1.5 text-fg-tertiary">
             <span class="shrink-0">{{ meta.label }}</span>
             <template v-if="context">
@@ -109,8 +124,8 @@ const quick =
           :class="quick"
           :aria-label="
             notification.readAt
-              ? t('inbox.row.markUnreadNamed', { title: notification.title })
-              : t('inbox.row.markReadNamed', { title: notification.title })
+              ? t('inbox.row.markUnreadNamed', { title: title })
+              : t('inbox.row.markReadNamed', { title: title })
           "
           @click.stop="emit('toggleRead')"
         >
@@ -120,7 +135,7 @@ const quick =
           v-if="cleared"
           type="button"
           :class="quick"
-          :aria-label="t('inbox.row.restore', { title: notification.title })"
+          :aria-label="t('inbox.row.restore', { title: title })"
           @click.stop="emit('restore')"
         >
           <RotateCcw class="size-4" aria-hidden="true" />
@@ -129,13 +144,13 @@ const quick =
           v-else
           type="button"
           :class="quick"
-          :aria-label="t('inbox.row.clear', { title: notification.title })"
+          :aria-label="t('inbox.row.clear', { title: title })"
           @click.stop="emit('archive')"
         >
           <Trash2 class="size-4" aria-hidden="true" />
         </button>
         <ItemActionsMenu
-          :label="t('inbox.row.actions', { title: notification.title })"
+          :label="t('inbox.row.actions', { title: title })"
           :entries="entries"
           @select="run"
         />

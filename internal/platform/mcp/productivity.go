@@ -12,17 +12,17 @@ type productivityListIn struct {
 	Archived *bool `json:"archived,omitempty"`
 }
 type savedViewCreateMCP struct {
-	Name          string                          `json:"name"                    jsonschema:"Nom de la vue."`
-	Domain        string                          `json:"domain"                  jsonschema:"Domaine métier de la vue."`
-	Filters       map[string]string               `json:"filters"                 jsonschema:"Filtres de la vue."`
+	Name          string                          `json:"name"                    jsonschema:"Name of the view."`
+	Domain        string                          `json:"domain"                  jsonschema:"Domain of the view."`
+	Filters       map[string]string               `json:"filters"                 jsonschema:"Filters of the view."`
 	Sort          string                          `json:"sort"`
 	GroupBy       string                          `json:"groupBy"`
 	Density       string                          `json:"density"`
 	Configuration *productivity.ViewConfiguration `json:"configuration,omitempty"`
-	Location      *productivity.ViewLocation      `json:"location,omitempty"      jsonschema:"Emplacement de la vue : niveau list et identifiant de la liste, ou niveau template sans identifiant pour un modèle de vue."`
+	Location      *productivity.ViewLocation      `json:"location,omitempty"      jsonschema:"Location of the view: level list with the ID of the list, or level template without an ID for a view template."`
 	Pinned        bool                            `json:"pinned,omitempty"`
-	Protected     bool                            `json:"protected,omitempty"     jsonschema:"Une vue protégée refuse toute modification tant qu'elle n'est pas déprotégée."`
-	Default       bool                            `json:"default,omitempty"       jsonschema:"Vue ouverte en premier pour son emplacement ; une seule par emplacement."`
+	Protected     bool                            `json:"protected,omitempty"     jsonschema:"A protected view refuses every change until it is unprotected."`
+	Default       bool                            `json:"default,omitempty"       jsonschema:"View opened first at its location; one per location."`
 	Icon          string                          `json:"icon,omitempty"`
 	Order         int                             `json:"order,omitempty"`
 }
@@ -35,10 +35,10 @@ type savedViewUpdateMCP struct {
 	GroupBy       string                          `json:"groupBy"`
 	Density       string                          `json:"density"`
 	Configuration *productivity.ViewConfiguration `json:"configuration,omitempty"`
-	Location      *productivity.ViewLocation      `json:"location,omitempty"      jsonschema:"Emplacement de la vue : niveau list et identifiant de la liste, ou niveau template sans identifiant pour un modèle de vue."`
+	Location      *productivity.ViewLocation      `json:"location,omitempty"      jsonschema:"Location of the view: level list with the ID of the list, or level template without an ID for a view template."`
 	Pinned        bool                            `json:"pinned,omitempty"`
-	Protected     bool                            `json:"protected,omitempty"     jsonschema:"Une vue protégée refuse toute modification tant qu'elle n'est pas déprotégée."`
-	Default       bool                            `json:"default,omitempty"       jsonschema:"Vue ouverte en premier pour son emplacement ; une seule par emplacement."`
+	Protected     bool                            `json:"protected,omitempty"     jsonschema:"A protected view refuses every change until it is unprotected."`
+	Default       bool                            `json:"default,omitempty"       jsonschema:"View opened first at its location; one per location."`
 	Icon          string                          `json:"icon,omitempty"`
 	Order         int                             `json:"order,omitempty"`
 	Version       uint64                          `json:"version"`
@@ -75,7 +75,7 @@ type dashboardUpdateMCP struct {
 func productivityOwner(ctx context.Context) (string, error) {
 	t, ok := ctx.Value(tokenKey{}).(mcpauth.Token)
 	if !ok || t.Subject == "" {
-		return "", fmt.Errorf("sujet OAuth requis")
+		return "", fmt.Errorf("OAuth subject required")
 	}
 
 	return t.Subject, nil
@@ -89,7 +89,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_list_saved_views",
-		"Liste les vues enregistrées du propriétaire.",
+		"List the saved views of the owner.",
 		"girdra.read",
 		true,
 		false,
@@ -105,7 +105,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_get_saved_view",
-		"Lit une vue enregistrée par son identifiant.",
+		"Read a saved view by ID.",
 		"girdra.read",
 		true,
 		false,
@@ -121,7 +121,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_create_saved_view",
-		"Crée une vue enregistrée partagée avec l’interface web.",
+		"Create a saved view, also visible in the web interface.",
 		"girdra.write",
 		false,
 		false,
@@ -152,7 +152,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_update_saved_view",
-		"Modifie une vue enregistrée avec version optimiste.",
+		"Update a saved view with a version check.",
 		"girdra.write",
 		false,
 		false,
@@ -188,7 +188,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_archive_saved_view",
-		"Archive une vue enregistrée.",
+		"Archive a saved view.",
 		"girdra.write",
 		false,
 		true,
@@ -204,7 +204,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_restore_saved_view",
-		"Restaure une vue enregistrée.",
+		"Restore a saved view.",
 		"girdra.write",
 		false,
 		false,
@@ -220,7 +220,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_list_follow_up_lists",
-		"Liste les listes de suivi du propriétaire.",
+		"List the follow-up lists of the owner.",
 		"girdra.read",
 		true,
 		false,
@@ -236,7 +236,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_get_follow_up_list",
-		"Lit une liste de suivi.",
+		"Read a follow-up list.",
 		"girdra.read",
 		true,
 		false,
@@ -252,7 +252,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_create_follow_up_list",
-		"Crée une liste de suivi avec des identifiants explicites.",
+		"Create a follow-up list from explicit IDs.",
 		"girdra.write",
 		false,
 		false,
@@ -268,7 +268,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_update_follow_up_list",
-		"Modifie une liste de suivi avec version optimiste.",
+		"Update a follow-up list with a version check.",
 		"girdra.write",
 		false,
 		false,
@@ -296,7 +296,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_archive_follow_up_list",
-		"Archive une liste de suivi.",
+		"Archive a follow-up list.",
 		"girdra.write",
 		false,
 		true,
@@ -312,7 +312,7 @@ func (s *Services) productivityTools() {
 	add(
 		s,
 		"girdra_restore_follow_up_list",
-		"Restaure une liste de suivi.",
+		"Restore a follow-up list.",
 		"girdra.write",
 		false,
 		false,
@@ -329,7 +329,7 @@ func (s *Services) productivityTools() {
 }
 
 func (s *Services) productivityDashboardTools() {
-	add(s, "girdra_list_productivity_dashboards", "Liste les dashboards de productivité.", "girdra.read", true, false,
+	add(s, "girdra_list_productivity_dashboards", "List the dashboards.", "girdra.read", true, false,
 		func(ctx context.Context, _ struct{}) (any, error) {
 			owner, err := productivityOwner(ctx)
 			if err != nil {
@@ -341,7 +341,7 @@ func (s *Services) productivityDashboardTools() {
 	add(
 		s,
 		"girdra_create_productivity_dashboard",
-		"Crée un dashboard configurable lié à des listes.",
+		"Create a configurable dashboard linked to lists.",
 		"girdra.write",
 		false,
 		false,
@@ -357,7 +357,7 @@ func (s *Services) productivityDashboardTools() {
 	add(
 		s,
 		"girdra_update_productivity_dashboard",
-		"Modifie un dashboard avec contrôle de version.",
+		"Update a dashboard with a version check.",
 		"girdra.write",
 		false,
 		false,
@@ -375,7 +375,7 @@ func (s *Services) productivityDashboardTools() {
 	add(
 		s,
 		"girdra_get_productivity_dashboard",
-		"Lit les métriques calculées d’un dashboard.",
+		"Read the computed metrics of a dashboard.",
 		"girdra.read",
 		true,
 		false,
@@ -391,7 +391,7 @@ func (s *Services) productivityDashboardTools() {
 	add(
 		s,
 		"girdra_archive_productivity_dashboard",
-		"Archive un dashboard avec sa version courante.",
+		"Archive a dashboard with its current version.",
 		"girdra.write",
 		false,
 		true,
@@ -404,7 +404,7 @@ func (s *Services) productivityDashboardTools() {
 			return s.productivity.ArchiveDashboard(ctx, owner, in.ID, in.Version, false)
 		},
 	)
-	add(s, "girdra_restore_productivity_dashboard", "Restaure un dashboard archivé.", "girdra.write", false, false,
+	add(s, "girdra_restore_productivity_dashboard", "Restore an archived dashboard.", "girdra.write", false, false,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := productivityOwner(ctx)
 			if err != nil {

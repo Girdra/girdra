@@ -2,11 +2,11 @@ package productivity
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // OwnerAssignee is the assignee ID of the household owner, who has no member
@@ -33,14 +33,14 @@ func (s *OrganizationService) WithAssignees(assignees ItemAssignees) *Organizati
 
 func validateAssignees(assignees []string) error {
 	if len(assignees) > maxItemAssignees {
-		return fmt.Errorf("%w: %d personnes assignées au plus", domain.ErrInvalid, maxItemAssignees)
+		return message.AssigneesLimit.As(domain.ErrInvalid, "max", maxItemAssignees)
 	}
 
 	seen := map[string]bool{}
 
 	for _, id := range assignees {
 		if strings.TrimSpace(id) == "" || id != strings.TrimSpace(id) || len(id) > maxCustomFieldRefLen || seen[id] {
-			return fmt.Errorf("%w: personne assignée invalide", domain.ErrInvalid)
+			return message.AssigneeInvalid.As(domain.ErrInvalid)
 		}
 
 		seen[id] = true

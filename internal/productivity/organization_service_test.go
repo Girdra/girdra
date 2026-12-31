@@ -111,10 +111,10 @@ func TestOrganizationServiceRejectsShortcutCollisionAcrossLists(t *testing.T) {
 
 	_, err := service.UpdateList(context.Background(), OrganizationList{
 		ID: "two", OwnerID: "owner", Name: "Deux", Domain: "tasks", Version: 1, Visibility: VisibilityPrivate,
-		Commands: []ListCommand{{ID: "second", Label: "Créer", Kind: "open-list", Shortcut: "Alt+N"}},
+		Commands: []ListCommand{{ID: "second", Label: "Create", Kind: "open-list", Shortcut: "Alt+N"}},
 	})
 	if !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("collision inter-liste acceptée: %v", err)
+		t.Fatalf("cross-list collision was accepted: %v", err)
 	}
 }
 
@@ -137,7 +137,7 @@ func TestOrganizationServiceStatusUpdateIgnoresPreexistingShortcutCollision(t *t
 				Domain:     "follow_up_list",
 				Version:    1,
 				Visibility: VisibilityPrivate,
-				Commands:   []ListCommand{{ID: "second", Label: "Créer", Kind: "open-list", Shortcut: "alt+n"}},
+				Commands:   []ListCommand{{ID: "second", Label: "Create", Kind: "open-list", Shortcut: "alt+n"}},
 			},
 		},
 		items: map[string]Item{}, fields: map[string]FieldDefinition{},
@@ -149,7 +149,7 @@ func TestOrganizationServiceStatusUpdateIgnoresPreexistingShortcutCollision(t *t
 		Statuses: []ListStatus{{ID: "status-1", Name: "En cours", Group: StatusActive}},
 	})
 	if err != nil {
-		t.Fatalf("la sauvegarde des statuts est bloquée par une collision existante: %v", err)
+		t.Fatalf("saving statuses is blocked by an existing collision: %v", err)
 	}
 }
 
@@ -157,11 +157,11 @@ func TestOrganizationServicePreservesAndClearsPullRequestClosingStatus(t *testin
 	repo := &organizationMemory{
 		lists: map[string]OrganizationList{
 			"dev": {
-				ID: "dev", OwnerID: "owner", Name: "Développement", Domain: "follow_up_list", Version: 1,
+				ID: "dev", OwnerID: "owner", Name: "Development", Domain: "follow_up_list", Version: 1,
 				Visibility: VisibilityPrivate, MaxItemDepth: 3, PullRequestClosingStatusID: "testing",
 				Statuses: []ListStatus{
 					{ID: "doing", Name: "En cours", Group: StatusActive},
-					{ID: "testing", Name: "À tester", Group: StatusActive},
+					{ID: "testing", Name: "In review", Group: StatusActive},
 				},
 			},
 		},
@@ -170,28 +170,28 @@ func TestOrganizationServicePreservesAndClearsPullRequestClosingStatus(t *testin
 	service := NewOrganizationService(repo, organizationTestClock{})
 
 	updated, err := service.UpdateList(context.Background(), OrganizationList{
-		ID: "dev", OwnerID: "owner", Name: "Développement", Domain: "follow_up_list",
+		ID: "dev", OwnerID: "owner", Name: "Development", Domain: "follow_up_list",
 		Version: 1, Visibility: VisibilityPrivate,
 	})
 	if err != nil {
-		t.Fatalf("édition sans champ de clôture PR: %v", err)
+		t.Fatalf("edit without a pull request closing field: %v", err)
 	}
 
 	if updated.PullRequestClosingStatusID != "testing" || updated.MaxItemDepth != 3 {
-		t.Fatalf("le statut de clôture PR a été perdu: %+v", updated)
+		t.Fatalf("pull request closing status was lost: %+v", updated)
 	}
 
 	updated, err = service.UpdateList(context.Background(), OrganizationList{
-		ID: "dev", OwnerID: "owner", Name: "Développement", Domain: "follow_up_list",
+		ID: "dev", OwnerID: "owner", Name: "Development", Domain: "follow_up_list",
 		Version: 2, Visibility: VisibilityPrivate,
 		PullRequestClosingStatusSet: true,
 	})
 	if err != nil {
-		t.Fatalf("réinitialisation du statut de clôture PR: %v", err)
+		t.Fatalf("reset pull request closing status: %v", err)
 	}
 
 	if updated.PullRequestClosingStatusID != "" {
-		t.Fatalf("le statut de clôture PR n’a pas été réinitialisé: %+v", updated)
+		t.Fatalf("pull request closing status was not reset: %+v", updated)
 	}
 }
 
@@ -290,7 +290,7 @@ func TestStatusAgeItemsArePagedByStableCursorAndBoundedToStatusAndList(t *testin
 				ID:              "item-c",
 				OwnerID:         "owner",
 				ListID:          "list-1",
-				Status:          "À faire",
+				Status:          "To do",
 				StatusChangedAt: cutoff.Add(-time.Hour),
 			},
 			"item-d": {
@@ -387,7 +387,7 @@ func TestSetItemParentValidatesCyclesAndReturnsDerivedHierarchy(t *testing.T) {
 		},
 		items: map[string]Item{
 			"parent": {ID: "parent", OwnerID: "owner", ListID: "list", Type: "project", Title: "Projet", Version: 1},
-			"child":  {ID: "child", OwnerID: "owner", ListID: "list", Type: "task", Title: "Tâche", Version: 1},
+			"child":  {ID: "child", OwnerID: "owner", ListID: "list", Type: "task", Title: "Task", Version: 1},
 		},
 		fields: map[string]FieldDefinition{},
 	}
@@ -399,7 +399,7 @@ func TestSetItemParentValidatesCyclesAndReturnsDerivedHierarchy(t *testing.T) {
 	}
 
 	if child.ParentID != "parent" || child.ParentType != "project" || child.Depth != 1 {
-		t.Fatalf("hiérarchie enfant inattendue: %+v", child)
+		t.Fatalf("unexpected child hierarchy: %+v", child)
 	}
 
 	parent, err := service.GetItem(context.Background(), "owner", "parent")
@@ -408,7 +408,7 @@ func TestSetItemParentValidatesCyclesAndReturnsDerivedHierarchy(t *testing.T) {
 	}
 
 	if !parent.IsParent {
-		t.Fatalf("parent non marqué comme parent: %+v", parent)
+		t.Fatalf("parent is not marked as a parent: %+v", parent)
 	}
 
 	if _, err = service.SetItemParent(
@@ -421,12 +421,12 @@ func TestSetItemParentValidatesCyclesAndReturnsDerivedHierarchy(t *testing.T) {
 		err,
 		domain.ErrInvalid,
 	) {
-		t.Fatalf("cycle accepté: %v", err)
+		t.Fatalf("cycle was accepted: %v", err)
 	}
 
 	child, err = service.SetItemParent(context.Background(), "owner", "child", "", child.Version)
 	if err != nil || child.ParentID != "" || child.Depth != 0 {
-		t.Fatalf("détachement invalide: %+v, %v", child, err)
+		t.Fatalf("invalid detach: %+v, %v", child, err)
 	}
 }
 
@@ -469,7 +469,7 @@ func (m *organizationMemory) BulkUpdateItems(_ context.Context, items []Item) er
 }
 
 func TestOrganizationServiceBulkUpdateValidatesAndAppliesSelectionAtomically(t *testing.T) {
-	closedStatus := "Terminé"
+	closedStatus := "Done"
 	priority := CustomValue{Type: FieldSelect, Option: "Haute"}
 	repo := &organizationMemory{
 		lists: map[string]OrganizationList{
@@ -485,7 +485,7 @@ func TestOrganizationServiceBulkUpdateValidatesAndAppliesSelectionAtomically(t *
 				OwnerID: "owner",
 				Type:    "task",
 				Title:   "Premier",
-				Status:  "À faire",
+				Status:  "To do",
 				Version: 1,
 			},
 			"two": {
@@ -493,14 +493,14 @@ func TestOrganizationServiceBulkUpdateValidatesAndAppliesSelectionAtomically(t *
 				ListID:  "list",
 				OwnerID: "owner",
 				Type:    "task",
-				Title:   "Deuxième",
-				Status:  "À faire",
+				Title:   "Second",
+				Status:  "To do",
 				Version: 1,
 			},
 		},
 		fields: map[string]FieldDefinition{
 			"priority": {
-				ID: "priority", ListID: "list", OwnerID: "owner", Name: "Priorité", Type: FieldSelect,
+				ID: "priority", ListID: "list", OwnerID: "owner", Name: "Priority", Type: FieldSelect,
 				Options: []string{"Basse", "Haute"}, Version: 1,
 			},
 		},
@@ -543,12 +543,12 @@ func TestOrganizationServiceBulkUpdateRejectsStaleSelectionWithoutPartialWrite(t
 		},
 		items: map[string]Item{
 			"one": {ID: "one", ListID: "list", OwnerID: "owner", Type: "task", Title: "Premier", Version: 1},
-			"two": {ID: "two", ListID: "list", OwnerID: "owner", Type: "task", Title: "Deuxième", Version: 1},
+			"two": {ID: "two", ListID: "list", OwnerID: "owner", Type: "task", Title: "Second", Version: 1},
 		},
 		fields: map[string]FieldDefinition{},
 	}
 	service := NewOrganizationService(repo, organizationTestClock{})
-	title := "Modifié"
+	title := "Updated"
 
 	_, err := service.BulkUpdateItems(context.Background(), "owner", "list", []ItemVersion{
 		{ID: "one", Version: 1}, {ID: "two", Version: 2},
@@ -770,10 +770,10 @@ func TestOrganizationReadResolvesCurrentSourceAndUnavailableState(t *testing.T) 
 		t.Fatalf("read projection was persisted on the source item: %+v", repo.items["item"].Fields)
 	}
 
-	resolver.sources[ref] = ResolvedSource{Available: true, Archived: true, Title: "Archivé"}
+	resolver.sources[ref] = ResolvedSource{Available: true, Archived: true, Title: "Archived"}
 
 	item, err := service.GetItem(context.Background(), "owner", "item")
-	if err != nil || item.Source == nil || !item.Source.Archived || item.Source.Title != "Archivé" {
+	if err != nil || item.Source == nil || !item.Source.Archived || item.Source.Title != "Archived" {
 		t.Fatalf("source mutation/archive not reflected: item=%+v err=%v", item, err)
 	}
 
@@ -951,7 +951,7 @@ func TestListFieldsProjectsStandardPropertiesWithoutSeeding(t *testing.T) {
 	}
 
 	if _, err := service.CreateField(context.Background(), "owner", "list", FieldDefinition{
-		Name: "Tags personnalisés", Type: FieldTags,
+		Name: "Custom tags", Type: FieldTags,
 	}); !errors.Is(err, domain.ErrInvalid) {
 		t.Fatalf("creating a second tags field was not rejected: %v", err)
 	}
@@ -1059,7 +1059,7 @@ func TestTagsValuesAreCanonicalAndCannotRemoveTagsStillInUse(t *testing.T) {
 	service := NewOrganizationService(repo, organizationTestClock{})
 
 	item, err := service.CreateItem(context.Background(), "owner", "list", Item{
-		Type: "task", Title: "Réparer", Fields: map[string]CustomValue{
+		Type: "task", Title: "Repair", Fields: map[string]CustomValue{
 			tagsField.ID: {Type: FieldTags, Options: []string{"Urgent", "Maison"}},
 		},
 	})
@@ -1167,14 +1167,14 @@ func TestOrganizationServiceCRUDArchiveIsolationAndConflicts(t *testing.T) {
 		OrganizationList{
 			ID:         list.ID,
 			OwnerID:    "owner-a",
-			Name:       "Achats modifiés",
+			Name:       "Updated purchases",
 			Domain:     "purchases",
 			Version:    1,
 			Visibility: VisibilityPrivate,
 		},
 	)
 	if err != nil || updated.Version != 2 {
-		t.Fatalf("mise à jour liste: %+v %v", updated, err)
+		t.Fatalf("list update: %+v %v", updated, err)
 	}
 
 	if _, err := service.UpdateList(
@@ -1223,7 +1223,7 @@ func TestOrganizationServiceCRUDArchiveIsolationAndConflicts(t *testing.T) {
 			Version: 1,
 		},
 	); err != nil {
-		t.Fatalf("mise à jour item: %v", err)
+		t.Fatalf("item update: %v", err)
 	}
 
 	field, err := service.CreateField(
@@ -1257,7 +1257,7 @@ func TestOrganizationServiceCRUDArchiveIsolationAndConflicts(t *testing.T) {
 			Version: 1,
 		},
 	); err != nil {
-		t.Fatalf("mise à jour champ: %v", err)
+		t.Fatalf("field update: %v", err)
 	}
 
 	if _, err := service.GetField(context.Background(), "owner-b", field.ID); !errors.Is(err, domain.ErrNotFound) {
@@ -1268,7 +1268,7 @@ func TestOrganizationServiceCRUDArchiveIsolationAndConflicts(t *testing.T) {
 		context.Background(),
 		Item{ID: item.ID, ListID: list.ID, OwnerID: "owner-a", Type: "task", Title: "Choisi", Version: 0},
 	); err == nil {
-		t.Fatal("version item invalide acceptée")
+		t.Fatal("invalid item version was accepted")
 	}
 
 	archived, err := service.ArchiveItem(context.Background(), "owner-a", item.ID, 2, false)
@@ -1300,14 +1300,14 @@ func TestOrganizationServiceUpdateItemChecksSourceAndTargetCapabilities(t *testi
 			"managed-a": {
 				ID:         "managed-a",
 				OwnerID:    "owner",
-				Name:       "Gérée A",
+				Name:       "Managed A",
 				Version:    1,
 				Capability: ListCapabilityManaged,
 			},
 			"managed-b": {
 				ID:         "managed-b",
 				OwnerID:    "owner",
-				Name:       "Gérée B",
+				Name:       "Managed B",
 				Version:    1,
 				Capability: ListCapabilityManaged,
 			},
@@ -1326,7 +1326,7 @@ func TestOrganizationServiceUpdateItemChecksSourceAndTargetCapabilities(t *testi
 				ListID:  "managed-a",
 				OwnerID: "owner",
 				Type:    "task",
-				Title:   "Déplacement",
+				Title:   "Move",
 				Version: 1,
 			},
 		},
@@ -1338,11 +1338,11 @@ func TestOrganizationServiceUpdateItemChecksSourceAndTargetCapabilities(t *testi
 		ID: "projected-item", ListID: "managed-a", OwnerID: "owner", Type: "task", Title: "Contournement", Version: 1,
 	})
 	if !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("mise à jour depuis une liste projetée acceptée: %v", err)
+		t.Fatalf("update from a projected list was accepted: %v", err)
 	}
 
 	if got := repo.items["projected-item"]; got.ListID != "projected" || got.Title != "Projection" || got.Version != 1 {
-		t.Fatalf("l'item projeté a été modifié: %+v", got)
+		t.Fatalf("projected item was changed: %+v", got)
 	}
 
 	updated, err := service.UpdateItem(context.Background(), Item{
@@ -1350,16 +1350,16 @@ func TestOrganizationServiceUpdateItemChecksSourceAndTargetCapabilities(t *testi
 		ListID:  "managed-b",
 		OwnerID: "owner",
 		Type:    "task",
-		Title:   "Déplacé",
+		Title:   "Moved",
 		Status:  "Not started",
 		Version: 1,
 	})
 	if err != nil {
-		t.Fatalf("déplacement entre listes gérées refusé: %v", err)
+		t.Fatalf("move between managed lists was refused: %v", err)
 	}
 
-	if updated.ListID != "managed-b" || updated.Title != "Déplacé" || updated.Version != 2 {
-		t.Fatalf("résultat de déplacement inattendu: %+v", updated)
+	if updated.ListID != "managed-b" || updated.Title != "Moved" || updated.Version != 2 {
+		t.Fatalf("unexpected move result: %+v", updated)
 	}
 }
 
@@ -1374,7 +1374,7 @@ func TestOrganizationServiceAppliesFieldDefaultsAndValidatesDefinedValues(t *tes
 		items: map[string]Item{},
 		fields: map[string]FieldDefinition{
 			"priority": {
-				ID: "priority", OwnerID: "owner", ListID: "list", Name: "Priorité",
+				ID: "priority", OwnerID: "owner", ListID: "list", Name: "Priority",
 				Type: FieldSelect, Options: []string{"Basse", "Haute"}, Version: 1,
 				Default: &CustomValue{Type: FieldSelect, Option: "Basse"},
 			},
@@ -1383,23 +1383,23 @@ func TestOrganizationServiceAppliesFieldDefaultsAndValidatesDefinedValues(t *tes
 	service := NewOrganizationService(repo, organizationTestClock{})
 
 	created, err := service.CreateItem(context.Background(), "owner", "list", Item{
-		Type: "task", Title: "Préparer la réunion",
+		Type: "task", Title: "Prepare the meeting",
 	})
 	if err != nil {
-		t.Fatalf("création avec valeur par défaut refusée: %v", err)
+		t.Fatalf("creation with a default value was refused: %v", err)
 	}
 
 	if got := created.Fields["priority"]; got.Type != FieldSelect || got.Option != "Basse" {
-		t.Fatalf("valeur par défaut absente ou mal typée: %+v", got)
+		t.Fatalf("default value is missing or has the wrong type: %+v", got)
 	}
 
 	_, err = service.CreateItem(context.Background(), "owner", "list", Item{
-		Type: "task", Title: "Tâche invalide",
+		Type: "task", Title: "Task invalide",
 		Fields: map[string]CustomValue{
 			"priority": {Type: FieldSelect, Option: "Inconnue"},
 		},
 	})
 	if !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("choix hors définition accepté: %v", err)
+		t.Fatalf("choice outside the definition was accepted: %v", err)
 	}
 }

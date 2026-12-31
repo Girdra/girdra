@@ -89,7 +89,7 @@ func TestOIDCAuthorizeGETShowsAccessDenialWithoutIssuingCode(t *testing.T) {
 
 	if recorder.Code != 200 || recorder.Header().Get("Location") != "" ||
 		recorder.Header().Get("Cache-Control") != "no-store" ||
-		!strings.Contains(recorder.Body.String(), "n’a pas accès à Chores") {
+		!strings.Contains(recorder.Body.String(), "does not have access to Chores") {
 		t.Fatalf("unauthorized authorize response = status %d, headers %v, body %s",
 			recorder.Code, recorder.Header(), recorder.Body.String())
 	}

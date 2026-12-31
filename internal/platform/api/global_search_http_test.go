@@ -1,5 +1,7 @@
 package api
 
+// The French title and excerpt are intentional: the unaccented query must find them.
+
 import (
 	"encoding/json"
 	"net/http"
@@ -7,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestGlobalSearchPassesFiltersAndReturnsExcerpt(t *testing.T) {
+func TestGlobalSearchFindsFrenchTextWithoutAccents(t *testing.T) {
 	server, repo := productivityHTTPServer(t)
 	defer server.Close()
 
@@ -15,7 +17,7 @@ func TestGlobalSearchPassesFiltersAndReturnsExcerpt(t *testing.T) {
 		"q":               {"cafe"},
 		"listId":          {"list-1"},
 		"type":            {"task"},
-		"status":          {"À faire"},
+		"status":          {"To do"},
 		"includeArchived": {"true"},
 	}.Encode())
 	if err != nil {
@@ -42,7 +44,7 @@ func TestGlobalSearchPassesFiltersAndReturnsExcerpt(t *testing.T) {
 		t.Fatalf("search results = %+v", body)
 	}
 
-	want := []string{"cafe", "list-1", "task", "À faire", "archived"}
+	want := []string{"cafe", "list-1", "task", "To do", "archived"}
 	if len(repo.searchArgs) != len(want) {
 		t.Fatalf("search filters = %v, want %v", repo.searchArgs, want)
 	}

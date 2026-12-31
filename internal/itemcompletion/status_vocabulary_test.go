@@ -1,5 +1,7 @@
 package itemcompletion
 
+// French status labels are intentional: completion rules must not depend on their displayed names.
+
 import (
 	"context"
 	"testing"

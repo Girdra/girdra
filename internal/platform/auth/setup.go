@@ -4,14 +4,12 @@ import (
 	"errors"
 	"net/http"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/setup"
 	"github.com/gin-gonic/gin"
-)
 
-const (
-	setupClosedMessage    = "Girdra is already set up."
-	setupWrongCodeMessage = "This setup code is not the one in the API log."
+	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
+	"girdra.dev/girdra/internal/setup"
 )
 
 // SetSetup enables the installation of an empty instance.
@@ -42,7 +40,7 @@ func (m *Manager) completeSetup(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
 	if m.setup == nil || !m.setup.Required() {
-		abortDetail(c, http.StatusGone, setupClosedMessage)
+		httpproblem.Abort(c, http.StatusGone, message.SetupClosed)
 
 		return
 	}
@@ -68,11 +66,11 @@ func (m *Manager) completeSetup(c *gin.Context) {
 	case err == nil:
 		c.Status(http.StatusNoContent)
 	case errors.Is(err, setup.ErrWrongCode):
-		abortDetail(c, http.StatusForbidden, setupWrongCodeMessage)
+		httpproblem.Abort(c, http.StatusForbidden, message.SetupCodeWrong)
 	case errors.Is(err, setup.ErrClosed):
-		abortDetail(c, http.StatusGone, setupClosedMessage)
+		httpproblem.Abort(c, http.StatusGone, message.SetupClosed)
 	case errors.Is(err, domain.ErrInvalid):
-		abortDetail(c, http.StatusUnprocessableEntity, domain.UserMessage(err))
+		httpproblem.AbortError(c, http.StatusUnprocessableEntity, err)
 	default:
 		serverError(c, err)
 	}

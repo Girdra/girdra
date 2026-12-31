@@ -72,7 +72,7 @@ func TestItemPrefixSharedAcrossListsAndOneOffOverride(t *testing.T) {
 	}
 
 	_, err := service.CreateItem(ctx, "owner", "jwt", Item{
-		Type: "task", Title: "Sans préfixe", ItemPrefix: "UNKNOWN",
+		Type: "task", Title: "No prefix", ItemPrefix: "UNKNOWN",
 	})
 	if !errors.Is(err, domain.ErrInvalid) || repo.numbers["UNKNOWN"] != 0 {
 		t.Fatalf("unknown prefix allocated: %v", err)

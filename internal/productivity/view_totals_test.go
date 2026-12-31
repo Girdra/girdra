@@ -21,7 +21,7 @@ func TestAggregateViewAmountsUsesVisibleItemsAndGroups(t *testing.T) {
 		},
 		{
 			ID:     "three",
-			Status: "Terminé",
+			Status: "Done",
 			Fields: map[string]CustomValue{"price": {Type: FieldAmount, Amount: &hiddenAmount}},
 		},
 		{
@@ -50,7 +50,7 @@ func TestAggregateViewAmountsUsesVisibleItemsAndGroups(t *testing.T) {
 		t.Fatalf("group amount total = %+v", total)
 	}
 
-	if _, exists := got.Groups["Terminé"]; exists {
+	if _, exists := got.Groups["Done"]; exists {
 		t.Fatalf("filtered item unexpectedly included: %+v", got.Groups)
 	}
 }

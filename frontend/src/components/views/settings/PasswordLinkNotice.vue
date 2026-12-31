@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button.vue'
 import { dateTime } from '@/lib/utils'
 import type { HouseholdInviteResult } from '@/types/api'
 import { t } from '@/i18n'
+import { serverMessage } from '@/lib/api/messages'
 
 /** Personal link that the owner passes on, when no email was sent. */
 const props = defineProps<{ result: HouseholdInviteResult }>()
@@ -14,6 +15,7 @@ const emit = defineEmits<{ dismiss: [] }>()
 const copied = ref(false)
 const copyFailed = ref(false)
 const active = computed(() => props.result.member.status === 'active')
+const mailDetail = computed(() => serverMessage(props.result.mailError, props.result.mailDetail))
 
 watch(
   () => props.result.link,
@@ -43,7 +45,7 @@ async function copy() {
     @dismiss="emit('dismiss')"
   >
     <p>
-      {{ t('passwordLink.hint', { detail: result.mailDetail, email: result.member.email }) }}
+      {{ t('passwordLink.hint', { detail: mailDetail, email: result.member.email }) }}
       <template v-if="result.linkExpiresAt">
         {{ t('passwordLink.expiry', { date: dateTime(result.linkExpiresAt) }) }}
       </template>

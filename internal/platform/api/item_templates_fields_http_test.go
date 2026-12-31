@@ -16,7 +16,7 @@ func TestItemTemplateHTTPAcceptsLeanFields(t *testing.T) {
 		server.URL+"/api/v1/item-templates",
 		"application/json",
 		strings.NewReader(`{"workspaceId":"space-1","name":"Visite","itemType":"task",`+
-			`"fields":[{"name":"Priorité","type":"select","order":1,"options":["Haute","Basse"]}]}`),
+			`"fields":[{"name":"Priority","type":"select","order":1,"options":["High","Low"]}]}`),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +34,7 @@ func TestItemTemplateHTTPAcceptsLeanFields(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(created.Fields) != 1 || created.Fields[0].Name != "Priorité" ||
+	if len(created.Fields) != 1 || created.Fields[0].Name != "Priority" ||
 		created.Fields[0].Type != "select" || len(created.Fields[0].Options) != 2 {
 		t.Fatalf("champs perdus: %+v", created.Fields)
 	}

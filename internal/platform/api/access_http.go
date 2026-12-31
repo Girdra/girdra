@@ -5,10 +5,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/access"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/productivity"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 // ConfigureAccess wires the sharing of the household with its members.
@@ -76,7 +77,7 @@ type accessGrantBody struct {
 	Permission string     `json:"permission"           enum:"read,edit"`
 	GrantedBy  string     `json:"grantedBy,omitempty"`
 	Inherited  bool       `json:"inherited"`
-	SourceName string     `json:"sourceName,omitempty"                                    doc:"Nom de la ressource qui porte le partage."`
+	SourceName string     `json:"sourceName,omitempty"                                    doc:"Name of the resource that is shared."`
 	Version    uint64     `json:"version"`
 	ArchivedAt *time.Time `json:"archivedAt,omitempty"`
 	CreatedAt  time.Time  `json:"createdAt"`

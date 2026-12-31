@@ -29,6 +29,7 @@ type productivityHTTPRepo struct {
 	searchOwner string
 }
 
+// This French result is exercised by TestGlobalSearchFindsFrenchTextWithoutAccents; it is a search fixture, not an API message.
 func (r *productivityHTTPRepo) SearchItems(
 	_ context.Context, owner, query, listID, itemType, status string, includeArchived bool,
 ) ([]productivity.SearchResult, error) {
@@ -279,7 +280,7 @@ func TestProductivityHTTPCRUDArchiveRestoreConflictAndInvalidPayload(t *testing.
 		server.URL+"/api/v1/saved-views",
 		"application/json",
 		strings.NewReader(
-			`{"name":"Achats","domain":"purchases","filters":{"status":"todo"},"sort":"name","groupBy":"","density":"confortable","configuration":{"kind":"table","listIds":["list-1"],"columns":[{"field":"title"},{"field":"status"}],"filters":[{"field":"status","operator":"eq","values":["todo"]}],"sorts":[{"field":"title","direction":"asc"}],"density":"comfortable"}}`,
+			`{"name":"Purchases","domain":"purchases","filters":{"status":"todo"},"sort":"name","groupBy":"","density":"confortable","configuration":{"kind":"table","listIds":["list-1"],"columns":[{"field":"title"},{"field":"status"}],"filters":[{"field":"status","operator":"eq","values":["todo"]}],"sorts":[{"field":"title","direction":"asc"}],"density":"comfortable"}}`,
 		),
 	)
 	if err != nil {
@@ -368,7 +369,7 @@ func TestProductivityHTTPCRUDArchiveRestoreConflictAndInvalidPayload(t *testing.
 		server.URL+"/api/v1/follow-up-lists",
 		"application/json",
 		strings.NewReader(
-			`{"name":"À faire","description":"","domain":"purchases","order":1,"resources":[{"domain":"purchases","id":"purchase-1"}]}`,
+			`{"name":"To do","description":"","domain":"purchases","order":1,"resources":[{"domain":"purchases","id":"purchase-1"}]}`,
 		),
 	)
 	if err != nil {
@@ -425,7 +426,7 @@ func TestEnsureStandardViewsHTTPIsIdempotentAndPreservesCustomizations(t *testin
 	first := ensure()
 	boardID := productivity.StandardViewID("list-1", productivity.ViewBoard)
 	customized := repo.views[boardID]
-	customized.Name = "Board personnalisé"
+	customized.Name = "Custom board"
 	repo.views[boardID] = customized
 	second := ensure()
 
@@ -442,8 +443,8 @@ func TestEnsureStandardViewsHTTPIsIdempotentAndPreservesCustomizations(t *testin
 		)
 	}
 
-	if repo.views[boardID].Name != "Board personnalisé" || second[1].ID != boardID ||
-		second[1].Name != "Board personnalisé" {
+	if repo.views[boardID].Name != "Custom board" || second[1].ID != boardID ||
+		second[1].Name != "Custom board" {
 		t.Fatalf("ensure overwrote the standard view customization: %+v", second[1])
 	}
 }
@@ -456,7 +457,7 @@ func TestProductivityDashboardHTTPCreateAndList(t *testing.T) {
 	repo.orgLists["list-1"] = productivity.OrganizationList{
 		ID:      "list-1",
 		OwnerID: "development@local",
-		Name:    "Achats",
+		Name:    "Purchases",
 		Version: 1,
 	}
 	repo.fieldDefs["list-1"] = []productivity.FieldDefinition{
@@ -475,7 +476,7 @@ func TestProductivityDashboardHTTPCreateAndList(t *testing.T) {
 	}
 
 	response, err := server.Client().Post(server.URL+"/api/v1/dashboards", "application/json", strings.NewReader(
-		`{"name":"Achats","listIds":["list-1"],"widgets":[{"id":"count","title":"Éléments","kind":"count"},{"id":"progress","title":"Progression","kind":"progress"}]}`,
+		`{"name":"Purchases","listIds":["list-1"],"widgets":[{"id":"count","title":"Items","kind":"count"},{"id":"progress","title":"Progress","kind":"progress"}]}`,
 	))
 	if err != nil {
 		t.Fatal(err)
@@ -635,7 +636,7 @@ func TestSavedViewHTTPLocationPresentationAndProtection(t *testing.T) {
 		t.Fatalf("presentation attributes were not returned: %+v", view)
 	}
 
-	rename := `{"name":"Renommée","domain":"follow_up_list","filters":{},"sort":"","groupBy":"","density":"comfortable","protected":true,"version":1}`
+	rename := `{"name":"Renamed","domain":"follow_up_list","filters":{},"sort":"","groupBy":"","density":"comfortable","protected":true,"version":1}`
 	if got := update(view.ID, rename); got != http.StatusUnprocessableEntity {
 		t.Fatalf("protected rename status = %d, want %d", got, http.StatusUnprocessableEntity)
 	}
@@ -652,7 +653,7 @@ func TestSavedViewHTTPLocationPresentationAndProtection(t *testing.T) {
 		t.Fatalf("invalid location status = %d, want %d", status, http.StatusUnprocessableEntity)
 	}
 
-	// Un modèle de vue est rangé hors de toute liste : le client n'envoie pas d'identifiant d'emplacement.
+	// A view template is outside any list, so the client sends no location ID.
 	status, template := create(
 		`{"name":"Board · Girdra","domain":"follow_up_list","filters":{},"sort":"","groupBy":"status","density":"comfortable",` +
 			`"configuration":` + config + `,"location":{"level":"template"},"pinned":false}`,
@@ -671,7 +672,7 @@ func TestSavedViewHTTPPreservesNestedFilterExpression(t *testing.T) {
 	server, _ := productivityHTTPServer(t)
 	defer server.Close()
 
-	body := `{"name":"Filtres groupés","domain":"follow_up_list","filters":{},"sort":"","groupBy":"","density":"comfortable","configuration":{"kind":"table","listIds":["list-1"],"columns":[{"field":"title"}],"filters":[],"filterExpression":{"logic":"or","groups":[{"id":"group-1","logic":"and","order":0},{"id":"group-2","logic":"and","order":1}],"filters":[{"parentId":"group-1","order":0,"field":"status","operator":"in","values":["En cours"]},{"parentId":"group-1","order":1,"field":"completedAt","operator":"older-than-days","values":["3"]},{"parentId":"group-2","order":0,"field":"status","operator":"in","values":["À faire"]},{"parentId":"group-2","order":1,"field":"dueAt","operator":"empty","values":[]}]},"sorts":[],"density":"comfortable"}}`
+	body := `{"name":"Grouped filters","domain":"follow_up_list","filters":{},"sort":"","groupBy":"","density":"comfortable","configuration":{"kind":"table","listIds":["list-1"],"columns":[{"field":"title"}],"filters":[],"filterExpression":{"logic":"or","groups":[{"id":"group-1","logic":"and","order":0},{"id":"group-2","logic":"and","order":1}],"filters":[{"parentId":"group-1","order":0,"field":"status","operator":"in","values":["In progress"]},{"parentId":"group-1","order":1,"field":"completedAt","operator":"older-than-days","values":["3"]},{"parentId":"group-2","order":0,"field":"status","operator":"in","values":["To do"]},{"parentId":"group-2","order":1,"field":"dueAt","operator":"empty","values":[]}]},"sorts":[],"density":"comfortable"}}`
 
 	response, err := server.Client().Post(server.URL+"/api/v1/saved-views", "application/json", strings.NewReader(body))
 	if err != nil {

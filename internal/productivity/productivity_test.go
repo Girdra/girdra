@@ -48,8 +48,8 @@ func (r *memoryRepo) UpdateView(_ context.Context, v SavedView) error {
 
 func TestItemTemplateValidatesOptionalRecurrenceDefaults(t *testing.T) {
 	template := ItemTemplate{
-		OwnerID: "owner@example.test", WorkspaceID: "workspace", Name: "Entretien : chaudière",
-		ItemType: "Tâche", Version: 1,
+		OwnerID: "owner@example.test", WorkspaceID: "workspace", Name: "Boiler maintenance",
+		ItemType: "Task", Version: 1,
 	}
 	if err := template.Validate(); err != nil {
 		t.Fatalf("template without recurrence should remain valid: %v", err)
@@ -132,7 +132,7 @@ func TestFollowUpListRejectsFreeFormResource(t *testing.T) {
 	_, err := s.CreateList(
 		context.Background(),
 		"owner",
-		"À faire",
+		"To do",
 		"",
 		"purchases",
 		0,

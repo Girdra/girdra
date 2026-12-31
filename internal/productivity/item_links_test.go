@@ -167,7 +167,7 @@ func newItemLinksService() (*OrganizationService, *itemLinksMemory) {
 					OwnerID:  "owner",
 					ListID:   "one",
 					Title:    "A",
-					Status:   "À faire",
+					Status:   "To do",
 				},
 				"b": {
 					ID:       "b",
@@ -178,7 +178,7 @@ func newItemLinksService() (*OrganizationService, *itemLinksMemory) {
 					Status:   "En cours",
 				},
 				"c":           {ID: "c", OwnerID: "owner", ListID: "two", Title: "C"},
-				"other-owner": {ID: "other-owner", OwnerID: "other", ListID: "two", Title: "Privé"},
+				"other-owner": {ID: "other-owner", OwnerID: "other", ListID: "two", Title: "Private"},
 			},
 		},
 		links: map[string]ItemLink{},
@@ -212,7 +212,7 @@ func TestItemLinksAreReciprocalAndOptimisticallyArchived(t *testing.T) {
 	archivedTarget, err := service.ListItemLinks(ctx, "owner", "a")
 	if err != nil || len(archivedTarget) != 1 || archivedTarget[0].Target == nil ||
 		!archivedTarget[0].Target.Archived || archivedTarget[0].Target.Title != "B" {
-		t.Fatalf("cible archivée illisible: %+v, %v", archivedTarget, err)
+		t.Fatalf("archived target is unreadable: %+v, %v", archivedTarget, err)
 	}
 
 	delete(repository.items, "b")
@@ -220,7 +220,7 @@ func TestItemLinksAreReciprocalAndOptimisticallyArchived(t *testing.T) {
 	deletedTarget, err := service.ListItemLinks(ctx, "owner", "a")
 	if err != nil || len(deletedTarget) != 1 || deletedTarget[0].Target == nil ||
 		!deletedTarget[0].Target.Archived || deletedTarget[0].Target.Title != "B" {
-		t.Fatalf("libellé de cible supprimée perdu: %+v, %v", deletedTarget, err)
+		t.Fatalf("deleted target label was lost: %+v, %v", deletedTarget, err)
 	}
 
 	if _, err = service.ArchiveItemLink(ctx, "owner", "a", created.ID, 0); !errors.Is(err, domain.ErrConflict) {
@@ -237,7 +237,7 @@ func TestItemLinksAreReciprocalAndOptimisticallyArchived(t *testing.T) {
 	}
 
 	if links, err := service.ListItemLinks(ctx, "owner", "a"); err != nil || len(links) != 0 {
-		t.Fatalf("lien archivé encore visible: %+v, %v", links, err)
+		t.Fatalf("archived link is still visible: %+v, %v", links, err)
 	}
 }
 
@@ -254,7 +254,7 @@ func TestItemLinksRejectSelfCrossOwnerDuplicatesAndInvalidURL(t *testing.T) {
 	} {
 		if _, err := service.CreateItemLink(ctx, "owner", "a", link); !errors.Is(err, domain.ErrInvalid) &&
 			!errors.Is(err, domain.ErrNotFound) {
-			t.Errorf("lien invalide accepté (%+v): %v", link, err)
+			t.Errorf("invalid link was accepted (%+v): %v", link, err)
 		}
 	}
 
@@ -272,7 +272,7 @@ func TestItemLinksRejectSelfCrossOwnerDuplicatesAndInvalidURL(t *testing.T) {
 		err,
 		domain.ErrConflict,
 	) {
-		t.Fatalf("doublon accepté: %v", err)
+		t.Fatalf("duplicate was accepted: %v", err)
 	}
 
 	if created.Version != 1 {
@@ -304,15 +304,15 @@ func TestBlockingItemLinksRejectCycles(t *testing.T) {
 
 	_, err := service.CreateItemLink(ctx, "owner", "c", ItemLink{Kind: ItemLinkBlocks, TargetItemID: "a"})
 	if !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("cycle accepté: erreur=%v", err)
+		t.Fatalf("cycle was accepted: error=%v", err)
 	}
 
-	// "a bloqué par c" est le même cycle exprimé depuis a.
+	// “a blocked by c” describes the same cycle from a’s perspective.
 	_, err = service.CreateItemLink(
 		ctx, "owner", "a", ItemLink{Kind: ItemLinkBlocks, TargetItemID: "c", Inverse: true},
 	)
 	if !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("cycle inverse accepté: erreur=%v", err)
+		t.Fatalf("reverse cycle was accepted: error=%v", err)
 	}
 }
 

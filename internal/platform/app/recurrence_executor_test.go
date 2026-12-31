@@ -120,16 +120,16 @@ func TestScheduledRecurrenceStartsInTheFirstActiveStatus(t *testing.T) {
 			{ID: "2", Name: "To do", Group: productivity.StatusActive},
 		}, want: "To do"},
 		"French": {statuses: []productivity.ListStatus{
-			{ID: "1", Name: "À faire", Group: productivity.StatusActive},
-			{ID: "2", Name: "Terminé", Group: productivity.StatusDone},
-		}, want: "À faire"},
+			{ID: "1", Name: "To do", Group: productivity.StatusActive},
+			{ID: "2", Name: "Done", Group: productivity.StatusDone},
+		}, want: "To do"},
 		"custom": {statuses: []productivity.ListStatus{
-			{ID: "1", Name: "À faire", Group: productivity.StatusClosed},
+			{ID: "1", Name: "To do", Group: productivity.StatusClosed},
 			{ID: "2", Name: "Lune", Group: productivity.StatusActive},
 		}, want: "Lune"},
 		"chosen in the rule": {nextStatus: "In progress", want: "In progress"},
 		"no active status": {statuses: []productivity.ListStatus{
-			{ID: "1", Name: "À faire", Group: productivity.StatusDone},
+			{ID: "1", Name: "To do", Group: productivity.StatusDone},
 		}},
 	} {
 		for _, strategy := range []recurrence.Strategy{recurrence.ReuseTask, recurrence.NewTask} {

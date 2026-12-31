@@ -6,9 +6,12 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/productivity"
 	"girdra.dev/girdra/internal/workflow"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 type workflowDTO struct {
@@ -345,13 +348,13 @@ func (h *Handler) runWorkflow(ctx context.Context, in *wfRunInput) (*wfExecution
 func workflowProblem(err error) error {
 	switch {
 	case errors.Is(err, workflow.ErrNotFound):
-		return huma.NewError(http.StatusNotFound, "Workflow introuvable.")
+		return httpproblem.New(http.StatusNotFound, message.WorkflowNotFound)
 	case errors.Is(err, workflow.ErrConflict):
-		return huma.NewError(http.StatusConflict, "La version du workflow est obsolète.")
+		return httpproblem.New(http.StatusConflict, message.WorkflowConflict)
 	case errors.Is(err, workflow.ErrInvalid):
-		return huma.NewError(http.StatusUnprocessableEntity, "Workflow invalide ou inexécutable.")
+		return httpproblem.New(http.StatusUnprocessableEntity, message.WorkflowInvalid)
 	default:
-		return huma.NewError(http.StatusInternalServerError, "Une erreur interne est survenue.")
+		return httpproblem.New(http.StatusInternalServerError, message.InternalError)
 	}
 }
 

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"time"
 	"uuid"
+
+	"girdra.dev/girdra/internal/message"
 )
 
 type SyncError struct {
@@ -12,7 +14,7 @@ type SyncError struct {
 	OwnerID     string
 	ConnectorID string
 	Repository  string
-	Message     string
+	Detail      message.Detail
 	OccurredAt  time.Time
 }
 
@@ -21,16 +23,16 @@ type SyncErrorRepository interface {
 	List(context.Context, string, string) ([]SyncError, error)
 }
 
-func NewSyncError(owner, connectorID, repository, message string, now time.Time) SyncError {
+func NewSyncError(owner, connectorID, repository string, detail message.Detail, now time.Time) SyncError {
 	return SyncError{
 		ID: uuid.NewV7().String(), OwnerID: owner, ConnectorID: connectorID,
-		Repository: repository, Message: message, OccurredAt: now.UTC(),
+		Repository: repository, Detail: detail, OccurredAt: now.UTC(),
 	}
 }
 
 func (e SyncError) Validate() error {
 	if e.ID == "" || e.OwnerID == "" || e.ConnectorID == "" ||
-		e.Message == "" || e.OccurredAt.IsZero() {
+		e.Detail.Message == "" || e.OccurredAt.IsZero() {
 		return errors.New("GitHub synchronization error is incomplete")
 	}
 

@@ -21,9 +21,9 @@ func TestGitHubListMappingSavesValidatedWorkflowTransitionRules(t *testing.T) {
 	fixture := newGitHubSyncFixture(t, gitHub, nil, nil)
 	list := fixture.organization.lists["dev"]
 	list.Statuses = []productivity.ListStatus{
-		{ID: "deployed", Name: "A déployé", Group: productivity.StatusActive},
+		{ID: "deployed", Name: "Deployed", Group: productivity.StatusActive},
 		{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
-		{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+		{ID: "done", Name: "Closed", Group: productivity.StatusDone},
 	}
 	fixture.organization.lists["dev"] = list
 	fixture.actions.workflows["acme/girdra"] = github.ActionWorkflows{
@@ -136,7 +136,7 @@ func TestGitHubWorkflowRuleCanBePausedAndResumed(t *testing.T) {
 	list := fixture.organization.lists["dev"]
 	list.Statuses = []productivity.ListStatus{
 		{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
-		{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+		{ID: "done", Name: "Closed", Group: productivity.StatusDone},
 	}
 	fixture.organization.lists["dev"] = list
 	fixture.actions.workflows["acme/girdra"] = github.ActionWorkflows{

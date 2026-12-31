@@ -65,6 +65,7 @@ export interface HouseholdInviteResult {
   member: HouseholdMember
   mailSent: boolean
   mailDetail?: string
+  mailError?: ApiErrorBody
   /** Link to pass on: password choice, or a simple sign-in page without an expiry date. */
   link: string
   linkExpiresAt?: string
@@ -113,6 +114,8 @@ export interface GirdraNotification {
   severity: NotificationSeverity
   title: string
   body: string
+  code?: string
+  params?: Record<string, string | number>
   route?: string
   payload?: Record<string, string>
   createdAt: string
@@ -240,6 +243,7 @@ export interface RuntimeRefreshStatus {
   lastAttemptAt?: string
   lastSuccessAt?: string
   error?: string
+  errorDetail?: ApiErrorBody
 }
 export interface RuntimeSettings {
   /** OIDC issuer; empty for Google. The `google…` fields apply to any provider. */
@@ -380,6 +384,7 @@ export interface GitHubLastEvent {
   status: string
   receivedAt: string
   error?: string
+  errorDetail?: ApiErrorBody
 }
 export interface GitHubListMapping {
   repository: string
@@ -390,7 +395,9 @@ export interface GitHubListMapping {
   closedStatusId?: string
   closedStatusName?: string
   statusMappingError?: string
+  statusMappingErrorDetail?: ApiErrorBody
   workflowRuleError?: string
+  workflowRuleErrorDetail?: ApiErrorBody
   workflows: GitHubWorkflowOption[]
   workflowRules: GitHubWorkflowStatusRule[]
   lastEvent?: GitHubLastEvent
@@ -456,6 +463,7 @@ export interface GitHubWebhookEvent {
   status: string
   attempts: number
   lastError?: string
+  lastErrorDetail?: ApiErrorBody
   receivedAt: string
   processedAt?: string
 }
@@ -515,6 +523,7 @@ export interface GitHubAppGrant {
   checkable: boolean
   upToDate: boolean
   reason?: string
+  reasonDetail?: ApiErrorBody
   manifestVersion: string
   appPermissions: GitHubPermissionGap[]
   appEvents: string[]
@@ -535,8 +544,9 @@ export interface GitHubActionsOverview {
   latest?: GitHubActionRun
   next?: GitHubNextRun
   warning?: string
+  warningDetail?: ApiErrorBody
 }
-export interface GitHubSyncError {
+export interface GitHubSyncError extends ApiErrorBody {
   id: string
   repository?: string
   message: string
@@ -556,9 +566,12 @@ export interface GitHubSyncRun {
   pullRequestsSkipped: number
   /** GitHub Actions runs read again during a reconciliation. */
   actionRuns?: number
-  errors: { repository?: string; message: string }[]
+  errors: Array<{ repository?: string } & ApiErrorBody & { message: string }>
 }
 export interface ApiErrorBody {
+  code?: string
   message?: string
   detail?: string
+  params?: Record<string, string | number>
+  reason?: { message?: string }
 }

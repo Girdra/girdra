@@ -171,7 +171,7 @@ func TestRunExecutesRegisteredToolAndIsIdempotent(t *testing.T) {
 		})},
 		Clock: func() time.Time { return time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC) },
 	}
-	input := map[string]Value{"subject": {Type: String, Literal: "Échéance"}}
+	input := map[string]Value{"subject": {Type: String, Literal: "Due date"}}
 
 	first, err := e.Run(context.Background(), "owner", "space", "wf", "item:123", input)
 	if err != nil {
@@ -184,7 +184,7 @@ func TestRunExecutesRegisteredToolAndIsIdempotent(t *testing.T) {
 	}
 
 	if calls != 1 || !first.Success || second.IdempotencyKey != "wf:item:123" ||
-		second.Actions[0].Output != "Échéance" {
+		second.Actions[0].Output != "Due date" {
 		t.Fatalf("unexpected result: %#v calls=%d", second, calls)
 	}
 }

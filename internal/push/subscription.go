@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type Subscription struct {
@@ -39,10 +40,7 @@ func (s Subscription) Validate() error {
 	parsed, err := url.Parse(s.Endpoint)
 	if err != nil || parsed.Scheme != "https" || parsed.Host == "" ||
 		len(s.Endpoint) > 4096 {
-		return fmt.Errorf(
-			"%w: endpoint must be an HTTPS URL",
-			domain.ErrInvalid,
-		)
+		return message.PushEndpointInvalid.As(domain.ErrInvalid)
 	}
 
 	if s.Channel != "web_push" {

@@ -2,16 +2,18 @@ package api
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 	platformgithub "girdra.dev/girdra/internal/platform/github"
-	"github.com/danielgtaylor/huma/v2"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 type githubPullRequestDTO struct {
@@ -132,7 +134,7 @@ func (h *Handler) listGitHubPullRequests(
 	in *githubPullRequestsQuery,
 ) (*githubPullRequestsOutput, error) {
 	if h.githubPullRequests == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Projection GitHub indisponible.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubSyncUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -216,7 +218,7 @@ func (h *Handler) syncGitHubPullRequests(
 	in *githubPullRequestSyncInput,
 ) (*githubPullRequestSyncOutput, error) {
 	if h.githubPullRequests == nil || h.organization == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Synchronisation GitHub indisponible.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubSyncUnavailable)
 	}
 
 	owner, connection, token, err := h.githubConnectorContext(ctx, in.ID)
@@ -230,7 +232,7 @@ func (h *Handler) syncGitHubPullRequests(
 	}
 
 	for _, failure := range report.Errors {
-		h.saveGitHubSyncError(ctx, connection.ID, failure.Repository, failure.Message)
+		h.saveGitHubSyncError(ctx, connection.ID, failure.Repository, failure.Detail)
 	}
 
 	output := &githubPullRequestSyncOutput{}
@@ -249,7 +251,7 @@ func (h *Handler) runGitHubPullRequestSync(
 	report *githubSyncReport,
 ) error {
 	if h.githubPullRequests == nil || h.organization == nil {
-		return huma.NewError(http.StatusServiceUnavailable, "Synchronisation GitHub indisponible.")
+		return httpproblem.New(http.StatusServiceUnavailable, message.GitHubSyncUnavailable)
 	}
 
 	repositories := make([]string, 0)
@@ -265,19 +267,19 @@ func (h *Handler) runGitHubPullRequestSync(
 
 	mappings, err := decodeGitHubListMappings(connection.Config[githubRepositoryListMappingsConfigKey])
 	if err != nil {
-		return huma.NewError(http.StatusUnprocessableEntity, "Le mapping GitHub est invalide.")
+		return httpproblem.New(http.StatusUnprocessableEntity, message.GitHubMappingInvalid)
 	}
 
 	for _, repository := range repositories {
 		if err := ctx.Err(); err != nil {
-			report.fail(repository, "Synchronisation des Pull Requests interrompue : "+err.Error())
+			report.fail(repository, message.GitHubSyncInterrupted.Wrap(err))
 
 			return nil
 		}
 
 		workspace, getErr := h.githubPullRequestWorkspace(ctx, owner, connection, mappings, repository)
 		if getErr != nil {
-			report.fail(repository, getErr.Error())
+			report.fail(repository, getErr)
 
 			continue
 		}
@@ -291,7 +293,7 @@ func (h *Handler) runGitHubPullRequestSync(
 		if err := h.syncGitHubRepositoryPullRequests(
 			ctx, owner, workspace, connection, token, repository, report,
 		); err != nil {
-			report.fail(repository, err.Error())
+			report.fail(repository, err)
 		}
 	}
 
@@ -309,12 +311,12 @@ func (h *Handler) syncGitHubRepositoryPullRequests(
 
 	values, err := h.githubAPIClient().ListPullRequests(ctx, token, parts[0], parts[1])
 	if err != nil {
-		return githubCallFailure("Pull Requests GitHub inaccessibles", err)
+		return githubCallFailure(message.GitHubPullRequestsUnreadable, err)
 	}
 
 	known, err := h.githubPullRequests.List(ctx, owner, workspace, github.PullRequestFilter{Repository: repository})
 	if err != nil {
-		return fmt.Errorf("projection des Pull Requests illisible : %w", err)
+		return message.GitHubProjectionUnreadable.Wrap(err)
 	}
 
 	previous := make(map[int]github.PullRequest, len(known))
@@ -338,7 +340,7 @@ func (h *Handler) syncGitHubRepositoryPullRequests(
 		}
 
 		if err := h.githubPullRequests.Upsert(ctx, value); err != nil {
-			report.fail(repository, fmt.Sprintf("Pull Request #%d non enregistrée : %v", value.Number, err))
+			report.fail(repository, message.GitHubPullRequestNotSaved.Wrap(err, "number", value.Number))
 
 			continue
 		}
@@ -359,7 +361,7 @@ func (h *Handler) refreshGitHubPullRequestStatus(
 	if err != nil {
 		report.fail(
 			value.Repository,
-			fmt.Sprintf("Reviews de la Pull Request #%d inaccessibles : %v", value.Number, err),
+			message.GitHubReviewsUnreadable.Wrap(err, "number", value.Number),
 		)
 	} else {
 		value.ReviewState = githubReviewState(reviews)
@@ -373,7 +375,7 @@ func (h *Handler) refreshGitHubPullRequestStatus(
 	if err != nil {
 		report.fail(
 			value.Repository,
-			fmt.Sprintf("Checks de la Pull Request #%d inaccessibles : %v", value.Number, err),
+			message.GitHubChecksUnreadable.Wrap(err, "number", value.Number),
 		)
 	} else {
 		value.ChecksState = githubChecksState(checks)
@@ -397,7 +399,7 @@ func (h *Handler) githubPullRequestWorkspace(
 
 	list, err := h.organization.GetList(ctx, owner, mappings[repository])
 	if err != nil {
-		return "", fmt.Errorf("liste Girdra du mapping inaccessible : %w", err)
+		return "", message.GitHubListUnreadable.Wrap(err)
 	}
 
 	return list.SpaceID, nil

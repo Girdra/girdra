@@ -18,15 +18,15 @@ type organizationListMCP struct {
 	Visibility   productivity.ListVisibility `json:"visibility"`
 	SharedWith   []string                    `json:"sharedWith,omitempty"`
 	Commands     []productivity.ListCommand  `json:"commands,omitempty"`
-	Statuses     []productivity.ListStatus   `json:"statuses,omitempty"     jsonschema:"Colonnes de workflow : id (vide pour un nouveau statut), name, color, group active|done|closed."`
-	SpaceID      string                      `json:"spaceId,omitempty"      jsonschema:"Espace de la liste ; le premier espace actif (Maison par défaut) si absent."`
-	FolderID     string                      `json:"folderId,omitempty"     jsonschema:"Dossier de la liste ; il doit appartenir à l'espace."`
+	Statuses     []productivity.ListStatus   `json:"statuses,omitempty"     jsonschema:"Statuses of the list: id (empty for a new status), name, color, group active|done|closed."`
+	SpaceID      string                      `json:"spaceId,omitempty"      jsonschema:"Space of the list; the first active space when absent."`
+	FolderID     string                      `json:"folderId,omitempty"     jsonschema:"Folder of the list; it must belong to the space."`
 	Order        int                         `json:"order,omitempty"`
-	MaxItemDepth int                         `json:"maxItemDepth,omitempty" jsonschema:"Profondeur maximale des items ; 0 applique la limite d'exploitation."`
-	ItemOpenMode productivity.ItemOpenMode   `json:"itemOpenMode,omitempty" jsonschema:"Mode d'ouverture des items: panel, modal ou fullscreen."`
+	MaxItemDepth int                         `json:"maxItemDepth,omitempty" jsonschema:"Maximum depth of the items; 0 applies the limit of the instance."`
+	ItemOpenMode productivity.ItemOpenMode   `json:"itemOpenMode,omitempty" jsonschema:"How items open: panel, modal or fullscreen."`
 
-	PullRequestClosingStatusID string `json:"pullRequestClosingStatusId,omitempty" jsonschema:"Statut appliqué aux références Closes TASK-12 fusionnées si aucune règle GitHub Actions n’est configurée pour le dépôt et la liste ; vide conserve le défaut historique."`
-	Slug                       string `json:"slug,omitempty"                       jsonschema:"Segment lisible de l'adresse (minuscules, chiffres, tirets), unique à ce niveau ; absent, l'adresse utilise l'identifiant."`
+	PullRequestClosingStatusID string `json:"pullRequestClosingStatusId,omitempty" jsonschema:"Status applied when a merged pull request says Closes TASK-12 and no GitHub Actions rule exists for the repository and the list; empty uses the default status."`
+	Slug                       string `json:"slug,omitempty"                       jsonschema:"Readable part of the address (lowercase letters, digits, hyphens), unique at this level; when absent, the address uses the ID."`
 }
 type organizationListUpdateMCP struct {
 	ID           string                      `json:"id"`
@@ -38,12 +38,12 @@ type organizationListUpdateMCP struct {
 	Visibility   productivity.ListVisibility `json:"visibility"`
 	SharedWith   []string                    `json:"sharedWith,omitempty"`
 	Commands     []productivity.ListCommand  `json:"commands,omitempty"`
-	Statuses     []productivity.ListStatus   `json:"statuses,omitempty"     jsonschema:"Colonnes de workflow ; absent pour ne pas les modifier. Renommer un statut (même id) renomme aussi les éléments."`
-	ItemOpenMode productivity.ItemOpenMode   `json:"itemOpenMode,omitempty" jsonschema:"Mode d'ouverture des items: panel, modal ou fullscreen ; absent pour conserver la valeur."`
+	Statuses     []productivity.ListStatus   `json:"statuses,omitempty"     jsonschema:"Statuses of the list; absent keeps them. Renaming a status (same id) also updates its items."`
+	ItemOpenMode productivity.ItemOpenMode   `json:"itemOpenMode,omitempty" jsonschema:"How items open: panel, modal or fullscreen; absent keeps the value."`
 
-	PullRequestClosingStatusID *string `json:"pullRequestClosingStatusId,omitempty" jsonschema:"Statut de fallback pour les références Closes TASK-12 fusionnées sans règle GitHub Actions configurée ; chaîne vide restaure le défaut historique."`
-	MaxItemDepth               *int    `json:"maxItemDepth,omitempty"               jsonschema:"Profondeur maximale des items ; absent pour conserver la valeur."`
-	Slug                       *string `json:"slug,omitempty"                       jsonschema:"Segment lisible de l'adresse ; absent pour conserver la valeur, vide pour revenir à l'identifiant."`
+	PullRequestClosingStatusID *string `json:"pullRequestClosingStatusId,omitempty" jsonschema:"Status applied when a merged pull request says Closes TASK-12 and no GitHub Actions rule exists; an empty string restores the default status."`
+	MaxItemDepth               *int    `json:"maxItemDepth,omitempty"               jsonschema:"Maximum depth of the items; absent keeps the value."`
+	Slug                       *string `json:"slug,omitempty"                       jsonschema:"Readable part of the address; absent keeps the value, empty goes back to the ID."`
 	Version                    uint64  `json:"version"`
 }
 type spaceMCP struct {
@@ -52,8 +52,8 @@ type spaceMCP struct {
 	Icon         string                    `json:"icon,omitempty"`
 	Color        string                    `json:"color,omitempty"`
 	Order        int                       `json:"order,omitempty"`
-	ItemOpenMode productivity.ItemOpenMode `json:"itemOpenMode,omitempty" jsonschema:"Mode d'ouverture des items: panel, modal ou fullscreen."`
-	Slug         string                    `json:"slug,omitempty"         jsonschema:"Segment lisible de l'adresse (minuscules, chiffres, tirets), unique à ce niveau ; absent, l'adresse utilise l'identifiant."`
+	ItemOpenMode productivity.ItemOpenMode `json:"itemOpenMode,omitempty" jsonschema:"How items open: panel, modal or fullscreen."`
+	Slug         string                    `json:"slug,omitempty"         jsonschema:"Readable part of the address (lowercase letters, digits, hyphens), unique at this level; when absent, the address uses the ID."`
 }
 type spaceUpdateMCP struct {
 	ID           string                    `json:"id"`
@@ -62,8 +62,8 @@ type spaceUpdateMCP struct {
 	Icon         string                    `json:"icon"`
 	Color        string                    `json:"color"`
 	Order        int                       `json:"order"`
-	ItemOpenMode productivity.ItemOpenMode `json:"itemOpenMode,omitempty" jsonschema:"Mode d'ouverture des items: panel, modal ou fullscreen ; absent pour conserver la valeur."`
-	Slug         *string                   `json:"slug,omitempty"         jsonschema:"Segment lisible de l'adresse ; absent pour conserver la valeur, vide pour revenir à l'identifiant."`
+	ItemOpenMode productivity.ItemOpenMode `json:"itemOpenMode,omitempty" jsonschema:"How items open: panel, modal or fullscreen; absent keeps the value."`
+	Slug         *string                   `json:"slug,omitempty"         jsonschema:"Readable part of the address; absent keeps the value, empty goes back to the ID."`
 	Version      uint64                    `json:"version"`
 }
 type folderMCP struct {
@@ -72,7 +72,7 @@ type folderMCP struct {
 	Icon    string `json:"icon,omitempty"`
 	Color   string `json:"color,omitempty"`
 	Order   int    `json:"order,omitempty"`
-	Slug    string `json:"slug,omitempty"  jsonschema:"Segment lisible de l'adresse (minuscules, chiffres, tirets), unique à ce niveau ; absent, l'adresse utilise l'identifiant."`
+	Slug    string `json:"slug,omitempty"  jsonschema:"Readable part of the address (lowercase letters, digits, hyphens), unique at this level; when absent, the address uses the ID."`
 }
 type folderUpdateMCP struct {
 	ID      string  `json:"id"`
@@ -80,13 +80,13 @@ type folderUpdateMCP struct {
 	Icon    string  `json:"icon"`
 	Color   string  `json:"color"`
 	Order   int     `json:"order"`
-	Slug    *string `json:"slug,omitempty" jsonschema:"Segment lisible de l'adresse ; absent pour conserver la valeur, vide pour revenir à l'identifiant."`
+	Slug    *string `json:"slug,omitempty" jsonschema:"Readable part of the address; absent keeps the value, empty goes back to the ID."`
 	Version uint64  `json:"version"`
 }
 type listMoveMCP struct {
 	ID       string `json:"id"`
-	SpaceID  string `json:"spaceId,omitempty"  jsonschema:"Espace de destination."`
-	FolderID string `json:"folderId,omitempty" jsonschema:"Dossier de destination ; absent pour la racine de l'espace."`
+	SpaceID  string `json:"spaceId,omitempty"  jsonschema:"Target space."`
+	FolderID string `json:"folderId,omitempty" jsonschema:"Target folder; absent for the root of the space."`
 	Order    int    `json:"order"`
 	Version  uint64 `json:"version"`
 }
@@ -100,13 +100,13 @@ type organizationItemMCP struct {
 	DueAt                *time.Time                          `json:"dueAt,omitempty"`
 	CompletedAt          *time.Time                          `json:"completedAt,omitempty"`
 	Owner                string                              `json:"owner"`
-	Assignees            []string                            `json:"assignees,omitempty"            jsonschema:"Membres du foyer assignés, par identifiant (owner pour le propriétaire) ; absent à la modification pour les conserver, vide pour les retirer."`
+	Assignees            []string                            `json:"assignees,omitempty"            jsonschema:"Assigned members, by ID (owner for the owner); in an update, absent keeps them and empty removes them."`
 	Resource             *productivity.ResourceRef           `json:"sourceRef,omitempty"`
 	LegacyResource       *productivity.ResourceRef           `json:"resource,omitempty"`
 	Fields               map[string]productivity.CustomValue `json:"fields,omitempty"`
-	ShowPullRequestBadge *bool                               `json:"showPullRequestBadge,omitempty" jsonschema:"Affiche les badges de PR liées ; true par défaut à la création."`
+	ShowPullRequestBadge *bool                               `json:"showPullRequestBadge,omitempty" jsonschema:"Show the badges of linked pull requests; true by default for a new item."`
 	ParentID             string                              `json:"parentId,omitempty"`
-	Checklists           []productivity.Checklist            `json:"checklists,omitempty"           jsonschema:"Checklists nommées de l'item, dans l'ordre ; id vide pour une nouvelle checklist ou ligne. En modification, absent conserve les checklists et une liste vide les retire."`
+	Checklists           []productivity.Checklist            `json:"checklists,omitempty"           jsonschema:"Named checklists of the item, in order; empty id for a new checklist or line. In an update, absent keeps the checklists and an empty list removes them."`
 }
 type organizationItemUpdateMCP struct {
 	ID string
@@ -124,7 +124,7 @@ func boolOrDefault(value *bool, fallback bool) bool {
 
 type organizationItemParentMCP struct {
 	ID       string `json:"id"`
-	ParentID string `json:"parentId,omitempty" jsonschema:"Parent à attacher ; vide pour remonter à la racine."`
+	ParentID string `json:"parentId,omitempty" jsonschema:"New parent; empty moves the item to the root."`
 	Version  uint64 `json:"version"`
 }
 
@@ -154,7 +154,7 @@ type organizationFieldUpdateMCP struct {
 func organizationOwner(ctx context.Context) (string, error) {
 	token, ok := ctx.Value(tokenKey{}).(mcpauth.Token)
 	if !ok || token.Subject == "" {
-		return "", fmt.Errorf("sujet OAuth requis")
+		return "", fmt.Errorf("OAuth subject required")
 	}
 
 	return token.Subject, nil
@@ -166,7 +166,7 @@ func (s *Services) organizationTools() {
 		return
 	}
 
-	add(s, "girdra_list_lists", "Liste les listes d’organisation accessibles.", "girdra.read", true, false,
+	add(s, "girdra_list_lists", "List the accessible lists.", "girdra.read", true, false,
 		func(ctx context.Context, in productivityListIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -175,7 +175,7 @@ func (s *Services) organizationTools() {
 
 			return s.organization.ListLists(ctx, owner, productivity.OrganizationFilter{Archived: in.Archived})
 		})
-	add(s, "girdra_create_list", "Crée une liste d’organisation.", "girdra.write", false, false,
+	add(s, "girdra_create_list", "Create a list.", "girdra.write", false, false,
 		func(ctx context.Context, in organizationListMCP) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -193,7 +193,7 @@ func (s *Services) organizationTools() {
 	add(
 		s,
 		"girdra_update_list",
-		"Modifie une liste d’organisation avec version optimiste.",
+		"Update a list with a version check.",
 		"girdra.write",
 		false,
 		false,
@@ -235,7 +235,7 @@ func (s *Services) organizationTools() {
 			return s.organization.UpdateList(ctx, list)
 		},
 	)
-	add(s, "girdra_archive_list", "Archive une liste d’organisation.", "girdra.write", false, true,
+	add(s, "girdra_archive_list", "Archive a list.", "girdra.write", false, true,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -244,7 +244,7 @@ func (s *Services) organizationTools() {
 
 			return s.organization.ArchiveList(ctx, owner, in.ID, in.Version, false)
 		})
-	add(s, "girdra_restore_list", "Restaure une liste d’organisation.", "girdra.write", false, false,
+	add(s, "girdra_restore_list", "Restore a list.", "girdra.write", false, false,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -254,7 +254,7 @@ func (s *Services) organizationTools() {
 			return s.organization.ArchiveList(ctx, owner, in.ID, in.Version, true)
 		})
 	s.hierarchyTools()
-	add(s, "girdra_create_item", "Crée un item typé dans une liste.", "girdra.write", false, false,
+	add(s, "girdra_create_item", "Create an item with a type in a list.", "girdra.write", false, false,
 		func(ctx context.Context, in organizationItemMCP) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -283,7 +283,7 @@ func (s *Services) organizationTools() {
 				},
 			)
 		})
-	add(s, "girdra_update_item", "Modifie un item avec version optimiste.", "girdra.write", false, false,
+	add(s, "girdra_update_item", "Update an item with a version check.", "girdra.write", false, false,
 		func(ctx context.Context, in organizationItemUpdateMCP) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -329,7 +329,7 @@ func (s *Services) organizationTools() {
 	add(
 		s,
 		"girdra_set_item_parent",
-		"Attache un item à un parent ou le détache vers la racine.",
+		"Attach an item to a parent, or move it to the root.",
 		"girdra.write",
 		false,
 		false,
@@ -342,7 +342,7 @@ func (s *Services) organizationTools() {
 			return s.organization.SetItemParent(ctx, owner, in.ID, in.ParentID, in.Version)
 		},
 	)
-	add(s, "girdra_list_items", "Liste les items d’une liste.", "girdra.read", true, false,
+	add(s, "girdra_list_items", "List the items of a list.", "girdra.read", true, false,
 		func(ctx context.Context, in struct {
 			ListID        string `json:"listId"`
 			Archived      *bool  `json:"archived,omitempty"`
@@ -370,7 +370,7 @@ func (s *Services) organizationTools() {
 				},
 			)
 		})
-	add(s, "girdra_get_item", "Lit un item.", "girdra.read", true, false,
+	add(s, "girdra_get_item", "Read an item.", "girdra.read", true, false,
 		func(ctx context.Context, in idIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -379,7 +379,7 @@ func (s *Services) organizationTools() {
 
 			return s.organization.GetItem(ctx, owner, in.ID)
 		})
-	add(s, "girdra_archive_item", "Archive un item.", "girdra.write", false, true,
+	add(s, "girdra_archive_item", "Archive an item.", "girdra.write", false, true,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -388,7 +388,7 @@ func (s *Services) organizationTools() {
 
 			return s.organization.ArchiveItem(ctx, owner, in.ID, in.Version, false)
 		})
-	add(s, "girdra_restore_item", "Restaure un item.", "girdra.write", false, false,
+	add(s, "girdra_restore_item", "Restore an item.", "girdra.write", false, false,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -397,7 +397,7 @@ func (s *Services) organizationTools() {
 
 			return s.organization.ArchiveItem(ctx, owner, in.ID, in.Version, true)
 		})
-	add(s, "girdra_create_item_comment", "Ajoute un commentaire Markdown à un item.", "girdra.write", false, false,
+	add(s, "girdra_create_item_comment", "Add a Markdown comment to an item.", "girdra.write", false, false,
 		func(ctx context.Context, in struct {
 			ItemID string `json:"itemId"`
 			Body   string `json:"body"`
@@ -410,7 +410,7 @@ func (s *Services) organizationTools() {
 
 			return s.organization.CreateItemComment(ctx, owner, in.ItemID, in.Body)
 		})
-	add(s, "girdra_list_item_comments", "Recherche les commentaires d’un item.", "girdra.read", true, false,
+	add(s, "girdra_list_item_comments", "Search the comments of an item.", "girdra.read", true, false,
 		func(ctx context.Context, in struct {
 			ItemID   string `json:"itemId"`
 			Query    string `json:"query,omitempty"`
@@ -428,7 +428,7 @@ func (s *Services) organizationTools() {
 				ctx, owner, in.ItemID, in.Query, in.Archived, in.Cursor, in.Limit,
 			)
 		})
-	add(s, "girdra_update_item_comment", "Modifie un commentaire avec version optimiste.", "girdra.write", false, false,
+	add(s, "girdra_update_item_comment", "Update a comment with a version check.", "girdra.write", false, false,
 		func(ctx context.Context, in struct {
 			ItemID    string `json:"itemId"`
 			CommentID string `json:"commentId"`
@@ -446,7 +446,7 @@ func (s *Services) organizationTools() {
 	add(
 		s,
 		"girdra_archive_item_comment",
-		"Archive un commentaire sans effacer son historique.",
+		"Archive a comment. Its history is kept.",
 		"girdra.write",
 		false,
 		false,
@@ -464,7 +464,7 @@ func (s *Services) organizationTools() {
 			return s.organization.ArchiveItemComment(ctx, owner, in.ItemID, in.CommentID, in.Version, false)
 		},
 	)
-	add(s, "girdra_list_item_links", "Liste les relations et liens externes d’un item.", "girdra.read", true, false,
+	add(s, "girdra_list_item_links", "List the relations and external links of an item.", "girdra.read", true, false,
 		func(ctx context.Context, in struct {
 			ItemID string `json:"itemId"`
 		},
@@ -477,8 +477,8 @@ func (s *Services) organizationTools() {
 			return s.organization.ListItemLinks(ctx, owner, in.ItemID)
 		})
 	add(s, "girdra_list_item_link_badges",
-		"Compte, pour des items d’une liste, les relations actives : related (liés), "+
-			"blockedBy (bloqueurs encore ouverts) et blocking (items ouverts qu’il bloque).",
+		"Count the active relations of items of a list: related, "+
+			"blockedBy (blockers still open) and blocking (open items that it blocks).",
 		"girdra.read", true, false,
 		func(ctx context.Context, in struct {
 			ListID  string   `json:"listId"`
@@ -493,8 +493,8 @@ func (s *Services) organizationTools() {
 			return s.organization.ListItemLinkBadges(ctx, owner, in.ListID, in.ItemIDs)
 		})
 	add(s, "girdra_create_item_link",
-		"Ajoute une relation ou un lien web à un item. kind : related (Lié à), duplicate, "+
-			"blocks (Bloque ; inverse=true pour Bloqué par, cycle refusé) ou web (url).",
+		"Add a relation or a web link to an item. kind: related, duplicate, "+
+			"blocks (inverse=true for blocked by; cycles are refused) or web (url).",
 		"girdra.write", false, false,
 		func(ctx context.Context, in struct {
 			ItemID       string                    `json:"itemId"`
@@ -515,7 +515,7 @@ func (s *Services) organizationTools() {
 				Inverse: in.Inverse,
 			})
 		})
-	add(s, "girdra_update_item_link", "Modifie un lien avec version optimiste.", "girdra.write", false, false,
+	add(s, "girdra_update_item_link", "Update a link with a version check.", "girdra.write", false, false,
 		func(ctx context.Context, in struct {
 			ItemID       string                    `json:"itemId"`
 			LinkID       string                    `json:"linkId"`
@@ -540,7 +540,7 @@ func (s *Services) organizationTools() {
 	add(
 		s,
 		"girdra_archive_item_link",
-		"Retire un lien des deux côtés avec version optimiste.",
+		"Remove a link from both sides with a version check.",
 		"girdra.write",
 		false,
 		false,
@@ -558,7 +558,7 @@ func (s *Services) organizationTools() {
 			return s.organization.ArchiveItemLink(ctx, owner, in.ItemID, in.LinkID, in.Version)
 		},
 	)
-	add(s, "girdra_list_fields", "Liste les définitions de champs d’une liste.", "girdra.read", true, false,
+	add(s, "girdra_list_fields", "List the field definitions of a list.", "girdra.read", true, false,
 		func(ctx context.Context, in struct {
 			ListID   string `json:"listId"`
 			Archived *bool  `json:"archived,omitempty"`
@@ -576,7 +576,7 @@ func (s *Services) organizationTools() {
 				productivity.OrganizationFilter{Archived: in.Archived},
 			)
 		})
-	add(s, "girdra_get_field", "Lit une définition de champ.", "girdra.read", true, false,
+	add(s, "girdra_get_field", "Read a field definition.", "girdra.read", true, false,
 		func(ctx context.Context, in idIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -585,7 +585,7 @@ func (s *Services) organizationTools() {
 
 			return s.organization.GetField(ctx, owner, in.ID)
 		})
-	add(s, "girdra_create_field", "Crée une définition de champ.", "girdra.write", false, false,
+	add(s, "girdra_create_field", "Create a field definition.", "girdra.write", false, false,
 		func(ctx context.Context, in organizationFieldMCP) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -606,7 +606,7 @@ func (s *Services) organizationTools() {
 				},
 			)
 		})
-	add(s, "girdra_update_field", "Modifie une définition de champ.", "girdra.write", false, false,
+	add(s, "girdra_update_field", "Update a field definition.", "girdra.write", false, false,
 		func(ctx context.Context, in organizationFieldUpdateMCP) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -629,7 +629,7 @@ func (s *Services) organizationTools() {
 				},
 			)
 		})
-	add(s, "girdra_archive_field", "Archive une définition de champ.", "girdra.write", false, true,
+	add(s, "girdra_archive_field", "Archive a field definition.", "girdra.write", false, true,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -638,7 +638,7 @@ func (s *Services) organizationTools() {
 
 			return s.organization.ArchiveField(ctx, owner, in.ID, in.Version, false)
 		})
-	add(s, "girdra_restore_field", "Restaure une définition de champ.", "girdra.write", false, false,
+	add(s, "girdra_restore_field", "Restore a field definition.", "girdra.write", false, false,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -651,7 +651,7 @@ func (s *Services) organizationTools() {
 
 //nolint:gocognit // Space, folder and move tools share one registration block, like the list tools.
 func (s *Services) hierarchyTools() {
-	add(s, "girdra_list_spaces", "Liste les espaces (Maison, projets…) qui regroupent les dossiers et les listes.",
+	add(s, "girdra_list_spaces", "List the spaces, which group folders and lists.",
 		"girdra.read", true, false,
 		func(ctx context.Context, in productivityListIn) (any, error) {
 			owner, err := organizationOwner(ctx)
@@ -661,7 +661,7 @@ func (s *Services) hierarchyTools() {
 
 			return s.organization.ListSpaces(ctx, owner, productivity.OrganizationFilter{Archived: in.Archived})
 		})
-	add(s, "girdra_create_space", "Crée un espace.", "girdra.write", false, false,
+	add(s, "girdra_create_space", "Create a space.", "girdra.write", false, false,
 		func(ctx context.Context, in spaceMCP) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -673,7 +673,7 @@ func (s *Services) hierarchyTools() {
 				ItemOpenMode: in.ItemOpenMode, Slug: in.Slug,
 			})
 		})
-	add(s, "girdra_update_space", "Modifie un espace avec version optimiste.", "girdra.write", false, false,
+	add(s, "girdra_update_space", "Update a space with a version check.", "girdra.write", false, false,
 		func(ctx context.Context, in spaceUpdateMCP) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -690,7 +690,7 @@ func (s *Services) hierarchyTools() {
 
 			return s.organization.UpdateSpace(ctx, space)
 		})
-	add(s, "girdra_archive_space", "Archive un espace vide.", "girdra.write", false, true,
+	add(s, "girdra_archive_space", "Archive an empty space.", "girdra.write", false, true,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -699,7 +699,7 @@ func (s *Services) hierarchyTools() {
 
 			return s.organization.ArchiveSpace(ctx, owner, in.ID, in.Version, false)
 		})
-	add(s, "girdra_restore_space", "Restaure un espace archivé.", "girdra.write", false, false,
+	add(s, "girdra_restore_space", "Restore an archived space.", "girdra.write", false, false,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -708,7 +708,7 @@ func (s *Services) hierarchyTools() {
 
 			return s.organization.ArchiveSpace(ctx, owner, in.ID, in.Version, true)
 		})
-	add(s, "girdra_list_folders", "Liste les dossiers qui regroupent les listes d'un espace par catégorie.",
+	add(s, "girdra_list_folders", "List the folders, which group the lists of a space.",
 		"girdra.read", true, false,
 		func(ctx context.Context, in productivityListIn) (any, error) {
 			owner, err := organizationOwner(ctx)
@@ -718,7 +718,7 @@ func (s *Services) hierarchyTools() {
 
 			return s.organization.ListFolders(ctx, owner, productivity.OrganizationFilter{Archived: in.Archived})
 		})
-	add(s, "girdra_create_folder", "Crée un dossier dans un espace.", "girdra.write", false, false,
+	add(s, "girdra_create_folder", "Create a folder in a space.", "girdra.write", false, false,
 		func(ctx context.Context, in folderMCP) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -729,7 +729,7 @@ func (s *Services) hierarchyTools() {
 				SpaceID: in.SpaceID, Name: in.Name, Icon: in.Icon, Color: in.Color, Order: in.Order, Slug: in.Slug,
 			})
 		})
-	add(s, "girdra_update_folder", "Modifie un dossier avec version optimiste ; son espace ne change pas.",
+	add(s, "girdra_update_folder", "Update a folder with a version check; its space does not change.",
 		"girdra.write", false, false,
 		func(ctx context.Context, in folderUpdateMCP) (any, error) {
 			owner, err := organizationOwner(ctx)
@@ -747,7 +747,7 @@ func (s *Services) hierarchyTools() {
 
 			return s.organization.UpdateFolder(ctx, folder)
 		})
-	add(s, "girdra_archive_folder", "Archive un dossier vide.", "girdra.write", false, true,
+	add(s, "girdra_archive_folder", "Archive an empty folder.", "girdra.write", false, true,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -756,7 +756,7 @@ func (s *Services) hierarchyTools() {
 
 			return s.organization.ArchiveFolder(ctx, owner, in.ID, in.Version, false)
 		})
-	add(s, "girdra_restore_folder", "Restaure un dossier archivé.", "girdra.write", false, false,
+	add(s, "girdra_restore_folder", "Restore an archived folder.", "girdra.write", false, false,
 		func(ctx context.Context, in versionIn) (any, error) {
 			owner, err := organizationOwner(ctx)
 			if err != nil {
@@ -765,7 +765,7 @@ func (s *Services) hierarchyTools() {
 
 			return s.organization.ArchiveFolder(ctx, owner, in.ID, in.Version, true)
 		})
-	add(s, "girdra_move_list", "Déplace une liste vers un espace ou un dossier et fixe son rang.",
+	add(s, "girdra_move_list", "Move a list to a space or a folder and set its position.",
 		"girdra.write", false, false,
 		func(ctx context.Context, in listMoveMCP) (any, error) {
 			owner, err := organizationOwner(ctx)

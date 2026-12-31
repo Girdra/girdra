@@ -8,9 +8,9 @@ import (
 
 func TestDefaultGitHubIssueStatusMappingUsesWorkflowGroups(t *testing.T) {
 	list := productivity.OrganizationList{Statuses: []productivity.ListStatus{
-		{ID: "todo", Name: "À faire", Group: productivity.StatusActive},
+		{ID: "todo", Name: "To do", Group: productivity.StatusActive},
 		{ID: "doing", Name: "En cours", Group: productivity.StatusActive},
-		{ID: "done", Name: "Terminé", Group: productivity.StatusDone},
+		{ID: "done", Name: "Done", Group: productivity.StatusDone},
 	}}
 
 	mapping := defaultGitHubIssueStatusMapping(list)
@@ -18,11 +18,11 @@ func TestDefaultGitHubIssueStatusMappingUsesWorkflowGroups(t *testing.T) {
 		t.Fatalf("default mapping = %#v", mapping)
 	}
 
-	if status, err := resolveGitHubIssueStatus(list, mapping, "open"); err != nil || status != "À faire" {
+	if status, err := resolveGitHubIssueStatus(list, mapping, "open"); err != nil || status != "To do" {
 		t.Fatalf("open status = %q, %v", status, err)
 	}
 
-	if status, err := resolveGitHubIssueStatus(list, mapping, "closed"); err != nil || status != "Terminé" {
+	if status, err := resolveGitHubIssueStatus(list, mapping, "closed"); err != nil || status != "Done" {
 		t.Fatalf("closed status = %q, %v", status, err)
 	}
 }
@@ -30,7 +30,7 @@ func TestDefaultGitHubIssueStatusMappingUsesWorkflowGroups(t *testing.T) {
 func TestGitHubIssueStatusMappingRejectsObsoleteStatusIDs(t *testing.T) {
 	list := productivity.OrganizationList{Statuses: []productivity.ListStatus{
 		{ID: "active", Name: "En cours", Group: productivity.StatusActive},
-		{ID: "closed", Name: "Clôturé", Group: productivity.StatusClosed},
+		{ID: "closed", Name: "Closed", Group: productivity.StatusClosed},
 	}}
 
 	_, err := normalizeAndValidateGitHubStatusMapping(list, githubIssueStatusMapping{
@@ -44,7 +44,7 @@ func TestGitHubIssueStatusMappingRejectsObsoleteStatusIDs(t *testing.T) {
 func TestGitHubIssueStatusMappingDefaultsOnlyWhenEntirelyAbsent(t *testing.T) {
 	list := productivity.OrganizationList{Statuses: []productivity.ListStatus{
 		{ID: "active", Name: "En cours", Group: productivity.StatusActive},
-		{ID: "closed", Name: "Clôturé", Group: productivity.StatusClosed},
+		{ID: "closed", Name: "Closed", Group: productivity.StatusClosed},
 	}}
 
 	defaulted, err := normalizeAndValidateGitHubStatusMapping(list, githubIssueStatusMapping{}, false)

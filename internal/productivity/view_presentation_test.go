@@ -100,19 +100,19 @@ func TestSavedViewRejectsInvalidPresentationAttributes(t *testing.T) {
 	service := NewService(newViewRepo(), &listRepo{}, clock{})
 
 	cases := map[string]func(*SavedView){
-		"niveau inconnu":       func(v *SavedView) { v.Location = &ViewLocation{Level: "folder", ID: "f"} },
-		"identifiant vide":     func(v *SavedView) { v.Location = &ViewLocation{Level: ViewLocationList, ID: " "} },
-		"icône invalide":       func(v *SavedView) { v.Icon = "Étoile !" },
-		"icône trop longue":    func(v *SavedView) { v.Icon = strings.Repeat("a", maxViewIconLength+1) },
-		"ordre négatif":        func(v *SavedView) { v.Order = -1 },
-		"ordre démesuré":       func(v *SavedView) { v.Order = maxViewOrder + 1 },
-		"défaut sans lieu":     func(v *SavedView) { v.Location, v.Configuration, v.Default = nil, nil, true },
-		"défaut sans lieu bis": func(v *SavedView) { v.Location, v.Default = nil, true; v.Configuration.ListIDs = nil },
-		"modèle avec liste":    func(v *SavedView) { v.Location = &ViewLocation{Level: ViewLocationTemplate, ID: "l"} },
-		"modèle par défaut": func(v *SavedView) {
+		"unknown level":                  func(v *SavedView) { v.Location = &ViewLocation{Level: "folder", ID: "f"} },
+		"empty ID":                       func(v *SavedView) { v.Location = &ViewLocation{Level: ViewLocationList, ID: " "} },
+		"invalid icon":                   func(v *SavedView) { v.Icon = "Star !" },
+		"icon too long":                  func(v *SavedView) { v.Icon = strings.Repeat("a", maxViewIconLength+1) },
+		"negative order":                 func(v *SavedView) { v.Order = -1 },
+		"order too large":                func(v *SavedView) { v.Order = maxViewOrder + 1 },
+		"default without a location":     func(v *SavedView) { v.Location, v.Configuration, v.Default = nil, nil, true },
+		"default without a location bis": func(v *SavedView) { v.Location, v.Default = nil, true; v.Configuration.ListIDs = nil },
+		"template with a list":           func(v *SavedView) { v.Location = &ViewLocation{Level: ViewLocationTemplate, ID: "l"} },
+		"default template": func(v *SavedView) {
 			v.Location, v.Default = &ViewLocation{Level: ViewLocationTemplate}, true
 		},
-		"modèle épinglé": func(v *SavedView) { v.Location, v.Pinned = &ViewLocation{Level: ViewLocationTemplate}, true },
+		"pinned template": func(v *SavedView) { v.Location, v.Pinned = &ViewLocation{Level: ViewLocationTemplate}, true },
 	}
 
 	for name, mutate := range cases {
@@ -132,7 +132,7 @@ func TestSavedViewDefaultIsUniquePerLocation(t *testing.T) {
 	service := NewService(repo, &listRepo{}, clock{})
 	ctx := context.Background()
 
-	first := newListView("Première", "list-1")
+	first := newListView("First", "list-1")
 	first.Default = true
 
 	first, err := service.CreateSavedView(ctx, first)
@@ -323,7 +323,7 @@ func TestProtectedViewRefusesChangesAndDeletionUntilUnprotected(t *testing.T) {
 	}
 
 	renamed := view
-	renamed.Name = "Renommée"
+	renamed.Name = "Renamed"
 
 	if _, err = service.UpdateView(ctx, renamed); !errors.Is(err, domain.ErrInvalid) {
 		t.Fatalf("protected update err = %v, want ErrInvalid", err)
@@ -447,15 +447,15 @@ func TestViewConfigurationRejectsOutOfBoundsControls(t *testing.T) {
 				{Field: "dueAt", Direction: "asc"},
 			}
 		},
-		"tri dupliqué": func(c *ViewConfiguration) {
+		"duplicate sort": func(c *ViewConfiguration) {
 			c.Sorts = []ViewSort{{Field: "title", Direction: "asc"}, {Field: "title", Direction: "desc"}}
 		},
 		"sens de tri":  func(c *ViewConfiguration) { c.Sorts = []ViewSort{{Field: "title", Direction: "up"}} },
 		"champ de tri": func(c *ViewConfiguration) { c.Sorts = []ViewSort{{Field: "owner", Direction: "asc"}} },
-		"date mal formée": func(c *ViewConfiguration) {
+		"malformed date": func(c *ViewConfiguration) {
 			c.Filters = []ViewFilter{{Field: "dueAt", Operator: "before", Values: []string{"demain"}}}
 		},
-		"date d’achèvement mal formée": func(c *ViewConfiguration) {
+		"malformed completion date": func(c *ViewConfiguration) {
 			c.Filters = []ViewFilter{{Field: "completedAt", Operator: "before", Values: []string{"demain"}}}
 		},
 		"seuil relatif invalide": func(c *ViewConfiguration) {

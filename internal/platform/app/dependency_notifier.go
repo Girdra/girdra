@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 	"uuid"
@@ -28,11 +29,9 @@ func (n dependencyInboxNotifier) NotifyItemDependencyResolved(
 		return nil
 	}
 
-	dependent := itemLabel(event.Dependent)
-
-	body := dependent + " n’est plus bloqué et peut avancer."
+	code := "unblocked"
 	if event.Remaining > 0 {
-		body = fmt.Sprintf("%s attend encore %d bloquant(s).", dependent, event.Remaining)
+		code = "still_blocked"
 	}
 
 	route := ""
@@ -43,16 +42,18 @@ func (n dependencyInboxNotifier) NotifyItemDependencyResolved(
 	now := time.Now().UTC()
 	sourceID := fmt.Sprintf("item-link/%s/resolved/%d", event.LinkID, event.Blocker.Version)
 	payload := map[string]string{
-		"sourceEventId":     sourceID,
-		"userId":            event.OwnerID,
-		"workspaceId":       event.WorkspaceID,
-		"itemId":            event.Dependent.ID,
-		"notificationType":  "dependency.resolved",
-		"notificationTitle": "Bloquant terminé : " + itemLabel(event.Blocker),
-		"body":              body,
-		"route":             route,
-		"blockerId":         event.Blocker.ID,
-		"linkId":            event.LinkID,
+		"sourceEventId":    sourceID,
+		"userId":           event.OwnerID,
+		"workspaceId":      event.WorkspaceID,
+		"itemId":           event.Dependent.ID,
+		"notificationType": "dependency.resolved",
+		"code":             code,
+		"item":             itemLabel(event.Dependent),
+		"blocker":          itemLabel(event.Blocker),
+		"count":            strconv.Itoa(event.Remaining),
+		"route":            route,
+		"blockerId":        event.Blocker.ID,
+		"linkId":           event.LinkID,
 	}
 	queued := job.Job{
 		ID: uuid.NewV7().String(), Kind: dependencyResolvedJobKind,
@@ -124,16 +125,6 @@ func dependencyInboxEventFromJob(queued job.Job) (notification.InboxEvent, error
 		return notification.InboxEvent{}, err
 	}
 
-	title, err := value("notificationTitle")
-	if err != nil {
-		return notification.InboxEvent{}, err
-	}
-
-	body, err := value("body")
-	if err != nil {
-		return notification.InboxEvent{}, err
-	}
-
 	blockerID, err := value("blockerId")
 	if err != nil {
 		return notification.InboxEvent{}, err
@@ -144,17 +135,33 @@ func dependencyInboxEventFromJob(queued job.Job) (notification.InboxEvent, error
 		return notification.InboxEvent{}, err
 	}
 
-	return notification.InboxEvent{
+	event := notification.InboxEvent{
 		SourceEventID: sourceEventID,
 		UserID:        userID,
 		WorkspaceID:   workspaceID,
 		ItemID:        itemID,
 		Type:          queued.Payload["notificationType"],
-		Title:         title,
-		Body:          body,
 		Route:         queued.Payload["route"],
 		Context:       map[string]string{"blockerId": blockerID, "linkId": linkID},
-	}, nil
+	}
+
+	// Jobs queued by an older version hold the texts themselves.
+	if queued.Payload["code"] == "" {
+		if event.Title, err = value("notificationTitle"); err != nil {
+			return notification.InboxEvent{}, err
+		}
+
+		event.Body, err = value("body")
+
+		return event, err
+	}
+
+	event.Code = queued.Payload["code"]
+	event.Params = map[string]string{
+		"item": queued.Payload["item"], "blocker": queued.Payload["blocker"], "count": queued.Payload["count"],
+	}
+
+	return event, nil
 }
 
 func itemLabel(item productivity.Item) string {

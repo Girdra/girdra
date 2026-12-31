@@ -443,14 +443,14 @@ func credentialGrantConsentError(c *gin.Context) {
 }
 
 var credentialGrantConsentPage = template.Must(template.New("credential-grant-consent").Parse(`<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Autoriser un credential</title></head>
-<body><main><h1>Autoriser un moyen d’authentification applicatif</h1>
-<p>L’application <strong>{{.Application}}</strong> demande à associer un credential à votre compte.</p>
-<p>RP ID : {{.RPID}}</p><p>Credential : {{.CredentialID}}</p>
-<p>Claims : {{range $i, $claim := .Claims}}{{if $i}}, {{end}}{{$claim}}{{end}}</p>
-<p>Scopes : {{range $i, $scope := .Scopes}}{{if $i}}, {{end}}{{$scope}}{{end}}</p>
-<p>Actions : {{range $i, $action := .Actions}}{{if $i}}, {{end}}{{$action}}{{end}}</p>
-<p>Durée maximale accordée : {{.Lifetime}} secondes. Girdra ne crée ni ne reçoit votre clé privée.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Authorize a credential</title></head>
+<body><main><h1>Authorize an application credential</h1>
+<p>The application <strong>{{.Application}}</strong> asks to link a credential to your account.</p>
+<p>RP ID: {{.RPID}}</p><p>Credential: {{.CredentialID}}</p>
+<p>Claims: {{range $i, $claim := .Claims}}{{if $i}}, {{end}}{{$claim}}{{end}}</p>
+<p>Scopes: {{range $i, $scope := .Scopes}}{{if $i}}, {{end}}{{$scope}}{{end}}</p>
+<p>Actions: {{range $i, $action := .Actions}}{{if $i}}, {{end}}{{$action}}{{end}}</p>
+<p>Maximum lifetime: {{.Lifetime}} seconds. Girdra never creates or receives your private key.</p>
 <form method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<button type="submit" name="decision" value="allow">Autoriser</button>
-<button type="submit" name="decision" value="deny">Refuser</button></form></main></body></html>`))
+<button type="submit" name="decision" value="allow">Allow</button>
+<button type="submit" name="decision" value="deny">Deny</button></form></main></body></html>`))

@@ -1,5 +1,7 @@
 package mongo
 
+// French labels here represent values from an existing instance and must remain readable after migration.
+
 import (
 	"context"
 	"errors"

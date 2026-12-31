@@ -6,13 +6,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"girdra.dev/girdra/internal/access"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/option"
 	"girdra.dev/girdra/internal/productivity"
 )
@@ -39,14 +39,14 @@ type organizationListBody struct {
 
 	PullRequestClosingStatusID string `json:"pullRequestClosingStatusId,omitempty"`
 
-	Slug       string                      `json:"slug"                 doc:"Segment lisible de l'adresse ; vide, l'adresse utilise l'identifiant."`
+	Slug       string                      `json:"slug"                 doc:"Readable part of the address; when empty, the address uses the ID."`
 	Capability productivity.ListCapability `json:"capability"`
 	Provenance string                      `json:"provenance,omitempty"`
 	Version    uint64                      `json:"version"`
 	ArchivedAt *time.Time                  `json:"archivedAt"`
 	CreatedAt  *time.Time                  `json:"createdAt"`
 	UpdatedAt  *time.Time                  `json:"updatedAt"`
-	Access     string                      `json:"access,omitempty"     doc:"Droit du membre connecté : read, edit, path quand seule une partie est partagée, views quand seules des vues le sont."`
+	Access     string                      `json:"access,omitempty"     doc:"Access of the signed-in member: read, edit, path when only a part is shared, views when only views are shared."`
 }
 type organizationItemBody struct {
 	ID                   string                              `json:"id"`
@@ -65,7 +65,7 @@ type organizationItemBody struct {
 	DueAt                *time.Time                          `json:"dueAt"`
 	CompletedAt          *time.Time                          `json:"completedAt"`
 	Owner                string                              `json:"owner"`
-	Assignees            []string                            `json:"assignees,omitempty"         doc:"Membres assignés, par identifiant ; owner pour le propriétaire."`
+	Assignees            []string                            `json:"assignees,omitempty"         doc:"Assigned members, by ID; owner for the owner."`
 	Resource             *productivity.ResourceRef           `json:"sourceRef,omitempty"`
 	Source               *productivity.ResolvedSource        `json:"source,omitempty"`
 	Priority             string                              `json:"priority,omitempty"`
@@ -73,11 +73,11 @@ type organizationItemBody struct {
 	Fields               map[string]productivity.CustomValue `json:"fields"`
 	ShowPullRequestBadge bool                                `json:"showPullRequestBadge"`
 	Checklists           []productivity.Checklist            `json:"checklists,omitempty"`
-	ChecklistProgress    *productivity.ChecklistProgress     `json:"checklistProgress,omitempty" doc:"Lignes cochées sur le total des checklists ; absent sans checklist."`
+	ChecklistProgress    *productivity.ChecklistProgress     `json:"checklistProgress,omitempty" doc:"Checked lines out of the total of the checklists; absent without a checklist."`
 	// Access is the permission of a member on the item; empty for administrators.
-	Access string `json:"access,omitempty" enum:"read,edit" doc:"Droit du membre connecté ; absent pour un administrateur."`
+	Access string `json:"access,omitempty" enum:"read,edit" doc:"Access of the signed-in member; absent for an administrator."`
 	// AccessPath marks a parent row shown only to lead to a shared item.
-	AccessPath bool       `json:"accessPath,omitempty" doc:"Ligne parente montrée seulement comme chemin vers un élément partagé."`
+	AccessPath bool       `json:"accessPath,omitempty" doc:"Parent item shown only as the path to a shared item."`
 	Version    uint64     `json:"version"`
 	ArchivedAt *time.Time `json:"archivedAt"`
 	CreatedAt  *time.Time `json:"createdAt"`
@@ -141,7 +141,7 @@ type organizationListUpdateInput struct {
 
 		PullRequestClosingStatusID *string `json:"pullRequestClosingStatusId,omitempty"`
 		MaxItemDepth               *int    `json:"maxItemDepth,omitempty"`
-		Slug                       *string `json:"slug,omitempty" doc:"Absent pour conserver l'adresse ; vide pour revenir à l'identifiant."`
+		Slug                       *string `json:"slug,omitempty" doc:"Absent keeps the address; empty goes back to the ID."`
 		Version                    uint64  `json:"version"`
 	}
 }
@@ -177,21 +177,21 @@ type organizationItemUpdateInput struct {
 		ListID               string                              `json:"listId"`
 		Type                 string                              `json:"type"`
 		Title                string                              `json:"title"`
-		Description          *string                             `json:"description,omitempty"          doc:"Absente pour conserver la description enregistrée (liste allégée) ; vide pour l’effacer."`
+		Description          *string                             `json:"description,omitempty"          doc:"Absent keeps the saved description (lists without descriptions); empty clears it."`
 		Status               string                              `json:"status"`
 		Order                int                                 `json:"order"`
 		ParentID             string                              `json:"parentId,omitempty"`
 		DueAt                *time.Time                          `json:"dueAt"`
 		CompletedAt          *time.Time                          `json:"completedAt"`
 		Owner                string                              `json:"owner"`
-		Assignees            []string                            `json:"assignees,omitempty"            maxItems:"20" doc:"Absent pour conserver les membres assignés ; vide pour les retirer."`
+		Assignees            []string                            `json:"assignees,omitempty"            maxItems:"20" doc:"Absent keeps the assigned members; empty removes them."`
 		Resource             *productivity.ResourceRef           `json:"sourceRef,omitempty"`
 		LegacyResource       *productivity.ResourceRef           `json:"resource,omitempty"`
 		Priority             *string                             `json:"priority,omitempty"`
 		Tags                 *[]string                           `json:"tags,omitempty"`
 		Fields               map[string]productivity.CustomValue `json:"fields"`
 		ShowPullRequestBadge *bool                               `json:"showPullRequestBadge,omitempty"`
-		Checklists           []productivity.Checklist            `json:"checklists,omitempty" doc:"Absent pour conserver les checklists ; liste vide pour les retirer."`
+		Checklists           []productivity.Checklist            `json:"checklists,omitempty" doc:"Absent keeps the checklists; an empty list removes them."`
 		Version              uint64                              `json:"version"`
 	}
 }
@@ -268,7 +268,7 @@ type organizationItemsQuery struct {
 	ParentType    string `query:"parentType"`
 	Depth         string `query:"depth"`
 	DescendantsOf string `query:"descendantsOf"`
-	Summary       string `query:"summary"       enum:"true,false" doc:"true : omet la description, souvent la plus grande partie de la réponse. Elle se lit avec GET /items/{id}."`
+	Summary       string `query:"summary"       enum:"true,false" doc:"true leaves out the description, often the largest part of the response. Read it with GET /items/{id}."`
 }
 type organizationViewTotalsInput struct {
 	Body struct {
@@ -896,9 +896,7 @@ func (h *Handler) bulkUpdateOrganizationItems(
 			}
 
 			if hasRecurrence {
-				return nil, problem(fmt.Errorf(
-					"%w: une tâche récurrente doit conserver une échéance", domain.ErrInvalid,
-				))
+				return nil, problem(message.RecurringDueDateRequired.As(domain.ErrInvalid))
 			}
 		}
 	}
@@ -968,9 +966,7 @@ func (h *Handler) updateOrganizationItem(
 		}
 
 		if hasRecurrence {
-			return nil, problem(fmt.Errorf(
-				"%w: une tâche récurrente doit conserver une échéance", domain.ErrInvalid,
-			))
+			return nil, problem(message.RecurringDueDateRequired.As(domain.ErrInvalid))
 		}
 	}
 
@@ -1254,8 +1250,8 @@ func (h *Handler) listOrganizationItems(
 
 		body := presentItem(scope, values[i])
 		if summary != nil && *summary {
-			// La description est la plus grande partie de la réponse et aucune vue de liste
-			// ne l’affiche : elle se lit avec GET /items/{id}.
+			// The description is the largest part of the response and no list view shows it:
+			// read it with GET /items/{id}.
 			body.Description = ""
 		}
 

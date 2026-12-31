@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/productivity"
 )
 
@@ -94,11 +95,11 @@ func resolveGitHubIssueStatus(
 	if state == githubStateClosed {
 		statusID = mapping.Closed
 	} else if state != "open" {
-		return "", errors.New("état GitHub non pris en charge")
+		return "", message.GitHubStateUnsupported.New()
 	}
 
 	if statusID == "" {
-		return "", errors.New("statut cible non configuré")
+		return "", message.GitHubTargetStatusMissing.New()
 	}
 
 	for _, status := range list.EffectiveStatuses() {
@@ -107,7 +108,7 @@ func resolveGitHubIssueStatus(
 		}
 	}
 
-	return "", errors.New("le statut cible du mapping n’existe plus dans la liste Girdra")
+	return "", message.GitHubTargetStatusDeleted.New()
 }
 
 func validateGitHubIssueStatusMapping(list productivity.OrganizationList, mapping githubIssueStatusMapping) error {

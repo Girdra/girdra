@@ -3,20 +3,24 @@ package oauth
 import (
 	"fmt"
 	"html/template"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
 
+	"github.com/gin-gonic/gin"
+
 	"girdra.dev/girdra/internal/credentialgrant"
 	"girdra.dev/girdra/internal/mcpauth"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/notification"
 	"girdra.dev/girdra/internal/oidcclient"
 	"girdra.dev/girdra/internal/oidcprovider"
 	"girdra.dev/girdra/internal/platform/auth"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 	platformmcp "girdra.dev/girdra/internal/platform/mcp"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
-	"github.com/gin-gonic/gin"
 )
 
 type Handler struct {
@@ -59,8 +63,7 @@ const snapshotKey = "mcp_settings_snapshot"
 // keyError is the member carrying the OAuth error code in every JSON error response
 // and in the redirect query string (RFC 6749 § 4.1.2.1 and § 5.2).
 const (
-	keyError  = "error"
-	keyDetail = "detail"
+	keyError = "error"
 
 	oidcUnavailable            = "oidc_unavailable"
 	oidcResponseTypeCode       = "code"
@@ -198,7 +201,7 @@ func (h *Handler) listAuthorizedClients(c *gin.Context) {
 
 	clients, err := h.service.ListAuthorizedClients(c.Request.Context(), fmt.Sprint(subject))
 	if err != nil {
-		c.AbortWithStatusJSON(503, gin.H{keyDetail: "La gestion des autorisations MCP n'est pas configurée."})
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.MCPGrantsUnavailable)
 
 		return
 	}
@@ -217,10 +220,7 @@ func (h *Handler) revokeAuthorizedClient(c *gin.Context) {
 			c.Request.Context(), owner, "user", "mcp.client.revoke",
 			"mcp-client:"+clientID, "started",
 		); err != nil {
-			c.AbortWithStatusJSON(
-				503,
-				gin.H{keyDetail: "La révocation est indisponible tant que le journal de sécurité ne répond pas."},
-			)
+			httpproblem.Abort(c, http.StatusServiceUnavailable, message.AuditUnavailable)
 
 			return
 		}
@@ -234,7 +234,7 @@ func (h *Handler) revokeAuthorizedClient(c *gin.Context) {
 			)
 		}
 
-		c.AbortWithStatusJSON(503, gin.H{keyDetail: "La révocation du client MCP a échoué."})
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.MCPRevokeFailed)
 
 		return
 	}
@@ -300,7 +300,7 @@ func (h *Handler) register(c *gin.Context) {
 			c,
 			400,
 			"invalid_client_metadata",
-			"Métadonnées client invalides.",
+			"Invalid client metadata.",
 		)
 
 		return
@@ -312,7 +312,7 @@ func (h *Handler) register(c *gin.Context) {
 			c,
 			400,
 			"invalid_client_metadata",
-			"Métadonnées client invalides.",
+			"Invalid client metadata.",
 		)
 
 		return
@@ -365,7 +365,7 @@ func (h *Handler) authorizeGET(c *gin.Context) {
 			c,
 			400,
 			oauthErrorInvalidRequest,
-			"Requête d’autorisation invalide.",
+			"Invalid authorization request.",
 		)
 
 		return
@@ -384,7 +384,7 @@ func (h *Handler) authorizeGET(c *gin.Context) {
 		},
 	)
 	if e != nil {
-		oauthError(c, 500, oauthErrorServer, "Erreur interne.")
+		oauthError(c, 500, oauthErrorServer, "Internal error.")
 
 		return
 	}
@@ -404,7 +404,7 @@ func (h *Handler) authorizePOST(c *gin.Context) {
 			c,
 			400,
 			oauthErrorInvalidRequest,
-			"Transaction de consentement invalide ou expirée.",
+			"Invalid or expired consent transaction.",
 		)
 
 		return
@@ -430,7 +430,7 @@ func (h *Handler) authorizePOST(c *gin.Context) {
 		q.Scope,
 	)
 	if e != nil {
-		oauthError(c, 400, oauthErrorInvalidRequest, "Requête invalide.")
+		oauthError(c, 400, oauthErrorInvalidRequest, "Invalid request.")
 
 		return
 	}
@@ -455,7 +455,7 @@ func (h *Handler) authorizePOST(c *gin.Context) {
 		sc,
 	)
 	if e != nil {
-		oauthError(c, 500, oauthErrorServer, "Erreur interne.")
+		oauthError(c, 500, oauthErrorServer, "Internal error.")
 
 		return
 	}
@@ -465,8 +465,7 @@ func (h *Handler) authorizePOST(c *gin.Context) {
 			UserID:   subjectEmail,
 			Type:     "mcp.authorization_granted",
 			Severity: notification.SeveritySuccess,
-			Title:    "Accès MCP autorisé",
-			Body:     "Un client MCP a été autorisé à accéder à vos ressources Girdra.",
+			Code:     "mcp_authorized",
 			Route:    "/notifications",
 			Payload: map[string]string{
 				"clientId": q.ClientID,
@@ -489,7 +488,7 @@ func (h *Handler) authorizePOST(c *gin.Context) {
 
 func (h *Handler) token(c *gin.Context) {
 	if e := c.Request.ParseForm(); e != nil {
-		oauthError(c, 400, oauthErrorInvalidRequest, "Requête invalide.")
+		oauthError(c, 400, oauthErrorInvalidRequest, "Invalid request.")
 
 		return
 	}
@@ -498,7 +497,7 @@ func (h *Handler) token(c *gin.Context) {
 		c.PostForm("resource"),
 		h.base(c)+"/mcp",
 	) != nil {
-		oauthError(c, 400, "invalid_target", "Ressource invalide.")
+		oauthError(c, 400, "invalid_target", "Invalid resource.")
 
 		return
 	}
@@ -531,7 +530,7 @@ func (h *Handler) token(c *gin.Context) {
 	}
 
 	if e != nil {
-		oauthError(c, 400, "invalid_grant", "Autorisation invalide ou expirée.")
+		oauthError(c, 400, "invalid_grant", "Invalid or expired authorization.")
 
 		return
 	}
@@ -628,12 +627,12 @@ func redirectError(c *gin.Context, q authRequest, code string) {
 }
 
 var consent = template.Must(template.New("consent").Parse(`<!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Autoriser l’accès à Girdra</title>
+  <title>Authorize access to Girdra</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -688,9 +687,7 @@ var consent = template.Must(template.New("consent").Parse(`<!doctype html>
       justify-content: center;
       width: 40px;
     }
-    .brand strong, .brand span { display: block; }
     .brand strong { font-size: 15px; }
-    .brand span { color: var(--muted-foreground); font-size: 12px; margin-top: 1px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 18px 45px oklch(0.19 0.02 70 / 0.12); overflow: hidden; }
     .header { border-bottom: 1px solid var(--border); padding: 28px 28px 24px; }
     .eyebrow { color: var(--primary); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; margin: 0 0 8px; text-transform: uppercase; }
@@ -723,27 +720,27 @@ var consent = template.Must(template.New("consent").Parse(`<!doctype html>
 <body>
   <main>
     <div class="brand" aria-label="Girdra">
-      <div class="brand-mark" aria-hidden="true">H</div>
-      <div><strong>Girdra</strong><span>Pilotage des achats</span></div>
+      <div class="brand-mark" aria-hidden="true">G</div>
+      <strong>Girdra</strong>
     </div>
     <section class="card" aria-labelledby="title">
       <header class="header">
-        <p class="eyebrow">Connexion MCP sécurisée</p>
-        <h1 id="title">Autoriser l’accès à Girdra</h1>
-        <p class="lead">Vérifiez les accès demandés avant de connecter cette application à vos données Girdra.</p>
+        <p class="eyebrow">Secure MCP connection</p>
+        <h1 id="title">Authorize access to Girdra</h1>
+        <p class="lead">Check the requested access before you connect this application to your Girdra data.</p>
       </header>
       <div class="content">
         <div class="client">
-          <span class="client-label">Application cliente</span>
+          <span class="client-label">Client application</span>
           <strong class="client-id">{{.Client}}</strong>
         </div>
-        <h2>Cette application pourra :</h2>
-        <ul>{{range .Scopes}}<li><span class="check" aria-hidden="true">✓</span><span>{{if eq . "girdra.read"}}Consulter vos données Girdra{{else if eq . "girdra.write"}}Créer et modifier vos données Girdra{{else}}Maintenir la connexion sans vous redemander votre accord{{end}}</span></li>{{end}}</ul>
-        <p class="notice">Vous pouvez refuser sans modifier vos données. Les accès peuvent être révoqués depuis l’application cliente.</p>
+        <h2>This application will be able to:</h2>
+        <ul>{{range .Scopes}}<li><span class="check" aria-hidden="true">✓</span><span>{{if eq . "girdra.read"}}Read your Girdra data{{else if eq . "girdra.write"}}Create and change your Girdra data{{else}}Stay connected without asking you again{{end}}</span></li>{{end}}</ul>
+        <p class="notice">If you deny access, nothing changes. You can revoke this access in the settings of Girdra.</p>
         <form method="post">
           <input type="hidden" name="csrf" value="{{.CSRF}}">
-          <button class="allow" name="decision" value="allow" type="submit">Autoriser l’accès</button>
-          <button class="deny" name="decision" value="deny" type="submit">Refuser</button>
+          <button class="allow" name="decision" value="allow" type="submit">Allow access</button>
+          <button class="deny" name="decision" value="deny" type="submit">Deny</button>
         </form>
       </div>
     </section>

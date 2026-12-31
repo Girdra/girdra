@@ -6,9 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/platform/httpproblem"
 	"github.com/gin-gonic/gin"
+
+	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 const maxGitHubWebhookBody = 4 << 20
@@ -18,24 +20,14 @@ const maxGitHubWebhookBody = 4 << 20
 // cannot execute a Girdra workflow in the HTTP request.
 func (h *Handler) githubWebhook(c *gin.Context) {
 	if h.githubEvents == nil || h.connectors == nil {
-		httpproblem.Abort(
-			c,
-			http.StatusServiceUnavailable,
-			"Connecteur GitHub indisponible",
-			"La persistance des événements GitHub est indisponible.",
-		)
+		httpproblem.Abort(c, http.StatusServiceUnavailable, message.GitHubWebhookUnavailable)
 
 		return
 	}
 
 	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, maxGitHubWebhookBody))
 	if err != nil {
-		httpproblem.Abort(
-			c,
-			http.StatusRequestEntityTooLarge,
-			"Webhook trop volumineux",
-			"Le payload GitHub est trop volumineux.",
-		)
+		httpproblem.Abort(c, http.StatusRequestEntityTooLarge, message.GitHubWebhookTooLarge)
 
 		return
 	}
@@ -44,19 +36,14 @@ func (h *Handler) githubWebhook(c *gin.Context) {
 
 	eventName := strings.TrimSpace(c.GetHeader("X-GitHub-Event"))
 	if deliveryID == "" || eventName == "" {
-		httpproblem.Abort(c, http.StatusBadRequest, "Webhook incomplet", "Les en-têtes GitHub sont incomplets.")
+		httpproblem.Abort(c, http.StatusBadRequest, message.GitHubWebhookHeadersMissing)
 
 		return
 	}
 
 	installationID, repository, err := github.DecodeWebhookScope(body)
 	if err != nil {
-		httpproblem.Abort(
-			c,
-			http.StatusBadRequest,
-			"Webhook incomplet",
-			"Le dépôt ou l’installation GitHub est absent.",
-		)
+		httpproblem.Abort(c, http.StatusBadRequest, message.GitHubWebhookRepositoryMissing)
 
 		return
 	}
@@ -67,12 +54,7 @@ func (h *Handler) githubWebhook(c *gin.Context) {
 		repository,
 	)
 	if err != nil || len(candidates) == 0 {
-		httpproblem.Abort(
-			c,
-			http.StatusForbidden,
-			"Dépôt GitHub non autorisé",
-			"Ce dépôt n’est pas autorisé par un connecteur GitHub actif.",
-		)
+		httpproblem.Abort(c, http.StatusForbidden, message.GitHubWebhookRepositoryRefused)
 
 		return
 	}
@@ -94,12 +76,7 @@ func (h *Handler) githubWebhook(c *gin.Context) {
 	}
 
 	if len(connectionIDs) == 0 {
-		httpproblem.Abort(
-			c,
-			http.StatusUnauthorized,
-			"Signature refusée",
-			"La signature du webhook GitHub est invalide.",
-		)
+		httpproblem.Abort(c, http.StatusUnauthorized, message.GitHubWebhookSignatureInvalid)
 
 		return
 	}
@@ -116,12 +93,7 @@ func (h *Handler) githubWebhook(c *gin.Context) {
 		ReceivedAt:     time.Now().UTC(),
 	}
 	if saved, err := h.githubEvents.SaveIfAbsent(c.Request.Context(), event); err != nil {
-		httpproblem.Abort(
-			c,
-			http.StatusInternalServerError,
-			"Webhook non enregistré",
-			"Le webhook GitHub n’a pas pu être enregistré.",
-		)
+		httpproblem.Abort(c, http.StatusInternalServerError, message.GitHubWebhookNotSaved)
 
 		return
 	} else if !saved {

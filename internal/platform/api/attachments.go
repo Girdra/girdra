@@ -3,7 +3,6 @@ package api
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -11,13 +10,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/gin-gonic/gin"
+
 	"girdra.dev/girdra/internal/attachment"
 	"girdra.dev/girdra/internal/document"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/productivity"
-	"github.com/danielgtaylor/huma/v2"
-	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -127,10 +128,7 @@ func (h *Handler) countItemAttachments(
 	in *attachmentCountsInput,
 ) (*attachmentCountsOutput, error) {
 	if h.attachments == nil || h.organization == nil {
-		return nil, huma.NewError(
-			http.StatusServiceUnavailable,
-			"Gestion des documents indisponible.",
-		)
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.FilesUnavailable)
 	}
 
 	if strings.TrimSpace(in.ListID) == "" || strings.TrimSpace(in.ItemIDs) == "" ||
@@ -203,10 +201,7 @@ func (h *Handler) listAttachments(
 	in *attachmentOwnerInput,
 ) (*attachmentsOutput, error) {
 	if h.attachments == nil {
-		return nil, huma.NewError(
-			http.StatusServiceUnavailable,
-			"Gestion des documents indisponible.",
-		)
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.FilesUnavailable)
 	}
 
 	values, err := h.attachments.List(ctx, attachmentOwner(in))
@@ -227,10 +222,7 @@ func (h *Handler) archiveAttachment(
 	in *attachmentVersionInput,
 ) (*attachmentOutput, error) {
 	if h.attachments == nil {
-		return nil, huma.NewError(
-			http.StatusServiceUnavailable,
-			"Gestion des documents indisponible.",
-		)
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.FilesUnavailable)
 	}
 
 	value, err := h.attachments.Archive(ctx, in.ID, in.Body.Version)
@@ -246,10 +238,7 @@ func (h *Handler) restoreAttachment(
 	in *attachmentVersionInput,
 ) (*attachmentOutput, error) {
 	if h.attachments == nil {
-		return nil, huma.NewError(
-			http.StatusServiceUnavailable,
-			"Gestion des documents indisponible.",
-		)
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.FilesUnavailable)
 	}
 
 	value, err := h.attachments.Restore(ctx, in.ID, in.Body.Version)
@@ -265,10 +254,7 @@ func (h *Handler) renameAttachment(
 	in *attachmentRenameInput,
 ) (*attachmentOutput, error) {
 	if h.attachments == nil {
-		return nil, huma.NewError(
-			http.StatusServiceUnavailable,
-			"Gestion des documents indisponible.",
-		)
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.FilesUnavailable)
 	}
 
 	value, err := h.attachments.Rename(
@@ -293,10 +279,7 @@ func (h *Handler) uploadAttachment(c *gin.Context) {
 	if h.attachments == nil {
 		attachmentError(
 			c,
-			huma.NewError(
-				http.StatusServiceUnavailable,
-				"Gestion des documents indisponible.",
-			),
+			httpproblem.New(http.StatusServiceUnavailable, message.FilesUnavailable),
 		)
 
 		return
@@ -312,12 +295,7 @@ func (h *Handler) uploadAttachment(c *gin.Context) {
 	if err != nil {
 		attachmentError(
 			c,
-			errors.Join(
-				domain.ErrInvalid,
-				errors.New(
-					"un fichier est requis et ne doit pas dépasser 25 Mio",
-				),
-			),
+			message.FileRequired.As(domain.ErrInvalid),
 		)
 
 		return
@@ -378,10 +356,7 @@ func (h *Handler) previewAttachment(c *gin.Context) {
 	if h.attachments == nil {
 		attachmentError(
 			c,
-			huma.NewError(
-				http.StatusServiceUnavailable,
-				"Gestion des documents indisponible.",
-			),
+			httpproblem.New(http.StatusServiceUnavailable, message.FilesUnavailable),
 		)
 
 		return
@@ -436,10 +411,7 @@ func attachmentPreviewType(header []byte) (contentType, disposition string) {
 
 func validateAttachmentFileSize(size int64) error {
 	if size > maxAttachmentFileSize {
-		return errors.Join(
-			domain.ErrInvalid,
-			errors.New("un fichier est requis et ne doit pas dépasser 25 Mio"),
-		)
+		return message.FileRequired.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -448,10 +420,7 @@ func validateAttachmentFileSize(size int64) error {
 func parseAttachmentVersion(value string) (uint64, error) {
 	var version uint64
 	if _, err := fmt.Sscan(value, &version); err != nil || version == 0 {
-		return 0, errors.Join(
-			domain.ErrInvalid,
-			errors.New("parentVersion doit être un entier positif"),
-		)
+		return 0, message.VersionInvalid.As(domain.ErrInvalid)
 	}
 
 	return version, nil
@@ -462,23 +431,12 @@ func attachmentError(c *gin.Context, err error) {
 		_ = c.Error(err)
 	}
 
-	status := http.StatusInternalServerError
-	detail := detailInternalError
-
-	switch {
-	case errors.Is(err, domain.ErrNotFound):
-		status, detail = http.StatusNotFound, "Ressource introuvable."
-	case errors.Is(err, domain.ErrConflict),
-		errors.Is(err, domain.ErrArchived),
-		errors.Is(err, domain.ErrNotArchived):
-		status, detail = http.StatusConflict, err.Error()
-	case errors.Is(err, domain.ErrInvalid):
-		status, detail = http.StatusUnprocessableEntity, err.Error()
-	}
-
+	status := problemStatus(err)
 	if status == http.StatusInternalServerError {
-		detail = "Le stockage des documents a rencontré une erreur. Consultez les logs de l’API pour le détail technique."
+		httpproblem.Abort(c, status, message.FileStorageFailed)
+
+		return
 	}
 
-	httpproblem.Abort(c, status, http.StatusText(status), detail)
+	httpproblem.AbortError(c, status, err)
 }

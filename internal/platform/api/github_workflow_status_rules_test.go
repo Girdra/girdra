@@ -10,12 +10,12 @@ import (
 
 func TestValidateGitHubWorkflowStatusRulesAllowsMultipleSourcesAndRequiredWorkflows(t *testing.T) {
 	list := productivity.OrganizationList{Statuses: []productivity.ListStatus{
-		{ID: "deployed", Name: "A déployé", Group: productivity.StatusActive},
+		{ID: "deployed", Name: "Deployed", Group: productivity.StatusActive},
 		{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
-		{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+		{ID: "done", Name: "Closed", Group: productivity.StatusDone},
 	}}
 	workflows := github.ActionWorkflows{Workflows: []github.ActionWorkflow{
-		{ID: 10, Name: "Promotion préproduction", State: "active"},
+		{ID: 10, Name: "Pre-production promotion", State: "active"},
 		{ID: 20, Name: "Promotion production", State: "active"},
 	}}
 	rules := []githubWorkflowStatusRule{{
@@ -32,7 +32,7 @@ func TestValidateGitHubWorkflowStatusRulesAllowsMultipleSourcesAndRequiredWorkfl
 func TestValidateGitHubWorkflowStatusRulesRejectsUnknownWorkflowAndStatuses(t *testing.T) {
 	list := productivity.OrganizationList{Statuses: []productivity.ListStatus{
 		{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
-		{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+		{ID: "done", Name: "Closed", Group: productivity.StatusDone},
 	}}
 	workflows := github.ActionWorkflows{Workflows: []github.ActionWorkflow{
 		{ID: 10, Name: "Promotion production", State: "active"},

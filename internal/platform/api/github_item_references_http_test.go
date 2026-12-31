@@ -25,7 +25,7 @@ func referencedItemsFixture(t *testing.T) githubSyncFixture {
 
 	for _, item := range []productivity.Item{
 		{ID: "bug", PublicID: "HS-12", Title: "Bug", Status: "En cours"},
-		{ID: "other", PublicID: "HS-13", Title: "Autre", Status: "Non commencé"},
+		{ID: "other", PublicID: "HS-13", Title: "Other", Status: "Not started"},
 	} {
 		item.ListID, item.OwnerID, item.Type, item.Version = "dev", "development@local", "task", 1
 		fixture.organization.items[item.ID] = item
@@ -48,7 +48,7 @@ func TestMergedPullRequestReferencesDoNotChangeItemStatuses(t *testing.T) {
 		t.Fatalf("closing keyword changed item status: %+v", item)
 	}
 
-	if item := fixture.organization.items["other"]; item.Status != "Non commencé" {
+	if item := fixture.organization.items["other"]; item.Status != "Not started" {
 		t.Fatalf("mentioned item = %+v", item)
 	}
 }
@@ -79,7 +79,7 @@ func TestClosedUnmergedPullRequestDoesNotCloseItsItems(t *testing.T) {
 	)
 
 	if item := fixture.organization.items["bug"]; item.Status != "En cours" || item.CompletedAt != nil {
-		t.Fatalf("item après fermeture sans merge = %+v", item)
+		t.Fatalf("item after closing without a merge = %+v", item)
 	}
 }
 
@@ -91,8 +91,8 @@ func closingFallbackFixture(t *testing.T, targetID string) githubSyncFixture {
 	list.Statuses = []productivity.ListStatus{
 		{ID: "doing", Name: "En cours", Group: productivity.StatusActive},
 		{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
-		{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
-		{ID: "archived", Name: "Archivé", Group: productivity.StatusClosed},
+		{ID: "done", Name: "Closed", Group: productivity.StatusDone},
+		{ID: "archived", Name: "Archived", Group: productivity.StatusClosed},
 	}
 	list.PullRequestClosingStatusID = targetID
 	fixture.organization.lists["dev"] = list
@@ -124,7 +124,7 @@ func TestMergedClosesProcessesMultipleItemsWhenProjectionAlreadyMerged(t *testin
 	fixture := closingFallbackFixture(t, "testing")
 	fixture.organization.items["other"] = productivity.Item{
 		ID: "other", PublicID: "HS-13", ListID: "dev", OwnerID: "development@local",
-		Type: "task", Title: "Autre", Status: "En cours", Version: 1,
+		Type: "task", Title: "Other", Status: "En cours", Version: 1,
 	}
 	fixture.pulls.values["already-merged"] = github.PullRequest{
 		OwnerID: "development@local", WorkspaceID: "projets", Repository: "acme/girdra",
@@ -152,7 +152,7 @@ func TestMergedClosesWithEmptyLegacyTargetUsesHistoricalCompletedDefault(t *test
 	applyWebhook(t, fixture, "pull_request", closingPullRequestPayload("Closes HS-12"))
 
 	item := fixture.organization.items["bug"]
-	if item.Status != "Clôturé" || item.CompletedAt == nil ||
+	if item.Status != "Closed" || item.CompletedAt == nil ||
 		!item.CompletedAt.Equal(time.Date(2026, time.November, 26, 12, 0, 0, 0, time.UTC)) {
 		t.Fatalf("empty legacy target did not use historical default/completion: %+v", item)
 	}
@@ -333,7 +333,7 @@ func TestBatchItemPullRequestsIgnoresMergedPRsFromBeforeItemCreation(t *testing.
 	}
 
 	if len(result) != 1 || result[0].PublicID != "HS-12" || len(result[0].PullRequests) != 0 {
-		t.Fatalf("ancienne PR associée au nouvel item: %+v", result)
+		t.Fatalf("old pull request linked to the new item: %+v", result)
 	}
 }
 

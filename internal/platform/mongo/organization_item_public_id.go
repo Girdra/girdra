@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"strings"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/productivity"
 )
 
 const organizationItemPublicIDSequenceCollection = "organization_item_public_id_sequences"
@@ -112,7 +114,7 @@ func (r *ProductivityRepository) NextItemPublicIDForPrefix(ctx context.Context, 
 	}
 
 	if !exists {
-		return "", fmt.Errorf("%w: préfixe non configuré", domain.ErrInvalid)
+		return "", message.PrefixMissing.As(domain.ErrInvalid)
 	}
 
 	first, err := r.db.nextOrganizationItemPublicIDRange(ctx, itemPrefixSequenceKey(owner, prefix), 1)
@@ -131,7 +133,7 @@ func (d *Database) nextOrganizationItemPublicIDRange(
 	owner = strings.TrimSpace(owner)
 	if owner == "" || count < 1 {
 		return 0, fmt.Errorf(
-			"%w: propriétaire et quantité requis pour générer des identifiants d’item",
+			"%w: an owner and a quantity are required to generate item IDs",
 			domain.ErrInvalid,
 		)
 	}
@@ -162,7 +164,7 @@ func (d *Database) nextOrganizationItemPublicIDRange(
 	}
 
 	if sequence.Last < count {
-		return 0, fmt.Errorf("identifiant public d’item généré invalide")
+		return 0, fmt.Errorf("the generated public item ID is invalid")
 	}
 
 	return sequence.Last - count + 1, nil

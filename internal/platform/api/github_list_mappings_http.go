@@ -4,17 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"maps"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/productivity"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 const githubRepositoryListMappingsConfigKey = "repositoryListMappings"
@@ -38,26 +40,39 @@ func normalizeGitHubListMappingKeys(raw map[string]string) (map[string]string, e
 }
 
 type githubListMappingDTO struct {
-	Repository         string                     `json:"repository"`
-	ListID             string                     `json:"listId,omitempty"`
-	ListName           string                     `json:"listName,omitempty"`
-	OpenStatusID       string                     `json:"openStatusId,omitempty"`
-	OpenStatusName     string                     `json:"openStatusName,omitempty"`
-	ClosedStatusID     string                     `json:"closedStatusId,omitempty"`
-	ClosedStatusName   string                     `json:"closedStatusName,omitempty"`
-	StatusMappingError string                     `json:"statusMappingError,omitempty"`
-	WorkflowRuleError  string                     `json:"workflowRuleError,omitempty"`
-	Workflows          []githubWorkflowDTO        `json:"workflows"`
-	WorkflowRules      []githubWorkflowStatusRule `json:"workflowRules"`
-	LastEvent          *githubLastEventDTO        `json:"lastEvent,omitempty"`
+	Repository               string                     `json:"repository"`
+	ListID                   string                     `json:"listId,omitempty"`
+	ListName                 string                     `json:"listName,omitempty"`
+	OpenStatusID             string                     `json:"openStatusId,omitempty"`
+	OpenStatusName           string                     `json:"openStatusName,omitempty"`
+	ClosedStatusID           string                     `json:"closedStatusId,omitempty"`
+	ClosedStatusName         string                     `json:"closedStatusName,omitempty"`
+	StatusMappingError       string                     `json:"statusMappingError,omitempty"`
+	StatusMappingErrorDetail *message.Detail            `json:"statusMappingErrorDetail,omitempty"`
+	WorkflowRuleError        string                     `json:"workflowRuleError,omitempty"`
+	WorkflowRuleErrorDetail  *message.Detail            `json:"workflowRuleErrorDetail,omitempty"`
+	Workflows                []githubWorkflowDTO        `json:"workflows"`
+	WorkflowRules            []githubWorkflowStatusRule `json:"workflowRules"`
+	LastEvent                *githubLastEventDTO        `json:"lastEvent,omitempty"`
 }
 
 // githubLastEventDTO is the last webhook delivery received for a repository.
 type githubLastEventDTO struct {
-	Event      string `json:"event"`
-	Status     string `json:"status"`
-	ReceivedAt string `json:"receivedAt"`
-	Error      string `json:"error,omitempty"`
+	Event       string          `json:"event"`
+	Status      string          `json:"status"`
+	ReceivedAt  string          `json:"receivedAt"`
+	Error       string          `json:"error,omitempty"`
+	ErrorDetail *message.Detail `json:"errorDetail,omitempty"`
+}
+
+func (r *githubListMappingDTO) setStatusMappingError(err error) {
+	detail := message.DetailOf(err)
+	r.StatusMappingError, r.StatusMappingErrorDetail = detail.Message, codedDetail(detail)
+}
+
+func (r *githubListMappingDTO) setWorkflowRuleError(err error) {
+	detail := message.DetailOf(err)
+	r.WorkflowRuleError, r.WorkflowRuleErrorDetail = detail.Message, codedDetail(detail)
 }
 
 type githubListStatusDTO struct {
@@ -150,19 +165,19 @@ func (h *Handler) listGitHubListMappings(
 
 	mappings, err := decodeGitHubListMappings(connection.Config[githubRepositoryListMappingsConfigKey])
 	if err != nil {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Le mapping GitHub est invalide.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubMappingInvalid)
 	}
 
 	statusMappings, err := decodeGitHubStatusMappings(connection.Config[githubRepositoryStatusMappingsConfigKey])
 	if err != nil {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Le mapping des statuts GitHub est invalide.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubStatusMappingInvalid)
 	}
 
 	workflowRules, err := decodeGitHubWorkflowStatusMappings(
 		connection.Config[githubRepositoryWorkflowStatusMappingsConfigKey],
 	)
 	if err != nil {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Les règles de statut GitHub Actions sont invalides.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRulesInvalid)
 	}
 
 	lists, err := h.availableGitHubMappingLists(ctx, owner, connection)
@@ -200,19 +215,19 @@ func (h *Handler) saveGitHubListMappings(
 
 	suppliedMappings, err := normalizeGitHubListMappingKeys(in.Body.Mappings)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadRequest, "Un dépôt du mapping GitHub est invalide ou dupliqué.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.GitHubMappingRepositoryInvalid)
 	}
 
 	allowed := allowedGitHubRepositories(connection)
 
 	suppliedStatusMappings, err := normalizeGitHubStatusMappingKeys(in.Body.StatusMappings)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadRequest, "Un dépôt du mapping des statuts est invalide.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.GitHubMappingRepositoryInvalid)
 	}
 
 	suppliedWorkflowRules, err := normalizeGitHubWorkflowStatusMappingKeys(in.Body.WorkflowRules)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadRequest, "Un dépôt du mapping GitHub Actions est invalide.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.GitHubMappingRepositoryInvalid)
 	}
 
 	if err := validateGitHubRuleRepositoryKeys(allowed, suppliedStatusMappings, suppliedWorkflowRules); err != nil {
@@ -221,14 +236,14 @@ func (h *Handler) saveGitHubListMappings(
 
 	statusMappings, err := decodeGitHubStatusMappings(connection.Config[githubRepositoryStatusMappingsConfigKey])
 	if err != nil {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Le mapping des statuts GitHub est invalide.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubStatusMappingInvalid)
 	}
 
 	workflowRules, err := decodeGitHubWorkflowStatusMappings(
 		connection.Config[githubRepositoryWorkflowStatusMappingsConfigKey],
 	)
 	if err != nil {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Les règles de statut GitHub Actions sont invalides.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRulesInvalid)
 	}
 
 	workflows, err := h.githubWorkflowCatalogs(ctx, owner, connection)
@@ -260,10 +275,7 @@ func (h *Handler) saveGitHubListMappings(
 
 	for canonical, listID := range suppliedMappings {
 		if _, ok := allowed[canonical]; !ok {
-			return nil, huma.NewError(
-				http.StatusUnprocessableEntity,
-				"Le dépôt sélectionné n’est pas autorisé par ce connecteur.",
-			)
+			return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRefused)
 		}
 
 		if strings.TrimSpace(listID) == "" {
@@ -302,17 +314,17 @@ func (h *Handler) saveGitHubListMappings(
 
 	encoded, err := json.Marshal(mappings)
 	if err != nil {
-		return nil, huma.NewError(http.StatusInternalServerError, "Mapping GitHub impossible.")
+		return nil, httpproblem.New(http.StatusInternalServerError, message.InternalError)
 	}
 
 	statusEncoded, err := json.Marshal(updatedStatusMappings)
 	if err != nil {
-		return nil, huma.NewError(http.StatusInternalServerError, "Mapping GitHub impossible.")
+		return nil, httpproblem.New(http.StatusInternalServerError, message.InternalError)
 	}
 
 	workflowRulesEncoded, err := json.Marshal(updatedWorkflowRules)
 	if err != nil {
-		return nil, huma.NewError(http.StatusInternalServerError, "Mapping GitHub impossible.")
+		return nil, httpproblem.New(http.StatusInternalServerError, message.InternalError)
 	}
 
 	value, err := h.connectors.UpdateProvider(
@@ -370,12 +382,12 @@ func otherGitHubListMappings(
 	supplied map[string]string,
 ) (map[string]string, error) {
 	if _, ok := supplied[repository]; !ok {
-		return nil, huma.NewError(http.StatusBadRequest, "Le dépôt à enregistrer est absent du mapping GitHub.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.GitHubMappingRepositoryMissing)
 	}
 
 	mappings, err := decodeGitHubListMappings(connection.Config[githubRepositoryListMappingsConfigKey])
 	if err != nil {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Le mapping GitHub est invalide.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubMappingInvalid)
 	}
 
 	delete(mappings, repository)
@@ -390,15 +402,13 @@ func validateGitHubRuleRepositoryKeys(
 ) error {
 	for repository := range statusMappings {
 		if _, ok := allowed[repository]; !ok {
-			return huma.NewError(http.StatusUnprocessableEntity,
-				"Le dépôt du mapping des statuts n’est pas autorisé par ce connecteur.")
+			return httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRefused)
 		}
 	}
 
 	for repository := range workflowRules {
 		if _, ok := allowed[repository]; !ok {
-			return huma.NewError(http.StatusUnprocessableEntity,
-				"Le dépôt des règles GitHub Actions n’est pas autorisé par ce connecteur.")
+			return httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRefused)
 		}
 	}
 
@@ -426,9 +436,9 @@ func (h *Handler) validateRepositoryMappingConfiguration(
 
 	statusMapping, err = normalizeAndValidateGitHubStatusMapping(list, statusMapping, statusMappingSupplied)
 	if err != nil {
-		return githubIssueStatusMapping{}, nil, huma.NewError(
+		return githubIssueStatusMapping{}, nil, httpproblem.From(
 			http.StatusUnprocessableEntity,
-			fmt.Sprintf("Mapping des statuts invalide pour %s : %s", repository, err.Error()),
+			message.GitHubStatusesRefused.Wrap(err, "repository", repository),
 		)
 	}
 
@@ -437,9 +447,9 @@ func (h *Handler) validateRepositoryMappingConfiguration(
 
 	rules = normalizeGitHubWorkflowStatusRules(rules)
 	if err := validateGitHubWorkflowStatusRules(list, workflows, rules); err != nil {
-		return githubIssueStatusMapping{}, nil, huma.NewError(
+		return githubIssueStatusMapping{}, nil, httpproblem.From(
 			http.StatusUnprocessableEntity,
-			fmt.Sprintf("Règles de statut GitHub Actions invalides pour %s : %s", repository, err.Error()),
+			message.GitHubRulesRefused.Wrap(err, "repository", repository),
 		)
 	}
 
@@ -457,19 +467,16 @@ func (h *Handler) createGitHubMappedList(
 
 	repository := normalizeGitHubRepository(in.Body.Repository)
 	if _, ok := allowedGitHubRepositories(connection)[repository]; !ok {
-		return nil, huma.NewError(
-			http.StatusUnprocessableEntity,
-			"Le dépôt sélectionné n’est pas autorisé par ce connecteur.",
-		)
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRefused)
 	}
 
 	name := strings.TrimSpace(in.Body.Name)
 	if name == "" {
-		return nil, huma.NewError(http.StatusBadRequest, "Le nom de la liste est obligatoire.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.ListNameRequired)
 	}
 
 	if h.organization == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Listes Girdra indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ListsUnavailable)
 	}
 
 	spaceID := ""
@@ -488,34 +495,31 @@ func (h *Handler) createGitHubMappedList(
 	}
 
 	if strings.TrimSpace(list.SpaceID) == "" {
-		return nil, huma.NewError(
-			http.StatusUnprocessableEntity,
-			"Impossible d’associer la liste créée à un espace Girdra ; aucun mapping GitHub n’a été enregistré.",
-		)
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubListWithoutSpace)
 	}
 
 	mappings, err := decodeGitHubListMappings(connection.Config[githubRepositoryListMappingsConfigKey])
 	if err != nil {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Le mapping GitHub est invalide.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubMappingInvalid)
 	}
 
 	mappings[repository] = list.ID
 
 	statusMappings, err := decodeGitHubStatusMappings(connection.Config[githubRepositoryStatusMappingsConfigKey])
 	if err != nil {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Le mapping des statuts GitHub est invalide.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubStatusMappingInvalid)
 	}
 
 	statusMappings[repository] = defaultGitHubIssueStatusMapping(list)
 
 	encoded, err := json.Marshal(mappings)
 	if err != nil {
-		return nil, huma.NewError(http.StatusInternalServerError, "Mapping GitHub impossible.")
+		return nil, httpproblem.New(http.StatusInternalServerError, message.InternalError)
 	}
 
 	statusEncoded, err := json.Marshal(statusMappings)
 	if err != nil {
-		return nil, huma.NewError(http.StatusInternalServerError, "Mapping GitHub impossible.")
+		return nil, httpproblem.New(http.StatusInternalServerError, message.InternalError)
 	}
 
 	value, err := h.connectors.UpdateProvider(
@@ -555,7 +559,7 @@ func (h *Handler) availableGitHubMappingLists(
 	connection connector.Connector,
 ) ([]productivity.OrganizationList, error) {
 	if h.organization == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Listes Girdra indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ListsUnavailable)
 	}
 
 	archived := false
@@ -587,7 +591,7 @@ func (h *Handler) validateGitHubMappingList(
 	listID string,
 ) error {
 	if h.organization == nil {
-		return huma.NewError(http.StatusServiceUnavailable, "Listes Girdra indisponibles.")
+		return httpproblem.New(http.StatusServiceUnavailable, message.ListsUnavailable)
 	}
 
 	list, err := h.organization.GetList(ctx, owner, listID)
@@ -597,10 +601,7 @@ func (h *Handler) validateGitHubMappingList(
 
 	if list.IsArchived() || list.Capability == productivity.ListCapabilityProjected ||
 		(connection.Scope == connector.ScopeWorkspace && list.SpaceID != connection.Workspace) {
-		return huma.NewError(
-			http.StatusUnprocessableEntity,
-			"La liste sélectionnée n’est pas disponible pour ce connecteur.",
-		)
+		return httpproblem.New(http.StatusUnprocessableEntity, message.GitHubListRefused)
 	}
 
 	return nil
@@ -662,12 +663,13 @@ func mappingViews(
 
 			row = githubListMappingView(row, list, statusMapping, hasStatusMapping)
 			if err := validateGitHubWorkflowStatusRules(list, workflows[repository], row.WorkflowRules); err != nil {
-				row.WorkflowRuleError = err.Error()
+				row.setWorkflowRuleError(err)
 			}
 		} else if listID != "" {
-			row.StatusMappingError = "La liste associée est indisponible ou archivée."
+			row.setStatusMappingError(message.GitHubListUnavailable.New())
+
 			if len(row.WorkflowRules) > 0 {
-				row.WorkflowRuleError = "La liste associée est indisponible ou archivée."
+				row.setWorkflowRuleError(message.GitHubListUnavailable.New())
 			}
 		}
 
@@ -706,8 +708,9 @@ func (h *Handler) withLastGitHubEvents(
 	for index := range rows {
 		if event, found := latest[rows[index].Repository]; found {
 			rows[index].LastEvent = &githubLastEventDTO{
-				Event: event.Event, Status: string(event.Status), Error: event.LastError,
-				ReceivedAt: event.ReceivedAt.UTC().Format(time.RFC3339),
+				Event: event.Event, Status: string(event.Status), Error: event.LastError.Message,
+				ErrorDetail: codedDetail(event.LastError),
+				ReceivedAt:  event.ReceivedAt.UTC().Format(time.RFC3339),
 			}
 		}
 	}
@@ -774,7 +777,7 @@ func githubListMappingView(
 	}
 
 	if _, err := normalizeAndValidateGitHubStatusMapping(list, statusMapping, hasStatusMapping); err != nil {
-		row.StatusMappingError = err.Error()
+		row.setStatusMappingError(err)
 	}
 
 	return row

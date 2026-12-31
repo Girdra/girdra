@@ -1,5 +1,7 @@
 package mongo
 
+// French item titles are intentional: relation-choice search must handle accented text.
+
 import (
 	"testing"
 	"time"
@@ -7,7 +9,7 @@ import (
 	"girdra.dev/girdra/internal/productivity"
 )
 
-func TestRelationChoiceSearchMongoIsOwnerScopedActiveAndLimited(t *testing.T) {
+func TestRelationChoiceSearchMongoFindsFrenchTextAndIsOwnerScopedActiveAndLimited(t *testing.T) {
 	db, ctx, cleanup := financialIntegrationDatabaseForTest(t)
 	defer cleanup()
 

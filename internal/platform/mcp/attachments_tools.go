@@ -9,11 +9,12 @@ import (
 	"strings"
 	"time"
 
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
 	"girdra.dev/girdra/internal/attachment"
 	"girdra.dev/girdra/internal/document"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/mcpauth"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type attachmentOwnerIn struct {
@@ -86,18 +87,18 @@ func attachmentMetadataList(values []attachment.Attachment) []attachmentMetadata
 func decodeMCPAttachment(data string) ([]byte, error) {
 	if len(data) > base64.StdEncoding.EncodedLen(maxMCPAttachmentSize) {
 		return nil, fmt.Errorf(
-			"pièce jointe trop volumineuse pour MCP : 10 Mio maximum",
+			"attachment too large for MCP: 10 MiB at most",
 		)
 	}
 
 	decoded, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {
-		return nil, fmt.Errorf("dataBase64 invalide : %w", err)
+		return nil, fmt.Errorf("invalid dataBase64: %w", err)
 	}
 
 	if len(decoded) > maxMCPAttachmentSize {
 		return nil, fmt.Errorf(
-			"pièce jointe trop volumineuse pour MCP : 10 Mio maximum",
+			"attachment too large for MCP: 10 MiB at most",
 		)
 	}
 
@@ -110,7 +111,7 @@ func (s *Services) readAttachment(
 	in attachmentReadIn,
 ) (*sdk.CallToolResult, out, error) {
 	if s.attachments == nil {
-		return nil, out{}, fmt.Errorf("gestion des documents indisponible")
+		return nil, out{}, fmt.Errorf("attachments are not available")
 	}
 
 	value, body, err := s.attachments.Open(ctx, in.AttachmentID)
@@ -122,12 +123,12 @@ func (s *Services) readAttachment(
 
 	data, err := io.ReadAll(io.LimitReader(body, maxMCPAttachmentSize+1))
 	if err != nil {
-		return nil, out{}, fmt.Errorf("lire la pièce jointe : %w", err)
+		return nil, out{}, fmt.Errorf("read the attachment: %w", err)
 	}
 
 	if len(data) > maxMCPAttachmentSize {
 		return nil, out{}, fmt.Errorf(
-			"pièce jointe trop volumineuse pour MCP : 10 Mio maximum",
+			"attachment too large for MCP: 10 MiB at most",
 		)
 	}
 
@@ -152,13 +153,13 @@ func (s *Services) attachmentTools() {
 	add(
 		s,
 		"girdra_list_attachments",
-		"Liste les métadonnées des pièces jointes d’un item.",
+		"List the metadata of the attachments of an item.",
 		mcpauth.ScopeRead,
 		true,
 		false,
 		func(ctx context.Context, in attachmentOwnerIn) (any, error) {
 			if s.attachments == nil {
-				return nil, fmt.Errorf("gestion des documents indisponible")
+				return nil, fmt.Errorf("attachments are not available")
 			}
 
 			values, err := s.attachments.List(ctx, attachmentOwner(in))
@@ -172,7 +173,7 @@ func (s *Services) attachmentTools() {
 	addWithToolResult(
 		s,
 		"girdra_read_attachment",
-		"Lit une pièce jointe active pour analyse IA. Retourne l’image ou le document binaire privé, limité à 10 Mio.",
+		"Read an active attachment for AI analysis. Returns the private image or binary document, 10 MiB at most.",
 		mcpauth.ScopeRead,
 		true,
 		false,
@@ -181,13 +182,13 @@ func (s *Services) attachmentTools() {
 	add(
 		s,
 		"girdra_upload_attachment",
-		"Téléverse une pièce jointe encodée en base64 vers un item. Images et PDF sont acceptés ; 10 Mio maximum pour MCP.",
+		"Upload a base64-encoded attachment to an item. Images and PDF are accepted; 10 MiB at most over MCP.",
 		mcpauth.ScopeWrite,
 		false,
 		false,
 		func(ctx context.Context, in attachmentUploadIn) (any, error) {
 			if s.attachments == nil {
-				return nil, fmt.Errorf("gestion des documents indisponible")
+				return nil, fmt.Errorf("attachments are not available")
 			}
 
 			data, err := decodeMCPAttachment(in.DataBase64)
@@ -215,13 +216,13 @@ func (s *Services) attachmentTools() {
 	add(
 		s,
 		"girdra_archive_attachment",
-		"Archive logiquement une pièce jointe.",
+		"Archive an attachment. Its content is kept.",
 		mcpauth.ScopeWrite,
 		false,
 		true,
 		func(ctx context.Context, in attachmentVersionIn) (any, error) {
 			if s.attachments == nil {
-				return nil, fmt.Errorf("gestion des documents indisponible")
+				return nil, fmt.Errorf("attachments are not available")
 			}
 
 			value, err := s.attachments.Archive(ctx, in.AttachmentID, in.Version)
@@ -235,13 +236,13 @@ func (s *Services) attachmentTools() {
 	add(
 		s,
 		"girdra_restore_attachment",
-		"Restaure une pièce jointe archivée.",
+		"Restore an archived attachment.",
 		mcpauth.ScopeWrite,
 		false,
 		false,
 		func(ctx context.Context, in attachmentVersionIn) (any, error) {
 			if s.attachments == nil {
-				return nil, fmt.Errorf("gestion des documents indisponible")
+				return nil, fmt.Errorf("attachments are not available")
 			}
 
 			value, err := s.attachments.Restore(ctx, in.AttachmentID, in.Version)
@@ -255,13 +256,13 @@ func (s *Services) attachmentTools() {
 	add(
 		s,
 		"girdra_rename_attachment",
-		"Renomme une pièce jointe sans modifier son contenu.",
+		"Rename an attachment without changing its content.",
 		mcpauth.ScopeWrite,
 		false,
 		false,
 		func(ctx context.Context, in attachmentRenameIn) (any, error) {
 			if s.attachments == nil {
-				return nil, fmt.Errorf("gestion des documents indisponible")
+				return nil, fmt.Errorf("attachments are not available")
 			}
 
 			value, err := s.attachments.Rename(

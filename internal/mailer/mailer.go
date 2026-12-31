@@ -195,7 +195,7 @@ func (s *Service) SendAlert(ctx context.Context, alert Alert) error {
 		Body:         alert.Body,
 	}
 	if err := s.transport.Send(ctx, message); err != nil {
-		return fmt.Errorf("send alert ne pars pas: %w", err)
+		return fmt.Errorf("send alert: %w", err)
 	}
 
 	return nil

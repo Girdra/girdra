@@ -202,7 +202,7 @@ func TestSyncEventStreamReplaysOrderedCompactEventsAndSubscribesBeforeCatchup(t 
 	}
 }
 
-// lockedRecorder protège le corps lu par le test pendant que le flux y écrit.
+// lockedRecorder protects the body read by the test while the stream writes to it.
 type lockedRecorder struct {
 	*httptest.ResponseRecorder
 	mu sync.Mutex

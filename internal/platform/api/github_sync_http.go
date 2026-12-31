@@ -11,11 +11,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 	platformgithub "girdra.dev/girdra/internal/platform/github"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/productivity"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 type githubIssueSyncInput struct {
@@ -121,20 +124,17 @@ func (h *Handler) githubIssueSyncPlan(
 	requested string,
 ) ([]string, map[string]string, map[string]githubIssueStatusMapping, error) {
 	if h.organization == nil || h.githubIssueLinks == nil {
-		return nil, nil, nil, huma.NewError(http.StatusServiceUnavailable, "Synchronisation GitHub indisponible.")
+		return nil, nil, nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubSyncUnavailable)
 	}
 
 	mappings, err := decodeGitHubListMappings(connection.Config[githubRepositoryListMappingsConfigKey])
 	if err != nil {
-		return nil, nil, nil, huma.NewError(http.StatusUnprocessableEntity, "Le mapping GitHub est invalide.")
+		return nil, nil, nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubMappingInvalid)
 	}
 
 	statusMappings, err := decodeGitHubStatusMappings(connection.Config[githubRepositoryStatusMappingsConfigKey])
 	if err != nil {
-		return nil, nil, nil, huma.NewError(
-			http.StatusUnprocessableEntity,
-			"Le mapping des statuts GitHub est invalide.",
-		)
+		return nil, nil, nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubStatusMappingInvalid)
 	}
 
 	repositories := make([]string, 0)
@@ -143,10 +143,7 @@ func (h *Handler) githubIssueSyncPlan(
 	if strings.TrimSpace(requested) != "" {
 		repository := normalizeGitHubRepository(requested)
 		if _, ok := allowedRepositories[repository]; !ok {
-			return nil, nil, nil, huma.NewError(
-				http.StatusUnprocessableEntity,
-				"Le dépôt sélectionné n’est pas autorisé par ce connecteur.",
-			)
+			return nil, nil, nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRefused)
 		}
 
 		repositories = append(repositories, repository)
@@ -159,10 +156,7 @@ func (h *Handler) githubIssueSyncPlan(
 	}
 
 	if len(repositories) == 0 {
-		return nil, nil, nil, huma.NewError(
-			http.StatusUnprocessableEntity,
-			"Aucun dépôt GitHub n’est autorisé par ce connecteur.",
-		)
+		return nil, nil, nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubNoRepository)
 	}
 
 	return repositories, mappings, statusMappings, nil
@@ -182,7 +176,7 @@ func (h *Handler) runGitHubIssueSync(
 ) {
 	for _, repository := range repositories {
 		if err := ctx.Err(); err != nil {
-			report.fail(repository, "Synchronisation des Issues interrompue : "+err.Error())
+			report.fail(repository, message.GitHubSyncInterrupted.Wrap(err))
 
 			return
 		}
@@ -199,7 +193,7 @@ func (h *Handler) runGitHubIssueSync(
 			hasStatusMapping,
 			report,
 		); err != nil {
-			report.fail(repository, err.Error())
+			report.fail(repository, err)
 		}
 	}
 }
@@ -229,7 +223,7 @@ func (h *Handler) syncGitHubRepositoryIssues(
 
 	issues, err := h.githubAPIClient().ListIssues(ctx, token, parts[0], parts[1])
 	if err != nil {
-		return githubCallFailure("Issues GitHub inaccessibles", err)
+		return githubCallFailure(message.GitHubIssuesUnreadable, err)
 	}
 
 	for _, issue := range issues {
@@ -264,19 +258,16 @@ func (h *Handler) githubIssueTarget(
 
 	list, err := h.organization.GetList(ctx, owner, listID)
 	if err != nil {
-		return nil, statusMapping, fmt.Errorf("liste Girdra %s inaccessible : %w", listID, err)
+		return nil, statusMapping, message.GitHubListUnreadable.Wrap(err)
 	}
 
 	if list.ArchivedAt != nil {
-		return nil, statusMapping, fmt.Errorf(
-			"la liste Girdra « %s » est archivée : choisissez une autre liste dans le mapping",
-			list.Name,
-		)
+		return nil, statusMapping, message.GitHubListArchived.New("list", list.Name)
 	}
 
 	statusMapping, err = normalizeAndValidateGitHubStatusMapping(list, statusMapping, hasStatusMapping)
 	if err != nil {
-		return nil, statusMapping, fmt.Errorf("mapping des statuts du dépôt %s invalide : %w", repository, err)
+		return nil, statusMapping, message.GitHubStatusesRefused.Wrap(err, "repository", repository)
 	}
 
 	return &list, statusMapping, nil
@@ -315,7 +306,7 @@ func (h *Handler) syncGitHubIssue(
 		)
 		switch {
 		case updateErr != nil:
-			report.fail(repository, fmt.Sprintf("Issue #%d non mise à jour : %v", issue.Number, updateErr))
+			report.fail(repository, message.GitHubIssueNotUpdated.Wrap(updateErr, "number", issue.Number))
 		case updated:
 			report.IssuesUpdated++
 		default:
@@ -326,7 +317,7 @@ func (h *Handler) syncGitHubIssue(
 	}
 
 	if !errors.Is(err, github.ErrIssueLinkNotFound) {
-		report.fail(repository, fmt.Sprintf("Issue #%d : lien illisible : %v", issue.Number, err))
+		report.fail(repository, message.GitHubIssueNotUpdated.Wrap(err, "number", issue.Number))
 
 		return
 	}
@@ -346,7 +337,7 @@ func (h *Handler) syncGitHubIssue(
 		statusMapping,
 		issue,
 	); err != nil {
-		report.fail(repository, fmt.Sprintf("Issue #%d : %v", issue.Number, err))
+		report.fail(repository, message.GitHubIssueNotSynced.Wrap(err, "number", issue.Number))
 
 		return
 	}
@@ -364,7 +355,7 @@ func (h *Handler) createGitHubIssueCard(
 	issue platformgithub.Issue,
 ) error {
 	if strings.TrimSpace(list.SpaceID) == "" {
-		return errors.New("la liste Girdra n’est associée à aucun espace ; aucune carte GitHub n’a été créée")
+		return message.GitHubListNoSpace.New()
 	}
 
 	targetStatus, err := resolveGitHubIssueStatus(list, statusMapping, issue.State)
@@ -379,7 +370,7 @@ func (h *Handler) createGitHubIssueCard(
 		Status:      targetStatus,
 	})
 	if err != nil {
-		return fmt.Errorf("carte non créée : %w", err)
+		return message.GitHubItemNotCreated.Wrap(err)
 	}
 
 	link, err := github.NewIssueLink(
@@ -393,7 +384,7 @@ func (h *Handler) createGitHubIssueCard(
 	applyGitHubIssueSource(&link, issue)
 
 	if _, err := h.githubIssueLinks.Create(ctx, link); err != nil {
-		return fmt.Errorf("carte créée mais Issue non liée : %w", err)
+		return message.GitHubItemNotLinked.Wrap(err)
 	}
 
 	return nil
@@ -414,16 +405,16 @@ func (h *Handler) updateLinkedGitHubIssue(
 
 	item, err := h.organization.GetItem(ctx, owner, link.ItemID)
 	if err != nil {
-		return false, fmt.Errorf("carte Girdra %s inaccessible : %w", link.ItemID, err)
+		return false, message.GitHubItemUnreadable.Wrap(err)
 	}
 
 	if item.ArchivedAt != nil {
-		return false, fmt.Errorf("carte Girdra %s archivée", link.ItemID)
+		return false, message.GitHubItemArchived.New()
 	}
 
 	currentList, err := h.organization.GetList(ctx, owner, item.ListID)
 	if err != nil || currentList.ArchivedAt != nil {
-		return false, fmt.Errorf("liste courante de la carte Girdra inaccessible ou archivée")
+		return false, message.GitHubItemListUnavailable.New()
 	}
 
 	if configuredList == nil {
@@ -434,7 +425,7 @@ func (h *Handler) updateLinkedGitHubIssue(
 		*configuredList, statusMapping, hasStatusMapping,
 	)
 	if err != nil {
-		return false, fmt.Errorf("mapping des statuts du dépôt %s invalide : %w", link.Repository, err)
+		return false, message.GitHubStatusesRefused.Wrap(err, "repository", link.Repository)
 	}
 
 	targetStatus, err := resolveGitHubIssueStatus(*configuredList, statusMapping, issue.State)
@@ -447,7 +438,7 @@ func (h *Handler) updateLinkedGitHubIssue(
 
 		targetStatus = findStatusName(currentList, statusName)
 		if targetStatus == "" {
-			return false, fmt.Errorf("le statut « %s » n’existe pas dans la liste actuelle de la carte", statusName)
+			return false, message.GitHubItemStatusMissing.New("status", statusName)
 		}
 	}
 
@@ -479,7 +470,7 @@ func (h *Handler) applyLinkedGitHubIssue(
 			return false, nil
 		}
 
-		return false, fmt.Errorf("mise à jour des métadonnées GitHub impossible : %w", err)
+		return false, message.GitHubLinkNotUpdated.Wrap(err)
 	}
 
 	if issueSourceIsOlder(savedLink.SourceUpdatedAt, issue.UpdatedAt) {
@@ -490,7 +481,7 @@ func (h *Handler) applyLinkedGitHubIssue(
 		ctx, savedLink.OwnerID, savedLink.Repository, savedLink.IssueNumber,
 	)
 	if err != nil {
-		return false, fmt.Errorf("relecture du lien GitHub impossible : %w", err)
+		return false, message.GitHubLinkNotUpdated.Wrap(err)
 	}
 
 	if currentLink.Version != savedLink.Version || issueSourceIsOlder(currentLink.SourceUpdatedAt, issue.UpdatedAt) {
@@ -499,7 +490,7 @@ func (h *Handler) applyLinkedGitHubIssue(
 
 	item, err := h.organization.GetItem(ctx, owner, link.ItemID)
 	if err != nil {
-		return false, fmt.Errorf("carte Girdra %s inaccessible : %w", link.ItemID, err)
+		return false, message.GitHubItemUnreadable.Wrap(err)
 	}
 
 	if item.Resource != nil {
@@ -529,12 +520,12 @@ func (h *Handler) applyLinkedGitHubIssue(
 
 		updatedItem, err := h.organization.UpdateItem(ctx, item)
 		if err != nil {
-			return false, fmt.Errorf("mise à jour de la carte Girdra impossible : %w", err)
+			return false, message.GitHubItemNotUpdated.Wrap(err)
 		}
 
 		if currentItem.Status != updatedItem.Status {
 			if _, err := h.applyStatusRecurrence(ctx, owner, currentItem, updatedItem); err != nil {
-				return false, fmt.Errorf("application de la récurrence impossible : %w", err)
+				return false, message.GitHubRecurrenceFailed.Wrap(err)
 			}
 		}
 	}
@@ -554,9 +545,7 @@ func normalizeAndValidateGitHubStatusMapping(
 
 		mapping.Closed = strings.TrimSpace(mapping.Closed)
 		if mapping.Open == "" || mapping.Closed == "" {
-			return githubIssueStatusMapping{}, fmt.Errorf(
-				"les statuts des Issues ouvertes et fermées doivent être définis",
-			)
+			return githubIssueStatusMapping{}, message.GitHubTargetStatusMissing.New()
 		}
 	}
 

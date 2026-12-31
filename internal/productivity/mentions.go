@@ -2,11 +2,11 @@ package productivity
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"slices"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // A mention is written in a comment's Markdown as `@[Name](member:ID)`: the
@@ -53,7 +53,7 @@ func (s *OrganizationService) WithMentions(mentions CommentMentionsNotifier) *Or
 func (s *OrganizationService) checkMentions(ctx context.Context, item Item, before, body string) ([]string, error) {
 	added := AddedAssignees(CommentMentions(before), CommentMentions(body))
 	if len(added) > maxCommentMentions {
-		return nil, fmt.Errorf("%w: %d mentions au plus par commentaire", domain.ErrInvalid, maxCommentMentions)
+		return nil, message.MentionsLimit.As(domain.ErrInvalid, "max", maxCommentMentions)
 	}
 
 	if s.mentions == nil || len(added) == 0 {

@@ -9,6 +9,7 @@ import (
 
 	"girdra.dev/girdra/internal/actor"
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // ItemComment is a Markdown comment attached to a canonical organization item.
@@ -72,7 +73,7 @@ func (s *OrganizationService) CreateItemComment(
 
 	body = strings.TrimSpace(body)
 	if body == "" || len(body) > 20000 {
-		return ItemComment{}, fmt.Errorf("%w: commentaire vide ou trop long", domain.ErrInvalid)
+		return ItemComment{}, message.CommentInvalid.As(domain.ErrInvalid)
 	}
 
 	mentioned, err := s.checkMentions(ctx, item, "", body)
@@ -124,7 +125,7 @@ func (s *OrganizationService) SearchItemComments(
 
 	query = strings.TrimSpace(query)
 	if len(query) > maxItemCommentQueryLength {
-		return ItemCommentPage{}, fmt.Errorf("%w: recherche de commentaires trop longue", domain.ErrInvalid)
+		return ItemCommentPage{}, message.CommentSearchTooLong.As(domain.ErrInvalid)
 	}
 
 	if limit == 0 {
@@ -132,7 +133,7 @@ func (s *OrganizationService) SearchItemComments(
 	}
 
 	if limit < 1 || limit > maxItemCommentPageSize {
-		return ItemCommentPage{}, fmt.Errorf("%w: limite de commentaires invalide", domain.ErrInvalid)
+		return ItemCommentPage{}, fmt.Errorf("%w: invalid comment limit", domain.ErrInvalid)
 	}
 
 	repository, err := s.itemCommentRepository()
@@ -195,7 +196,7 @@ func (s *OrganizationService) UpdateItemComment(
 
 	body = strings.TrimSpace(body)
 	if body == "" || len(body) > 20000 {
-		return ItemComment{}, fmt.Errorf("%w: commentaire vide ou trop long", domain.ErrInvalid)
+		return ItemComment{}, message.CommentInvalid.As(domain.ErrInvalid)
 	}
 
 	mentioned, err := s.checkMentions(ctx, item, comment.Body, body)

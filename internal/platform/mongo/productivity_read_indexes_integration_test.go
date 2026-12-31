@@ -33,7 +33,7 @@ func TestOrganizationItemIdempotencyKeyIsUniquePerOwnerAndList(t *testing.T) {
 
 	first := productivity.Item{
 		ID: "item-idempotency-1", PublicID: "HS-9001", OwnerID: "idempotency-owner",
-		ListID: "idempotency-list", Type: "task", Title: "Réviser la chaudière",
+		ListID: "idempotency-list", Type: "task", Title: "Review the boiler",
 		Version: 1, IdempotencyKey: "maintenance-plan-key", CreatedAt: now, UpdatedAt: now,
 	}
 	if err := repository.CreateItem(ctx, first); err != nil {
@@ -44,7 +44,7 @@ func TestOrganizationItemIdempotencyKeyIsUniquePerOwnerAndList(t *testing.T) {
 	second.ID = "item-idempotency-2"
 	second.PublicID = "HS-9002"
 
-	second.Title = "Autre tâche"
+	second.Title = "Another task"
 	if err := repository.CreateItem(ctx, second); !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("duplicate idempotency key error = %v, want conflict", err)
 	}

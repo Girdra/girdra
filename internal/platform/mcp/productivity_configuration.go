@@ -44,7 +44,7 @@ type itemTemplateCreateMCP struct {
 	DefaultStatus string                         `json:"defaultStatus,omitempty"`
 	Fields        []productivity.FieldDefinition `json:"fields,omitempty"`
 	Relations     []productivity.ResourceRef     `json:"relations,omitempty"`
-	Checklists    []productivity.Checklist       `json:"checklists,omitempty"    jsonschema:"Checklists copiées décochées dans les items créés depuis le modèle ; en modification, absent conserve et liste vide retire."`
+	Checklists    []productivity.Checklist       `json:"checklists,omitempty"    jsonschema:"Checklists copied, unchecked, into the items created from the template; in an update, absent keeps them and an empty list removes them."`
 }
 type itemTemplateUpdateMCP struct {
 	ID string `json:"id"`
@@ -62,7 +62,7 @@ func (s *Services) productivityConfigurationTools() {
 		return
 	}
 
-	add(s, "girdra_list_task_types", "Liste les types de tâches d’un espace.", "girdra.read", true, false,
+	add(s, "girdra_list_task_types", "List the item types of a space.", "girdra.read", true, false,
 		func(ctx context.Context, in struct {
 			WorkspaceID string `json:"workspaceId"`
 			Archived    *bool  `json:"archived,omitempty"`
@@ -75,7 +75,7 @@ func (s *Services) productivityConfigurationTools() {
 
 			return s.productivityConfiguration.ListTaskTypes(ctx, o, in.WorkspaceID, in.Archived)
 		})
-	add(s, "girdra_get_task_type", "Lit un type de tâche.", "girdra.read", true, false,
+	add(s, "girdra_get_task_type", "Read an item type.", "girdra.read", true, false,
 		func(ctx context.Context, in idIn) (any, error) {
 			o, e := productivityOwner(ctx)
 			if e != nil {
@@ -84,7 +84,7 @@ func (s *Services) productivityConfigurationTools() {
 
 			return s.productivityConfiguration.GetTaskType(ctx, o, in.ID)
 		})
-	add(s, "girdra_create_task_type", "Crée un type de tâche versionné.", "girdra.write", false, false,
+	add(s, "girdra_create_task_type", "Create an item type.", "girdra.write", false, false,
 		func(ctx context.Context, in taskTypeCreateMCP) (any, error) {
 			o, e := productivityOwner(ctx)
 			if e != nil {
@@ -113,7 +113,7 @@ func (s *Services) productivityConfigurationTools() {
 	add(
 		s,
 		"girdra_update_task_type",
-		"Modifie un type de tâche avec contrôle de version.",
+		"Update an item type with a version check.",
 		"girdra.write",
 		false,
 		false,
@@ -148,7 +148,7 @@ func (s *Services) productivityConfigurationTools() {
 		},
 	)
 	add(s, "girdra_retire_task_type",
-		"Remplace les références d’un type par un autre, puis archive le type source.",
+		"Replace the references to a type with another one, then archive the source type.",
 		"girdra.write", false, false,
 		func(ctx context.Context, in taskTypeRetireMCP) (any, error) {
 			o, e := productivityOwner(ctx)
@@ -165,7 +165,7 @@ func (s *Services) productivityConfigurationTools() {
 			)
 		})
 	add(s, "girdra_replace_base_task_type",
-		"Remplace la valeur de base task par un type configuré et transfère ses références dans l’espace.",
+		"Replace the base value task with a configured type and move its references in the space.",
 		"girdra.write", false, false,
 		func(ctx context.Context, in baseTaskTypeReplaceMCP) (any, error) {
 			o, e := productivityOwner(ctx)
@@ -181,7 +181,7 @@ func (s *Services) productivityConfigurationTools() {
 				in.Version,
 			)
 		})
-	add(s, "girdra_duplicate_task_type", "Duplique un type de tâche.", "girdra.write", false, false,
+	add(s, "girdra_duplicate_task_type", "Duplicate an item type.", "girdra.write", false, false,
 		func(ctx context.Context, in duplicateConfigurationMCP) (any, error) {
 			o, e := productivityOwner(ctx)
 			if e != nil {
@@ -207,9 +207,9 @@ func (s *Services) productivityConfigurationTools() {
 	for _, archive := range []bool{true, false} {
 		archived := archive
 
-		name, description := "girdra_restore_task_type", "Restaure un type de tâche."
+		name, description := "girdra_restore_task_type", "Restore an item type."
 		if archived {
-			name, description = "girdra_archive_task_type", "Archive un type de tâche."
+			name, description = "girdra_archive_task_type", "Archive an item type."
 		}
 
 		add(s, name, description, "girdra.write", false, true, func(ctx context.Context, in versionIn) (any, error) {
@@ -226,7 +226,7 @@ func (s *Services) productivityConfigurationTools() {
 }
 
 func (s *Services) productivityItemTemplateTools() {
-	add(s, "girdra_list_item_templates", "Liste les modèles d’items d’un espace.", "girdra.read", true, false,
+	add(s, "girdra_list_item_templates", "List the item templates of a space.", "girdra.read", true, false,
 		func(ctx context.Context, in struct {
 			WorkspaceID string `json:"workspaceId"`
 			Archived    *bool  `json:"archived,omitempty"`
@@ -239,7 +239,7 @@ func (s *Services) productivityItemTemplateTools() {
 
 			return s.productivityConfiguration.ListItemTemplates(ctx, o, in.WorkspaceID, in.Archived)
 		})
-	add(s, "girdra_get_item_template", "Lit un modèle d’item.", "girdra.read", true, false,
+	add(s, "girdra_get_item_template", "Read an item template.", "girdra.read", true, false,
 		func(ctx context.Context, in idIn) (any, error) {
 			o, e := productivityOwner(ctx)
 			if e != nil {
@@ -248,7 +248,7 @@ func (s *Services) productivityItemTemplateTools() {
 
 			return s.productivityConfiguration.GetItemTemplate(ctx, o, in.ID)
 		})
-	add(s, "girdra_create_item_template", "Crée un modèle d’item versionné.", "girdra.write", false, false,
+	add(s, "girdra_create_item_template", "Create an item template.", "girdra.write", false, false,
 		func(ctx context.Context, in itemTemplateCreateMCP) (any, error) {
 			o, e := productivityOwner(ctx)
 			if e != nil {
@@ -274,7 +274,7 @@ func (s *Services) productivityItemTemplateTools() {
 	add(
 		s,
 		"girdra_update_item_template",
-		"Modifie un modèle d’item avec contrôle de version.",
+		"Update an item template with a version check.",
 		"girdra.write",
 		false,
 		false,
@@ -305,7 +305,7 @@ func (s *Services) productivityItemTemplateTools() {
 			)
 		},
 	)
-	add(s, "girdra_duplicate_item_template", "Duplique un modèle d’item.", "girdra.write", false, false,
+	add(s, "girdra_duplicate_item_template", "Duplicate an item template.", "girdra.write", false, false,
 		func(ctx context.Context, in duplicateConfigurationMCP) (any, error) {
 			o, e := productivityOwner(ctx)
 			if e != nil {
@@ -331,9 +331,9 @@ func (s *Services) productivityItemTemplateTools() {
 	for _, archive := range []bool{true, false} {
 		archived := archive
 
-		name, description := "girdra_restore_item_template", "Restaure un modèle d’item."
+		name, description := "girdra_restore_item_template", "Restore an item template."
 		if archived {
-			name, description = "girdra_archive_item_template", "Archive un modèle d’item."
+			name, description = "girdra_archive_item_template", "Archive an item template."
 		}
 
 		add(s, name, description, "girdra.write", false, true, func(ctx context.Context, in versionIn) (any, error) {

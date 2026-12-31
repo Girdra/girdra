@@ -173,7 +173,7 @@ func TestSaveRecurrenceRuleReplaysConcurrentIdempotentWinner(t *testing.T) {
 	now := time.Date(2027, 4, 12, 9, 0, 0, 0, time.UTC)
 	winner := Rule{
 		ID: "winner", OwnerID: "owner", WorkspaceID: "workspace",
-		Target: Task, TargetID: "item", ListID: "maintenance", Title: "Réviser",
+		Target: Task, TargetID: "item", ListID: "maintenance", Title: "Review",
 		Timezone: "UTC", Strategy: NewTask, Frequency: Yearly, Interval: 1,
 		Month: time.April, DayOfMonth: 12,
 		StartAt: now, Version: 1, CreatedAt: now, UpdatedAt: now,

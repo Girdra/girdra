@@ -7,6 +7,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // ConfigurationService owns the versioned task types and item templates.
@@ -65,7 +66,7 @@ func (s *ConfigurationService) UpdateItemTemplate(ctx context.Context, v ItemTem
 	}
 
 	if v.WorkspaceID != cur.WorkspaceID {
-		return ItemTemplate{}, fmt.Errorf("%w: workspace cannot change", domain.ErrInvalid)
+		return ItemTemplate{}, message.SpaceFixed.As(domain.ErrInvalid)
 	}
 
 	v.Name, v.Version, v.CreatedAt, v.UpdatedAt = strings.TrimSpace(
@@ -171,7 +172,7 @@ func (s *ConfigurationService) UpdateTaskType(ctx context.Context, v TaskType) (
 	}
 
 	if v.WorkspaceID != cur.WorkspaceID {
-		return TaskType{}, fmt.Errorf("%w: workspace cannot change", domain.ErrInvalid)
+		return TaskType{}, message.SpaceFixed.As(domain.ErrInvalid)
 	}
 
 	v.Name, v.Version, v.CreatedAt, v.UpdatedAt = strings.TrimSpace(
@@ -250,7 +251,7 @@ func (s *ConfigurationService) ReplaceAndArchiveTaskType(
 	}
 
 	if source.ID == targetID {
-		return TaskType{}, fmt.Errorf("%w: choisissez un autre type de tâche", domain.ErrInvalid)
+		return TaskType{}, message.ReplacementTypeRequired.As(domain.ErrInvalid)
 	}
 
 	target, err := s.repo.GetTaskType(ctx, owner, targetID)
@@ -259,14 +260,12 @@ func (s *ConfigurationService) ReplaceAndArchiveTaskType(
 	}
 
 	if target.WorkspaceID != source.WorkspaceID || target.IsArchived() || !target.Active {
-		return TaskType{}, fmt.Errorf(
-			"%w: le type de remplacement doit être actif dans le même espace", domain.ErrInvalid,
-		)
+		return TaskType{}, message.ReplacementTypeUnavailable.As(domain.ErrInvalid)
 	}
 
 	repository, ok := s.repo.(TaskTypeRetirementRepository)
 	if !ok {
-		return TaskType{}, fmt.Errorf("%w: transfert des types indisponible", domain.ErrInvalid)
+		return TaskType{}, fmt.Errorf("%w: types cannot be transferred", domain.ErrInvalid)
 	}
 
 	return repository.ReplaceTaskTypeReferences(ctx, source, target, s.clock.Now().UTC())
@@ -293,9 +292,7 @@ func (s *ConfigurationService) ReplaceBaseTaskType(
 	}
 
 	if target.WorkspaceID != workspaceID || target.IsArchived() || !target.Active {
-		return TaskType{}, fmt.Errorf(
-			"%w: le type de remplacement doit être actif dans le même espace", domain.ErrInvalid,
-		)
+		return TaskType{}, message.ReplacementTypeUnavailable.As(domain.ErrInvalid)
 	}
 
 	configuredTypes, err := s.repo.ListTaskTypes(ctx, owner, workspaceID, nil)
@@ -305,15 +302,13 @@ func (s *ConfigurationService) ReplaceBaseTaskType(
 
 	for _, taskType := range configuredTypes {
 		if taskType.Name == BaseTaskTypeName {
-			return TaskType{}, fmt.Errorf(
-				"%w: le type task est configuré et doit être retiré depuis le catalogue", domain.ErrInvalid,
-			)
+			return TaskType{}, message.BaseTypeConfigured.As(domain.ErrInvalid)
 		}
 	}
 
 	repository, ok := s.repo.(TaskTypeRetirementRepository)
 	if !ok {
-		return TaskType{}, fmt.Errorf("%w: transfert des types indisponible", domain.ErrInvalid)
+		return TaskType{}, fmt.Errorf("%w: types cannot be transferred", domain.ErrInvalid)
 	}
 
 	return repository.ReplaceBaseTaskTypeReferences(

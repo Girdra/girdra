@@ -192,7 +192,7 @@ func TestAdmitRefusesUnknownAndRevokedAddresses(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if result.MailSent || result.MailDetail == "" {
+	if result.MailSent || result.MailProblem == nil {
 		t.Fatalf("without a mailer the invitation should explain why no e-mail left: %+v", result)
 	}
 
@@ -401,7 +401,7 @@ func TestMailFailureKeepsInvitation(t *testing.T) {
 	service := household.NewService(newMemoryRepository(), nil, &mailer{err: household.ErrMailUnavailable})
 
 	result, err := service.Invite(ownerContext(), household.InviteInput{Email: "e@example.com", Role: actor.RoleMember})
-	if err != nil || result.MailSent || result.MailDetail == "" || result.Member.ID == "" {
+	if err != nil || result.MailSent || result.MailProblem == nil || result.Member.ID == "" {
 		t.Fatalf("result = %+v, err = %v", result, err)
 	}
 }
@@ -410,11 +410,11 @@ func TestInvitationMessageNamesRoleAndLink(t *testing.T) {
 	message := household.InvitationMessage(household.Invitation{
 		To: "f@example.com", InvitedBy: "Alex", Role: actor.RoleReader, Link: "https://girdra.test/login",
 	})
-	if message.Subject != "Alex vous invite dans son foyer Girdra" {
+	if message.Subject != "Alex invites you to Girdra" {
 		t.Fatalf("subject = %q", message.Subject)
 	}
 
-	for _, part := range []string{"lecture seule", "https://girdra.test/login", "f@example.com", "connectez-vous"} {
+	for _, part := range []string{"read only", "https://girdra.test/login", "f@example.com", "sign in"} {
 		if !strings.Contains(message.Body, part) {
 			t.Errorf("body lacks %q: %s", part, message.Body)
 		}

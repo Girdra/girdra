@@ -15,7 +15,7 @@ func TestItemCommentsHTTPCRUDAndSearch(t *testing.T) {
 
 	repository.items["item-1"] = productivity.Item{
 		ID: "item-1", OwnerID: "development@local", ListID: "list-1",
-		Type: "task", Title: "Comment test", Status: "À faire", Version: 1,
+		Type: "task", Title: "Comment test", Status: "To do", Version: 1,
 	}
 
 	request := func(method, path, body string, target any) int {
@@ -55,11 +55,11 @@ func TestItemCommentsHTTPCRUDAndSearch(t *testing.T) {
 		&created,
 	)
 	if status != http.StatusOK {
-		t.Fatalf("création HTTP: statut %d, commentaire=%+v", status, created)
+		t.Fatalf("HTTP creation: status %d, comment=%+v", status, created)
 	}
 
 	if created.Version != 1 || created.Author != "development@local" {
-		t.Fatalf("commentaire créé incorrect: %+v", created)
+		t.Fatalf("created comment is incorrect: %+v", created)
 	}
 
 	var second productivity.ItemComment
@@ -67,11 +67,11 @@ func TestItemCommentsHTTPCRUDAndSearch(t *testing.T) {
 	status = request(
 		http.MethodPost,
 		"/api/v1/items/item-1/comments",
-		`{"body":"**Markdown** deuxième commentaire"}`,
+		`{"body":"**Markdown** second comment"}`,
 		&second,
 	)
 	if status != http.StatusOK {
-		t.Fatalf("création du second commentaire HTTP: statut %d", status)
+		t.Fatalf("HTTP creation of the second comment: status %d", status)
 	}
 
 	var results productivity.ItemCommentPage
@@ -83,7 +83,7 @@ func TestItemCommentsHTTPCRUDAndSearch(t *testing.T) {
 		&results,
 	)
 	if status != http.StatusOK || len(results.Items) != 1 || results.NextCursor == "" {
-		t.Fatalf("recherche HTTP: statut %d, résultats=%+v", status, results)
+		t.Fatalf("HTTP search: status %d, results=%+v", status, results)
 	}
 
 	var nextPage productivity.ItemCommentPage
@@ -102,9 +102,9 @@ func TestItemCommentsHTTPCRUDAndSearch(t *testing.T) {
 
 	path := "/api/v1/items/item-1/comments/" + created.ID
 
-	status = request(http.MethodPut, path, `{"body":"Mis à jour","version":1}`, &updated)
+	status = request(http.MethodPut, path, `{"body":"Updated","version":1}`, &updated)
 	if status != http.StatusOK || updated.Version != 2 {
-		t.Fatalf("mise à jour HTTP: statut %d, commentaire=%+v", status, updated)
+		t.Fatalf("HTTP update: status %d, comment=%+v", status, updated)
 	}
 
 	status = request(http.MethodPost, path+"/archive", `{"version":2}`, nil)

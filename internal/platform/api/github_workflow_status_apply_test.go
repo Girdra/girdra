@@ -34,14 +34,14 @@ func TestSuccessfulWorkflowPromotionMovesOnlyLinkedItemsFromConfiguredStatuses(t
 	fixture.organization.comments = map[string]productivity.ItemComment{}
 	list := fixture.organization.lists["dev"]
 	list.Statuses = []productivity.ListStatus{
-		{ID: "deployed", Name: "A déployé", Group: productivity.StatusActive},
-		{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
-		{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+		{ID: "deployed", Name: "Deployed", Group: productivity.StatusActive},
+		{ID: "testing", Name: "In review", Group: productivity.StatusActive},
+		{ID: "done", Name: "Closed", Group: productivity.StatusDone},
 	}
 	fixture.organization.lists["dev"] = list
 	fixture.organization.items["item-12"] = productivity.Item{
 		ID: "item-12", OwnerID: "development@local", ListID: "dev", PublicID: "HS-12",
-		Type: "task", Title: "Déployer Girdra", Status: "A tester", Version: 1,
+		Type: "task", Title: "Deploy Girdra", Status: "In review", Version: 1,
 	}
 	mergedAt := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
 	fixture.pulls.values["acme/girdra#9"] = github.PullRequest{
@@ -55,12 +55,12 @@ func TestSuccessfulWorkflowPromotionMovesOnlyLinkedItemsFromConfiguredStatuses(t
 	fixture.actions.workflows["acme/girdra"] = github.ActionWorkflows{
 		Repository: "Acme/girdra",
 		Workflows: []github.ActionWorkflow{
-			{ID: 10, Name: "Promotion préproduction", State: "active"},
+			{ID: 10, Name: "Pre-production promotion", State: "active"},
 			{ID: 20, Name: "Promotion production", State: "active"},
 		},
 	}
 	fixture.actions.runs[100] = github.ActionRun{
-		ID: 100, WorkflowID: 10, Repository: "Acme/girdra", Name: "Promotion préproduction",
+		ID: 100, WorkflowID: 10, Repository: "Acme/girdra", Name: "Pre-production promotion",
 		Status: "completed", Conclusion: "success", HeadSHA: "production-sha",
 		Branch: "main", UpdatedAt: time.Date(2026, 11, 29, 10, 1, 0, 0, time.UTC),
 	}
@@ -130,7 +130,7 @@ func TestSuccessfulWorkflowPromotionMovesOnlyLinkedItemsFromConfiguredStatuses(t
 	item := fixture.organization.items["item-12"]
 
 	expectedCompletion := time.Date(2026, 11, 29, 10, 2, 0, 0, time.UTC)
-	if item.Status != "Clôturé" || item.CompletedAt == nil ||
+	if item.Status != "Closed" || item.CompletedAt == nil ||
 		!item.CompletedAt.Equal(expectedCompletion) || item.Version != 2 {
 		t.Fatalf("item after successful workflow transition = %+v", item)
 	}
@@ -196,13 +196,13 @@ func TestWorkflowRunFailureAndUnlinkedItemDoNotTransition(t *testing.T) {
 	}, nil)
 	list := fixture.organization.lists["dev"]
 	list.Statuses = []productivity.ListStatus{
-		{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
-		{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+		{ID: "testing", Name: "In review", Group: productivity.StatusActive},
+		{ID: "done", Name: "Closed", Group: productivity.StatusDone},
 	}
 	fixture.organization.lists["dev"] = list
 	fixture.organization.items["item-12"] = productivity.Item{
 		ID: "item-12", OwnerID: "development@local", ListID: "dev", PublicID: "HS-12",
-		Type: "task", Title: "Déployer Girdra", Status: "A tester", Version: 1,
+		Type: "task", Title: "Deploy Girdra", Status: "In review", Version: 1,
 	}
 	fixture.actions.workflows["acme/girdra"] = github.ActionWorkflows{
 		Repository: "Acme/girdra",
@@ -233,7 +233,7 @@ func TestWorkflowRunFailureAndUnlinkedItemDoNotTransition(t *testing.T) {
 		}
 	}`)
 
-	if item := fixture.organization.items["item-12"]; item.Status != "A tester" || item.Version != 1 {
+	if item := fixture.organization.items["item-12"]; item.Status != "In review" || item.Version != 1 {
 		t.Fatalf("failed workflow changed item: %+v", item)
 	}
 
@@ -268,12 +268,12 @@ func TestWorkflowRunFailureAndUnlinkedItemDoNotTransition(t *testing.T) {
 	}
 
 	if !slices.ContainsFunc(fixture.syncErrors.values, func(value github.SyncError) bool {
-		return strings.Contains(value.Message, "HS-13") && strings.Contains(value.Message, "#9")
+		return strings.Contains(value.Detail.Message, "HS-13") && strings.Contains(value.Detail.Message, "#9")
 	}) {
 		t.Fatalf("unknown Girdra item was not reported: %+v", fixture.syncErrors.values)
 	}
 
-	if item := fixture.organization.items["item-12"]; item.Status != "A tester" || item.Version != 1 {
+	if item := fixture.organization.items["item-12"]; item.Status != "In review" || item.Version != 1 {
 		t.Fatalf("successful workflow changed an item not linked to the merged PR: %+v", item)
 	}
 }
@@ -285,7 +285,7 @@ func TestPausedWorkflowRuleMovesNoItem(t *testing.T) {
 	defer gitHub.Close()
 
 	// The active rule is the control: the same delivery does move the item.
-	for paused, want := range map[bool]string{false: "Clôturé", true: "A tester"} {
+	for paused, want := range map[bool]string{false: "Closed", true: "In review"} {
 		t.Run(fmt.Sprintf("paused=%t", paused), func(t *testing.T) {
 			fixture := newGitHubSyncFixture(t, gitHub, map[string]string{
 				githubRepositoryWorkflowStatusMappingsConfigKey: fmt.Sprintf(
@@ -296,13 +296,13 @@ func TestPausedWorkflowRuleMovesNoItem(t *testing.T) {
 			fixture.organization.comments = map[string]productivity.ItemComment{}
 			list := fixture.organization.lists["dev"]
 			list.Statuses = []productivity.ListStatus{
-				{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
-				{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+				{ID: "testing", Name: "In review", Group: productivity.StatusActive},
+				{ID: "done", Name: "Closed", Group: productivity.StatusDone},
 			}
 			fixture.organization.lists["dev"] = list
 			fixture.organization.items["item-12"] = productivity.Item{
 				ID: "item-12", OwnerID: "development@local", ListID: "dev", PublicID: "HS-12",
-				Type: "task", Title: "Ship", Status: "A tester", Version: 1,
+				Type: "task", Title: "Ship", Status: "In review", Version: 1,
 			}
 			mergedAt := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
 			fixture.pulls.values["acme/girdra#9"] = github.PullRequest{
@@ -344,7 +344,7 @@ func TestStaleSuccessfulWorkflowDeliveryCannotOverridePersistedFailure(t *testin
 	}, nil)
 	fixture.organization.items["item-12"] = productivity.Item{
 		ID: "item-12", OwnerID: "development@local", ListID: "dev", PublicID: "HS-12",
-		Type: "task", Title: "Déployer Girdra", Status: "A tester", Version: 1,
+		Type: "task", Title: "Deploy Girdra", Status: "In review", Version: 1,
 	}
 	fixture.actions.workflows["acme/girdra"] = github.ActionWorkflows{
 		Repository: "acme/girdra",
@@ -374,7 +374,7 @@ func TestStaleSuccessfulWorkflowDeliveryCannotOverridePersistedFailure(t *testin
 		}
 	}`)
 
-	if item := fixture.organization.items["item-12"]; item.Status != "A tester" || item.Version != 1 {
+	if item := fixture.organization.items["item-12"]; item.Status != "In review" || item.Version != 1 {
 		t.Fatalf("stale success changed item after newer failed attempt: %+v", item)
 	}
 }
@@ -405,7 +405,7 @@ func TestSuccessfulWorkflowComparesOnlyPullRequestsOfMovableItems(t *testing.T) 
 	list := fixture.organization.lists["dev"]
 	list.Statuses = []productivity.ListStatus{
 		{ID: "deploy", Name: "To deploy", Group: productivity.StatusActive},
-		{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+		{ID: "done", Name: "Closed", Group: productivity.StatusDone},
 	}
 	fixture.organization.lists["dev"] = list
 	fixture.actions.workflows["acme/girdra"] = github.ActionWorkflows{
@@ -420,7 +420,7 @@ func TestSuccessfulWorkflowComparesOnlyPullRequestsOfMovableItems(t *testing.T) 
 		publicID := fmt.Sprintf("HS-%d", 100+number)
 		fixture.organization.items["old-"+publicID] = productivity.Item{
 			ID: "old-" + publicID, OwnerID: "development@local", ListID: "dev", PublicID: publicID,
-			Type: "task", Title: "Livré", Status: "Clôturé", Version: 1,
+			Type: "task", Title: "Delivered", Status: "Closed", Version: 1,
 		}
 		fixture.pulls.values[fmt.Sprintf("acme/girdra#%d", number)] = github.PullRequest{
 			ID: fmt.Sprintf("pull-%d", number), OwnerID: "development@local", WorkspaceID: "projets",
@@ -431,7 +431,7 @@ func TestSuccessfulWorkflowComparesOnlyPullRequestsOfMovableItems(t *testing.T) 
 
 	fixture.organization.items["item-12"] = productivity.Item{
 		ID: "item-12", OwnerID: "development@local", ListID: "dev", PublicID: "HS-12",
-		Type: "task", Title: "À livrer", Status: "To deploy", Version: 1,
+		Type: "task", Title: "To deliver", Status: "To deploy", Version: 1,
 	}
 	fixture.pulls.values["acme/girdra#60"] = github.PullRequest{
 		ID: "pull-60", OwnerID: "development@local", WorkspaceID: "projets",
@@ -443,7 +443,7 @@ func TestSuccessfulWorkflowComparesOnlyPullRequestsOfMovableItems(t *testing.T) 
 	lateMerge := time.Date(2026, 11, 29, 11, 0, 0, 0, time.UTC)
 	fixture.organization.items["item-13"] = productivity.Item{
 		ID: "item-13", OwnerID: "development@local", ListID: "dev", PublicID: "HS-13",
-		Type: "task", Title: "Pas encore livré", Status: "To deploy", Version: 1,
+		Type: "task", Title: "Not delivered yet", Status: "To deploy", Version: 1,
 	}
 	fixture.pulls.values["acme/girdra#61"] = github.PullRequest{
 		ID: "pull-61", OwnerID: "development@local", WorkspaceID: "projets",
@@ -475,7 +475,7 @@ func TestSuccessfulWorkflowComparesOnlyPullRequestsOfMovableItems(t *testing.T) 
 		t.Fatalf("GitHub comparisons = %d, want 1 for the only movable item", got)
 	}
 
-	if item := fixture.organization.items["item-12"]; item.Status != "Clôturé" || item.Version != 2 {
+	if item := fixture.organization.items["item-12"]; item.Status != "Closed" || item.Version != 2 {
 		t.Fatalf("linked item not moved on webhook reception: %+v", item)
 	}
 
@@ -523,17 +523,17 @@ func TestGitHubActionsSynchronizationAppliesSuccessfulWorkflowStatusRules(t *tes
 	fixture.organization.lists["dev"] = productivity.OrganizationList{
 		ID: "dev", OwnerID: "[REDACTED]@local", Name: "Dev", Domain: "follow_up_list", SpaceID: "projets",
 		Statuses: []productivity.ListStatus{
-			{ID: "testing", Name: "A tester", Group: productivity.StatusActive},
-			{ID: "done", Name: "Clôturé", Group: productivity.StatusDone},
+			{ID: "testing", Name: "In review", Group: productivity.StatusActive},
+			{ID: "done", Name: "Closed", Group: productivity.StatusDone},
 		},
 	}
 	fixture.organization.items["item-12"] = productivity.Item{
 		ID: "item-12", OwnerID: "[REDACTED]@local", ListID: "dev", PublicID: "HS-12",
-		Type: "task", Title: "Déployer Girdra", Status: "A tester", Version: 1,
+		Type: "task", Title: "Deploy Girdra", Status: "In review", Version: 1,
 	}
 	fixture.pulls.values["acme/girdra#9"] = github.PullRequest{
 		ID: "pull-9", OwnerID: "[REDACTED]@local", WorkspaceID: "projets", Repository: "acme/girdra",
-		Number: 9, Title: "Déployer Girdra", Body: "Girdra-Items: HS-12",
+		Number: 9, Title: "Deploy Girdra", Body: "Girdra-Items: HS-12",
 		URL: "https://github.com/Acme/girdra/pull/9", Merged: true, MergeCommitSHA: "merge-sha",
 	}
 
@@ -544,7 +544,7 @@ func TestGitHubActionsSynchronizationAppliesSuccessfulWorkflowStatusRules(t *tes
 	}
 
 	item := fixture.organization.items["item-12"]
-	if item.Status != "Clôturé" || item.Version != 2 {
+	if item.Status != "Closed" || item.Version != 2 {
 		t.Fatalf("item after Actions synchronization = %+v", item)
 	}
 

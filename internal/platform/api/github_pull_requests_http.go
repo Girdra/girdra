@@ -5,10 +5,13 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 	platformgithub "girdra.dev/girdra/internal/platform/github"
-	"github.com/danielgtaylor/huma/v2"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 type githubPullRequestLinkDTO struct {
@@ -87,7 +90,7 @@ func (h *Handler) listGitHubPullRequestLinks(
 	in *githubPullRequestLinksQuery,
 ) (*githubPullRequestLinksOutput, error) {
 	if h.githubPullRequestLinks == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Liens de Pull Request indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubLinksUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -113,7 +116,7 @@ func (h *Handler) linkGitHubPullRequest(
 	in *struct{ Body githubPullRequestLinkInput },
 ) (*githubPullRequestLinksOutput, error) {
 	if h.githubPullRequestLinks == nil || h.githubIssueLinks == nil || h.connectors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Liens GitHub indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubLinksUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -122,16 +125,13 @@ func (h *Handler) linkGitHubPullRequest(
 	}
 
 	if in.Body.PullRequestNumber < 1 || len(in.Body.IssueLinkIDs) == 0 {
-		return nil, huma.NewError(
-			http.StatusBadRequest,
-			"Indiquez une Pull Request et au moins une Issue.",
-		)
+		return nil, httpproblem.New(http.StatusBadRequest, message.GitHubPullRequestLinkIncomplete)
 	}
 
 	connection, err := h.connectors.Get(ctx, owner, in.Body.ConnectorID)
 	if err != nil || connection.Status != connector.StatusActive ||
 		connection.ArchivedAt != nil || !connection.AllowsRepository(in.Body.Repository) {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Connecteur GitHub invalide.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubConnectorUnavailable)
 	}
 
 	repository := normalizeGitHubRepository(in.Body.Repository)
@@ -149,10 +149,7 @@ func (h *Handler) linkGitHubPullRequest(
 	for _, id := range in.Body.IssueLinkIDs {
 		link, ok := byID[id]
 		if !ok || link.Repository != repository {
-			return nil, huma.NewError(
-				http.StatusUnprocessableEntity,
-				"Chaque Issue doit appartenir au dépôt de la Pull Request.",
-			)
+			return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubIssueOtherRepository)
 		}
 	}
 
@@ -166,7 +163,7 @@ func (h *Handler) linkGitHubPullRequest(
 		in.Body.PullRequestNumber,
 	)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadGateway, "Pull Request GitHub inaccessible.")
+		return nil, httpproblem.New(http.StatusBadGateway, message.GitHubPullRequestUnavailable)
 	}
 
 	result := make([]githubPullRequestLinkDTO, 0, len(in.Body.IssueLinkIDs))
@@ -186,7 +183,7 @@ func (h *Handler) linkGitHubPullRequest(
 			nowUTC(),
 		)
 		if err := h.githubPullRequestLinks.Create(ctx, link); err != nil {
-			return nil, huma.NewError(http.StatusConflict, "Cette Pull Request est déjà liée à cette Issue.")
+			return nil, httpproblem.New(http.StatusConflict, message.GitHubPullRequestLinkDuplicate)
 		}
 
 		result = append(result, githubPullRequestLinkView(link))

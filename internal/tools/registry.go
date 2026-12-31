@@ -35,11 +35,11 @@ func New(definitions ...Definition) (Registry, error) {
 		name := strings.TrimSpace(definition.Name)
 		if name == "" || definition.Execute == nil ||
 			definition.Scope != "girdra.read" && definition.Scope != "girdra.write" {
-			return Registry{}, errors.New("contrat de tool invalide")
+			return Registry{}, errors.New("invalid tool contract")
 		}
 
 		if _, exists := registry.definitions[name]; exists {
-			return Registry{}, errors.New("nom de tool dupliqué")
+			return Registry{}, errors.New("duplicate tool name")
 		}
 
 		definition.Name = name
@@ -78,7 +78,7 @@ func (r Registry) Resolve(name string) (workflow.Tool, bool) {
 func (r Registry) Invoke(ctx context.Context, name string, request workflow.ToolRequest) (any, error) {
 	definition, ok := r.definitions[name]
 	if !ok {
-		return nil, errors.New("outil introuvable")
+		return nil, errors.New("tool not found")
 	}
 
 	if request.OwnerID != "" {

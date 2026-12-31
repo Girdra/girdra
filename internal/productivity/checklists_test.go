@@ -26,7 +26,7 @@ func TestNormalizeChecklistsAssignsIdentifiersAndTrims(t *testing.T) {
 	got := checklists[0]
 	if got.ID == "" || got.Name != defaultChecklistItemName || got.Entries[0].ID == "" ||
 		got.Entries[0].Text != "Purger les radiateurs" || got.Entries[1].ID != "kept" || !got.Entries[1].Checked {
-		t.Fatalf("checklist mal normalisée: %+v", got)
+		t.Fatalf("checklist was not normalized: %+v", got)
 	}
 
 	if progress := ChecklistProgressOf(checklists); progress != (ChecklistProgress{Done: 1, Total: 2}) {
@@ -37,7 +37,7 @@ func TestNormalizeChecklistsAssignsIdentifiersAndTrims(t *testing.T) {
 func TestNormalizeChecklistsRejectsInvalidPayloads(t *testing.T) {
 	cases := map[string][]Checklist{
 		"ligne vide":           {{Name: "A", Entries: []ChecklistEntry{{Text: " "}}}},
-		"identifiant dupliqué": {{ID: "x", Name: "A", Entries: []ChecklistEntry{{ID: "x", Text: "B"}}}},
+		"duplicate identifier": {{ID: "x", Name: "A", Entries: []ChecklistEntry{{ID: "x", Text: "B"}}}},
 		"ligne trop longue":    {{Name: "A", Entries: []ChecklistEntry{{Text: strings.Repeat("a", 501)}}}},
 		"trop de checklists":   make([]Checklist, maxChecklistsPerItem+1),
 	}
@@ -60,7 +60,7 @@ func TestResetAndCopyChecklistsUntickWithoutMutatingSource(t *testing.T) {
 
 	reset := ResetChecklists(source)
 	if reset[0].Entries[0].Checked || reset[0].Entries[0].ID != "e" || !source[0].Entries[0].Checked {
-		t.Fatalf("réinitialisation incorrecte: %+v / source %+v", reset, source)
+		t.Fatalf("incorrect reset: %+v / source %+v", reset, source)
 	}
 
 	copied := CopyChecklists(source)
@@ -82,15 +82,15 @@ func TestUpdateItemKeepsChecklistsUnlessProvided(t *testing.T) {
 	ctx := context.Background()
 
 	created, err := service.CreateItem(ctx, "owner", "list", Item{
-		Type: "task", Title: "Entretien chaudière",
-		Checklists: []Checklist{{Name: "Étapes", Entries: []ChecklistEntry{{Text: "Couper le gaz"}}}},
+		Type: "task", Title: "Boiler maintenance",
+		Checklists: []Checklist{{Name: "Steps", Entries: []ChecklistEntry{{Text: "Turn off the gas"}}}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if len(created.Checklists) != 1 || created.Checklists[0].Entries[0].ID == "" {
-		t.Fatalf("checklist non créée: %+v", created.Checklists)
+		t.Fatalf("checklist was not created: %+v", created.Checklists)
 	}
 
 	edit := created
@@ -103,7 +103,7 @@ func TestUpdateItemKeepsChecklistsUnlessProvided(t *testing.T) {
 	}
 
 	if len(updated.Checklists) != 1 || updated.Checklists[0].ID != created.Checklists[0].ID {
-		t.Fatalf("une modification sans checklist les a effacées: %+v", updated.Checklists)
+		t.Fatalf("an update without a checklist cleared them: %+v", updated.Checklists)
 	}
 
 	edit = updated

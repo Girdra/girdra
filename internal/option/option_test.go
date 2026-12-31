@@ -68,7 +68,7 @@ func options() *repoStub {
 
 func TestValidateBudgetCategoryReference(t *testing.T) {
 	now := time.Now().UTC()
-	active, _ := New("category", "budget_category", "Équipement", 0, now)
+	active, _ := New("category", "budget_category", "Equipment", 0, now)
 	inactive, _ := New("inactive", "budget_category", "Ancienne", 1, now)
 	_ = inactive.ArchiveAt(now)
 	repo := &repoStub{values: []Option{active, inactive}}

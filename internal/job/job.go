@@ -9,8 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
 	"go.uber.org/fx"
+
+	"girdra.dev/girdra/internal/domain"
 )
 
 type Status string
@@ -214,7 +215,7 @@ func (r *Runner) ExecuteOnce(ctx context.Context) error {
 		return r.repository.Fail(
 			ctx,
 			value.ID,
-			"aucun gestionnaire pour le job "+value.Kind,
+			"no handler for the job "+value.Kind,
 			now,
 			now.Add(r.retryDelay(value.Attempts)),
 		)
@@ -264,7 +265,7 @@ func (r *Runner) ExecuteDue(ctx context.Context) error {
 func (r *Runner) Replay(ctx context.Context, id string) error {
 	repository, ok := r.repository.(UniqueRepository)
 	if !ok {
-		return fmt.Errorf("rejeu manuel non supporté par le dépôt")
+		return fmt.Errorf("the repository does not support a manual replay")
 	}
 
 	return repository.Replay(ctx, id, r.clock.Now().UTC())

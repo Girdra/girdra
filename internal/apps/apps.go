@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // MaxPinned bounds the rail so it stays usable on small screens.
@@ -129,7 +130,7 @@ func (s *Service) UpdatePreferences(
 	}
 
 	if len(value.Pinned) > MaxPinned {
-		return UserPreferences{}, fmt.Errorf("%w: at most %d pinned apps", domain.ErrInvalid, MaxPinned)
+		return UserPreferences{}, message.PinnedAppsLimit.As(domain.ErrInvalid, "max", MaxPinned)
 	}
 
 	pinned := make([]string, 0, len(value.Pinned))
@@ -197,7 +198,7 @@ func normalizeGitHub(value GitHubPreferences) (GitHubPreferences, error) {
 	} {
 		*text = strings.TrimSpace(*text)
 		if len(*text) > maxPreferenceText {
-			return GitHubPreferences{}, fmt.Errorf("%w: GitHub filter too long", domain.ErrInvalid)
+			return GitHubPreferences{}, message.GitHubFilterTooLong.As(domain.ErrInvalid)
 		}
 	}
 
@@ -208,9 +209,7 @@ func normalizeGitHub(value GitHubPreferences) (GitHubPreferences, error) {
 	}
 
 	if len(value.PinnedWorkflows) > MaxPinnedWorkflows {
-		return GitHubPreferences{}, fmt.Errorf(
-			"%w: at most %d pinned workflows", domain.ErrInvalid, MaxPinnedWorkflows,
-		)
+		return GitHubPreferences{}, message.PinnedWorkflowsLimit.As(domain.ErrInvalid, "max", MaxPinnedWorkflows)
 	}
 
 	pins := make([]PinnedWorkflow, 0, len(value.PinnedWorkflows))

@@ -23,7 +23,7 @@ func TestRecurrenceRuleIdempotencyKeyIsUniquePerTarget(t *testing.T) {
 	first := recurrence.Rule{
 		ID: "rule-idempotency-1", OwnerID: "idempotency-owner", WorkspaceID: "home",
 		Target: recurrence.Task, TargetID: "maintenance-item", ListID: "system:entretien",
-		Title: "Réviser la chaudière", Timezone: "UTC", Strategy: recurrence.NewTask,
+		Title: "Review the boiler", Timezone: "UTC", Strategy: recurrence.NewTask,
 		Frequency: recurrence.Yearly, Interval: 1, Month: time.April, DayOfMonth: 12,
 		StartAt: now, Version: 1, CreatedAt: now, UpdatedAt: now,
 		IdempotencyKey: "maintenance-recurrence-v1:item-1",

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type inboxStub struct {
@@ -41,7 +42,7 @@ func (s *inboxStub) MarkProcessed(_ context.Context, id string, _ time.Time) err
 	return nil
 }
 
-func (s *inboxStub) MarkFailed(_ context.Context, id, _ string, _ time.Time) error {
+func (s *inboxStub) MarkFailed(_ context.Context, id string, _ message.Detail, _ time.Time) error {
 	s.failed = append(s.failed, id)
 
 	return nil
@@ -85,7 +86,7 @@ func TestProcessPendingDrainsTheInboxThroughTheApplier(t *testing.T) {
 
 type permanentInboxStub struct{ inboxStub }
 
-func (*permanentInboxStub) MarkPermanentlyFailed(context.Context, string, string, time.Time) error {
+func (*permanentInboxStub) MarkPermanentlyFailed(context.Context, string, message.Detail, time.Time) error {
 	return nil
 }
 

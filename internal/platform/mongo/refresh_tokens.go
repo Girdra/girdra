@@ -5,11 +5,12 @@ import (
 	"errors"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/platform/auth"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/platform/auth"
 )
 
 // auth_revocations stores family tombstones and monotonic user generations so
@@ -177,7 +178,7 @@ func (r *RefreshTokenRepository) ListActiveSessions(
 
 		device := record.Device
 		if device == "" {
-			device = "Session déjà ouverte"
+			device = "Session already open"
 		}
 
 		startedAt := record.SessionStartedAt

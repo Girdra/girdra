@@ -20,11 +20,11 @@ import (
 func TestGirdraWriteScopeImpliesRead(t *testing.T) {
 	ctx := WithScopes(context.Background(), []string{"girdra.write"})
 	if !HasScope(ctx, "girdra.write") || !HasScope(ctx, "girdra.read") {
-		t.Fatal("girdra.write doit autoriser lecture et écriture")
+		t.Fatal("girdra.write must allow reads and writes")
 	}
 
 	if HasScope(ctx, "admin") {
-		t.Fatal("un scope non accordé ne doit pas être autorisé")
+		t.Fatal("an ungranted scope must not be authorized")
 	}
 }
 

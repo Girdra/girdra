@@ -267,7 +267,7 @@ func (s *Services) installAggregateTools() {
 
 		schema, err := aggregateInputSchema(registrations)
 		if err != nil {
-			panic(fmt.Errorf("schéma MCP agrégé %s : %w", aggregateName, err))
+			panic(fmt.Errorf("grouped MCP schema %s: %w", aggregateName, err))
 		}
 
 		operationNames := make([]string, 0, len(registrations))
@@ -282,10 +282,10 @@ func (s *Services) installAggregateTools() {
 
 		tool := &sdk.Tool{
 			Name: aggregateName,
-			Description: "Outil groupé. Choisir une opération parmi : " + strings.Join(
+			Description: "Grouped tool. Choose one operation from: " + strings.Join(
 				operationNames,
 				", ",
-			) + ". Les validations et permissions de chaque opération restent appliquées.",
+			) + ". The validation and permissions of each operation still apply.",
 			InputSchema: schema,
 			Annotations: annotations(readOnly, destructive),
 		}
@@ -301,7 +301,7 @@ func (s *Services) installAggregateTools() {
 
 					raw, err := json.Marshal(input.Input)
 					if err != nil {
-						return nil, out{}, fmt.Errorf("encoder les arguments de %s : %w", operation, err)
+						return nil, out{}, fmt.Errorf("encode the arguments of %s: %w", operation, err)
 					}
 
 					result, err := registration.invoke(ctx, request, raw)
@@ -309,7 +309,7 @@ func (s *Services) installAggregateTools() {
 					return nil, out{result}, err
 				}
 
-				return nil, out{}, fmt.Errorf("opération inconnue pour %s", aggregateName)
+				return nil, out{}, fmt.Errorf("unknown operation for %s", aggregateName)
 			},
 		)
 	}
@@ -322,12 +322,12 @@ func aggregateInputSchema(registrations []registeredTool) (map[string]any, error
 	for _, registration := range registrations {
 		raw, err := json.Marshal(registration.inputSchema)
 		if err != nil {
-			return nil, fmt.Errorf("encoder le schéma %s : %w", registration.name, err)
+			return nil, fmt.Errorf("encode the schema %s: %w", registration.name, err)
 		}
 
 		var operationSchema map[string]any
 		if err := json.Unmarshal(raw, &operationSchema); err != nil {
-			return nil, fmt.Errorf("décoder le schéma %s : %w", registration.name, err)
+			return nil, fmt.Errorf("decode the schema %s: %w", registration.name, err)
 		}
 
 		if defs, ok := operationSchema["$defs"].(map[string]any); ok {
@@ -337,7 +337,7 @@ func aggregateInputSchema(registrations []registeredTool) (map[string]any, error
 
 					definitionJSON, _ := json.Marshal(definition)
 					if string(previousJSON) != string(definitionJSON) {
-						return nil, fmt.Errorf("définition JSON Schema conflictuelle %q", name)
+						return nil, fmt.Errorf("conflicting JSON Schema definition %q", name)
 					}
 
 					continue

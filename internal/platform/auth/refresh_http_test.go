@@ -613,7 +613,8 @@ func TestNewDeviceLoginNotifiesAndAuditsWithoutRawAddress(t *testing.T) {
 
 	value := notifier.values[0]
 	if value.Type != "security.new_device" || value.UserID != "owner@example.com" ||
-		!strings.Contains(value.Body, "macOS") || !strings.Contains(value.Body, "203.0.113.0/24") {
+		value.Code != "new_device_address" || value.Params["device"] != "macOS" ||
+		value.Params["address"] != "203.0.113.0/24" {
 		t.Fatalf("unexpected new-device notification: %+v", value)
 	}
 

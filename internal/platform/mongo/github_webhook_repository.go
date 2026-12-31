@@ -6,11 +6,13 @@ import (
 	"regexp"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/github"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 )
 
 type GitHubWebhookRepository struct {
@@ -34,6 +36,7 @@ type githubWebhookEventDocument struct {
 	Status         github.WebhookEventStatus `bson:"status"`
 	Attempts       int                       `bson:"attempts"`
 	LastError      string                    `bson:"last_error,omitempty"`
+	LastDetail     *message.Detail           `bson:"last_error_detail,omitempty"`
 	LockedUntil    *time.Time                `bson:"locked_until,omitempty"`
 	ReceivedAt     time.Time                 `bson:"received_at"`
 	ProcessedAt    *time.Time                `bson:"processed_at,omitempty"`
@@ -69,7 +72,8 @@ func githubWebhookEventDocumentFromDomain(value github.WebhookEvent) githubWebho
 		Payload:        append([]byte(nil), value.Payload...),
 		Status:         value.Status,
 		Attempts:       value.Attempts,
-		LastError:      value.LastError,
+		LastError:      value.LastError.Message,
+		LastDetail:     codedDetail(value.LastError),
 		LockedUntil:    cloneTime(value.LockedUntil),
 		ReceivedAt:     value.ReceivedAt.UTC(),
 		ProcessedAt:    cloneTime(value.ProcessedAt),
@@ -146,7 +150,8 @@ func (r *GitHubWebhookRepository) MarkProcessed(
 
 func (r *GitHubWebhookRepository) MarkFailed(
 	ctx context.Context,
-	deliveryID, message string,
+	deliveryID string,
+	detail message.Detail,
 	nextAttempt time.Time,
 ) error {
 	ctx, cancel := withTimeout(ctx)
@@ -154,8 +159,8 @@ func (r *GitHubWebhookRepository) MarkFailed(
 
 	result, err := r.collection.UpdateOne(ctx, bson.M{"delivery_id": deliveryID}, bson.M{
 		"$set": bson.M{
-			"status":       github.WebhookPending,
-			"last_error":   message,
+			"status":     github.WebhookPending,
+			"last_error": detail.Message, "last_error_detail": codedDetail(detail),
 			"locked_until": nextAttempt.UTC(),
 		},
 	})
@@ -172,7 +177,8 @@ func (r *GitHubWebhookRepository) MarkFailed(
 
 func (r *GitHubWebhookRepository) MarkPermanentlyFailed(
 	ctx context.Context,
-	deliveryID, message string,
+	deliveryID string,
+	detail message.Detail,
 	at time.Time,
 ) error {
 	ctx, cancel := withTimeout(ctx)
@@ -180,8 +186,8 @@ func (r *GitHubWebhookRepository) MarkPermanentlyFailed(
 
 	result, err := r.collection.UpdateOne(ctx, bson.M{"delivery_id": deliveryID}, bson.M{
 		"$set": bson.M{
-			"status":       github.WebhookFailed,
-			"last_error":   message,
+			"status":     github.WebhookFailed,
+			"last_error": detail.Message, "last_error_detail": codedDetail(detail),
 			"processed_at": at.UTC(),
 			"locked_until": nil,
 		},
@@ -329,7 +335,7 @@ func githubWebhookEventFromDocument(document githubWebhookEventDocument) github.
 		Payload:        append([]byte(nil), document.Payload...),
 		Status:         document.Status,
 		Attempts:       document.Attempts,
-		LastError:      document.LastError,
+		LastError:      storedDetail(document.LastError, document.LastDetail),
 		LockedUntil:    cloneTime(document.LockedUntil),
 		ReceivedAt:     document.ReceivedAt.UTC(),
 		ProcessedAt:    cloneTime(document.ProcessedAt),

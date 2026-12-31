@@ -60,7 +60,7 @@ func TestToolInvocationUsesAuthenticatedOwnerAndReplaysContract(t *testing.T) {
 
 	_ = spoofed.Body.Close()
 	if spoofed.StatusCode != http.StatusUnprocessableEntity {
-		t.Fatalf("ownerId fourni par le client doit être refusé, status = %d", spoofed.StatusCode)
+		t.Fatalf("client-supplied ownerId must be refused, status = %d", spoofed.StatusCode)
 	}
 
 	response, err := http.Post(server.URL+"/api/v1/tools", "application/json", strings.NewReader(
@@ -84,7 +84,7 @@ func TestToolInvocationUsesAuthenticatedOwnerAndReplaysContract(t *testing.T) {
 	}
 
 	if workspaces.owner != received.OwnerID || workspaces.workspace != received.WorkspaceID {
-		t.Fatalf("workspace non vérifié sous le propriétaire authentifié: %+v", workspaces)
+		t.Fatalf("workspace was not verified for the authenticated owner: %+v", workspaces)
 	}
 
 	var output map[string]any
@@ -93,7 +93,7 @@ func TestToolInvocationUsesAuthenticatedOwnerAndReplaysContract(t *testing.T) {
 	}
 
 	if output["accepted"] != true {
-		t.Fatalf("résultat d’outil inattendu: %#v", output)
+		t.Fatalf("unexpected tool result: %#v", output)
 	}
 
 	workspaces.reject = true
@@ -107,6 +107,6 @@ func TestToolInvocationUsesAuthenticatedOwnerAndReplaysContract(t *testing.T) {
 
 	_ = rejected.Body.Close()
 	if rejected.StatusCode != http.StatusNotFound {
-		t.Fatalf("workspace non accessible accepté, status = %d", rejected.StatusCode)
+		t.Fatalf("inaccessible workspace was accepted, status = %d", rejected.StatusCode)
 	}
 }

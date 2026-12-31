@@ -44,12 +44,12 @@ func Render(feed Feed, events []Event, options RenderOptions) []byte {
 
 	line("BEGIN", "VCALENDAR")
 	line("VERSION", "2.0")
-	line("PRODID", "-//Girdra//Calendrier//FR")
+	line("PRODID", "-//Girdra//Calendar//EN")
 	line("CALSCALE", "GREGORIAN")
 	line("METHOD", "PUBLISH")
 	line("NAME", "Girdra")
 	line("X-WR-CALNAME", "Girdra")
-	line("X-WR-CALDESC", escapeText("Échéances Girdra"))
+	line("X-WR-CALDESC", escapeText("Girdra due dates"))
 	writeLine(&out, "REFRESH-INTERVAL;VALUE=DURATION:"+RefreshInterval)
 	line("X-PUBLISHED-TTL", RefreshInterval)
 

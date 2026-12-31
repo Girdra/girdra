@@ -3,10 +3,10 @@ package itemcompletion
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/productivity"
 	"girdra.dev/girdra/internal/recurrence"
 )
@@ -128,7 +128,7 @@ func (s *Service) ApplyStatusTransition(
 	}
 
 	if nextStatus == "" {
-		return productivity.Item{}, false, fmt.Errorf("%w: aucun statut actif dans la liste", domain.ErrInvalid)
+		return productivity.Item{}, false, message.StatusActiveMissing.As(domain.ErrInvalid)
 	}
 
 	_, err = s.createNextTask(ctx, owner, updated, rule, occurrence, next, nextStatus, true)
@@ -204,7 +204,7 @@ func (s *Service) SyncDueDate(
 	}
 
 	if updated.DueAt == nil {
-		return fmt.Errorf("%w: une tâche récurrente doit conserver une échéance", domain.ErrInvalid)
+		return message.RecurringDueDateRequired.As(domain.ErrInvalid)
 	}
 
 	rule, err := s.ruleForItem(ctx, owner, updated.ID)
@@ -244,7 +244,7 @@ func (s *Service) complete(
 	}
 
 	if item.Status == "" {
-		return productivity.Item{}, fmt.Errorf("%w: aucun statut terminé ou fermé dans la liste", domain.ErrInvalid)
+		return productivity.Item{}, message.StatusFinalMissing.As(domain.ErrInvalid)
 	}
 
 	rule, err := s.ruleForItem(ctx, owner, item.ID)
@@ -283,7 +283,7 @@ func (s *Service) complete(
 	if nextStatus == "" {
 		nextStatus = productivity.FirstStatusName(statuses, productivity.StatusActive)
 		if nextStatus == "" {
-			return productivity.Item{}, fmt.Errorf("%w: aucun statut actif dans la liste", domain.ErrInvalid)
+			return productivity.Item{}, message.StatusActiveMissing.As(domain.ErrInvalid)
 		}
 	}
 

@@ -93,7 +93,7 @@ func TestItemCommentsCRUDSearchAndOptimisticArchive(t *testing.T) {
 	}
 
 	if comment.Body != "**Bonjour**" || comment.Version != 1 || comment.Author != "owner" {
-		t.Fatalf("commentaire créé invalide : %#v", comment)
+		t.Fatalf("created comment is invalid: %#v", comment)
 	}
 
 	found, err := service.ListItemComments(ctx, "owner", "item", "bonjour", false)
@@ -101,9 +101,9 @@ func TestItemCommentsCRUDSearchAndOptimisticArchive(t *testing.T) {
 		t.Fatalf("recherche de commentaire : %#v, %v", found, err)
 	}
 
-	updated, err := service.UpdateItemComment(ctx, "owner", "item", comment.ID, "Texte modifié", 1)
+	updated, err := service.UpdateItemComment(ctx, "owner", "item", comment.ID, "Updated text", 1)
 	if err != nil || updated.Version != 2 {
-		t.Fatalf("mise à jour : %#v, %v", updated, err)
+		t.Fatalf("update: %#v, %v", updated, err)
 	}
 
 	if _, err = service.UpdateItemComment(
@@ -111,13 +111,13 @@ func TestItemCommentsCRUDSearchAndOptimisticArchive(t *testing.T) {
 		"owner",
 		"item",
 		comment.ID,
-		"obsolète",
+		"stale",
 		1,
 	); !errors.Is(
 		err,
 		domain.ErrConflict,
 	) {
-		t.Fatalf("la version périmée doit être refusée, erreur=%v", err)
+		t.Fatalf("stale version must be refused, error=%v", err)
 	}
 
 	archived, err := service.ArchiveItemComment(ctx, "owner", "item", comment.ID, 2, false)
@@ -129,7 +129,7 @@ func TestItemCommentsCRUDSearchAndOptimisticArchive(t *testing.T) {
 
 	history, _ := service.ListItemComments(ctx, "owner", "item", "", true)
 	if len(active) != 0 || len(history) != 1 {
-		t.Fatalf("archivage/rétention incohérents : actifs=%d historique=%d", len(active), len(history))
+		t.Fatalf("archive/retention mismatch: active=%d history=%d", len(active), len(history))
 	}
 
 	restored, err := service.ArchiveItemComment(ctx, "owner", "item", comment.ID, 3, true)
@@ -138,7 +138,7 @@ func TestItemCommentsCRUDSearchAndOptimisticArchive(t *testing.T) {
 	}
 
 	if !restored.UpdatedAt.After(time.Time{}) {
-		t.Fatalf("date UTC de mise à jour absente: %v", restored.UpdatedAt)
+		t.Fatalf("UTC update date is missing: %v", restored.UpdatedAt)
 	}
 }
 
@@ -156,7 +156,7 @@ func TestItemCommentCannotCrossOwnerOrItem(t *testing.T) {
 
 	service := NewOrganizationService(repository, organizationTestClock{})
 	if _, err := service.ListItemComments(ctx, "intrus", "item", "", false); !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("lecture item d’un autre owner acceptée: %v", err)
+		t.Fatalf("reading another owner’s item was accepted: %v", err)
 	}
 
 	if _, err := service.UpdateItemComment(

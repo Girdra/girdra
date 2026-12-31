@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/productivity"
 )
 
@@ -122,34 +123,34 @@ func validateGitHubWorkflowStatusRules(
 
 	for _, rule := range activeGitHubWorkflowStatusRules(rules) {
 		if len(rule.WorkflowIDs) == 0 {
-			return errors.New("sélectionnez au moins un workflow")
+			return message.GitHubRuleWorkflowRequired.New()
 		}
 
 		for _, workflowID := range rule.WorkflowIDs {
 			if _, ok := available[workflowID]; !ok {
-				return errors.New("un workflow sélectionné n’est plus disponible")
+				return message.GitHubRuleWorkflowMissing.New()
 			}
 		}
 
 		if len(rule.SourceStatusIDs) == 0 {
-			return errors.New("sélectionnez au moins un statut source")
+			return message.GitHubRuleSourceRequired.New()
 		}
 
 		if _, ok := statuses[rule.TargetStatusID]; !ok {
-			return errors.New("le statut cible est absent de la liste")
+			return message.GitHubRuleTargetMissing.New()
 		}
 
 		for _, statusID := range rule.SourceStatusIDs {
 			if _, ok := statuses[statusID]; !ok {
-				return errors.New("un statut source est absent de la liste")
+				return message.GitHubRuleSourceMissing.New()
 			}
 
 			if statusID == rule.TargetStatusID {
-				return errors.New("un statut source ne peut pas être le statut cible")
+				return message.GitHubRuleSourceIsTarget.New()
 			}
 
 			if statusOrder[statusID] >= statusOrder[rule.TargetStatusID] {
-				return errors.New("une règle ne peut pas faire reculer un statut plus avancé")
+				return message.GitHubRuleBackwards.New()
 			}
 		}
 	}

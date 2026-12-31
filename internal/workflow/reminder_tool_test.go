@@ -27,7 +27,7 @@ func TestReminderToolCreatesScopedIdempotentInboxEvent(t *testing.T) {
 	tool := NewReminderTool("owner-1", "workspace-1", inbox)
 	request := ToolRequest{
 		WorkflowID: "workflow-1", OccurrenceKey: "due/2026-05-01", ActionIndex: 2,
-		Parameters: map[string]any{"itemId": "item-1", "title": "Entretien", "body": "À faire", "route": "/lists"},
+		Parameters: map[string]any{"itemId": "item-1", "title": "Maintenance", "body": "To do", "route": "/lists"},
 	}
 
 	output, err := tool.Execute(context.Background(), request)
@@ -55,7 +55,7 @@ func TestReminderToolCreatesScopedIdempotentInboxEvent(t *testing.T) {
 func TestReminderToolRequiresScopedIdentityAndPropagatesRetryableErrors(t *testing.T) {
 	request := ToolRequest{
 		WorkflowID: "workflow-1", OccurrenceKey: "occurrence-1",
-		Parameters: map[string]any{"itemId": "item-1", "title": "Entretien"},
+		Parameters: map[string]any{"itemId": "item-1", "title": "Maintenance"},
 	}
 	if _, err := NewReminderTool(
 		"",

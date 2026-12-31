@@ -9,7 +9,7 @@ import (
 )
 
 func TestValidateSlug(t *testing.T) {
-	valid := []string{"", "maison", "dev-girdra", "2026", "a-b-c-1"}
+	valid := []string{"", "home", "dev-girdra", "2026", "a-b-c-1"}
 	for _, value := range valid {
 		if err := ValidateSlug(value); err != nil {
 			t.Errorf("ValidateSlug(%q) = %v, want nil", value, err)
@@ -17,7 +17,7 @@ func TestValidateSlug(t *testing.T) {
 	}
 
 	invalid := []string{
-		"Maison", "dev girdra", "-maison", "maison-", "dev--girdra", "été", "a/b", "a_b",
+		"Home", "dev girdra", "-home", "home-", "dev--girdra", "\u00e9t\u00e9", "a/b", "a_b",
 		"01a2268e-5113-7355-99fe-5f78b4c04037",
 		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	}
@@ -27,8 +27,8 @@ func TestValidateSlug(t *testing.T) {
 		}
 	}
 
-	if got := NormalizeSlug("  Maison "); got != "maison" {
-		t.Fatalf("NormalizeSlug = %q, want maison", got)
+	if got := NormalizeSlug("  Home "); got != "home" {
+		t.Fatalf("NormalizeSlug = %q, want home", got)
 	}
 }
 
@@ -41,15 +41,15 @@ func TestSpaceSlugIsOptionalUniqueAndKeptOnUpdate(t *testing.T) {
 		t.Fatalf("slug = %q, want empty: the address falls back to the id", plain.Slug)
 	}
 
-	girdra, err := service.CreateSpace(ctx, "owner", Space{Name: "Maison", Slug: " Maison "})
-	if err != nil || girdra.Slug != "maison" {
+	girdra, err := service.CreateSpace(ctx, "owner", Space{Name: "Home", Slug: " Home "})
+	if err != nil || girdra.Slug != "home" {
 		t.Fatalf("create = %+v, %v; want normalized slug", girdra, err)
 	}
 
 	if _, err = service.CreateSpace(
 		ctx,
 		"owner",
-		Space{Name: "Autre", Slug: "maison"},
+		Space{Name: "Other", Slug: "home"},
 	); !errors.Is(
 		err,
 		domain.ErrInvalid,
@@ -58,23 +58,23 @@ func TestSpaceSlugIsOptionalUniqueAndKeptOnUpdate(t *testing.T) {
 	}
 
 	// Another space takes "x"; renaming the plain space to it is refused below.
-	if _, err = service.CreateSpace(ctx, "owner", Space{Name: "Autre", Slug: "x"}); err != nil {
+	if _, err = service.CreateSpace(ctx, "owner", Space{Name: "Other", Slug: "x"}); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err = service.CreateSpace(ctx, "other", Space{Name: "Maison", Slug: "maison"}); err != nil {
+	if _, err = service.CreateSpace(ctx, "other", Space{Name: "Home", Slug: "home"}); err != nil {
 		t.Fatalf("another owner may reuse the slug: %v", err)
 	}
 
 	renamed, err := service.UpdateSpace(ctx, Space{
-		ID: girdra.ID, OwnerID: "owner", Name: "Maison principale", Version: girdra.Version,
+		ID: girdra.ID, OwnerID: "owner", Name: "Main home", Version: girdra.Version,
 	})
-	if err != nil || renamed.Slug != "maison" {
+	if err != nil || renamed.Slug != "home" {
 		t.Fatalf("update without slug = %+v, %v; want slug kept", renamed, err)
 	}
 
 	cleared, err := service.UpdateSpace(ctx, Space{
-		ID: girdra.ID, OwnerID: "owner", Name: "Maison principale", Version: renamed.Version, SlugSet: true,
+		ID: girdra.ID, OwnerID: "owner", Name: "Main home", Version: renamed.Version, SlugSet: true,
 	})
 	if err != nil || cleared.Slug != "" {
 		t.Fatalf("update with empty slug = %+v, %v; want slug cleared", cleared, err)
@@ -102,7 +102,7 @@ func TestSlugCannotShadowTheIdOfASibling(t *testing.T) {
 func TestFolderAndListSlugsAreUniquePerParent(t *testing.T) {
 	service, _ := newHierarchyService()
 	ctx := context.Background()
-	girdra := mustSpace(t, service, "Maison")
+	girdra := mustSpace(t, service, "Home")
 	work := mustSpace(t, service, "Travail")
 
 	if _, err := service.CreateFolder(

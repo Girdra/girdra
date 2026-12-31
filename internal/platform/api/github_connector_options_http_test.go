@@ -307,7 +307,7 @@ func TestGitHubRepositoryListMappingCreatesAndLinksAGirdraList(t *testing.T) {
 		t.Fatalf("mapping response = %#v", mappings)
 	}
 
-	body := bytes.NewBufferString(`{"version":1,"repository":"Acme/girdra","name":"Développement Girdra"}`)
+	body := bytes.NewBufferString(`{"version":1,"repository":"Acme/girdra","name":"Girdra development"}`)
 
 	request, err := http.NewRequest(
 		http.MethodPost,

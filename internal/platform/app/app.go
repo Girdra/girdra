@@ -17,6 +17,7 @@ import (
 	"girdra.dev/girdra/internal/attachment"
 	"girdra.dev/girdra/internal/calendar"
 	"girdra.dev/girdra/internal/household"
+	"girdra.dev/girdra/internal/message"
 
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/document"
@@ -33,6 +34,10 @@ import (
 	"girdra.dev/girdra/internal/option"
 	"girdra.dev/girdra/internal/platform/api"
 	"girdra.dev/girdra/internal/platform/auth"
+
+	"go.uber.org/fx"
+	"go.uber.org/fx/fxevent"
+	"go.uber.org/zap"
 
 	"girdra.dev/girdra/internal/platform/config"
 	"girdra.dev/girdra/internal/platform/disk"
@@ -54,9 +59,6 @@ import (
 	"girdra.dev/girdra/internal/tools"
 	"girdra.dev/girdra/internal/workflow"
 	"girdra.dev/girdra/internal/workflowtools"
-	"go.uber.org/fx"
-	"go.uber.org/fx/fxevent"
-	"go.uber.org/zap"
 )
 
 func NewHTTPServer(cfg config.Config, handler http.Handler) *http.Server {
@@ -331,7 +333,7 @@ func (e recurrenceTaskExecutor) Execute(
 	}
 
 	if rule.Strategy != recurrence.NewTask {
-		return fmt.Errorf("%w: stratégie de récurrence inconnue", domain.ErrInvalid)
+		return fmt.Errorf("%w: unknown recurrence strategy", domain.ErrInvalid)
 	}
 
 	provenance := "recurrence:" + rule.ID + ":" + occurrence.StartAt.UTC().Format(time.RFC3339Nano)
@@ -399,7 +401,7 @@ func (e recurrenceTaskExecutor) nextStatus(
 
 	status := productivity.FirstStatusName(list.EffectiveStatuses(), productivity.StatusActive)
 	if status == "" {
-		return "", fmt.Errorf("%w: aucun statut actif dans la liste", domain.ErrInvalid)
+		return "", message.StatusActiveMissing.As(domain.ErrInvalid)
 	}
 
 	return status, nil

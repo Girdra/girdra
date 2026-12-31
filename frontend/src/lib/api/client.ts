@@ -1,12 +1,18 @@
 import type { AccessTokenResponse, ApiErrorBody, Attachment } from '@/types/api'
 import { t } from '@/i18n'
+import { translateApiError } from './messages'
 
 export const STALE_MESSAGE = t('errors.conflict')
 
 /**
  * Message shown to the person: never an HTTP code, a stack or the raw text of a network failure.
  */
-export function friendlyMessage(status: number, detail?: string): string {
+export function friendlyMessage(
+  status: number,
+  detail?: string,
+  code?: string,
+  params: Record<string, string | number> = {},
+): string {
   if (status === 0) return t('errors.network')
   if (status === 401) return t('errors.sessionExpired')
   if (status === 403) return t('errors.forbidden')
@@ -15,9 +21,12 @@ export function friendlyMessage(status: number, detail?: string): string {
   if (status === 413) return t('errors.fileTooLarge')
   if (status === 429) return t('errors.tooManyRequests')
   if (status >= 500) return t('errors.server')
-  // 400 and 422: the server tells what is wrong, except for a generic validation message
-  const generic = !detail || /^validation failed$/i.test(detail.trim())
-  return generic ? t('errors.validation') : detail
+  if (code) {
+    const translated = translateApiError(code, params)
+    if (translated !== undefined) return translated
+  }
+  // Unknown codes remain useful: the server detail is the English fallback.
+  return detail?.trim() || t('errors.validation')
 }
 
 export class ApiError extends Error {
@@ -97,7 +106,13 @@ async function checkedResponse(response: Response, path: string): Promise<Respon
     window.dispatchEvent(new Event('girdra-auth-required'))
   }
   const body = (await response.json().catch(() => ({}))) as ApiErrorBody
-  throw new ApiError(friendlyMessage(response.status, body.detail ?? body.message), response.status)
+  throw new ApiError(
+    friendlyMessage(response.status, body.detail ?? body.message, body.code, {
+      ...body.params,
+      ...(body.reason?.message && !body.params?.reason ? { reason: body.reason.message } : {}),
+    }),
+    response.status,
+  )
 }
 
 /** A network failure becomes an `ApiError` with status 0 and a readable message. */

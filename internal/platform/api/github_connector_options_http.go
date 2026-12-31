@@ -6,9 +6,12 @@ import (
 	"strconv"
 	"strings"
 
-	"girdra.dev/girdra/internal/connector"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
 	"github.com/danielgtaylor/huma/v2"
+
+	"girdra.dev/girdra/internal/connector"
+	"girdra.dev/girdra/internal/message"
+	platformgithub "girdra.dev/girdra/internal/platform/github"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 type githubConnectorInstallationDTO struct {
@@ -86,7 +89,7 @@ func (h *Handler) listGitHubConnectorInstallations(
 
 	installations, err := client.Installations(ctx, token)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadGateway, "Installations GitHub inaccessibles.")
+		return nil, httpproblem.New(http.StatusBadGateway, message.GitHubInstallationsUnavailable)
 	}
 
 	result := make([]githubConnectorInstallationDTO, 0, len(installations))
@@ -98,7 +101,7 @@ func (h *Handler) listGitHubConnectorInstallations(
 	}
 
 	if len(result) == 0 {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Aucune installation GitHub accessible.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubInstallationMissing)
 	}
 
 	return &githubConnectorInstallationsOutput{Body: result}, nil
@@ -119,7 +122,7 @@ func (h *Handler) listGitHubConnectorRepositories(
 		in.InstallationID,
 	)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadGateway, "Dépôts GitHub inaccessibles.")
+		return nil, httpproblem.New(http.StatusBadGateway, message.GitHubRepositoriesUnavailable)
 	}
 
 	result := make([]githubConnectorRepositoryDTO, 0, len(repositories))
@@ -146,7 +149,7 @@ func (h *Handler) configureGitHubConnector(
 
 	installations, err := h.githubAPIClient().Installations(ctx, token)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadGateway, "Installations GitHub inaccessibles.")
+		return nil, httpproblem.New(http.StatusBadGateway, message.GitHubInstallationsUnavailable)
 	}
 
 	var selectedInstallation *platformgithub.Installation
@@ -160,10 +163,7 @@ func (h *Handler) configureGitHubConnector(
 	}
 
 	if selectedInstallation == nil {
-		return nil, huma.NewError(
-			http.StatusUnprocessableEntity,
-			"Cette installation GitHub n’est pas accessible.",
-		)
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubInstallationRefused)
 	}
 
 	available, err := h.githubAPIClient().InstallationRepositories(
@@ -172,7 +172,7 @@ func (h *Handler) configureGitHubConnector(
 		in.Body.InstallationID,
 	)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadGateway, "Dépôts GitHub inaccessibles.")
+		return nil, httpproblem.New(http.StatusBadGateway, message.GitHubRepositoriesUnavailable)
 	}
 
 	availableByName := make(map[string]string, len(available))
@@ -189,15 +189,12 @@ func (h *Handler) configureGitHubConnector(
 	for _, value := range in.Body.Repositories {
 		normalized := normalizeGitHubRepository(value)
 		if normalized == "" {
-			return nil, huma.NewError(http.StatusBadRequest, "Un dépôt GitHub est invalide.")
+			return nil, httpproblem.New(http.StatusBadRequest, message.GitHubRepositoryInvalid)
 		}
 
 		repository, ok := availableByName[normalized]
 		if !ok {
-			return nil, huma.NewError(
-				http.StatusUnprocessableEntity,
-				"Un dépôt GitHub sélectionné n’est pas accessible par cette installation.",
-			)
+			return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryNotInstalled)
 		}
 
 		if _, ok := seen[normalized]; ok {
@@ -210,10 +207,7 @@ func (h *Handler) configureGitHubConnector(
 	}
 
 	if len(selected) == 0 {
-		return nil, huma.NewError(
-			http.StatusUnprocessableEntity,
-			"Sélectionnez au moins un dépôt GitHub.",
-		)
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRequired)
 	}
 
 	value, err := h.connectors.UpdateProvider(
@@ -261,10 +255,7 @@ func (h *Handler) githubConnectorContext(
 // without requiring a valid GitHub token.
 func (h *Handler) githubConnector(ctx context.Context, id string) (string, connector.Connector, error) {
 	if h.connectors == nil {
-		return "", connector.Connector{}, huma.NewError(
-			http.StatusServiceUnavailable,
-			"Connecteurs indisponibles.",
-		)
+		return "", connector.Connector{}, httpproblem.New(http.StatusServiceUnavailable, message.ConnectorsUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -275,16 +266,13 @@ func (h *Handler) githubConnector(ctx context.Context, id string) (string, conne
 	connection, err := h.connectors.Get(ctx, owner, id)
 	if err != nil || connection.Provider != connector.ProviderGitHub ||
 		connection.ArchivedAt != nil {
-		return "", connector.Connector{}, huma.NewError(
-			http.StatusNotFound,
-			"Connecteur GitHub introuvable.",
-		)
+		return "", connector.Connector{}, httpproblem.New(http.StatusNotFound, message.ConnectorNotFound)
 	}
 
 	if connection.Status != connector.StatusPending && connection.Status != connector.StatusActive {
-		return "", connector.Connector{}, huma.NewError(
+		return "", connector.Connector{}, httpproblem.New(
 			http.StatusUnprocessableEntity,
-			"Le connecteur GitHub n’est pas disponible.",
+			message.GitHubConnectorUnavailable,
 		)
 	}
 

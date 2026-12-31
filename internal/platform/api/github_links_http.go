@@ -8,11 +8,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 	platformgithub "girdra.dev/girdra/internal/platform/github"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/productivity"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 type githubIssueLinkDTO struct {
@@ -133,7 +136,7 @@ func (h *Handler) listGitHubIssueLinks(
 	in *githubIssueLinksQuery,
 ) (*githubIssueLinksOutput, error) {
 	if h.githubIssueLinks == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Liens GitHub indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.GitHubLinksUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -164,7 +167,7 @@ func (h *Handler) linkGitHubIssue(
 	}
 
 	if in.Body.IssueNumber < 1 {
-		return nil, huma.NewError(http.StatusBadRequest, "Numéro d’Issue invalide.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.GitHubIssueNumberInvalid)
 	}
 
 	item, connection, repository, err := h.githubLinkContext(
@@ -189,7 +192,7 @@ func (h *Handler) linkGitHubIssue(
 		in.Body.IssueNumber,
 	)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadGateway, "Issue GitHub inaccessible.")
+		return nil, httpproblem.New(http.StatusBadGateway, message.GitHubIssueUnavailable)
 	}
 
 	link, err := github.NewIssueLink(
@@ -263,7 +266,7 @@ func (h *Handler) createGitHubIssue(
 		description,
 	)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadGateway, "Création de l’Issue GitHub impossible.")
+		return nil, httpproblem.New(http.StatusBadGateway, message.GitHubIssueNotCreated)
 	}
 
 	link, err := github.NewIssueLink(
@@ -364,13 +367,13 @@ func (h *Handler) githubLinkContext(
 func githubLinkProblem(err error) error {
 	switch {
 	case errors.Is(err, github.ErrIssueLinkNotFound):
-		return huma.NewError(http.StatusNotFound, "Lien GitHub introuvable.")
+		return httpproblem.New(http.StatusNotFound, message.GitHubLinkNotFound)
 	case errors.Is(err, github.ErrIssueLinkConflict):
-		return huma.NewError(http.StatusConflict, "L’item possède déjà un lien GitHub.")
+		return httpproblem.New(http.StatusConflict, message.GitHubLinkDuplicate)
 	case errors.Is(err, github.ErrIssueLinkInvalid), errors.Is(err, connector.ErrInvalid):
-		return huma.NewError(http.StatusUnprocessableEntity, "Lien GitHub invalide.")
+		return httpproblem.New(http.StatusUnprocessableEntity, message.GitHubLinkInvalid)
 	default:
-		return huma.NewError(http.StatusInternalServerError, "Une erreur interne est survenue.")
+		return httpproblem.New(http.StatusInternalServerError, message.InternalError)
 	}
 }
 

@@ -61,7 +61,7 @@ func (r *attachmentOwnerReader) ownerState(
 	}
 
 	if owner.Type != attachment.OwnerItem {
-		return 0, false, errors.Join(domain.ErrInvalid, errors.New("owner hors scope"))
+		return 0, false, errors.Join(domain.ErrInvalid, errors.New("the owner is out of scope"))
 	}
 
 	ownerID, err := domain.OwnerFromContext(ctx)

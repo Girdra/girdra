@@ -57,8 +57,10 @@ type (
 		ID           string            `json:"id"`
 		Type         string            `json:"type"`
 		Severity     string            `json:"severity"`
-		Title        string            `json:"title"`
-		Body         string            `json:"body"`
+		Title        string            `json:"title"                  doc:"English title, or the title written by a person."`
+		Body         string            `json:"body"                   doc:"English text, or the text written by a person."`
+		Code         string            `json:"code,omitempty"         doc:"Stable identifier of the text. Absent when a person wrote it."`
+		Params       map[string]string `json:"params,omitempty"       doc:"Variables of the text."`
 		Route        string            `json:"route,omitempty"`
 		Payload      map[string]string `json:"payload,omitempty"`
 		CreatedAt    string            `json:"createdAt"`
@@ -79,6 +81,8 @@ func notificationBodyOf(value notification.Notification) notificationBody {
 		Severity:    string(value.Severity),
 		Title:       value.Title,
 		Body:        value.Body,
+		Code:        value.Code,
+		Params:      value.Params,
 		Route:       value.Route,
 		Payload:     value.Payload,
 		ItemID:      value.ItemID,
@@ -156,7 +160,7 @@ func (h *Handler) updateInboxPreferences(
 func (h *Handler) currentUserID() (string, error) {
 	snapshot := h.settings.Current()
 	if snapshot == nil {
-		return "", errors.New("configuration runtime introuvable")
+		return "", errors.New("runtime configuration not found")
 	}
 
 	if snapshot.State.Settings.AuthDisabled {
@@ -167,7 +171,7 @@ func (h *Handler) currentUserID() (string, error) {
 		return strings.ToLower(value), nil
 	}
 
-	return "", errors.New("utilisateur authentifié introuvable")
+	return "", errors.New("signed-in user not found")
 }
 
 func (h *Handler) listNotifications(
@@ -221,8 +225,7 @@ func (h *Handler) testNotification(
 			UserID:   userID,
 			Type:     "test",
 			Severity: notification.SeverityInfo,
-			Title:    "Notification de test",
-			Body:     "Web Push fonctionne sur cet appareil.",
+			Code:     "test",
 			Route:    "/notifications",
 		},
 	)

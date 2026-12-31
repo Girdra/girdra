@@ -102,6 +102,22 @@ describe('state of a repository', () => {
     )
     expect(health(mapping(), [{ repository: 'Acme/API', message: 'refused' }])).toBe('error')
     expect(health(mapping(), [{ repository: 'acme/other', message: 'refused' }])).toBe('ok')
+    const coded = repositoryRow(
+      mapping(),
+      [list],
+      [
+        {
+          repository: 'acme/api',
+          code: 'github_issue_not_synced',
+          message: 'legacy fallback',
+          params: { number: '771', reason: 'link unavailable' },
+        },
+      ],
+      now,
+    )
+    expect(coded.problems).toContain(
+      'The last synchronization failed: Issue #771 was not synchronized: link unavailable',
+    )
   })
 
   it('puts the repositories to fix first and the ones without a list last', () => {

@@ -87,7 +87,7 @@ type templateUpdateInput struct {
 		Relations           []productivity.ResourceRef `json:"relations,omitempty"`
 		RecurrenceFrequency string                     `json:"recurrenceFrequency,omitempty"`
 		RecurrenceInterval  int                        `json:"recurrenceInterval,omitempty"`
-		Checklists          []productivity.Checklist   `json:"checklists,omitempty" doc:"Absent pour conserver les checklists ; liste vide pour les retirer."`
+		Checklists          []productivity.Checklist   `json:"checklists,omitempty" doc:"Absent keeps the checklists; an empty list removes them."`
 		Version             uint64                     `json:"version"`
 	}
 }

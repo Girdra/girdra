@@ -6,8 +6,10 @@ import (
 	"encoding/base64"
 	"net/http"
 
-	"girdra.dev/girdra/internal/platform/httpproblem"
 	"github.com/gin-gonic/gin"
+
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 const (
@@ -42,12 +44,7 @@ func RegisterSyncCacheKey(
 
 		secret := sessionSecret()
 		if len(secret) < 32 {
-			httpproblem.Abort(
-				c,
-				http.StatusServiceUnavailable,
-				"Clé de cache indisponible",
-				"La clé de cache de synchronisation n’est pas configurée.",
-			)
+			httpproblem.Abort(c, http.StatusServiceUnavailable, message.SyncKeyUnavailable)
 
 			return
 		}

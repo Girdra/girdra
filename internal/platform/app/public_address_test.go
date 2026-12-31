@@ -165,7 +165,7 @@ func TestRefusedPublicAddressChangesNothing(t *testing.T) {
 		"path":         {address: "https://girdra.example.com/app", reason: "without a path"},
 		"empty":        {address: "", reason: "full public address"},
 		"MCP on HTTP":  {"http://girdra.lan", true, enableMCP, "MCP server is on and needs HTTPS"},
-		"bad settings": {"https://new.example.com", false, func(v *settings.RuntimeSettings) { v.SessionSecret = "short" }, "sessionSecret"},
+		"bad settings": {"https://new.example.com", false, func(v *settings.RuntimeSettings) { v.SessionSecret = "short" }, "session secret must have at least 32 bytes"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newAddressFixture(t, "https://girdra.example.com")

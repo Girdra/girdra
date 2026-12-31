@@ -1,5 +1,7 @@
 package app
 
+// The old queued payload is retained as a persisted-job compatibility fixture.
+
 import (
 	"context"
 	"testing"
@@ -33,7 +35,7 @@ func (*dependencyJobRepository) Fail(context.Context, string, string, time.Time,
 }
 func (*dependencyJobRepository) Replay(context.Context, string, time.Time) error { return nil }
 
-func TestDependencyInboxEventCanBeRebuiltFromQueuedJob(t *testing.T) {
+func TestDependencyInboxEventCanBeRebuiltFromLegacyQueuedJobPayload(t *testing.T) {
 	event, err := dependencyInboxEventFromJob(job.Job{Payload: map[string]string{
 		"sourceEventId":     "item-link/link-1/resolved/3",
 		"userId":            "owner",
@@ -41,7 +43,7 @@ func TestDependencyInboxEventCanBeRebuiltFromQueuedJob(t *testing.T) {
 		"itemId":            "dependent",
 		"notificationTitle": "Bloquant terminé : HS-1 · Bloquant",
 		"notificationType":  "dependency.resolved",
-		"body":              "HS-2 · Dépendant n’est plus bloqué et peut avancer.",
+		"body":              "HS-2 · Dependent n’est plus bloqué et peut avancer.",
 		"route":             "/items/HS-2",
 		"blockerId":         "blocker",
 		"linkId":            "link-1",
@@ -65,7 +67,7 @@ func TestDependencyNotifierPersistsIdempotentJob(t *testing.T) {
 		OwnerID: "owner", WorkspaceID: "workspace", LinkID: "link",
 		Blocker: productivity.Item{ID: "blocker", PublicID: "HS-1", Title: "Bloquant", Version: 4},
 		Dependent: productivity.Item{
-			ID: "dependent", PublicID: "HS-2", Title: "Dépendant",
+			ID: "dependent", PublicID: "HS-2", Title: "Dependent",
 		},
 	}
 

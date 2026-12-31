@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
 	"girdra.dev/girdra/internal/productivity"
 )
 
@@ -160,8 +161,14 @@ func TestGitHubListMappingsReturnTheLastEventOfEachRepository(t *testing.T) {
 			ReceivedAt: received.Add(-time.Hour),
 		},
 		{
-			Event: "issues", Repository: "Acme/girdra", Status: github.WebhookFailed,
-			LastError: "unreadable list", Payload: []byte(`{"private":"payload"}`), ReceivedAt: received,
+			Event:      "issues",
+			Repository: "Acme/girdra",
+			Status:     github.WebhookFailed,
+			LastError: message.Detail{
+				Message: "unreadable list",
+			},
+			Payload:    []byte(`{"private":"payload"}`),
+			ReceivedAt: received,
 		},
 	}}}
 

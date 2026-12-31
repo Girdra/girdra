@@ -12,6 +12,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type Severity string
@@ -42,6 +43,10 @@ type Notification struct {
 	ItemID        string
 	Context       map[string]string
 	Category      string
+	// Code names the text of the notification, with its variables in Params. It
+	// is empty when a person wrote the title and the body.
+	Code   string
+	Params map[string]string
 }
 
 func (n Notification) Validate() error {
@@ -141,7 +146,10 @@ type InboxEvent struct {
 	SourceEventID, UserID, Type, WorkspaceID, ItemID string
 	Context                                          map[string]string
 	Title, Body, Route                               string
-	CreatedAt                                        time.Time
+	// Code and Params give the title and the body: see Notification.
+	Code      string
+	Params    map[string]string
+	CreatedAt time.Time
 }
 
 type PushSender interface {
@@ -249,6 +257,11 @@ func (s *Service) UpdatePreferences(
 	return s.repository.UpdatePreferences(ctx, value, expectedVersion)
 }
 
+// texts returns the title and the body of a text code.
+func texts(code string, params map[string]string) (title, body string) {
+	return message.Text("notification."+code+".title", params), message.Text("notification."+code+".body", params)
+}
+
 func (s *Service) Create(
 	ctx context.Context,
 	value Notification,
@@ -258,6 +271,10 @@ func (s *Service) Create(
 		generated := uuid.NewV7().String()
 
 		value.ID = generated
+	}
+
+	if value.Code != "" {
+		value.Title, value.Body = texts(value.Code, value.Params)
 	}
 
 	value.UserID = strings.ToLower(strings.TrimSpace(value.UserID))
@@ -371,7 +388,7 @@ func (s *Service) SetRead(ctx context.Context, userID, id string, read bool) err
 func (s *Service) Snooze(ctx context.Context, userID, id string, until time.Time) error {
 	until = until.UTC()
 	if !until.After(s.clock.Now().UTC()) {
-		return fmt.Errorf("%w: snooze date must be in the future", domain.ErrInvalid)
+		return message.SnoozeInPast.As(domain.ErrInvalid)
 	}
 
 	return s.repository.Snooze(ctx, strings.ToLower(strings.TrimSpace(userID)), strings.TrimSpace(id), until)
@@ -403,6 +420,10 @@ func (s *Service) NotifyInboxEvent(ctx context.Context, event InboxEvent) (Notif
 		return Notification{}, fmt.Errorf("%w: Inbox workspace is required", domain.ErrInvalid)
 	}
 
+	if event.Code != "" {
+		event.Title, event.Body = texts(event.Code, event.Params)
+	}
+
 	recipientSourceID := userID + "/" + workspaceID + "/" + sourceID
 	digest := sha256.Sum256([]byte(recipientSourceID))
 
@@ -412,6 +433,7 @@ func (s *Service) NotifyInboxEvent(ctx context.Context, event InboxEvent) (Notif
 		Body: strings.TrimSpace(event.Body), Route: event.Route, SourceEventID: recipientSourceID,
 		CreatedAt: createdAt, WorkspaceID: strings.TrimSpace(event.WorkspaceID),
 		ItemID: strings.TrimSpace(event.ItemID), Context: event.Context, Category: category,
+		Code: event.Code, Params: event.Params,
 	}
 	if err := value.Validate(); err != nil {
 		return Notification{}, err

@@ -9,12 +9,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"girdra.dev/girdra/internal/access"
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/domain"
 	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/productivity"
-	"github.com/danielgtaylor/huma/v2"
 )
 
 // Pull Requests name Girdra items by their public identifier (TASK-12); the
@@ -197,7 +200,7 @@ func normalizeItemPullRequestPublicIDs(
 	values []string,
 ) ([]string, map[string]struct{}, error) {
 	if len(values) == 0 || len(values) > maxItemPullRequestBatchSize {
-		return nil, nil, huma.NewError(http.StatusUnprocessableEntity, "La liste d’identifiants Girdra est invalide.")
+		return nil, nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubItemIDsInvalid)
 	}
 
 	publicIDs := make([]string, 0, len(values))
@@ -206,10 +209,7 @@ func normalizeItemPullRequestPublicIDs(
 	for _, value := range values {
 		publicID := strings.ToUpper(strings.TrimSpace(value))
 		if !girdraPublicIDPattern.MatchString(publicID) {
-			return nil, nil, huma.NewError(
-				http.StatusUnprocessableEntity,
-				"La liste d’identifiants Girdra est invalide.",
-			)
+			return nil, nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubItemIDsInvalid)
 		}
 
 		if _, exists := requested[publicID]; exists {
@@ -503,8 +503,5 @@ func pullRequestClosingStatus(list productivity.OrganizationList) (productivity.
 		}
 	}
 
-	return productivity.ListStatus{}, fmt.Errorf(
-		"%w: statut de clôture PR absent de la liste",
-		domain.ErrInvalid,
-	)
+	return productivity.ListStatus{}, message.ClosingStatusMissing.As(domain.ErrInvalid)
 }

@@ -29,7 +29,7 @@ func newDependencyService(t *testing.T) (*OrganizationService, *itemLinksMemory,
 
 		item.Type = "task"
 
-		if item.Status == "" || item.Status == "À faire" {
+		if item.Status == "" || item.Status == "To do" {
 			item.Status = "Not started"
 		}
 
@@ -70,7 +70,7 @@ func TestItemLinkBadgesCountOpenBlockersAndRelations(t *testing.T) {
 		t.Fatalf("badges inattendus: %+v", badges)
 	}
 
-	// Un bloquant terminé ne bloque plus ; un item archivé disparaît des relations.
+	// A completed blocker no longer blocks; an archived item disappears from relations.
 	done := repository.items["a"]
 	done.Status = "Closed"
 	repository.items["a"] = done
@@ -86,16 +86,16 @@ func TestItemLinkBadgesCountOpenBlockersAndRelations(t *testing.T) {
 	}
 
 	if badges["b"] != (ItemLinkBadge{}) {
-		t.Fatalf("b devrait être débloqué: %+v", badges["b"])
+		t.Fatalf("b should be unblocked: %+v", badges["b"])
 	}
 
 	badges, err = service.ListItemLinkBadges(ctx, "owner", "one", []string{"a"})
 	if err != nil || badges["a"] != (ItemLinkBadge{}) {
-		t.Fatalf("relation vers un item archivé comptée: %+v err=%v", badges["a"], err)
+		t.Fatalf("relation to an archived item was counted: %+v err=%v", badges["a"], err)
 	}
 
 	if _, err = service.ListItemLinkBadges(ctx, "owner", "one", []string{"b"}); err == nil {
-		t.Fatal("un item hors de la liste doit être refusé")
+		t.Fatal("an item outside the list must be refused")
 	}
 }
 
@@ -112,7 +112,7 @@ func TestCompletingBlockerNotifiesDependentOnce(t *testing.T) {
 	}
 
 	if len(spy.events) != 0 {
-		t.Fatalf("notification sans clôture: %+v", spy.events)
+		t.Fatalf("notification without completion: %+v", spy.events)
 	}
 
 	updated.Status = "Closed"
@@ -121,24 +121,24 @@ func TestCompletingBlockerNotifiesDependentOnce(t *testing.T) {
 	}
 
 	if len(spy.events) != 1 {
-		t.Fatalf("une notification attendue, reçu %+v", spy.events)
+		t.Fatalf("expected one notification, got %+v", spy.events)
 	}
 
 	event := spy.events[0]
 	if event.Dependent.ID != "b" || event.Blocker.ID != "a" || event.Remaining != 1 ||
 		event.WorkspaceID != "space" || event.OwnerID != "owner" {
-		t.Fatalf("événement inattendu: %+v", event)
+		t.Fatalf("unexpected event: %+v", event)
 	}
 
-	// Une nouvelle modification d'un item déjà clôturé ne renotifie pas.
+	// A later change to an already completed item does not send another notification.
 	closed := repository.items["a"]
 
-	closed.Title = "A modifié"
+	closed.Title = "Updated"
 	if _, err = service.UpdateItem(ctx, closed); err != nil {
 		t.Fatal(err)
 	}
 
 	if len(spy.events) != 1 {
-		t.Fatalf("notification répétée: %+v", spy.events)
+		t.Fatalf("duplicate notification: %+v", spy.events)
 	}
 }

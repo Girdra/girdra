@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"girdra.dev/girdra/internal/live"
-	"girdra.dev/girdra/internal/platform/httpproblem"
 	"github.com/gin-gonic/gin"
+
+	"girdra.dev/girdra/internal/live"
+	"girdra.dev/girdra/internal/message"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 type syncJournalReader interface {
@@ -52,7 +54,7 @@ func RegisterSyncEvents(
 
 		workspaceID := c.Query("workspaceId")
 		if workspaceID == "" {
-			httpproblem.Abort(c, http.StatusBadRequest, "Paramètre invalide", "workspaceId est requis.")
+			httpproblem.Abort(c, http.StatusBadRequest, message.SpaceRequired)
 
 			return
 		}
@@ -61,7 +63,7 @@ func RegisterSyncEvents(
 		if raw := c.Query("after"); raw != "" {
 			after, err = strconv.ParseUint(raw, 10, 64)
 			if err != nil {
-				httpproblem.Abort(c, http.StatusBadRequest, "Curseur invalide", "after doit être une séquence entière.")
+				httpproblem.Abort(c, http.StatusBadRequest, message.SyncCursorInvalid)
 
 				return
 			}
@@ -72,12 +74,7 @@ func RegisterSyncEvents(
 		if raw := c.Query("limit"); raw != "" {
 			value, parseErr := strconv.ParseInt(raw, 10, 64)
 			if parseErr != nil || value < 1 || value > 500 {
-				httpproblem.Abort(
-					c,
-					http.StatusBadRequest,
-					"Limite invalide",
-					"limit doit être compris entre 1 et 500.",
-				)
+				httpproblem.Abort(c, http.StatusBadRequest, message.SyncLimitInvalid)
 
 				return
 			}
@@ -90,21 +87,11 @@ func RegisterSyncEvents(
 
 		switch {
 		case errors.Is(readErr, live.ErrSyncCursorExpired):
-			httpproblem.Abort(
-				c,
-				http.StatusGone,
-				"Curseur expiré",
-				"Le journal ne contient plus l’historique demandé ; rechargez l’instantané.",
-			)
+			httpproblem.Abort(c, http.StatusGone, message.SyncCursorExpired)
 		case errors.Is(readErr, live.ErrInvalidJournalEvent):
-			httpproblem.Abort(c, http.StatusBadRequest, "Requête invalide", "Le curseur dépasse la tête du journal.")
+			httpproblem.Abort(c, http.StatusBadRequest, message.SyncCursorInvalid)
 		case readErr != nil:
-			httpproblem.Abort(
-				c,
-				http.StatusInternalServerError,
-				"Erreur interne",
-				"Impossible de lire le journal de synchronisation.",
-			)
+			httpproblem.Abort(c, http.StatusInternalServerError, message.SyncUnreadable)
 		default:
 			c.JSON(http.StatusOK, syncEventsResponse{Events: events, HeadSeq: head})
 		}

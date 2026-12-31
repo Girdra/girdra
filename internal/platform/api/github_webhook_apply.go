@@ -11,6 +11,7 @@ import (
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
 	"girdra.dev/girdra/internal/live"
+	"girdra.dev/girdra/internal/message"
 	platformgithub "girdra.dev/girdra/internal/platform/github"
 )
 
@@ -49,8 +50,8 @@ func (h *Handler) ApplyGitHubWebhook(ctx context.Context, event github.WebhookEv
 	if repository == "" {
 		return nil
 	}
-	// La notification suit la projection persistée ; les autres réplicas la
-	// reçoivent aussi via le change stream MongoDB.
+	// The notification follows the saved projection. The other replicas also
+	// receive it through the MongoDB change stream.
 	defer func() {
 		if err == nil {
 			h.notifyGitHubProjection(event.OwnerID)
@@ -128,14 +129,19 @@ func (h *Handler) applyIssueWebhook(
 
 	mappings, err := decodeGitHubListMappings(connection.Config[githubRepositoryListMappingsConfigKey])
 	if err != nil {
-		h.saveGitHubSyncError(ctx, connection.ID, repository, "Le mapping GitHub est invalide.")
+		h.saveGitHubSyncError(ctx, connection.ID, repository, message.DetailOf(message.GitHubMappingInvalid.New()))
 
 		return nil
 	}
 
 	statusMappings, err := decodeGitHubStatusMappings(connection.Config[githubRepositoryStatusMappingsConfigKey])
 	if err != nil {
-		h.saveGitHubSyncError(ctx, connection.ID, repository, "Le mapping des statuts GitHub est invalide.")
+		h.saveGitHubSyncError(
+			ctx,
+			connection.ID,
+			repository,
+			message.DetailOf(message.GitHubStatusMappingInvalid.New()),
+		)
 
 		return nil
 	}
@@ -146,7 +152,7 @@ func (h *Handler) applyIssueWebhook(
 		ctx, owner, repository, strings.TrimSpace(mappings[repository]), statusMapping, hasStatusMapping,
 	)
 	if err != nil {
-		h.saveGitHubSyncError(ctx, connection.ID, repository, err.Error())
+		h.saveGitHubSyncError(ctx, connection.ID, repository, message.DetailOf(err))
 
 		return nil
 	}
@@ -162,7 +168,7 @@ func (h *Handler) applyIssueWebhook(
 func reportFailures(report githubSyncReport) error {
 	failures := make([]error, 0, len(report.Errors))
 	for _, failure := range report.Errors {
-		failures = append(failures, errors.New(failure.Message))
+		failures = append(failures, errors.New(failure.Detail.Message))
 	}
 
 	return errors.Join(failures...)
@@ -175,7 +181,7 @@ func (h *Handler) knownGitHubPullRequest(
 ) (*github.PullRequest, error) {
 	known, err := h.githubPullRequests.List(ctx, owner, workspace, github.PullRequestFilter{Repository: repository})
 	if err != nil {
-		return nil, fmt.Errorf("projection des Pull Requests illisible : %w", err)
+		return nil, message.GitHubProjectionUnreadable.Wrap(err)
 	}
 
 	for index := range known {
@@ -405,7 +411,7 @@ func (h *Handler) persistGitHubActionRun(
 		ctx, owner, repository, run.WorkflowID, githubWorkflowTransitionRunsLimit,
 	)
 	if err != nil {
-		return fmt.Errorf("lecture du run GitHub persisté impossible : %w", err)
+		return message.GitHubRunNotSaved.Wrap(err)
 	}
 
 	persisted := false
@@ -420,7 +426,7 @@ func (h *Handler) persistGitHubActionRun(
 	}
 
 	if !persisted {
-		return fmt.Errorf("run GitHub %d absent après enregistrement", run.ID)
+		return fmt.Errorf("GitHub run %d is missing after it was saved", run.ID)
 	}
 
 	return h.applySuccessfulWorkflowStatusRules(ctx, owner, connection, repository, run)
@@ -468,7 +474,7 @@ func (h *Handler) applyCheckRunWebhook(
 
 	pulls, err := h.githubPullRequests.List(ctx, owner, workspace, github.PullRequestFilter{Repository: repository})
 	if err != nil {
-		return fmt.Errorf("projection des Pull Requests illisible : %w", err)
+		return message.GitHubProjectionUnreadable.Wrap(err)
 	}
 
 	state := ""
@@ -534,7 +540,7 @@ func (h *Handler) refreshGitHubWorkflows(ctx context.Context, owner, token, repo
 
 	values, err := client.ListWorkflows(ctx, token, ownerName, name)
 	if err != nil {
-		return githubCallFailure("Workflows GitHub inaccessibles", err)
+		return githubCallFailure(message.GitHubWorkflowsUnreadable, err)
 	}
 
 	catalog := github.ActionWorkflows{Repository: repository, SyncedAt: nowUTC()}
@@ -581,7 +587,7 @@ func (h *Handler) refreshGitHubActions(
 
 	apiRuns, err := client.ListWorkflowRuns(ctx, token, ownerName, name, 0, "", githubActionsRunsPage)
 	if err != nil {
-		return 0, githubCallFailure("Exécutions GitHub inaccessibles", err)
+		return 0, githubCallFailure(message.GitHubRunsUnreadable, err)
 	}
 
 	runs := actionRunsFromAPI(repository, apiRuns)
@@ -627,7 +633,7 @@ func (h *Handler) refreshGitHubActions(
 		seen[run.ID] = true
 
 		if err := h.persistGitHubActionRun(ctx, owner, connection, repository, run); err != nil {
-			return saved, fmt.Errorf("exécution %d non enregistrée : %w", run.ID, err)
+			return saved, message.GitHubRunNotSaved.Wrap(err)
 		}
 
 		saved++
@@ -649,7 +655,7 @@ func (h *Handler) refreshGitHubRunJobs(ctx context.Context, owner, token, reposi
 
 	jobs, err := h.githubAPIClient().ListRunJobs(ctx, token, ownerName, name, runID)
 	if err != nil {
-		return githubCallFailure("Jobs GitHub inaccessibles", err)
+		return githubCallFailure(message.GitHubJobsUnreadable, err)
 	}
 
 	for _, value := range jobs {
@@ -667,7 +673,7 @@ func (h *Handler) refreshGitHubRunJobs(ctx context.Context, owner, token, reposi
 		}
 
 		if err := h.githubActions.SaveJob(ctx, owner, job); err != nil {
-			return fmt.Errorf("job %d non enregistré : %w", value.ID, err)
+			return message.GitHubJobNotSaved.Wrap(err)
 		}
 	}
 
@@ -706,7 +712,7 @@ func (h *Handler) runGitHubActionsSync(
 		report.ActionRuns += saved
 
 		if err != nil {
-			report.fail(repository, err.Error())
+			report.fail(repository, err)
 		}
 	}
 }

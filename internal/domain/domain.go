@@ -2,9 +2,10 @@ package domain
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 	"time"
+
+	"girdra.dev/girdra/internal/message"
 )
 
 var (
@@ -54,7 +55,7 @@ func (UTCClock) Now() time.Time { return time.Now().UTC() }
 
 func RequireText(field, value string) error {
 	if value == "" {
-		return fmt.Errorf("%w: %s is required", ErrInvalid, field)
+		return message.FieldRequired.As(ErrInvalid, "field", field)
 	}
 
 	return nil
@@ -62,7 +63,7 @@ func RequireText(field, value string) error {
 
 func RequireNonNegative(field string, value int64) error {
 	if value < 0 {
-		return fmt.Errorf("%w: %s must be non-negative", ErrInvalid, field)
+		return message.FieldNegative.As(ErrInvalid, "field", field)
 	}
 
 	return nil
@@ -90,31 +91,47 @@ func RoundedDiv(numerator, denominator int64) int64 {
 	return quotient
 }
 
-var sentinelMessages = []struct {
+var sentinelCodes = []struct {
 	sentinel error
-	fallback string
+	code     message.Code
 }{
-	{ErrInvalid, "Les données saisies sont invalides."},
-	{ErrArchived, "Cet élément est archivé."},
-	{ErrNotArchived, "Cet élément n’est pas archivé."},
-	{ErrInvalidTransition, "Ce changement de statut n’est pas possible."},
-	{ErrNotFound, "Élément introuvable."},
-	{ErrConflict, "Cet élément a été modifié ailleurs."},
-	{ErrOverflow, "Cette valeur est trop grande."},
+	{ErrInvalid, message.InvalidData},
+	{ErrArchived, message.Archived},
+	{ErrNotArchived, message.NotArchived},
+	{ErrInvalidTransition, message.InvalidTransition},
+	{ErrNotFound, message.NotFound},
+	{ErrConflict, message.Conflict},
+	{ErrOverflow, message.ValueTooLarge},
+	{ErrForbidden, message.Forbidden},
 }
 
-// UserMessage returns the text of err meant for a person. The technical sentinel that
-// classifies an error ("invalid entity: …", "entity is archived") is dropped, and an
-// error made only of sentinels becomes one short French sentence.
-func UserMessage(err error) string {
-	if err == nil {
-		return ""
+// Detail returns the code and the text of err for a person. An error without its own code gets the
+// code of the sentinel that classifies it, and its text without that sentinel ("invalid entity: …").
+func Detail(err error) message.Detail {
+	detail := message.DetailOf(err)
+	if detail.Code != "" || err == nil {
+		return detail
 	}
 
+	for _, entry := range sentinelCodes {
+		if errors.Is(err, entry.sentinel) {
+			detail.Code = entry.code.ID()
+			if detail.Message = withoutSentinels(detail.Message); detail.Message == "" {
+				detail.Message = entry.code.Text()
+			}
+
+			break
+		}
+	}
+
+	return detail
+}
+
+func withoutSentinels(text string) string {
 	kept := make([]string, 0, 1)
 
-	for line := range strings.SplitSeq(err.Error(), "\n") {
-		for _, entry := range sentinelMessages {
+	for line := range strings.SplitSeq(text, "\n") {
+		for _, entry := range sentinelCodes {
 			line = strings.TrimPrefix(line, entry.sentinel.Error()+": ")
 			if line == entry.sentinel.Error() {
 				line = ""
@@ -126,15 +143,5 @@ func UserMessage(err error) string {
 		}
 	}
 
-	if len(kept) > 0 {
-		return strings.Join(kept, " ; ")
-	}
-
-	for _, entry := range sentinelMessages {
-		if errors.Is(err, entry.sentinel) {
-			return entry.fallback
-		}
-	}
-
-	return err.Error()
+	return strings.Join(kept, "; ")
 }

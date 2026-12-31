@@ -12,12 +12,12 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"net/mail"
 	"strings"
 	"time"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 // Purpose tells why a password link was made.
@@ -127,7 +127,7 @@ func (s *Service) Create(ctx context.Context, email, password string) error {
 
 	parsed, err := mail.ParseAddress(email)
 	if err != nil || parsed.Address != email || len(email) > maxEmailLength {
-		return fmt.Errorf("%w: adresse e-mail invalide", domain.ErrInvalid)
+		return message.EmailInvalid.As(domain.ErrInvalid)
 	}
 
 	if err = ValidatePassword(email, password); err != nil {
@@ -253,7 +253,7 @@ func (s *Service) issueLink(
 ) (IssuedLink, error) {
 	email = NormalizeEmail(email)
 	if email == "" {
-		return IssuedLink{}, fmt.Errorf("%w: adresse e-mail invalide", domain.ErrInvalid)
+		return IssuedLink{}, message.EmailInvalid.As(domain.ErrInvalid)
 	}
 
 	token, hash, err := newToken()

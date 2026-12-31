@@ -229,14 +229,14 @@ func TestSpaceAndFolderValidation(t *testing.T) {
 	ctx := context.Background()
 
 	invalid := map[string]Space{
-		"nom vide":          {Name: " "},
-		"nom trop long":     {Name: strings.Repeat("a", maxHierarchyNameLength+1)},
-		"icône invalide":    {Name: "Maison", Icon: "Étoile !"},
-		"couleur invalide":  {Name: "Maison", Color: "rouge vif"},
-		"couleur hex brute": {Name: "Maison", Color: "#12345"},
-		"ordre négatif":     {Name: "Maison", Order: -1},
-		"description géante": {
-			Name: "Maison", Description: strings.Repeat("d", maxHierarchyDescriptionLength+1),
+		"empty name":     {Name: " "},
+		"name too long":  {Name: strings.Repeat("a", maxHierarchyNameLength+1)},
+		"invalid icon":   {Name: "Home", Icon: "Star !"},
+		"invalid color":  {Name: "Home", Color: "rouge vif"},
+		"raw hex color":  {Name: "Home", Color: "#12345"},
+		"negative order": {Name: "Home", Order: -1},
+		"oversized description": {
+			Name: "Home", Description: strings.Repeat("d", maxHierarchyDescriptionLength+1),
 		},
 	}
 	for name, space := range invalid {
@@ -249,7 +249,7 @@ func TestSpaceAndFolderValidation(t *testing.T) {
 
 	space, err := service.CreateSpace(ctx, "owner", Space{Name: "  Dev Hello asso ", Icon: "target", Color: "#aabbcc"})
 	if err != nil || space.Name != "Dev Hello asso" || space.Version != 1 || space.ID == "" {
-		t.Fatalf("espace valide refusé ou mal normalisé: %+v, %v", space, err)
+		t.Fatalf("valid space was refused or normalized incorrectly: %+v, %v", space, err)
 	}
 
 	if _, err = service.CreateFolder(
@@ -260,14 +260,14 @@ func TestSpaceAndFolderValidation(t *testing.T) {
 		err,
 		domain.ErrInvalid,
 	) {
-		t.Fatalf("dossier sans nom accepté: %v", err)
+		t.Fatalf("folder without a name was accepted: %v", err)
 	}
 }
 
 func TestFolderRequiresAnActiveSpaceOfTheSameOwner(t *testing.T) {
 	service, _ := newHierarchyService()
 	ctx := context.Background()
-	space := mustSpace(t, service, "Maison")
+	space := mustSpace(t, service, "Home")
 
 	if _, err := service.CreateFolder(
 		ctx,
@@ -277,7 +277,7 @@ func TestFolderRequiresAnActiveSpaceOfTheSameOwner(t *testing.T) {
 		err,
 		domain.ErrNotFound,
 	) {
-		t.Fatalf("dossier créé dans l'espace d'un autre propriétaire: %v", err)
+		t.Fatalf("folder was created in another owner’s space: %v", err)
 	}
 
 	if _, err := service.CreateFolder(
@@ -288,7 +288,7 @@ func TestFolderRequiresAnActiveSpaceOfTheSameOwner(t *testing.T) {
 		err,
 		domain.ErrNotFound,
 	) {
-		t.Fatalf("espace inconnu accepté: %v", err)
+		t.Fatalf("unknown space was accepted: %v", err)
 	}
 
 	if _, err := service.ArchiveSpace(ctx, "owner", space.ID, 1, false); err != nil {
@@ -303,14 +303,14 @@ func TestFolderRequiresAnActiveSpaceOfTheSameOwner(t *testing.T) {
 		err,
 		domain.ErrArchived,
 	) {
-		t.Fatalf("dossier créé dans un espace archivé: %v", err)
+		t.Fatalf("folder was created in an archived space: %v", err)
 	}
 }
 
 func TestUpdateSpaceUsesOptimisticVersionAndKeepsProvenance(t *testing.T) {
 	service, repo := newHierarchyService()
 	ctx := context.Background()
-	space := mustSpace(t, service, "Maison")
+	space := mustSpace(t, service, "Home")
 	repo.spaces[space.ID] = withProvenance(space, "default_migration:v15")
 
 	updated, err := service.UpdateSpace(ctx, Space{
@@ -322,17 +322,17 @@ func TestUpdateSpaceUsesOptimisticVersionAndKeepsProvenance(t *testing.T) {
 
 	if updated.Version != 2 || updated.Name != "Ma maison" || updated.Order != 3 ||
 		updated.Provenance != "default_migration:v15" || !updated.CreatedAt.Equal(space.CreatedAt) {
-		t.Fatalf("espace modifié inattendu: %+v", updated)
+		t.Fatalf("unexpected updated space: %+v", updated)
 	}
 
 	if _, err = service.UpdateSpace(
 		ctx,
-		Space{ID: space.ID, OwnerID: "owner", Name: "Périmée", Version: 1},
+		Space{ID: space.ID, OwnerID: "owner", Name: "Stale", Version: 1},
 	); !errors.Is(
 		err,
 		domain.ErrConflict,
 	) {
-		t.Fatalf("version périmée acceptée: %v", err)
+		t.Fatalf("stale version was accepted: %v", err)
 	}
 }
 
@@ -345,7 +345,7 @@ func withProvenance(space Space, provenance string) Space {
 func TestUpdateFolderCannotChangeItsSpace(t *testing.T) {
 	service, _ := newHierarchyService()
 	ctx := context.Background()
-	home := mustSpace(t, service, "Maison")
+	home := mustSpace(t, service, "Home")
 	other := mustSpace(t, service, "Dev Hello asso")
 	folder := mustFolder(t, service, home.ID, "Achats")
 
@@ -357,32 +357,32 @@ func TestUpdateFolderCannotChangeItsSpace(t *testing.T) {
 	}
 
 	if updated.SpaceID != home.ID || updated.Name != "Courses" || updated.Version != 2 {
-		t.Fatalf("le dossier a changé d'espace ou n'a pas été renommé: %+v", updated)
+		t.Fatalf("folder moved to another space or was not renamed: %+v", updated)
 	}
 }
 
 func TestArchiveSpaceAndFolderKeepsDescendantsActiveAndRestorableIndependently(t *testing.T) {
 	service, _ := newHierarchyService()
 	ctx := context.Background()
-	space := mustSpace(t, service, "Maison")
+	space := mustSpace(t, service, "Home")
 	folder := mustFolder(t, service, space.ID, "Achats")
 	list := mustList(t, service, OrganizationList{Name: "Courses", SpaceID: space.ID, FolderID: folder.ID})
 
 	folder, err := service.ArchiveFolder(ctx, "owner", folder.ID, 1, false)
 	if err != nil || !folder.IsArchived() {
-		t.Fatalf("dossier non vide non archivé logiquement: %+v, %v", folder, err)
+		t.Fatalf("non-empty folder was not logically archived: %+v, %v", folder, err)
 	}
 
 	space, err = service.ArchiveSpace(ctx, "owner", space.ID, 1, false)
 	if err != nil || !space.IsArchived() {
-		t.Fatalf("espace non vide non archivé logiquement: %+v, %v", space, err)
+		t.Fatalf("non-empty space was not logically archived: %+v, %v", space, err)
 	}
 
 	active := false
 
 	folders, err := service.ListFolders(ctx, "owner", OrganizationFilter{Archived: &active})
 	if err != nil || len(folders) != 0 {
-		t.Fatalf("dossier archivé encore actif: %+v, %v", folders, err)
+		t.Fatalf("archived folder is still active: %+v, %v", folders, err)
 	}
 
 	archived := true
@@ -394,28 +394,28 @@ func TestArchiveSpaceAndFolderKeepsDescendantsActiveAndRestorableIndependently(t
 
 	lists, err := service.ListLists(ctx, "owner", OrganizationFilter{Archived: &active})
 	if err != nil || len(lists) != 1 || lists[0].ID != list.ID || lists[0].IsArchived() {
-		t.Fatalf("liste descendante modifiée par cascade: %+v, %v", lists, err)
+		t.Fatalf("descendant list changed during cascade: %+v, %v", lists, err)
 	}
 
 	space, err = service.ArchiveSpace(ctx, "owner", space.ID, space.Version, true)
 	if err != nil || space.IsArchived() {
-		t.Fatalf("espace non restauré: %+v, %v", space, err)
+		t.Fatalf("space was not restored: %+v, %v", space, err)
 	}
 
 	folder, err = service.ArchiveFolder(ctx, "owner", folder.ID, folder.Version, true)
 	if err != nil || folder.IsArchived() {
-		t.Fatalf("dossier non restauré: %+v, %v", folder, err)
+		t.Fatalf("folder was not restored: %+v, %v", folder, err)
 	}
 
 	lists, err = service.ListLists(ctx, "owner", OrganizationFilter{Archived: &active})
 	if err != nil || len(lists) != 1 || lists[0].ID != list.ID || lists[0].IsArchived() {
-		t.Fatalf("restauration du parent a changé la liste descendante: %+v, %v", lists, err)
+		t.Fatalf("restoring the parent changed the descendant list: %+v, %v", lists, err)
 	}
 }
 
 func TestArchiveRejectsStaleVersion(t *testing.T) {
 	service, _ := newHierarchyService()
-	space := mustSpace(t, service, "Maison")
+	space := mustSpace(t, service, "Home")
 
 	if _, err := service.ArchiveSpace(
 		context.Background(),
@@ -427,14 +427,14 @@ func TestArchiveRejectsStaleVersion(t *testing.T) {
 		err,
 		domain.ErrConflict,
 	) {
-		t.Fatalf("version périmée acceptée: %v", err)
+		t.Fatalf("stale version was accepted: %v", err)
 	}
 }
 
-func TestCreateListWithoutSpaceUsesTheFirstActiveSpaceAndCreatesMaisonOnce(t *testing.T) {
+func TestCreateListWithoutSpaceUsesTheFirstActiveSpaceAndCreatesHomeOnce(t *testing.T) {
 	service, repo := newHierarchyService()
 
-	first := mustList(t, service, OrganizationList{Name: "Première"})
+	first := mustList(t, service, OrganizationList{Name: "First"})
 	if len(repo.spaces) != 1 {
 		t.Fatalf("espaces = %d, want 1", len(repo.spaces))
 	}
@@ -442,12 +442,12 @@ func TestCreateListWithoutSpaceUsesTheFirstActiveSpaceAndCreatesMaisonOnce(t *te
 	home := repo.spaces[first.SpaceID]
 	if home.Name != DefaultSpaceName || first.SpaceID == "" || first.FolderID != "" ||
 		first.Domain != "follow_up_list" {
-		t.Fatalf("liste ou espace par défaut inattendu: list=%+v space=%+v", first, home)
+		t.Fatalf("unexpected default list or space: list=%+v space=%+v", first, home)
 	}
 
 	second := mustList(t, service, OrganizationList{Name: "Seconde"})
 	if len(repo.spaces) != 1 || second.SpaceID != first.SpaceID {
-		t.Fatalf("un second espace a été créé: %d", len(repo.spaces))
+		t.Fatalf("a second space was created: %d", len(repo.spaces))
 	}
 
 	later, err := service.CreateSpace(context.Background(), "owner", Space{Name: "Dev Hello asso", Order: 5})
@@ -455,7 +455,7 @@ func TestCreateListWithoutSpaceUsesTheFirstActiveSpaceAndCreatesMaisonOnce(t *te
 		t.Fatal(err)
 	}
 
-	third := mustList(t, service, OrganizationList{Name: "Troisième"})
+	third := mustList(t, service, OrganizationList{Name: "Third"})
 	if third.SpaceID != first.SpaceID || third.SpaceID == later.ID {
 		t.Fatalf("la liste sans espace doit aller dans l'espace de plus petit rang: %+v", third)
 	}
@@ -464,7 +464,7 @@ func TestCreateListWithoutSpaceUsesTheFirstActiveSpaceAndCreatesMaisonOnce(t *te
 func TestCreateListInAFolderInheritsItsSpaceAndRejectsMismatches(t *testing.T) {
 	service, _ := newHierarchyService()
 	ctx := context.Background()
-	home := mustSpace(t, service, "Maison")
+	home := mustSpace(t, service, "Home")
 	work := mustSpace(t, service, "Dev Hello asso")
 	folder := mustFolder(t, service, home.ID, "Achats")
 
@@ -476,10 +476,10 @@ func TestCreateListInAFolderInheritsItsSpaceAndRejectsMismatches(t *testing.T) {
 	_, err := service.CreateList(
 		ctx,
 		"owner",
-		OrganizationList{Name: "Mal placée", SpaceID: work.ID, FolderID: folder.ID},
+		OrganizationList{Name: "Misplaced", SpaceID: work.ID, FolderID: folder.ID},
 	)
 	if !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("dossier d'un autre espace accepté: %v", err)
+		t.Fatalf("folder from another space was accepted: %v", err)
 	}
 
 	if _, err = service.CreateList(
@@ -490,14 +490,14 @@ func TestCreateListInAFolderInheritsItsSpaceAndRejectsMismatches(t *testing.T) {
 		err,
 		domain.ErrNotFound,
 	) {
-		t.Fatalf("espace inconnu accepté: %v", err)
+		t.Fatalf("unknown space was accepted: %v", err)
 	}
 }
 
 func TestMoveListChangesPlaceAndRankOnly(t *testing.T) {
 	service, _ := newHierarchyService()
 	ctx := context.Background()
-	home := mustSpace(t, service, "Maison")
+	home := mustSpace(t, service, "Home")
 	work := mustSpace(t, service, "Dev Hello asso")
 	folder := mustFolder(t, service, work.ID, "Sprints")
 	list := mustList(t, service, OrganizationList{Name: "Courses", SpaceID: home.ID})
@@ -509,28 +509,28 @@ func TestMoveListChangesPlaceAndRankOnly(t *testing.T) {
 
 	if moved.SpaceID != work.ID || moved.FolderID != folder.ID || moved.Order != 4 || moved.Version != 2 ||
 		moved.Name != "Courses" {
-		t.Fatalf("liste déplacée inattendue: %+v", moved)
+		t.Fatalf("unexpected moved list: %+v", moved)
 	}
 
 	root, err := service.MoveList(ctx, "owner", list.ID, 2, work.ID, "", 1)
 	if err != nil || root.FolderID != "" || root.SpaceID != work.ID {
-		t.Fatalf("retour à la racine de l'espace: %+v, %v", root, err)
+		t.Fatalf("return to the space root: %+v, %v", root, err)
 	}
 
 	if _, err = service.MoveList(ctx, "owner", list.ID, 1, home.ID, "", 0); !errors.Is(err, domain.ErrConflict) {
-		t.Fatalf("version périmée acceptée: %v", err)
+		t.Fatalf("stale version was accepted: %v", err)
 	}
 
 	if _, err = service.MoveList(ctx, "owner", list.ID, 3, "", "", 0); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("destination absente acceptée: %v", err)
+		t.Fatalf("missing destination was accepted: %v", err)
 	}
 
 	if _, err = service.MoveList(ctx, "owner", list.ID, 3, home.ID, folder.ID, 0); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("dossier incompatible avec l'espace accepté: %v", err)
+		t.Fatalf("folder incompatible with the space was accepted: %v", err)
 	}
 
 	if _, err = service.MoveList(ctx, "intrus", list.ID, 3, home.ID, "", 0); !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("liste d'un autre propriétaire déplacée: %v", err)
+		t.Fatalf("list belonging to another owner was moved: %v", err)
 	}
 
 	archived, err := service.ArchiveList(ctx, "owner", list.ID, 3, false)
@@ -550,14 +550,14 @@ func TestMoveListChangesPlaceAndRankOnly(t *testing.T) {
 		err,
 		domain.ErrArchived,
 	) {
-		t.Fatalf("liste archivée déplacée: %v", err)
+		t.Fatalf("archived list was moved: %v", err)
 	}
 }
 
 func TestUpdateListKeepsItsPlaceAndTheDomainOfSystemLists(t *testing.T) {
 	service, repo := newHierarchyService()
 	ctx := context.Background()
-	home := mustSpace(t, service, "Maison")
+	home := mustSpace(t, service, "Home")
 	folder := mustFolder(t, service, home.ID, "Achats")
 	repo.lists["achats"] = OrganizationList{
 		ID: "achats", OwnerID: "owner", Name: "Achats", Domain: "purchases", Visibility: VisibilityPrivate,
@@ -574,7 +574,7 @@ func TestUpdateListKeepsItsPlaceAndTheDomainOfSystemLists(t *testing.T) {
 
 	if renamed.Name != "Mes achats" || renamed.Domain != "purchases" ||
 		renamed.SpaceID != home.ID || renamed.FolderID != folder.ID || renamed.Order != 2 {
-		t.Fatalf("la modification a déplacé la liste canonique ou changé son domaine: %+v", renamed)
+		t.Fatalf("the update moved the canonical list or changed its domain: %+v", renamed)
 	}
 }
 
@@ -591,17 +591,17 @@ func TestHierarchyIsUnavailableWithoutItsRepository(t *testing.T) {
 		err,
 		domain.ErrInvalid,
 	) {
-		t.Fatalf("espace créé sans dépôt: %v", err)
+		t.Fatalf("space was created without a repository: %v", err)
 	}
 
-	list, err := service.CreateList(context.Background(), "owner", OrganizationList{Name: "Sans hiérarchie"})
+	list, err := service.CreateList(context.Background(), "owner", OrganizationList{Name: "No hierarchy"})
 	if err != nil || list.SpaceID != "" {
-		t.Fatalf("une liste sans hiérarchie doit rester possible: %+v, %v", list, err)
+		t.Fatalf("a list without a hierarchy must remain possible: %+v, %v", list, err)
 	}
 
 	if _, err = service.CreateList(
-		context.Background(), "owner", OrganizationList{Name: "Placée", SpaceID: "x"},
+		context.Background(), "owner", OrganizationList{Name: "Placed", SpaceID: "x"},
 	); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("placement accepté sans hiérarchie: %v", err)
+		t.Fatalf("placement without a hierarchy was accepted: %v", err)
 	}
 }

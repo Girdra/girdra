@@ -135,7 +135,7 @@ func TestFieldMutationUsesRequestScopeAndReplaysIdempotently(t *testing.T) {
 
 	request.Parameters["version"] = 3
 	if _, err := tool.Execute(context.Background(), request); err == nil {
-		t.Fatal("une même clé d’idempotence avec des paramètres différents doit être refusée")
+		t.Fatal("the same idempotency key with different parameters must be refused")
 	}
 
 	if items.owner != "owner" || items.updates != 1 || items.updated.Fields["field"].Text != "updated" {

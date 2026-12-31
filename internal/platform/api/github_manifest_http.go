@@ -10,11 +10,14 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/github"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
+
+	"girdra.dev/girdra/internal/connector"
+	"girdra.dev/girdra/internal/github"
+	"girdra.dev/girdra/internal/message"
+	platformgithub "girdra.dev/girdra/internal/platform/github"
+	"girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 const (
@@ -52,12 +55,12 @@ func (h *Handler) startGitHubAppManifest(
 	in *githubManifestStartInput,
 ) (*githubManifestStartOutput, error) {
 	if h.connectors == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Connecteurs indisponibles.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.ConnectorsUnavailable)
 	}
 
 	current := h.settings.Current()
 	if current == nil {
-		return nil, huma.NewError(http.StatusServiceUnavailable, "Configuration indisponible.")
+		return nil, httpproblem.New(http.StatusServiceUnavailable, message.SettingsUnavailable)
 	}
 
 	owner, err := h.currentUserID()
@@ -71,17 +74,17 @@ func (h *Handler) startGitHubAppManifest(
 	}
 
 	if !validLocalReturnTo(returnTo) {
-		return nil, huma.NewError(http.StatusBadRequest, "Adresse de retour invalide.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.ReturnAddressInvalid)
 	}
 
 	baseURL, err := githubAppRuntimeBaseURL(current.State.Settings.AppDomain)
 	if err != nil {
-		return nil, huma.NewError(http.StatusUnprocessableEntity, "Le domaine public de Girdra est invalide.")
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.DomainInvalid)
 	}
 
 	setupURL, err := url.Parse(baseURL + returnTo)
 	if err != nil {
-		return nil, huma.NewError(http.StatusBadRequest, "Adresse de retour invalide.")
+		return nil, httpproblem.New(http.StatusBadRequest, message.ReturnAddressInvalid)
 	}
 
 	// GitHub hands the App credentials over only once: refuse to start when
@@ -115,7 +118,7 @@ func (h *Handler) startGitHubAppManifest(
 	if err != nil {
 		_, _ = h.connectors.Archive(ctx, owner, value.ID, value.Version, false)
 
-		return nil, huma.NewError(http.StatusInternalServerError, "Impossible de préparer la création de l’App GitHub.")
+		return nil, httpproblem.New(http.StatusInternalServerError, message.GitHubAppCreationFailed)
 	}
 
 	setupQuery := setupURL.Query()
@@ -126,7 +129,7 @@ func (h *Handler) startGitHubAppManifest(
 	manifest := map[string]any{
 		"name":         "Girdra Projects - " + strings.TrimPrefix(strings.TrimPrefix(baseURL, "https://"), "http://"),
 		"url":          baseURL,
-		"description":  "Connecteur GitHub pour Girdra",
+		"description":  "GitHub connector for Girdra",
 		"public":       false,
 		"redirect_url": baseURL + "/api/github/app-manifest/callback",
 		"callback_urls": []string{
@@ -167,7 +170,7 @@ func (h *Handler) startGitHubAppManifest(
 func (h *Handler) githubAppManifestCallback(c *gin.Context) {
 	current := h.settings.Current()
 	if current == nil || h.connectors == nil {
-		http.Error(c.Writer, "Configuration indisponible.", http.StatusServiceUnavailable)
+		http.Error(c.Writer, message.SettingsUnavailable.Text(), http.StatusServiceUnavailable)
 
 		return
 	}
@@ -182,7 +185,11 @@ func (h *Handler) githubAppManifestCallback(c *gin.Context) {
 	clearGitHubManifestCookie(c, current.State.Settings.AppDomain)
 
 	if err != nil || stateErr != nil {
-		http.Error(c.Writer, "État de création GitHub invalide ou expiré.", http.StatusBadRequest)
+		http.Error(
+			c.Writer,
+			"This creation of a GitHub App is invalid or has expired. Start again from the connector settings.",
+			http.StatusBadRequest,
+		)
 
 		return
 	}

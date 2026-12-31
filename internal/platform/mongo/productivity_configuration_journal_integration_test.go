@@ -25,7 +25,7 @@ func TestProductivityConfigurationJournalMutations(t *testing.T) {
 		t.Fatalf("create task type: %v", err)
 	}
 
-	taskType.Name, taskType.Version = "Action modifiée", 2
+	taskType.Name, taskType.Version = "Updated action", 2
 	if err := repo.UpdateTaskType(ctx, taskType); err != nil {
 		t.Fatalf("update task type: %v", err)
 	}
@@ -39,7 +39,7 @@ func TestProductivityConfigurationJournalMutations(t *testing.T) {
 		t.Fatalf("create item template: %v", err)
 	}
 
-	template.Name, template.Version = "Action mise à jour", 2
+	template.Name, template.Version = "Updated action", 2
 	if err := repo.UpdateItemTemplate(ctx, template); err != nil {
 		t.Fatalf("update item template: %v", err)
 	}

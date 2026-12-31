@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	"girdra.dev/girdra/internal/domain"
+	"girdra.dev/girdra/internal/message"
 )
 
 type ItemLinkKind string
@@ -120,7 +121,7 @@ func (s *OrganizationService) CreateItemLink(
 	if link.Kind == ItemLinkBlocks {
 		guarded, ok := repository.(ItemLinkCycleWriteRepository)
 		if !ok {
-			return ItemLink{}, fmt.Errorf("%w: vérification atomique des dépendances indisponible", domain.ErrInvalid)
+			return ItemLink{}, fmt.Errorf("%w: atomic dependency check not available", domain.ErrInvalid)
 		}
 
 		err = guarded.CreateItemLinkWithCycleCheck(
@@ -155,7 +156,7 @@ func (s *OrganizationService) prepareItemLink(
 ) (ItemLink, error) {
 	link.Title = strings.TrimSpace(link.Title)
 	if len(link.Title) > 200 {
-		return ItemLink{}, fmt.Errorf("%w: titre du lien trop long", domain.ErrInvalid)
+		return ItemLink{}, message.LinkTitleTooLong.As(domain.ErrInvalid)
 	}
 
 	if link.Kind == ItemLinkWeb {
@@ -179,11 +180,11 @@ func (s *OrganizationService) prepareItemLink(
 	}
 
 	if target.ID == itemID || target.IsArchived() {
-		return ItemLink{}, fmt.Errorf("%w: cible de relation invalide", domain.ErrInvalid)
+		return ItemLink{}, message.LinkTargetInvalid.As(domain.ErrInvalid)
 	}
 
 	if link.Kind != ItemLinkRelated && link.Kind != ItemLinkBlocks && link.Kind != ItemLinkDuplicate {
-		return ItemLink{}, fmt.Errorf("%w: type de relation invalide", domain.ErrInvalid)
+		return ItemLink{}, message.LinkTypeInvalid.As(domain.ErrInvalid)
 	}
 
 	link.ItemTitle, link.TargetTitle = source.Title, target.Title
@@ -224,12 +225,12 @@ func (s *OrganizationService) ensureUniqueItemLink(
 		}
 
 		if link.Kind == ItemLinkWeb && canonicalItemLinkURL(current.URL) == link.URL {
-			return fmt.Errorf("%w: lien déjà présent", domain.ErrConflict)
+			return message.LinkDuplicate.As(domain.ErrConflict)
 		}
 
 		if link.Kind != ItemLinkWeb && current.TargetItemID == targetID &&
 			(link.Kind != ItemLinkBlocks || current.Inverse == inverse) {
-			return fmt.Errorf("%w: relation déjà présente", domain.ErrConflict)
+			return message.RelationDuplicate.As(domain.ErrConflict)
 		}
 	}
 
@@ -320,7 +321,7 @@ func (s *OrganizationService) UpdateItemLink(
 	if update.Kind == ItemLinkBlocks {
 		guarded, ok := repository.(ItemLinkCycleWriteRepository)
 		if !ok {
-			return ItemLink{}, fmt.Errorf("%w: vérification atomique des dépendances indisponible", domain.ErrInvalid)
+			return ItemLink{}, fmt.Errorf("%w: atomic dependency check not available", domain.ErrInvalid)
 		}
 
 		err = guarded.UpdateItemLinkWithCycleCheck(
@@ -344,7 +345,7 @@ func (s *OrganizationService) prepareUpdatedItemLink(
 ) (ItemLink, error) {
 	update.Title = strings.TrimSpace(update.Title)
 	if len(update.Title) > 200 {
-		return ItemLink{}, fmt.Errorf("%w: titre du lien trop long", domain.ErrInvalid)
+		return ItemLink{}, message.LinkTitleTooLong.As(domain.ErrInvalid)
 	}
 
 	update.ID, update.OwnerID = current.ID, owner
@@ -460,7 +461,7 @@ func (s *OrganizationService) resolveItemLink(
 		}
 
 		if title == "" {
-			title = "Élément indisponible"
+			title = "Item not available"
 		}
 
 		link.Target = &ItemLinkItem{ID: link.TargetItemID, Title: title, Archived: true}
@@ -479,7 +480,7 @@ func (s *OrganizationService) resolveItemLink(
 func (s *OrganizationService) itemLinkRepository() (ItemLinkRepository, error) {
 	repository, ok := s.repository.(ItemLinkRepository)
 	if !ok {
-		return nil, fmt.Errorf("%w: liens d'items indisponibles", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: item links not available", domain.ErrInvalid)
 	}
 
 	return repository, nil
@@ -511,7 +512,7 @@ func (s *OrganizationService) rejectItemLinkCycle(
 	}
 
 	if cycle {
-		return fmt.Errorf("%w: cette dépendance créerait un cycle", domain.ErrInvalid)
+		return message.DependencyCycle.As(domain.ErrInvalid)
 	}
 
 	return nil
@@ -567,22 +568,22 @@ func validateItemLinkURL(raw string) error {
 	if err != nil || value == nil || len(raw) > 2048 ||
 		(value.Scheme != "http" && value.Scheme != "https") ||
 		value.Hostname() == "" || value.User != nil {
-		return fmt.Errorf("%w: URL invalide (http ou https requis)", domain.ErrInvalid)
+		return message.URLInvalid.As(domain.ErrInvalid)
 	}
 
 	host := strings.ToLower(value.Hostname())
 	if ip := net.ParseIP(host); ip != nil && (ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast()) {
-		return fmt.Errorf("%w: adresse réseau locale interdite", domain.ErrInvalid)
+		return message.URLLocal.As(domain.ErrInvalid)
 	}
 
 	for key := range value.Query() {
 		if containsSensitiveURLLabel(key) {
-			return fmt.Errorf("%w: l’URL ne doit pas contenir de paramètre d’authentification", domain.ErrInvalid)
+			return message.URLWithCredentials.As(domain.ErrInvalid)
 		}
 	}
 
 	if containsSensitiveURLLabel(value.Fragment) {
-		return fmt.Errorf("%w: l’URL ne doit pas contenir de fragment sensible", domain.ErrInvalid)
+		return message.URLWithCredentials.As(domain.ErrInvalid)
 	}
 
 	return nil
