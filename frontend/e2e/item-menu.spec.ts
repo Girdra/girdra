@@ -95,7 +95,16 @@ test.describe('menu d’actions d’un item', () => {
     // pointeur le rejoint comme une vraie souris, par un trajet, et non d'un saut.
     const target = page.getByRole('menuitemcheckbox', { name: 'Terminé' })
     if (test.info().project.name === 'bureau') {
-      const box = await target.boundingBox()
+      // The submenu moves once after it opens: aim only when two frames give the same position.
+      let box: Awaited<ReturnType<typeof target.boundingBox>> = null
+      await expect
+        .poll(async () => {
+          const previous = JSON.stringify(box)
+          box = await target.boundingBox()
+          return box !== null && JSON.stringify(box) === previous
+        })
+        .toBe(true)
+      box = await target.boundingBox()
       if (!box) throw new Error('sous-menu introuvable')
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 })
     }

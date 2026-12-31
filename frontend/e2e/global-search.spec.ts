@@ -68,7 +68,8 @@ test('la recherche globale par PublicID ouvre le résultat dans sa liste', async
     version: 1,
   }
   await mockApp(page, [target])
-  await page.route('**/api/v1/lists', (route) =>
+  // The query string matters: without this list, the page falls back to the first one.
+  await page.route('**/api/v1/lists?archived=false', (route) =>
     route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify([baseList, { ...baseList, id: 'list-2', name: 'Projets' }]),
@@ -97,6 +98,8 @@ test('la recherche globale par PublicID ouvre le résultat dans sa liste', async
   await expect.poll(() => requestedQuery).toBe('hs42')
 
   await page.locator('a[href*="listId=list-2"]').click()
+  // The page is displayed before checking the address: a fallback would have changed it by then.
+  await expect(page.getByRole('heading', { name: 'Projets', level: 1 })).toBeAttached()
   await expect(page).toHaveURL(/listId=list-2&item=HS-42/)
 })
 
