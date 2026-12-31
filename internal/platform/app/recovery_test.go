@@ -38,7 +38,7 @@ func (r *recoveryAudit) List(context.Context, string, securityaudit.Filter) ([]s
 }
 
 func TestRecoveryGraph(t *testing.T) {
-	if err := fx.ValidateApp(recoveryModule(&ownerRecovery{})); err != nil {
+	if err := fx.ValidateApp(maintenanceModule(newOwnerRecovery, &ownerRecovery{})); err != nil {
 		t.Fatal(err)
 	}
 }

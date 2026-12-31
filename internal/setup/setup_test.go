@@ -284,7 +284,7 @@ func TestParsePublicAddress(t *testing.T) {
 		{"https://girdra.example.com:70000", true, ""},
 		{"https://tâches.example.com", true, ""},
 	} {
-		got, err := parsePublicAddress(test.raw, test.allowHTTP)
+		got, err := ParsePublicAddress(test.raw, test.allowHTTP)
 
 		switch {
 		case test.want == "":

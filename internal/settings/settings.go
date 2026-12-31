@@ -146,6 +146,33 @@ func (v RuntimeSettings) PublicOrigin() string {
 	return schemeHTTPS + "://" + host
 }
 
+// WithPublicAddress returns the settings for another public address. The OIDC
+// redirect address follows it, because both must name the same host. An MCP
+// server that has its own address keeps it.
+func (v RuntimeSettings) WithPublicAddress(address *url.URL) RuntimeSettings {
+	former := v.PublicOrigin()
+	v = normalize(v)
+	v.AppDomain = address.Hostname()
+
+	if redirect, err := url.Parse(v.GoogleRedirectURL); err == nil && redirect.Host != "" {
+		if address.Scheme == schemeHTTP && redirect.Scheme == schemeHTTPS {
+			// Production refuses a redirect address over plain HTTP.
+			redirect.Host = address.Hostname()
+		} else {
+			redirect.Scheme, redirect.Host = address.Scheme, address.Host
+		}
+
+		v.GoogleRedirectURL = redirect.String()
+	}
+
+	// Only this field stores the scheme and the port of the public address.
+	if v.MCPPublicBaseURL == former || v.PublicOrigin() != address.String() {
+		v.MCPPublicBaseURL = address.String()
+	}
+
+	return v
+}
+
 // AcceptsOrigin reports whether origin is the public address. An instance
 // installed over plain HTTP also accepts HTTPS on the same host, so that adding
 // a certificate later does not lock everyone out.

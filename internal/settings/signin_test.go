@@ -1,6 +1,9 @@
 package settings
 
-import "testing"
+import (
+	"net/url"
+	"testing"
+)
 
 func localSettings() RuntimeSettings {
 	value := validSettings()
@@ -106,5 +109,42 @@ func TestAcceptsOrigin(t *testing.T) {
 		if got := test.value.AcceptsOrigin(test.origin); got != test.want {
 			t.Errorf("%q for %q = %v, want %v", test.origin, test.value.PublicOrigin(), got, test.want)
 		}
+	}
+}
+
+func TestWithPublicAddress(t *testing.T) {
+	const redirect = "https://girdra.example/api/auth/callback"
+
+	for name, test := range map[string]struct {
+		mcp, redirect, address string
+		wantMCP, wantRedirect  string
+	}{
+		"other host":       {"https://girdra.example", "", "https://new.example", "https://new.example", ""},
+		"no MCP address":   {"", "", "https://new.example", "https://new.example", ""},
+		"OIDC follows":     {"", redirect, "https://new.example:8443", "https://new.example:8443", "https://new.example:8443/api/auth/callback"},
+		"OIDC stays HTTPS": {"", redirect, "http://girdra.lan:8080", "http://girdra.lan:8080", "https://girdra.lan/api/auth/callback"},
+		"separate MCP":     {"https://mcp.example", redirect, "https://new.example", "https://mcp.example", "https://new.example/api/auth/callback"},
+		// Nothing else stores the port.
+		"separate MCP, port": {"https://mcp.example", "", "https://new.example:8443", "https://new.example:8443", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			address, err := url.Parse(test.address)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			value := RuntimeSettings{
+				AppDomain: "girdra.example", MCPPublicBaseURL: test.mcp, GoogleRedirectURL: test.redirect,
+			}.WithPublicAddress(address)
+			if value.PublicOrigin() != test.address || value.MCPPublicBaseURL != test.wantMCP ||
+				value.GoogleRedirectURL != test.wantRedirect {
+				t.Fatalf(
+					"address = %q, MCP = %q, OIDC = %q",
+					value.PublicOrigin(),
+					value.MCPPublicBaseURL,
+					value.GoogleRedirectURL,
+				)
+			}
+		})
 	}
 }

@@ -18,9 +18,9 @@ var hostPattern = regexp.MustCompile(`^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-
 // defaultPorts holds the accepted schemes and the port that browsers leave out.
 var defaultPorts = map[string]string{"http": "80", "https": "443"}
 
-// parsePublicAddress returns the origin that browsers send for an address:
+// ParsePublicAddress returns the origin that browsers send for an address:
 // lower case, without the default port.
-func parsePublicAddress(raw string, allowHTTP bool) (*url.URL, error) {
+func ParsePublicAddress(raw string, allowHTTP bool) (*url.URL, error) {
 	parsed, err := url.Parse(strings.ToLower(strings.TrimSpace(raw)))
 	if err != nil || defaultPorts[parsed.Scheme] == "" ||
 		parsed.User != nil || strings.Trim(parsed.Path, "/") != "" || parsed.RawQuery != "" || parsed.Fragment != "" {

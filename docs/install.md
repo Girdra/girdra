@@ -60,6 +60,32 @@ Do it before the first setup: the setup asks for the public address, here `https
 For names that are not public, such as `girdra.internal`, Caddy signs the certificate with its own authority, which your
 devices must trust. To use another proxy, see [reverse-proxy.md](reverse-proxy.md).
 
+## Correct the public address
+
+Sign-in only works at the public address given at the first setup. If it is wrong or changes, show it, then correct it
+on the server:
+
+```sh
+docker compose exec api /app/girdra-api public-address
+docker compose exec api /app/girdra-api public-address https://girdra.example.com
+```
+
+The rules are those of the setup screen: a refused address changes nothing, and the command says why. The running API
+applies the new address within a few seconds, without a restart.
+
+The command also lists what you have to do for the features that this instance uses:
+
+- passkeys belong to one host name: sign in with a password, then add new ones;
+- the redirect address of the OIDC provider follows the public address: declare it at the provider;
+- MCP assistants, applications that sign in with Girdra, GitHub connectors, calendar subscriptions, push notifications
+  and links already sent still use the former address.
+
+Without a password, the owner gets one with [`recovery-link`](../README.md#accounts-and-sign-in), once the address is
+right. The MCP server needs HTTPS: turn it off in the settings before you move to an `http://` address.
+
+The command does not configure your proxy. With the Caddy profile, also change `GIRDRA_DOMAIN` in `.env` and run
+`docker compose up -d`.
+
 ## Back up
 
 ```sh
@@ -85,8 +111,9 @@ On a blank installation, before any `docker compose up`:
 ```
 
 The script reads the whole archive first, restores it and starts Girdra. Accounts, passwords and the public address are
-those of the backup. When the installation already holds data, the script refuses to run. `--replace`, before the name
-of the archive, **deletes this data** and restores the archive.
+those of the backup: [correct the address](#correct-the-public-address) if it differs. When the installation already
+holds data, the script refuses to run. `--replace`, before the name of the archive, **deletes this data** and restores
+the archive.
 
 Use the version of Girdra that made the backup, or a later one.
 

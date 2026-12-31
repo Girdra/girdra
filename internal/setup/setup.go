@@ -164,7 +164,7 @@ func (s *Service) Complete(ctx context.Context, request Request) error {
 }
 
 func (s *Service) firstSettings(request Request) (settings.RuntimeSettings, error) {
-	address, err := parsePublicAddress(request.PublicAddress, s.options.AllowInsecureHTTP)
+	address, err := ParsePublicAddress(request.PublicAddress, s.options.AllowInsecureHTTP)
 	if err != nil {
 		return settings.RuntimeSettings{}, err
 	}

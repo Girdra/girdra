@@ -9,14 +9,9 @@ import (
 
 	"girdra.dev/girdra/internal/account"
 	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/platform/config"
-	platformmongo "girdra.dev/girdra/internal/platform/mongo"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
-	"go.uber.org/fx"
 )
-
-const recoveryTimeout = 30 * time.Second
 
 // ownerRecovery makes a password link for the owner, whoever runs it: the
 // protection is the access to the server.
@@ -24,6 +19,14 @@ type ownerRecovery struct {
 	settings settings.Repository
 	accounts *account.Service
 	audit    *securityaudit.Service
+}
+
+func newOwnerRecovery(
+	repository settings.Repository,
+	accounts *account.Service,
+	audit *securityaudit.Service,
+) ownerRecovery {
+	return ownerRecovery{settings: repository, accounts: accounts, audit: audit}
 }
 
 func (r ownerRecovery) print(ctx context.Context, out io.Writer) error {
@@ -66,45 +69,10 @@ func (r ownerRecovery) print(ctx context.Context, out io.Writer) error {
 	return err
 }
 
-// recoveryModule only opens the database: neither migrations, schedulers nor
-// the HTTP server start, so that it can run beside the live instance.
-func recoveryModule(run *ownerRecovery) fx.Option {
-	return fx.Options(
-		fx.NopLogger,
-		fx.Provide(
-			config.Load,
-			func() domain.Clock { return domain.UTCClock{} },
-			platformmongo.NewDatabase,
-			fx.Annotate(platformmongo.NewSettingsRepository, fx.As(new(settings.Repository))),
-			fx.Annotate(platformmongo.NewAccountRepository, fx.As(new(account.Repository))),
-			fx.Annotate(platformmongo.NewSecurityAuditRepository, fx.As(new(securityaudit.Repository))),
-			account.NewService,
-			securityaudit.NewService,
-		),
-		fx.Invoke(func(
-			repository settings.Repository,
-			accounts *account.Service,
-			audit *securityaudit.Service,
-		) {
-			*run = ownerRecovery{settings: repository, accounts: accounts, audit: audit}
-		}),
-	)
-}
-
 // PrintRecoveryLink writes a single-use link that lets the owner choose a new
 // password.
-func PrintRecoveryLink(ctx context.Context, out io.Writer) (err error) {
-	ctx, cancel := context.WithTimeout(ctx, recoveryTimeout)
-	defer cancel()
-
-	var recovery ownerRecovery
-
-	application := fx.New(recoveryModule(&recovery))
-	if err = application.Start(ctx); err != nil {
-		return err
-	}
-
-	defer func() { err = errors.Join(err, application.Stop(ctx)) }()
-
-	return recovery.print(ctx, out)
+func PrintRecoveryLink(ctx context.Context, out io.Writer) error {
+	return runMaintenance(ctx, newOwnerRecovery, func(ctx context.Context, recovery ownerRecovery) error {
+		return recovery.print(ctx, out)
+	})
 }

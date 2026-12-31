@@ -18,29 +18,39 @@ func TestFxGraph(t *testing.T) {
 	}
 }
 
-func TestMaintenanceCommands(t *testing.T) {
-	printLink := func(_ context.Context, out io.Writer) error {
-		_, err := io.WriteString(out, "link")
-
-		return err
+func TestFindCommand(t *testing.T) {
+	for arguments, found := range map[string]bool{
+		"recovery-link":  true,
+		"public-address": true,
+		"public-address https://girdra.example.com": true,
+		"serve":                           false,
+		"recovery-link other@example.com": false,
+		"public-address https://girdra.example.com --force": false,
+	} {
+		if got := findCommand(strings.Fields(arguments)); (got != nil) != found {
+			t.Errorf("%q found = %t, want %t", arguments, got != nil, found)
+		}
 	}
-	fail := func(context.Context, io.Writer) error { return errors.New("no database") }
+}
 
+func TestRunCommand(t *testing.T) {
 	for name, test := range map[string]struct {
-		arguments    []string
-		command      func(context.Context, io.Writer) error
+		run          command
 		code         int
 		stdout, errs string
 	}{
-		"recovery":        {[]string{"recovery-link"}, printLink, 0, "link", ""},
-		"failure":         {[]string{"recovery-link"}, fail, 1, "", "no database"},
-		"unknown":         {[]string{"serve"}, printLink, 2, "", "Usage"},
-		"extra arguments": {[]string{"recovery-link", "other@example.com"}, printLink, 2, "", "Usage"},
+		"success": {func(_ context.Context, out io.Writer) error {
+			_, err := io.WriteString(out, "link")
+
+			return err
+		}, 0, "link", ""},
+		"failure": {func(context.Context, io.Writer) error { return errors.New("no database") }, 1, "", "no database"},
+		"unknown": {nil, 2, "", "Usage"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 
-			code := runCommand(test.arguments, &stdout, &stderr, test.command)
+			code := runCommand(test.run, &stdout, &stderr)
 			if code != test.code || stdout.String() != test.stdout || !strings.Contains(stderr.String(), test.errs) {
 				t.Fatalf("code = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
 			}

@@ -24,7 +24,7 @@ An empty instance opens a setup screen. It asks for:
 - the e-mail address and password of the owner;
 - the **public address** people use to open Girdra, such as `https://girdra.example.com`. Sign-in only works at this
   address. Plain HTTP needs [`ALLOW_INSECURE_HTTP`](docs/reverse-proxy.md#plain-http-on-a-local-network), except on
-  `localhost`.
+  `localhost`. A command [corrects it](docs/install.md#correct-the-public-address) later.
 
 The owner starts with a space and a list in English, ready to rename. Example items are optional, and the settings page
 removes them.
