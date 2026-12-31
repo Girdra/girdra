@@ -4,6 +4,37 @@ Self-hosted tasks, lists and workspaces, with an API and an MCP server for your 
 
 Girdra is being prepared for its first public release. Installation instructions arrive with it.
 
+## First start
+
+An empty instance opens a setup screen. It asks for:
+
+- the **setup code**, written in the log of the API container: `docker logs <api container>`. It proves that you
+  control the server, works once, and changes each time the API starts;
+- the e-mail address and password of the owner;
+- the **public address** people use to open Girdra, such as `https://girdra.example.com`. Sign-in only works at this
+  address. Plain HTTP needs [`ALLOW_INSECURE_HTTP`](docs/reverse-proxy.md#plain-http-on-a-local-network), except on
+  `localhost`.
+
+The session secret is generated. An OIDC provider, S3, SMTP, GitHub, MCP and push notifications are optional: turn them
+on later in the settings. The setup closes for good once the owner exists. Run one API container until then: each one
+has its own code.
+
+## Settings key: back it up
+
+Girdra encrypts the secrets it stores in MongoDB with a key kept outside MongoDB, in `/data/keys/settings.key`. The API
+creates it at the first start, readable by its user only. Mount a named volume there, separate from the MongoDB volume,
+for example `-v girdra-keys:/data/keys`. `GIRDRA_SETTINGS_KEY_FILE` changes the location.
+
+**Save a copy of this file, away from your MongoDB backups:**
+
+```sh
+docker cp <api container>:/data/keys/settings.key girdra-settings.key
+```
+
+Without the key, the stored secrets are lost: session secret, OIDC and SMTP passwords, connector tokens. When the
+database holds secrets and the key is missing, the API refuses to start instead of creating another one. Put your copy
+back in the volume, owned by user 65532 with mode `0600`, then start it again.
+
 ## Attachments
 
 Attachments are stored on disk by default, in `/data/files` inside the container. Mount a named volume there,

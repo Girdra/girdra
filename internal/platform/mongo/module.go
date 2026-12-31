@@ -24,6 +24,7 @@ import (
 	"girdra.dev/girdra/internal/recurrence"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
+	"girdra.dev/girdra/internal/setup"
 	"girdra.dev/girdra/internal/workflow"
 	"girdra.dev/girdra/internal/workflowtools"
 	"go.uber.org/fx"
@@ -57,6 +58,7 @@ var Module = fx.Module("mongo", fx.Provide(
 	fx.Annotate(NewGenericProductivitySourceResolver, fx.As(new(productivity.SourceResolver))),
 
 	fx.Annotate(NewSettingsRepository, fx.As(new(settings.Repository))),
+	fx.Annotate(NewSetupRepository, fx.As(new(setup.Repository))),
 	fx.Annotate(NewConnectorRepository, fx.As(new(connector.Repository))),
 	fx.Annotate(
 		NewGitHubWebhookRepository,

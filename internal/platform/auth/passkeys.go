@@ -121,7 +121,7 @@ func toWebAuthnCredentials(credentials []PasskeyCredential) []webauthn.Credentia
 	return result
 }
 
-func webAuthnFor(appDomain string) (*webauthn.WebAuthn, string, string, error) {
+func webAuthnFor(appDomain, publicOrigin string) (*webauthn.WebAuthn, string, string, error) {
 	host := strings.TrimSpace(strings.ToLower(appDomain))
 
 	host = strings.TrimSuffix(host, ".")
@@ -136,6 +136,11 @@ func webAuthnFor(appDomain string) (*webauthn.WebAuthn, string, string, error) {
 	origin := "https://" + host
 	if host == "localhost" || strings.HasPrefix(host, "127.") {
 		origin = "http://" + host
+	}
+
+	// The configured address only matters for its port: browsers put it in the origin.
+	if public, err := url.Parse(publicOrigin); err == nil && public.Port() != "" {
+		origin = publicOrigin
 	}
 
 	provider, err := webauthn.New(&webauthn.Config{
@@ -162,7 +167,7 @@ func (m *Manager) passkeyConfig() (*webauthn.WebAuthn, string, string, error) {
 		return nil, "", "", errors.New("auth runtime unavailable")
 	}
 
-	provider, rpID, origin, err := webAuthnFor(runtime.settings.AppDomain)
+	provider, rpID, origin, err := webAuthnFor(runtime.settings.AppDomain, runtime.settings.PublicOrigin())
 	if err != nil {
 		return nil, "", "", err
 	}

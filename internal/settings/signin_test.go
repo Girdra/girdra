@@ -66,14 +66,45 @@ func TestPublicOrigin(t *testing.T) {
 		value RuntimeSettings
 		want  string
 	}{
-		"nothing":      {RuntimeSettings{}, ""},
-		"domain":       {RuntimeSettings{AppDomain: "girdra.example"}, "https://girdra.example"},
-		"redirect":     {validSettings(), "https://girdra.example"},
-		"MCP address":  {RuntimeSettings{AppDomain: "localhost", MCPPublicBaseURL: "http://localhost:8080"}, "http://localhost:8080"},
+		"nothing":     {RuntimeSettings{}, ""},
+		"domain":      {RuntimeSettings{AppDomain: "girdra.example"}, "https://girdra.example"},
+		"redirect":    {validSettings(), "https://girdra.example"},
+		"MCP address": {RuntimeSettings{AppDomain: "localhost", MCPPublicBaseURL: "http://localhost:8080"}, "http://localhost:8080"},
+		"installed over HTTP, provider added later": {
+			RuntimeSettings{
+				AppDomain: "girdra.lan", MCPPublicBaseURL: "http://girdra.lan:8080",
+				GoogleRedirectURL: "https://girdra.lan/api/auth/callback",
+			}, "http://girdra.lan:8080",
+		},
 		"other domain": {RuntimeSettings{AppDomain: "girdra.example", MCPPublicBaseURL: "https://mcp.example"}, "https://girdra.example"},
 	} {
 		if got := test.value.PublicOrigin(); got != test.want {
 			t.Errorf("%s: origin = %q, want %q", name, got, test.want)
+		}
+	}
+}
+
+func TestAcceptsOrigin(t *testing.T) {
+	secure := RuntimeSettings{AppDomain: "girdra.example", MCPPublicBaseURL: "https://girdra.example:8443"}
+	local := RuntimeSettings{AppDomain: "girdra.lan", MCPPublicBaseURL: "http://girdra.lan:8080"}
+
+	for _, test := range []struct {
+		value  RuntimeSettings
+		origin string
+		want   bool
+	}{
+		{RuntimeSettings{}, "", false},
+		{secure, "https://girdra.example:8443", true},
+		{secure, "https://girdra.example", false},
+		{secure, "http://girdra.example:8443", false},
+		{local, "http://girdra.lan:8080", true},
+		{local, "https://girdra.lan", true},
+		{local, "http://girdra.lan", false},
+		{local, "https://other.lan", false},
+		{local, "null", false},
+	} {
+		if got := test.value.AcceptsOrigin(test.origin); got != test.want {
+			t.Errorf("%q for %q = %v, want %v", test.origin, test.value.PublicOrigin(), got, test.want)
 		}
 	}
 }

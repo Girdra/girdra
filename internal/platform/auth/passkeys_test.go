@@ -110,7 +110,7 @@ func TestWebAuthnRPIDUsesConfiguredEnvironmentHost(t *testing.T) {
 
 	for _, environment := range environments {
 		t.Run(environment.name, func(t *testing.T) {
-			provider, rpID, origin, err := webAuthnFor(environment.host)
+			provider, rpID, origin, err := webAuthnFor(environment.host, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -131,7 +131,7 @@ func TestWebAuthnRPIDUsesConfiguredEnvironmentHost(t *testing.T) {
 }
 
 func TestWebAuthnRegistrationRequiresDiscoverableUserVerification(t *testing.T) {
-	provider, _, _, err := webAuthnFor("girdra.example.com")
+	provider, _, _, err := webAuthnFor("girdra.example.com", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestWebAuthnRegistrationRequiresDiscoverableUserVerification(t *testing.T) 
 }
 
 func TestWebAuthnLocalhostOrigin(t *testing.T) {
-	_, rpID, origin, err := webAuthnFor("localhost")
+	_, rpID, origin, err := webAuthnFor("localhost", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -377,5 +377,12 @@ func TestPasskeyLoginOptionsBindDiscoverableChallengeToOIDCReturn(t *testing.T) 
 
 	if invalidResponse.Code != http.StatusBadRequest {
 		t.Fatalf("external return URL status=%d, want 400", invalidResponse.Code)
+	}
+}
+
+func TestPasskeyOriginKeepsTheConfiguredPort(t *testing.T) {
+	_, rpID, origin, err := webAuthnFor("girdra.example.com", "https://girdra.example.com:8443")
+	if err != nil || rpID != "girdra.example.com" || origin != "https://girdra.example.com:8443" {
+		t.Fatalf("passkey config = %q, %q, %v", rpID, origin, err)
 	}
 }

@@ -23,6 +23,16 @@ const route = useRoute()
 const LIST_ROUTES = new Set(['liste', 'listes'])
 const pageKey = (current: { name?: unknown; path: string }) =>
   typeof current.name === 'string' && LIST_ROUTES.has(current.name) ? 'listes' : current.path
+const SETUP_PATH = '/setup'
+/** An empty instance only shows its setup screen, which closes once the owner exists. */
+async function setupRequired(): Promise<boolean> {
+  try {
+    return (await api.setupStatus()).required === true
+  } catch {
+    return false
+  }
+}
+
 async function canReplayProvider(): Promise<boolean> {
   if (lastSignInMethod() === 'password') return false
   try {
@@ -45,7 +55,12 @@ onMounted(async () => {
   if (!auth.user.value) {
     // La première page peut encore se charger : sans attendre, son accès public serait inconnu.
     await router.isReady()
-    if (!route.meta.public) await router.replace('/connexion')
+    if (await setupRequired()) await router.replace(SETUP_PATH)
+    else if (!route.meta.public || route.path === SETUP_PATH) await router.replace('/connexion')
+  } else if (window.location.pathname === SETUP_PATH) {
+    // `route` does not name this page yet: it loads on demand.
+    await router.isReady()
+    await router.replace('/')
   }
   if (auth.user.value && route.path === '/connexion') {
     // Une application demande une connexion OIDC : la session Girdra existante ne

@@ -76,7 +76,7 @@ func (s *Service) List(ctx context.Context, owner string, filter Filter) ([]Even
 
 func allowedAction(action string) bool {
 	switch action {
-	case "settings.update", "data.export", "data.delete", "mcp.write", "mcp.client.revoke",
+	case "instance.setup", "settings.update", "data.export", "data.delete", "mcp.write", "mcp.client.revoke",
 		"session.revoke", "account.login.new_device",
 		"account.password.login", "account.password.change", "account.password.recovery",
 		"account.password.link", "account.password.recovery_command", "household.password_link.create",

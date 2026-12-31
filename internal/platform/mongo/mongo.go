@@ -24,11 +24,6 @@ type Database struct {
 }
 
 func NewDatabase(lc fx.Lifecycle, cfg config.Config) (*Database, error) {
-	cipher, err := loadSettingsCipher(cfg.SettingsKeyFile)
-	if err != nil {
-		return nil, err
-	}
-
 	client, err := mongo.Connect(options.Client().ApplyURI(cfg.MongoURI))
 	if err != nil {
 		return nil, fmt.Errorf("connect MongoDB: %w", err)
@@ -38,7 +33,7 @@ func NewDatabase(lc fx.Lifecycle, cfg config.Config) (*Database, error) {
 		Client:         client,
 		DB:             client.Database(cfg.MongoDatabase),
 		environment:    cfg.Environment,
-		settingsCipher: cipher,
+		settingsCipher: &settingsCipher{},
 	}
 
 	lc.Append(fx.Hook{
@@ -50,7 +45,7 @@ func NewDatabase(lc fx.Lifecycle, cfg config.Config) (*Database, error) {
 				return fmt.Errorf("ping MongoDB: %w", err)
 			}
 
-			return nil
+			return db.unlockSettings(ctx, cfg.SettingsKeyFile)
 		},
 		OnStop: func(ctx context.Context) error { return client.Disconnect(ctx) },
 	})

@@ -430,7 +430,5 @@ func validSettingsOrigin(origin string, value settings.RuntimeSettings) bool {
 		return true
 	}
 
-	expected := value.PublicOrigin()
-
-	return expected != "" && origin == expected
+	return value.AcceptsOrigin(origin)
 }

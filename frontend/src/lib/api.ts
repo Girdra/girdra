@@ -1065,6 +1065,7 @@ import type {
   OptionUpdateInput,
   RuntimeSettings,
   RuntimeSettingsUpdate,
+  SetupInput,
   SignInMethods,
   LoginResult,
   PasswordLink,
@@ -1213,6 +1214,8 @@ export const api = {
   revokeAccountSession: (id: string) =>
     request<void>(`/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   signInMethods: () => request<SignInMethods>('/auth/methods'),
+  setupStatus: () => request<{ required?: boolean }>('/setup'),
+  completeSetup: (input: SetupInput) => request<void>('/setup', json('POST', input)),
   passwordLogin: (input: { email: string; password: string; returnTo?: string }) =>
     request<LoginResult>('/auth/password/login', json('POST', input)),
   requestPasswordRecovery: (email: string) =>

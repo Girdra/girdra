@@ -56,6 +56,7 @@ type passwordLimits struct {
 	address  *account.Limiter
 	account  *account.Limiter
 	recovery *account.Limiter
+	setup    *account.Limiter
 }
 
 func newPasswordLimits() passwordLimits {
@@ -63,6 +64,7 @@ func newPasswordLimits() passwordLimits {
 		address:  account.NewLimiter(attemptsPerAddress, attemptWindow, time.Now),
 		account:  account.NewLimiter(attemptsPerAccount, attemptWindow, time.Now),
 		recovery: account.NewLimiter(recoveriesPerHour, time.Hour, time.Now),
+		setup:    account.NewLimiter(attemptsPerAccount, attemptWindow, time.Now),
 	}
 }
 
@@ -107,8 +109,7 @@ func (m *Manager) requireOrigin(c *gin.Context) {
 }
 
 func validSignInOrigin(origin string, runtime *Runtime) bool {
-	expected := runtime.settings.PublicOrigin()
-	if expected != "" && strings.EqualFold(origin, expected) {
+	if runtime.settings.AcceptsOrigin(origin) {
 		return true
 	}
 

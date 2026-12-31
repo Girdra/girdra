@@ -159,6 +159,7 @@ func TestLoadFromUsesDefaultsWithoutDotenv(t *testing.T) {
 		cfg.MongoDatabase != "girdra" ||
 		cfg.MongoURI != "mongodb://localhost:27017/girdra" ||
 		cfg.FilesDir != "data/files" ||
+		cfg.SettingsKeyFile != "data/keys/settings.key" ||
 		cfg.Version != "dev" {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}

@@ -70,6 +70,14 @@ export interface HouseholdInviteResult {
   linkExpiresAt?: string
 }
 
+/** First installation: owner account and address of the instance. */
+export interface SetupInput {
+  code: string
+  email: string
+  password: string
+  publicAddress: string
+}
+
 /** Moyens de connexion proposés par l'instance. */
 export interface SignInMethods {
   password: boolean

@@ -26,7 +26,7 @@ func (r *SettingsRepository) Get(
 	defer cancel()
 
 	var dto settingsDTO
-	if err := r.collection.FindOne(ctx, bson.M{"$or": bson.A{bson.M{"type": settings.TypeRuntime}, bson.M{"document_id": settings.DocumentID}}}).
+	if err := r.collection.FindOne(ctx, runtimeSettingsFilter()).
 		Decode(&dto); err != nil {
 		return settings.RuntimeSettings{}, mapError(err)
 	}
@@ -58,12 +58,7 @@ func (r *SettingsRepository) Save(
 		dto.Version = 1
 		_, err := r.collection.ReplaceOne(
 			ctx,
-			bson.M{
-				"$or": bson.A{
-					bson.M{"type": settings.TypeRuntime},
-					bson.M{"document_id": settings.DocumentID},
-				},
-			},
+			runtimeSettingsFilter(),
 			dto,
 			options.Replace().SetUpsert(true),
 		)

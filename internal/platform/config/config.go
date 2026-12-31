@@ -15,12 +15,17 @@ import (
 	uberconfig "go.uber.org/config"
 )
 
-// defaultFilesDir is relative to the working directory; the image sets an absolute one.
-const defaultFilesDir = "data/files"
+// Default paths are relative to the working directory; the image sets absolute ones.
+const (
+	defaultFilesDir        = "data/files"
+	defaultSettingsKeyFile = "data/keys/settings.key"
+)
 
 type Config struct {
-	Environment     string
-	Port            string
+	Environment string
+	Port        string
+	// SettingsKeyFile holds the key that encrypts the stored settings. It is
+	// created at the first start.
 	SettingsKeyFile string
 	// FilesDir holds the attachments stored on disk.
 	FilesDir          string
@@ -161,6 +166,11 @@ func LoadFrom(
 		raw.FilesDir = defaultFilesDir
 	}
 
+	raw.SettingsKeyFile = strings.TrimSpace(raw.SettingsKeyFile)
+	if raw.SettingsKeyFile == "" {
+		raw.SettingsKeyFile = defaultSettingsKeyFile
+	}
+
 	mongoURI := raw.MongoURI
 	if mongoURI == "" {
 		mongoURI = buildMongoURI(raw)
@@ -200,7 +210,7 @@ func LoadFrom(
 		Environment:       raw.Environment,
 		Port:              raw.Port,
 		MongoURI:          mongoURI,
-		SettingsKeyFile:   strings.TrimSpace(raw.SettingsKeyFile),
+		SettingsKeyFile:   raw.SettingsKeyFile,
 		FilesDir:          raw.FilesDir,
 		MongoDatabase:     raw.MongoDatabase,
 		MongoApplySchemas: applySchemas,

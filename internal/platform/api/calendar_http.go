@@ -226,8 +226,8 @@ func (h *Handler) calendarFeed(c *gin.Context) {
 func (h *Handler) calendarBaseURL(c *gin.Context) string {
 	if h.settings != nil {
 		if current := h.settings.Current(); current != nil {
-			if baseURL, err := githubAppRuntimeBaseURL(current.State.Settings.AppDomain); err == nil {
-				return baseURL
+			if origin := current.State.Settings.PublicOrigin(); origin != "" {
+				return origin
 			}
 		}
 	}

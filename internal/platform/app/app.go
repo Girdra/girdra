@@ -49,6 +49,7 @@ import (
 	"girdra.dev/girdra/internal/recurrence"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
+	"girdra.dev/girdra/internal/setup"
 	"girdra.dev/girdra/internal/tools"
 	"girdra.dev/girdra/internal/workflow"
 	"girdra.dev/girdra/internal/workflowtools"
@@ -74,6 +75,31 @@ func NewRuntimeController(
 	logger *zap.Logger,
 ) *settings.Controller {
 	return settings.NewController(service, builder, logger, cfg.Environment)
+}
+
+func NewSetupService(
+	repository setup.Repository,
+	accounts *account.Service,
+	configuration *settings.Service,
+	controller *settings.Controller,
+	audit *securityaudit.Service,
+	cfg config.Config,
+	logger *zap.Logger,
+) *setup.Service {
+	return setup.NewService(repository, accounts, configuration, controller, audit, logger, setup.Options{
+		Environment: cfg.Environment, AllowInsecureHTTP: cfg.AllowInsecureHTTP, SettingsKeyFile: cfg.SettingsKeyFile,
+	})
+}
+
+// OpenSetup starts the installation of an empty instance. It runs once the
+// settings are loaded and before the HTTP server starts.
+func OpenSetup(lc fx.Lifecycle, authn *auth.Manager, service *setup.Service) {
+	authn.SetSetup(service)
+	lc.Append(fx.Hook{OnStart: func(context.Context) error {
+		service.Open()
+
+		return nil
+	}})
 }
 
 func NewConnectorService(
@@ -674,6 +700,7 @@ var Module = fx.Options(
 		auth.NewBuilder,
 		NewRuntimeController,
 		auth.NewManagerWithSecurity,
+		NewSetupService,
 		option.NewService,
 
 		NewConnectorService,
@@ -827,6 +854,7 @@ var Module = fx.Options(
 			controller.WithChangeCheck(provider.CheckChange)
 		},
 		(*settings.Controller).Run,
+		OpenSetup,
 		CheckAttachmentStorage,
 		func(h *api.Handler, store *disk.BlobStore) { api.ConfigureLocalStorage(h, store) },
 		(*recurrence.Scheduler).Run,

@@ -14,6 +14,12 @@ const router = createRouter({
       component: () => import('@/views/SetPasswordView.vue'),
       meta: { public: true },
     },
+    {
+      path: '/setup',
+      name: 'setup',
+      component: () => import('@/views/SetupView.vue'),
+      meta: { public: true },
+    },
     { path: '/', name: 'accueil', component: HomeView },
     {
       path: '/listes',

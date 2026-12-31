@@ -7,13 +7,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
-	"os"
 	"strings"
 )
 
-// settingsCipher keeps the deployment key outside MongoDB and its backups.
+// settingsCipher keeps the deployment key outside MongoDB and its backups. It is
+// empty until the database starts.
 type settingsCipher struct{ aead cipher.AEAD }
 
 type settingsSecrets struct {
@@ -26,26 +25,8 @@ type settingsSecrets struct {
 	SMTPPassword              string
 }
 
-func loadSettingsCipher(path string) (*settingsCipher, error) {
-	if path == "" {
-		return nil, errors.New("GIRDRA_SETTINGS_KEY_FILE is required")
-	}
-
-	raw, err := os.ReadFile(path) // #nosec G304 G703 -- path is supplied by the deployment operator.
-	if err != nil {
-		return nil, fmt.Errorf("read settings key: %w", err)
-	}
-
-	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(raw)))
-	if err != nil || len(key) != 32 {
-		return nil, errors.New("settings key must be 32 bytes encoded as base64")
-	}
-
-	return newSettingsCipher(key)
-}
-
 func newSettingsCipher(key []byte) (*settingsCipher, error) {
-	if len(key) != 32 {
+	if len(key) != settingsKeyLength {
 		return nil, errors.New("settings key must contain 32 bytes")
 	}
 
@@ -77,7 +58,7 @@ func applySettingsSecrets(d *settingsDTO, s settingsSecrets) {
 }
 
 func (c *settingsCipher) seal(d settingsDTO) (settingsDTO, error) {
-	if c == nil {
+	if c == nil || c.aead == nil {
 		return settingsDTO{}, errors.New("settings encryption key unavailable")
 	}
 
@@ -100,7 +81,7 @@ func (c *settingsCipher) seal(d settingsDTO) (settingsDTO, error) {
 }
 
 func (c *settingsCipher) open(d settingsDTO) (settingsDTO, error) {
-	if c == nil || !strings.HasPrefix(d.SealedSecrets, "v1:") {
+	if c == nil || c.aead == nil || !strings.HasPrefix(d.SealedSecrets, "v1:") {
 		return settingsDTO{}, errors.New("encrypted settings unavailable")
 	}
 
@@ -116,7 +97,7 @@ func (c *settingsCipher) open(d settingsDTO) (settingsDTO, error) {
 		[]byte("house/runtime-settings/v1"),
 	)
 	if err != nil {
-		return settingsDTO{}, errors.New("cannot decrypt settings")
+		return settingsDTO{}, errors.New("cannot decrypt settings: the settings key does not match this database")
 	}
 
 	var secrets settingsSecrets

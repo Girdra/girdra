@@ -25,6 +25,7 @@ import (
 	"girdra.dev/girdra/internal/platform/httpproblem"
 	"girdra.dev/girdra/internal/securityaudit"
 	"girdra.dev/girdra/internal/settings"
+	"girdra.dev/girdra/internal/setup"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/oauth2"
@@ -236,6 +237,7 @@ type Manager struct {
 	accounts          *account.Service
 	recovery          RecoveryMailer
 	limits            passwordLimits
+	setup             *setup.Service
 }
 
 // MemberDirectory admits the invited members of the household. The owner is
@@ -396,6 +398,7 @@ func (m *Manager) Register(router *gin.Engine) {
 	group.POST("/passkeys/login/options", m.beginPasskeyLogin)
 	group.POST("/passkeys/login/verify", m.finishPasskeyLogin)
 	m.registerPasswords(group)
+	m.registerSetup(router)
 }
 
 func (m *Manager) Middleware() gin.HandlerFunc {

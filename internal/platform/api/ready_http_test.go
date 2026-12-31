@@ -114,3 +114,25 @@ func TestPublicPortNeverServesMetrics(t *testing.T) {
 		t.Fatalf("the requests of the router are not measured:\n%s", page.Body)
 	}
 }
+
+func TestProbesAnswerBeforeTheSetup(t *testing.T) {
+	registry := metrics.New(config.Config{MetricsEnabled: true, MetricsPort: "9090"})
+
+	server := testRouterWithRuntime(
+		t, nil, config.Config{Environment: "production"}, settings.State{SetupRequired: true},
+		func(h *Handler) {
+			ConfigureReadiness(h, readinessFunc(func(context.Context) error { return nil }))
+			ConfigureHTTPMetrics(h, registry.HTTP())
+		},
+	)
+	defer server.Close()
+
+	for path, want := range map[string]int{
+		"/health": http.StatusOK, "/ready": http.StatusOK, "/api/setup": http.StatusOK,
+		"/api/v1/settings/runtime": http.StatusServiceUnavailable, "/api/auth/session": http.StatusServiceUnavailable,
+	} {
+		if status, body := get(t, server.URL+path); status != want {
+			t.Errorf("%s = %d %s, want %d", path, status, body, want)
+		}
+	}
+}

@@ -133,15 +133,36 @@ func (v RuntimeSettings) PublicOrigin() string {
 		return ""
 	}
 
-	if redirect, err := url.Parse(v.GoogleRedirectURL); err == nil && redirect.Scheme != "" {
-		return redirect.Scheme + "://" + host
-	}
-
+	// The only stored address with a scheme and a port. The installation writes it,
+	// and adding an OIDC provider later must not move the sign-in address.
 	if base, err := parseOrigin(v.MCPPublicBaseURL); err == nil && strings.EqualFold(base.Hostname(), host) {
 		return base.String()
 	}
 
+	if redirect, err := url.Parse(v.GoogleRedirectURL); err == nil && redirect.Scheme != "" {
+		return redirect.Scheme + "://" + host
+	}
+
 	return schemeHTTPS + "://" + host
+}
+
+// AcceptsOrigin reports whether origin is the public address. An instance
+// installed over plain HTTP also accepts HTTPS on the same host, so that adding
+// a certificate later does not lock everyone out.
+func (v RuntimeSettings) AcceptsOrigin(origin string) bool {
+	expected := v.PublicOrigin()
+	if expected == "" {
+		return false
+	}
+
+	if strings.EqualFold(origin, expected) {
+		return true
+	}
+
+	parsed, err := url.Parse(expected)
+
+	return err == nil && parsed.Scheme == schemeHTTP &&
+		strings.EqualFold(origin, schemeHTTPS+"://"+parsed.Hostname())
 }
 
 type Repository interface {
@@ -165,7 +186,7 @@ func (s *Service) LoadState(
 	value, err := s.repository.Get(ctx)
 	if errors.Is(err, domain.ErrNotFound) &&
 		(environment == EnvironmentDevelopment || environment == EnvironmentProduction) {
-		secret, secretErr := ephemeralSecret()
+		secret, secretErr := NewSecret()
 		if secretErr != nil {
 			return State{}, fmt.Errorf(
 				"generate ephemeral session secret: %w",
@@ -204,6 +225,16 @@ func (s *Service) Save(
 	environment string,
 	value RuntimeSettings,
 ) (RuntimeSettings, error) {
+	value, err := s.Prepare(environment, value)
+	if err != nil {
+		return RuntimeSettings{}, err
+	}
+
+	return s.repository.Save(ctx, value)
+}
+
+// Prepare normalizes and checks settings before they are stored.
+func (s *Service) Prepare(environment string, value RuntimeSettings) (RuntimeSettings, error) {
 	value = normalize(value)
 	if err := Validate(environment, value); err != nil {
 		return RuntimeSettings{}, err
@@ -211,7 +242,7 @@ func (s *Service) Save(
 
 	value.UpdatedAt = s.clock.Now().UTC()
 
-	return s.repository.Save(ctx, value)
+	return value, nil
 }
 
 func (s *Service) Configure(
@@ -754,7 +785,8 @@ func normalizeConnectorEncryptionKeys(
 	return result
 }
 
-func ephemeralSecret() (string, error) {
+// NewSecret returns 32 random bytes in a printable form.
+func NewSecret() (string, error) {
 	value := make([]byte, 32)
 	if _, err := rand.Read(value); err != nil {
 		return "", err

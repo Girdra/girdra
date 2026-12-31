@@ -178,8 +178,11 @@ To accept plain HTTP on a network you trust, set `ALLOW_INSECURE_HTTP=true` on *
 - cookies lose the `Secure` attribute for plain HTTP requests only. HTTPS requests keep it;
 - passkeys, push notifications, offline mode and installation as an app stay unavailable over HTTP:
   browsers reserve them for HTTPS;
-- Google sign-in and the MCP server still require an HTTPS address in production. Google and passkeys
-  are the current sign-in methods, so this option alone does not let you sign in over HTTP yet;
+- sign in with an e-mail address and a password. Give the `http://` address, with its port, as the
+  public address in the [setup screen](../README.md#first-start): sign-in only works at that address;
+- OIDC providers such as Google and the MCP server still require an HTTPS address in production;
+- after you add HTTPS on the same host, on the standard port, sign-in works there too. Then replace the
+  `http://` address in the settings of the MCP server: Girdra uses it in the links it creates;
 - use a host name for HTTP that never serves HTTPS: a browser does not let an HTTP page replace the
   `Secure` cookies of the same host, so signing in would fail.
 
