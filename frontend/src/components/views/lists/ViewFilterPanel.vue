@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useHouseholdMembers } from '@/composables/useHouseholdMembers'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 import { ASSIGNEE_ME, assignableMembers, assigneeLabel } from '@/lib/assignees'
 import { Plus, Trash2 } from '@lucide/vue'
 import SelectField from '@/components/ds/SelectField.vue'
@@ -136,6 +137,7 @@ function toggleValue(index: number, value: string) {
   })
 }
 const needsNoValue = (filter: ViewFilter) => ['empty', 'not-empty'].includes(filter.operator)
+const { labelOf } = useTaskTypes()
 const household = useHouseholdMembers()
 if (props.root) void household.load()
 const choices = (filter: ViewFilter) => {
@@ -146,7 +148,11 @@ const choices = (filter: ViewFilter) => {
   return customOf(filter)?.options ?? []
 }
 const choiceLabel = (filter: ViewFilter, value: string) =>
-  filter.field === 'assignees' ? assigneeLabel(value, household.members.value) : value
+  filter.field === 'assignees'
+    ? assigneeLabel(value, household.members.value)
+    : filter.field === 'type'
+      ? labelOf(value)
+      : value
 const isChoice = (filter: ViewFilter) =>
   filter.field === 'status' ||
   filter.field === 'type' ||

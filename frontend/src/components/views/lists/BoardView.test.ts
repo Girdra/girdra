@@ -328,10 +328,18 @@ describe('BoardView', () => {
     wrapper.unmount()
   })
 
+  it('opens the item from its title instead of renaming it', async () => {
+    const wrapper = mountBoard([item('a', 'To do')])
+    await wrapper.get('[data-dnd-id="a"] a').trigger('click')
+    expect(wrapper.emitted('select')).toEqual([['a']])
+    expect(wrapper.find('input').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('renames a card in place and cancels with Escape', async () => {
     const wrapper = mountBoard([item('a', 'To do')])
-    const open = () => wrapper.get('[aria-label="Title of Task a: Task a. Edit"]')
-    await open().trigger('click')
+    const open = () => wrapper.get('[data-dnd-id="a"] a')
+    await open().trigger('keydown', { key: 'F2' })
     let input = wrapper.get('input[aria-label="Title of Task a"]')
     await input.setValue('Other title')
     await input.trigger('keydown', { key: 'Enter' })
@@ -339,7 +347,7 @@ describe('BoardView', () => {
       expect.objectContaining({ id: 'a' }),
       'Other title',
     ])
-    await open().trigger('click')
+    await open().trigger('keydown', { key: 'F2' })
     input = wrapper.get('input[aria-label="Title of Task a"]')
     await input.setValue('Skipped')
     await input.trigger('keydown', { key: 'Escape' })

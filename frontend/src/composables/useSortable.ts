@@ -466,7 +466,8 @@ export function useSortable(options: Options) {
   function onPointerDown(event: PointerEvent, id: string, zone: string) {
     if (!draggable(id) || (event.pointerType === 'mouse' && event.button !== 0)) return
     const target = event.target as HTMLElement
-    if (target.closest(INTERACTIVE)) return
+    const control = target.closest(INTERACTIVE)
+    if (control && !control.matches('[data-drag-handle]')) return
     const element = event.currentTarget as HTMLElement
     start = { x: event.clientX, y: event.clientY, id, zone, pointerType: event.pointerType }
     source = element

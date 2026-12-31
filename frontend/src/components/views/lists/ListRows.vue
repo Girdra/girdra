@@ -14,7 +14,7 @@ import ItemActionsMenu from '@/components/menu/ItemActionsMenu.vue'
 import ItemContextMenu from '@/components/menu/ItemContextMenu.vue'
 import FieldCell from '@/components/views/lists/FieldCell.vue'
 import InlineDate from '@/components/views/lists/InlineDate.vue'
-import InlineText from '@/components/views/lists/InlineText.vue'
+import ItemTitle from '@/components/views/lists/ItemTitle.vue'
 import StatusSelect from '@/components/views/lists/StatusSelect.vue'
 import ShowMoreRows from '@/components/views/lists/ShowMoreRows.vue'
 import { renderWindow, useRenderLimits } from '@/lib/renderWindow'
@@ -87,6 +87,7 @@ const {
   pickingDueId,
   endEdit,
   open,
+  hrefFor,
   rename,
   setStatus,
   setDueDay,
@@ -275,7 +276,7 @@ function submitAdd(key: string) {
         <span class="size-4 shrink-0" />
         <span class="min-w-0 flex-1">{{ t('common.name') }}</span>
         <span v-if="columnIds.includes('type')" class="w-28 shrink-0">{{ t('common.type') }}</span>
-        <span v-if="columnIds.includes('status')" class="w-36 shrink-0">{{
+        <span v-if="columnIds.includes('status')" class="w-36 shrink-0 lg:w-48">{{
           t('common.status')
         }}</span>
         <span v-if="columnIds.includes('dueAt')" class="w-32 shrink-0">{{
@@ -388,13 +389,14 @@ function submitAdd(key: string) {
                       >
                         {{ itemTitle(row.item) }}
                       </RouterLink>
-                      <InlineText
+                      <ItemTitle
                         v-else
-                        :model-value="itemTitle(row.item)"
-                        :label="t('item.titleOf', { title: itemTitle(row.item) })"
+                        :title="itemTitle(row.item)"
+                        :href="hrefFor(row.item)"
                         :readonly="!editable(row.item)"
                         :start="renamingId === row.item.id"
                         @done="endEdit"
+                        @open="open(row.item)"
                         @save="(value) => rename(row.item, value)"
                       />
                       <span
@@ -452,7 +454,10 @@ function submitAdd(key: string) {
                   class="hidden w-28 shrink-0 sm:block"
                   aria-hidden="true"
                 />
-                <span v-if="columnIds.includes('status')" class="shrink-0 max-sm:order-2 sm:w-36">
+                <span
+                  v-if="columnIds.includes('status')"
+                  class="shrink-0 max-sm:order-2 max-sm:max-w-44 sm:w-36 lg:w-48"
+                >
                   <StatusSelect
                     v-if="editable(row.item)"
                     :model-value="row.item.status"

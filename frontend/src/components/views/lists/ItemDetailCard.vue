@@ -5,6 +5,7 @@ import FieldCell from '@/components/views/lists/FieldCell.vue'
 import type { CustomValue, OrganizationField, OrganizationItem } from '@/lib/api'
 import { itemStatus, itemTitle } from '@/lib/listViews'
 import { sourceActionLabel, sourcePath, sourceUnavailableLabel } from '@/lib/sourceLinks'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 import { t } from '@/i18n'
 
 // The editor (Tiptap) is loaded on demand to keep the list views light.
@@ -12,6 +13,7 @@ const MarkdownEditor = defineAsyncComponent(() => import('@/components/ui/Markdo
 
 /** Summary of the selected item, shown below the view while its panel is closed. */
 defineProps<{ item: OrganizationItem; fields: OrganizationField[]; editable: boolean }>()
+const { labelOf } = useTaskTypes()
 const emit = defineEmits<{
   change: [field: OrganizationField, value: CustomValue | null]
   invalid: [message: string]
@@ -25,7 +27,8 @@ const emit = defineEmits<{
         <p class="text-xs uppercase tracking-wide text-muted-foreground">{{ t('item.details') }}</p>
         <h3 class="text-lg font-semibold">{{ itemTitle(item) }}</h3>
         <p class="text-sm text-muted-foreground">
-          {{ item.type || t('common.item') }} · {{ itemStatus(item) || t('status.none') }}
+          {{ item.type ? labelOf(item.type) : t('common.item') }} ·
+          {{ itemStatus(item) || t('status.none') }}
         </p>
       </div>
       <RouterLink

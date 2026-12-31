@@ -51,7 +51,7 @@ async function submit(input: ItemTemplateInput) {
 }
 const summary = (template: ItemTemplate) =>
   [
-    template.itemType,
+    template.itemType && taskTypes.labelOf(template.itemType),
     template.defaultStatus && t('itemType.statusSummary', { status: template.defaultStatus }),
     template.fields.length && t('field.count', { count: template.fields.length }),
   ]

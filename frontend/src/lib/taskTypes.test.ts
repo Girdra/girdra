@@ -50,6 +50,8 @@ describe('item types', () => {
     const style = typeStyle(types, 'bug')
     expect(style).toMatchObject({ label: 'Bug', tone: 'red' })
     expect(style.icon).toBe(typeIconComponent('bug'))
+    // the base type keeps a readable name when nobody configured it
+    expect(typeStyle([], 'task').label).toBe('Task')
     expect(typeStyle(types, 'libre')).toMatchObject({ label: 'libre', tone: 'slate' })
   })
 

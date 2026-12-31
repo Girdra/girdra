@@ -45,7 +45,7 @@ import type { ItemOpenMode, ListStatus, OrganizationField, OrganizationItem } fr
 import { itemTitle } from '@/lib/listViews'
 import { sourceActionLabel, sourcePath, sourceUnavailableLabel } from '@/lib/sourceLinks'
 import { statusKind } from '@/lib/statusKind'
-import { toneOf } from '@/lib/tones'
+import { TEXT_TONE, toneOf } from '@/lib/tones'
 import { dueAtFromInputValue, dueAtInputValue } from '@/lib/itemDueAt'
 import type { SaveState } from '@/composables/useItemPanel'
 import type { GirdraNotification } from '@/types/api'
@@ -129,6 +129,7 @@ const dueTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const invalidDueAt = ref(false)
 const { all: configuredTypes } = useTaskTypes()
 const currentType = computed(() => findTaskType(configuredTypes.value, draft.value?.type ?? ''))
+const currentStyle = computed(() => typeStyle(configuredTypes.value, draft.value?.type ?? ''))
 const typeFields = computed(() =>
   props.fields.filter((field) => belongsToType(currentType.value, field.name)),
 )
@@ -254,7 +255,9 @@ const MODES: Array<{ mode: ItemOpenMode; label: string; icon: typeof PanelRight 
 ]
 // Controls without a frame at rest: the frame appears on hover and focus.
 const control =
-  'ds-body-sm h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 hover:border-line-input focus-visible:border-line-focus focus-visible:shadow-focus focus-visible:outline-none disabled:text-fg-secondary disabled:hover:border-transparent sm:h-8'
+  'ds-body-sm h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 hover:border-line-input focus-visible:border-line-focus focus-visible:shadow-focus focus-visible:outline-none disabled:text-fg-secondary disabled:hover:border-transparent sm:h-8 dark:bg-transparent dark:hover:bg-hover'
+const editorBox =
+  'ds-body w-full rounded-lg border border-line-subtle bg-surface px-3 py-2 hover:border-line-input focus-within:border-line-focus focus-within:shadow-focus'
 const label = 'ds-body-sm flex min-h-8 items-center gap-2 text-fg-tertiary'
 /** Dialog and full screen: two columns, details on the left and activity on the right. */
 const { preferences, setActivityVisible } = useProductivityPreferences()
@@ -378,6 +381,8 @@ function beginEditComment(comment: ItemComment) {
 
 function selectPanelTab(tab: 'activity' | 'comments' | 'links') {
   panelTab.value = tab
+  // The search belongs to the comments tab: the other tabs never show a filtered list.
+  if (tab !== 'comments') commentQuery.value = ''
   if (tab === 'comments') activityFilter.value = 'comments'
   if (tab === 'activity') activityFilter.value = 'all'
 }
@@ -403,6 +408,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
     :non-modal="mode === 'panel'"
     :resize-key="mode === 'panel' ? 'girdra:item-panel-width' : undefined"
     bare
+    focus-title
     roomy
     :persistent="unsavedWarning"
     @close="emit('close')"
@@ -599,7 +605,11 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               ><Shapes class="size-3.5 shrink-0" aria-hidden="true" />{{ t('common.type') }}</label
             >
             <div class="flex min-w-0 items-center gap-2">
-              <ItemTypeChip :name="draft.type" class="shrink-0" />
+              <component
+                :is="currentStyle.icon"
+                :class="['size-4 shrink-0', TEXT_TONE[currentStyle.tone]]"
+                aria-hidden="true"
+              />
               <SelectField
                 id="item-type"
                 v-model="draft.type"
@@ -712,7 +722,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               :label="t('common.description')"
               :placeholder="t('panel.addDescription')"
               :readonly="locked || draft.syncSnapshotPartial === true"
-              class="ds-body w-full rounded-lg border border-line-subtle bg-surface px-3 py-2 hover:border-line-input focus-within:border-line-focus focus-within:shadow-focus"
+              :class="editorBox"
             />
           </section>
 
@@ -890,7 +900,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               :aria-label="t('panel.comments')"
               class="grid gap-3"
             >
-              <label class="grid gap-1">
+              <label v-if="panelTab === 'comments'" class="grid gap-1">
                 <span class="ds-caption text-fg-secondary">{{ t('panel.searchComments') }}</span>
                 <input
                   v-model="commentQuery"
@@ -911,6 +921,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                   <template v-if="editingComment === comment.id">
                     <MarkdownEditor
                       v-model="commentDraft"
+                      :class="editorBox"
                       :label="t('panel.editComment')"
                       :mentions="mentionCandidates"
                     />
@@ -926,6 +937,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                   <template v-else>
                     <MarkdownEditor
                       :model-value="comment.body"
+                      class="ds-body"
                       :label="t('panel.comment')"
                       readonly
                     />
@@ -957,6 +969,7 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
               <form v-if="!locked" class="grid gap-2" @submit.prevent="submitComment">
                 <MarkdownEditor
                   id="item-comment"
+                  :class="editorBox"
                   v-model="commentText"
                   :label="t('panel.addComment')"
                   :placeholder="t('panel.commentPlaceholder')"
@@ -983,8 +996,6 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                 <dt>{{ t('panel.updated') }}</dt>
                 <dd>{{ dateAndTime(draft.updatedAt) }}</dd>
               </template>
-              <dt>{{ t('common.version') }}</dt>
-              <dd>{{ draft.version }}</dd>
             </dl>
             <section
               v-if="itemLinkHistory.length && activityFilter !== 'comments'"

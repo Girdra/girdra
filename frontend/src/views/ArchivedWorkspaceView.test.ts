@@ -37,6 +37,7 @@ describe('ArchivedWorkspaceView', () => {
     await flushPromises()
     expect(mocks.listOrganizationItems).toHaveBeenCalledWith('l', true)
     expect(wrapper.text()).toContain('Task')
+    expect(wrapper.text()).not.toContain('Version')
     await wrapper.get('button[aria-label="Restore Task"]').trigger('click')
     await flushPromises()
     expect(mocks.restoreOrganizationItem).toHaveBeenCalledWith({

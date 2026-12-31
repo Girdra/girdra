@@ -8,6 +8,7 @@ import ItemChecklists from '@/components/views/lists/ItemChecklists.vue'
 import type { Checklist, ItemTemplate, ItemTemplateField, ItemTemplateInput } from '@/lib/api'
 import { FIELD_TYPES } from '@/lib/customFields'
 import { provenanceLabel } from '@/lib/itemTemplates'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 import { t } from '@/i18n'
 
 /**
@@ -27,6 +28,7 @@ const emit = defineEmits<{ close: []; submit: [input: ItemTemplateInput] }>()
 type Row = { key: number; name: string; type: string; options: string }
 let nextKey = 0
 const name = ref('')
+const { labelOf } = useTaskTypes()
 const itemType = ref('task')
 const description = ref('')
 const defaultStatus = ref('')
@@ -128,7 +130,7 @@ const input = 'h-10 w-full min-w-0 rounded-md border border-line-input bg-surfac
             v-if="typeOptions.length"
             v-model="itemType"
             :aria-label="t('item.type')"
-            :options="typeOptions.map((option) => ({ value: option, label: option }))"
+            :options="typeOptions.map((option) => ({ value: option, label: labelOf(option) }))"
           />
           <input v-else v-model="itemType" required maxlength="60" :class="input" />
         </label>

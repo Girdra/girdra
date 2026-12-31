@@ -8,6 +8,7 @@ import type { useItemPanel } from '@/composables/useItemPanel'
 import { useProductivityPreferences } from '@/composables/useProductivityPreferences'
 import { useToast } from '@/composables/useToast'
 import type { ItemOpenMode, OrganizationField, OrganizationItem, OrganizationList } from '@/lib/api'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 import { t } from '@/i18n'
 
 /**
@@ -29,6 +30,7 @@ export function useListItemMenu(deps: {
 }) {
   const { actions, panel, router } = deps
   const toast = useToast()
+  const { labelOf } = useTaskTypes()
   const templates = useItemTemplates()
   const { isFavorite, toggleFavorite } = useProductivityPreferences()
   const openMode = deps.openMode
@@ -47,7 +49,7 @@ export function useListItemMenu(deps: {
     items: () => deps.items(),
     openMode: () => openMode.value,
     readonlyList: () => readonlyList.value,
-    types: () => typeChoices.value.map((type) => ({ id: type, name: type })),
+    types: () => typeChoices.value.map((type) => ({ id: type, name: labelOf(type) })),
     isFavorite,
     toggleFavorite,
     ui: {

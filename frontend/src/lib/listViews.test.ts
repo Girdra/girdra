@@ -408,6 +408,16 @@ describe('groupItems', () => {
 
   it('groups by type and by due date in chronological order', () => {
     expect(groupItems(items, 'type').map((group) => group.label)).toEqual(['purchase', 'task'])
+    // the displayed name changes, not the stored value
+    expect(
+      groupItems(items, 'type', { typeLabel: (type) => type.toUpperCase() }).map((group) => [
+        group.key,
+        group.label,
+      ]),
+    ).toEqual([
+      ['purchase', 'PURCHASE'],
+      ['task', 'TASK'],
+    ])
     expect(groupItems(items, 'dueAt').map((group) => group.key)).toEqual([
       '2026-01-05',
       '2026-02-01',

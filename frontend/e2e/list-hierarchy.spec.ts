@@ -41,12 +41,10 @@ test.describe('List view', () => {
     })
     await expect(fold).toBeVisible()
     await expect(
-      page.getByLabel('Title of Choose the furniture: Choose the furniture. Edit'),
+      page.getByRole('link', { name: 'Choose the furniture', exact: true }),
     ).toBeVisible()
     await fold.click()
-    await expect(
-      page.getByLabel('Title of Choose the furniture: Choose the furniture. Edit'),
-    ).toBeHidden()
+    await expect(page.getByRole('link', { name: 'Choose the furniture', exact: true })).toBeHidden()
     await expect(page.getByRole('button', { name: 'Expand the sub-items' })).toHaveAttribute(
       'aria-expanded',
       'false',
@@ -55,9 +53,7 @@ test.describe('List view', () => {
     await openDisplayOptions(page)
     await page.getByLabel('Top-level items only').check()
     await page.keyboard.press('Escape')
-    await expect(
-      page.getByLabel('Title of Choose the furniture: Choose the furniture. Edit'),
-    ).toBeHidden()
+    await expect(page.getByRole('link', { name: 'Choose the furniture', exact: true })).toBeHidden()
     await expect(page.getByText('View changed')).toBeVisible()
   })
 
@@ -85,9 +81,7 @@ test.describe('List view', () => {
     await expect(input).toBeFocused()
     await input.fill('Order the worktop')
     await page.keyboard.press('Enter')
-    await expect(
-      page.getByLabel('Title of Order the worktop: Order the worktop. Edit'),
-    ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Order the worktop', exact: true })).toBeVisible()
     expect(requests.some((r) => r.method === 'POST' && r.body?.title === 'Order the worktop')).toBe(
       true,
     )
@@ -96,7 +90,7 @@ test.describe('List view', () => {
       .getByRole('button', { name: /^To do/ })
       .first()
       .click()
-    await expect(page.getByLabel('Title of Call the plumber: Call the plumber. Edit')).toBeHidden()
+    await expect(page.getByRole('link', { name: 'Call the plumber', exact: true })).toBeHidden()
   })
 
   test('shows a guided empty state for a list without items', async ({ page }) => {

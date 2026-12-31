@@ -9,6 +9,7 @@ import { PRIORITY_PROVENANCE, priorityLevel } from '@/lib/priority'
 import RelationPicker from '@/components/views/lists/RelationPicker.vue'
 import type { CustomValue, ListStatus, OrganizationField } from '@/lib/api'
 import { fieldValueFrom } from '@/lib/customFields'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -114,7 +115,7 @@ function apply() {
       :disabled="busy"
       :options="[
         { value: '', label: t('bulk.chooseType') },
-        ...types.map((type) => ({ value: type, label: type })),
+        ...types.map((type) => ({ value: type, label: labelOf(type) })),
       ]"
     />
     <SelectField

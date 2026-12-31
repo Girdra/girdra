@@ -49,6 +49,11 @@ export default defineComponent({
         class="ds-body-sm inline-flex h-10 items-center rounded-lg border border-line-input px-4 font-medium hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
         >{{ t('settings.connectors.title') }}</RouterLink
       >
+      <RouterLink
+        to="/settings/automations"
+        class="ds-body-sm inline-flex h-10 items-center rounded-lg border border-line-input px-4 font-medium hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none"
+        >{{ t('automation.title') }}</RouterLink
+      >
       <Button variant="outline" :disabled="loading" @click="load"
         ><RefreshCw class="size-4" />{{ t('common.reload') }}</Button
       >

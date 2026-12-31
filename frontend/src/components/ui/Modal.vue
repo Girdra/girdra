@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, ref, useId, watch } from 'vue'
 import {
   DialogClose,
   DialogContent,
@@ -29,6 +29,8 @@ const props = defineProps<{
   placement?: 'center' | 'right'
   /** The content brings its own header: the title is only readable by screen readers. */
   bare?: boolean
+  /** The title receives the first focus: for a long content that should not start in a control. */
+  focusTitle?: boolean
   /** Working width with a secondary pane, for a side panel. */
   roomy?: boolean
   /**
@@ -39,6 +41,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: [] }>()
 const resize = useResizablePanel(() => props.resizeKey)
+
+const descriptionId = useId()
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -158,9 +162,24 @@ function onOpenChange(open: boolean) {
             @lostpointercapture="resize.end"
             @keydown="resize.keydown"
           />
-          <DialogTitle v-if="bare" class="sr-only">{{ props.title }}</DialogTitle>
+          <DialogTitle
+            v-if="bare"
+            class="sr-only"
+            v-bind="
+              props.focusTitle
+                ? {
+                    tabindex: -1,
+                    'data-autofocus': '',
+                    // A modal dialog already announces its description.
+                    'aria-describedby':
+                      props.nonModal && props.description ? descriptionId : undefined,
+                  }
+                : {}
+            "
+            >{{ props.title }}</DialogTitle
+          >
           <DialogDescription v-if="bare && props.description" class="sr-only">
-            {{ props.description }}
+            <span :id="descriptionId">{{ props.description }}</span>
           </DialogDescription>
           <header
             v-if="!bare"

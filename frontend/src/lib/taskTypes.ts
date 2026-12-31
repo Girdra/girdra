@@ -56,13 +56,17 @@ export function findTaskType(types: TaskType[], name: string): TaskType | undefi
   return wanted ? types.find((type) => fold(type.name) === wanted) : undefined
 }
 
+/** The base type is a stored value: it has a name for people even when nobody configured it. */
+const baseLabel = (name: string) =>
+  name === BASE_TASK_TYPE_NAME ? t('itemType.starter.task') : name
+
 export type TypeStyle = { label: string; icon: Component; tone: Tone }
 
 /** Label, icon and tone of a type; a free name without a configured type stays readable. */
 export function typeStyle(types: TaskType[], name: string): TypeStyle {
   const type = findTaskType(types, name)
   return {
-    label: type?.singularName || type?.name || name,
+    label: type?.singularName || type?.name || baseLabel(name),
     icon: typeIconComponent(type?.icon),
     tone: toneOf(type?.color) ?? 'slate',
   }

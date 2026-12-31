@@ -89,7 +89,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-6xl space-y-5 p-3 sm:p-4">
+  <div class="mx-auto w-full max-w-6xl space-y-5">
     <header>
       <h2 class="ds-title-md">{{ t('archive.title') }}</h2>
       <p class="ds-body-sm text-fg-secondary">
@@ -139,12 +139,9 @@ onMounted(load)
         :key="entry.id"
         class="flex flex-col items-stretch gap-3 rounded-xl border border-line-subtle bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
       >
-        <div class="min-w-0">
-          <p class="break-words font-medium">{{ 'title' in entry ? entry.title : entry.name }}</p>
-          <p class="ds-caption text-fg-tertiary">
-            {{ t('archive.version', { version: entry.version }) }}
-          </p>
-        </div>
+        <p class="min-w-0 break-words font-medium">
+          {{ 'title' in entry ? entry.title : entry.name }}
+        </p>
         <Button
           variant="outline"
           class="min-h-11 shrink-0 sm:min-h-9"

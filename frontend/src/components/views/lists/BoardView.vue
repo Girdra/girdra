@@ -13,7 +13,7 @@ import FieldCell from '@/components/views/lists/FieldCell.vue'
 import ItemActionsMenu from '@/components/menu/ItemActionsMenu.vue'
 import ItemContextMenu from '@/components/menu/ItemContextMenu.vue'
 import InlineDate from '@/components/views/lists/InlineDate.vue'
-import InlineText from '@/components/views/lists/InlineText.vue'
+import ItemTitle from '@/components/views/lists/ItemTitle.vue'
 import ShowMoreRows from '@/components/views/lists/ShowMoreRows.vue'
 import { renderWindow, useRenderLimits } from '@/lib/renderWindow'
 import { reportRendered } from '@/composables/useRenderedItems'
@@ -198,7 +198,7 @@ useFlip(root)
         v-for="col in shownColumns"
         :key="col.key || 'none'"
         v-bind="sortable.zoneProps(zoneOf(col.key))"
-        class="flex min-w-[min(17rem,calc(100vw-2rem))] flex-1 flex-col rounded-lg bg-subtle sm:min-w-64"
+        class="flex min-w-[min(17rem,calc(100vw-2rem))] flex-1 flex-col rounded-lg bg-subtle sm:max-w-96 sm:min-w-64"
         :aria-label="t('board.column', { name: col.label })"
       >
         <header class="flex items-center gap-2 px-2 py-2">
@@ -297,13 +297,14 @@ useFlip(root)
                     >
                       {{ itemTitle(item) }}
                     </RouterLink>
-                    <InlineText
+                    <ItemTitle
                       v-else
-                      :model-value="itemTitle(item)"
-                      :label="t('item.titleOf', { title: itemTitle(item) })"
+                      :title="itemTitle(item)"
+                      :href="context?.hrefFor(item) ?? ''"
                       :readonly="!editable(item)"
                       :start="renamingId === item.id"
                       @done="emit('endEdit')"
+                      @open="emit('select', item.id)"
                       @save="(value) => emit('rename', item, value)"
                     />
                   </div>

@@ -121,7 +121,7 @@ test.describe('item types', () => {
     const dialog = page.getByRole('dialog', { name: 'Item details' })
     const select = dialog.getByLabel('Type', { exact: true })
     await select.click()
-    await expect(page.getByRole('option')).toHaveText(['Bug', 'task'])
+    await expect(page.getByRole('option')).toHaveText(['Bug', 'Task'])
     await page.keyboard.press('Escape')
     await selectDropdown(select, 'Bug')
     await expect(dialog.getByText('Saved')).toBeVisible()

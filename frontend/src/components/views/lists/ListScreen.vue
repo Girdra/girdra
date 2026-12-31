@@ -421,6 +421,7 @@ provideListContext({
   pickingDueId,
   endEdit,
   open: panel.openItem,
+  hrefFor: itemMenu.linkOf,
   rename: (item, title) => void actions.rename(item, title),
   setStatus: (item, status) => void actions.setStatus(item, status),
   setDueDay: (item, day) => void actions.setDueDay(item, day),

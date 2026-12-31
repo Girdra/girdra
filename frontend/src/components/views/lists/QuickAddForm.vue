@@ -2,9 +2,11 @@
 import { onMounted, ref } from 'vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import { listItemPrefixes } from '@/lib/api'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 import { t } from '@/i18n'
 /** Quick add of an item: title, type (suggested from the list) and button. */
 defineProps<{ types: string[]; busy: boolean; defaultPrefix?: string }>()
+const { labelOf } = useTaskTypes()
 const title = defineModel<string>('title', { required: true })
 const type = defineModel<string>('type', { required: true })
 const prefix = defineModel<string>('prefix', { default: '' })
@@ -32,7 +34,7 @@ const emit = defineEmits<{ submit: [] }>()
       v-model="type"
       :aria-label="t('item.type')"
       class="hidden h-8 w-32 sm:flex"
-      :options="types.map((choice) => ({ value: choice, label: choice }))"
+      :options="types.map((choice) => ({ value: choice, label: labelOf(choice) }))"
     />
     <input
       v-else

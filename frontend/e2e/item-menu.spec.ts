@@ -36,7 +36,7 @@ test.describe('actions menu of an item', () => {
 
     // right click: same menu. The button is pressed and not released: on a phone the menu is tall
     // and can open under the pointer, whose release would at once activate the entry below it.
-    const title = await page.getByLabel(/^Title of Write the quote/).boundingBox()
+    const title = await page.getByRole('link', { name: 'Write the quote' }).boundingBox()
     if (!title) throw new Error('missing title')
     await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2)
     await page.mouse.down({ button: 'right' })

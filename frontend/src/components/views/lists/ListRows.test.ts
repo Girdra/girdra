@@ -56,6 +56,7 @@ function mountRows(props: Record<string, unknown> = {}, context: Partial<ListCon
     pickingDueId: ref(''),
     endEdit: vi.fn(),
     open: vi.fn(),
+    hrefFor: (item) => `/item/${item.id}`,
     rename: vi.fn(),
     setStatus: vi.fn(),
     setDueDay: vi.fn(),
@@ -163,10 +164,7 @@ describe('ListRows', () => {
     expect(wrapper.text()).toContain('↳ Task p')
     expect(wrapper.get('[aria-label="1 sub-item"]').text()).toBe('1')
     expect(
-      wrapper
-        .get('[aria-label="Title of Task g: Task g. Edit"]')
-        .element.closest('span[style]')
-        ?.getAttribute('style'),
+      wrapper.get('a[href="/item/g"]').element.closest('span[style]')?.getAttribute('style'),
     ).toContain('40px')
   })
 
@@ -174,9 +172,9 @@ describe('ListRows', () => {
     const wrapper = mountRows({ childrenMode: 'tree' })
     const fold = (title: string) => wrapper.get(`button[aria-label$="the sub-items of ${title}"]`)
     expect(fold('Task p').attributes('aria-expanded')).toBe('true')
-    expect(wrapper.find('[aria-label^="Title of Task g"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/item/g"]').exists()).toBe(true)
     await fold('Task p').trigger('click')
-    expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/item/c"]').exists()).toBe(false)
     expect(fold('Task p').attributes('aria-expanded')).toBe('false')
   })
 
@@ -208,7 +206,7 @@ describe('ListRows', () => {
       vi.useFakeTimers()
       const wrapper = mountRows({ childrenMode })
       await wrapper.get('button[aria-label^="Collapse the sub-items"]').trigger('click')
-      expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
+      expect(wrapper.find('a[href="/item/c"]').exists()).toBe(false)
       return wrapper
     }
 
@@ -218,10 +216,10 @@ describe('ListRows', () => {
       await flushPromises()
       vi.advanceTimersByTime(499)
       await flushPromises()
-      expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
+      expect(wrapper.find('a[href="/item/c"]').exists()).toBe(false)
       vi.advanceTimersByTime(1)
       await flushPromises()
-      expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(true)
+      expect(wrapper.find('a[href="/item/c"]').exists()).toBe(true)
       wrapper.unmount()
     })
 
@@ -234,15 +232,15 @@ describe('ListRows', () => {
       await flushPromises()
       vi.advanceTimersByTime(1000)
       await flushPromises()
-      expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
+      expect(wrapper.find('a[href="/item/c"]').exists()).toBe(false)
       wrapper.unmount()
     })
   })
 
   it('only shows the roots in “root only” mode', () => {
     const wrapper = mountRows({ childrenMode: 'roots' })
-    expect(wrapper.find('[aria-label^="Title of Task c"]').exists()).toBe(false)
-    expect(wrapper.find('[aria-label^="Title of Task p"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/item/c"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/item/p"]').exists()).toBe(true)
     expect(wrapper.get('[aria-label="1 sub-item"]')).toBeTruthy()
   })
 

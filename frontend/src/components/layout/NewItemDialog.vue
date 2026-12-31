@@ -12,6 +12,7 @@ import {
 } from '@/lib/api'
 import { previewTemplate, usableTemplates } from '@/lib/itemTemplates'
 import { copyChecklists } from '@/lib/checklists'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 import { t } from '@/i18n'
 
 /**
@@ -49,6 +50,7 @@ const emit = defineEmits<{
   ]
 }>()
 
+const { labelOf } = useTaskTypes()
 const title = ref('')
 const templateId = ref('')
 const listFields = ref<OrganizationField[]>([])
@@ -176,7 +178,7 @@ function submit() {
             v-if="typeOptions.length"
             v-model="type"
             :aria-label="t('common.type')"
-            :options="typeOptions.map((option) => ({ value: option, label: option }))"
+            :options="typeOptions.map((option) => ({ value: option, label: labelOf(option) }))"
           />
           <input
             v-else
@@ -194,7 +196,7 @@ function submit() {
       >
         <p class="ds-caption text-fg-tertiary">{{ t('newItem.previewHint') }}</p>
         <p class="break-words">
-          {{ t('common.type') }} <strong class="font-medium">{{ preview.type }}</strong>
+          {{ t('common.type') }} <strong class="font-medium">{{ labelOf(preview.type) }}</strong>
           <template v-if="preview.status">
             {{ t('newItem.previewStatus') }}
             <strong class="font-medium">{{ preview.status }}</strong></template

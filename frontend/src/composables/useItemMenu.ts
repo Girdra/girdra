@@ -177,5 +177,5 @@ export function useItemMenu(context: ItemMenuContext) {
     }
   }
 
-  return { entriesFor, run }
+  return { entriesFor, run, linkOf }
 }

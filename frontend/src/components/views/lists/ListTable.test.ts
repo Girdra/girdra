@@ -27,6 +27,7 @@ function mountTable(props: Record<string, unknown> = {}) {
     pickingDueId: ref(''),
     endEdit: vi.fn(),
     open: vi.fn(),
+    hrefFor: (entry: OrganizationItem) => `/item/${entry.id}`,
     rename: vi.fn(),
     setStatus: vi.fn(),
     setDueDay: vi.fn(),

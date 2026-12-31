@@ -24,6 +24,8 @@ export type ListContext = {
   pickingDueId: Ref<string>
   endEdit: () => void
   open: (item: OrganizationItem) => void
+  /** Address of the item, for its title: the browser can open it in a new tab. */
+  hrefFor: (item: OrganizationItem) => string
   rename: (item: OrganizationItem, title: string) => void
   setStatus: (item: OrganizationItem, status: string) => void
   setDueDay: (item: OrganizationItem, day: string) => void

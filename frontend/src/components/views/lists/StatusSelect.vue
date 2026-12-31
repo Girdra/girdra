@@ -31,6 +31,7 @@ const kind = computed(() => statusKind(props.statuses, props.modelValue))
 <template>
   <!-- Status pill: status color, capitals, shape of the status on the left. -->
   <span
+    :title="modelValue || undefined"
     :class="
       cn(
         'relative inline-flex h-6 max-w-full items-center gap-1.5 rounded-md pr-1.5 pl-1.5 text-[0.6875rem] font-semibold tracking-wide uppercase',
@@ -47,7 +48,7 @@ const kind = computed(() => statusKind(props.statuses, props.modelValue))
       ]"
       :aria-label="label"
       :disabled="disabled || !statuses.length"
-      class="h-6 max-w-[8.5rem] w-auto gap-1 border-transparent bg-transparent px-0.5 py-0 text-[0.6875rem] font-semibold tracking-wide uppercase shadow-none md:h-6"
+      class="h-6 w-auto gap-1 border-transparent bg-transparent px-0.5 py-0 text-[0.6875rem] font-semibold tracking-wide uppercase shadow-none data-[size=default]:h-6 md:h-6 dark:bg-transparent hover:bg-transparent dark:hover:bg-transparent"
       data-no-drag
       @click.stop
       @update:model-value="emit('change', $event)"

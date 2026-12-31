@@ -40,6 +40,13 @@ const priority = {
   version: 1,
 } as OrganizationField
 
+async function openTab(name: string) {
+  ;[...document.body.querySelectorAll<HTMLElement>('[role="tab"]')]
+    .find((tab) => tab.textContent?.trim() === name)!
+    .click()
+  await flushPromises()
+}
+
 async function mountPanel(props: Record<string, unknown> = {}, draft: OrganizationItem = item()) {
   const wrapper = mount(ItemPanel, {
     attachTo: document.body,
@@ -196,6 +203,8 @@ describe('ItemPanel', () => {
     const wrapper = await mountPanel()
 
     expect(text()).toContain('Load more')
+    expect(body().querySelector('input[type="search"]')).toBeNull()
+    await openTab('Comments')
     const search = body().querySelector<HTMLInputElement>('input[type="search"]')
     if (!search) throw new Error('no search field')
     search.value = 'new search'
@@ -214,11 +223,27 @@ describe('ItemPanel', () => {
     await flushPromises()
 
     expect(text()).toContain('Load more')
+
+    // The search does not follow into the activity, where its field is not shown.
+    await openTab('Activity')
+    const last = fetchMock.mock.calls
+      .map(([input]) => new URL(String(input), 'https://girdra.test'))
+      .filter((url) => url.pathname.endsWith('/comments'))
+      .at(-1)
+    expect(last?.searchParams.get('q') || '').toBe('')
+    wrapper.unmount()
+  })
+
+  it('names the type once in its field and hides the technical version', async () => {
+    const wrapper = await mountPanel()
+    const field = body().querySelector('#item-type')!.parentElement!
+    expect(field.textContent?.match(/Task/g)).toHaveLength(1)
+    expect(text()).not.toContain('Version')
     wrapper.unmount()
   })
 
   it('separates the activity filter from the comments and the history', async () => {
-    const wrapper = await mountPanel()
+    const wrapper = await mountPanel({}, item({ createdAt: '2026-08-22T12:00:00Z' }))
     expect(text()).toContain('Comments')
     expect(text()).toContain('History')
     expect(text()).toContain('All')
@@ -230,7 +255,7 @@ describe('ItemPanel', () => {
     history?.click()
     await flushPromises()
     expect(body().querySelector('form.grid')).toBeNull()
-    expect(text()).toContain('Version')
+    expect(text()).toContain('Created')
     wrapper.unmount()
   })
 
@@ -546,7 +571,7 @@ describe('ItemPanel', () => {
   it('keeps a free type that is no longer configured in the choice', async () => {
     const wrapper = await mountPanel({}, item({ type: 'achat' }))
     const options = fieldOptions(wrapper, 'item-type').map((option) => option.label)
-    expect(options).toEqual(['task', 'bug', 'achat'])
+    expect(options).toEqual(['Task', 'bug', 'achat'])
     wrapper.unmount()
   })
 })

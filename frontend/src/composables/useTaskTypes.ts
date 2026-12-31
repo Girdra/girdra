@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { workspaceCollection } from '@/composables/workspaceCollection'
 import { api, ApiError, type TaskType, type TaskTypeInput } from '@/lib/api'
+import { typeStyle } from '@/lib/taskTypes'
 import { t } from '@/i18n'
 import { compareText } from '@/i18n/format'
 
@@ -30,6 +31,9 @@ export function useTaskTypes() {
   )
   const archived = computed(() => all.value.filter((type) => type.archivedAt).sort(byOrder))
   const configured = computed(() => all.value.filter((type) => !type.archivedAt).sort(byOrder))
+
+  /** Name to display for the type stored on an item. */
+  const labelOf = (name: string) => typeStyle(all.value, name).label
 
   collection.followWorkspace()
 
@@ -118,6 +122,7 @@ export function useTaskTypes() {
     active,
     archived,
     configured,
+    labelOf,
     loaded,
     loading,
     error,

@@ -12,6 +12,7 @@ import {
 import Button from '@/components/ui/Button.vue'
 import { itemParam } from '@/lib/locations'
 import type { PaletteItem } from '@/lib/palette'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -20,6 +21,7 @@ const props = defineProps<{
   spaces: OrganizationSpace[]
   items: PaletteItem[]
 }>()
+const { labelOf, load: loadTypes } = useTaskTypes()
 const query = ref('')
 const listId = ref('')
 const type = ref('')
@@ -58,6 +60,7 @@ const navigationResults = computed(() => {
 
 async function search(value: string) {
   const q = value.trim()
+  if (q) void loadTypes()
   const current = ++requestVersion
   if (!q) {
     results.value = []
@@ -253,7 +256,7 @@ function fold(value: string) {
         >
           <span class="block text-sm font-medium">{{ result.item.title }}</span>
           <span class="block text-xs text-muted-foreground">
-            {{ result.item.type }} · {{ result.item.status }}
+            {{ labelOf(result.item.type) }} · {{ result.item.status }}
           </span>
           <span class="block text-xs text-muted-foreground">
             <template

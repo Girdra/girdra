@@ -3,6 +3,7 @@ import SelectField from '@/components/ds/SelectField.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Card from '@/components/ui/Card.vue'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 import { useLiveRefresh } from '@/composables/useLiveUpdates'
 import {
   api,
@@ -15,6 +16,7 @@ import {
 import { t } from '@/i18n'
 import { formatAmount, formatDate, formatNumber, formatPercent } from '@/i18n/format'
 
+const { labelOf, load: loadTypes } = useTaskTypes()
 const lists = ref<OrganizationList[]>([])
 const dashboards = ref<ProductivityDashboard[]>([])
 const model = ref<ProductivityDashboardReadModel>()
@@ -43,6 +45,8 @@ const numericFields = computed(() =>
       !listIds.value.some((id) => id.startsWith('system:') && field.id.startsWith(`${id}:`)),
   ),
 )
+/** Says why Sum and Average cannot be chosen. */
+const numericUnavailable = computed(() => listIds.value.length > 0 && !numericFields.value.length)
 const distributionFields = computed(() => [
   { id: 'status', name: t('common.status') },
   { id: 'type', name: t('common.type') },
@@ -98,6 +102,11 @@ async function loadFields() {
   if (!numericFields.value.some((field) => field.id === numericFieldId.value)) {
     numericFieldId.value = numericFields.value[0]?.id ?? ''
   }
+  // A choice that is no longer possible would stay checked and disabled.
+  if (!numericFields.value.length)
+    selectedWidgets.value = selectedWidgets.value.filter(
+      (kind) => !['sum', 'average'].includes(kind),
+    )
   if (!distributionFields.value.some((field) => field.id === distributionFieldId.value)) {
     distributionFieldId.value = 'status'
   }
@@ -146,17 +155,28 @@ function displayWidget(widget: ProductivityDashboardReadModel['widgets'][number]
   if (widget.kind === 'progress') return formatPercent((widget.progress ?? 0) / 100)
   if (widget.kind === 'deadline')
     return widget.dueAt ? formatDate(widget.dueAt) : t('calendarView.undated')
-  if (widget.kind === 'distribution')
+  if (widget.kind === 'distribution') {
+    const byType =
+      currentDashboard.value?.widgets.find((entry) => entry.id === widget.id)?.field === 'type'
     return (
       Object.entries(widget.byValue ?? {})
-        .map(([label, count]) => t('common.labelValue', { label, value: formatNumber(count) }))
+        .map(([value, count]) =>
+          t('common.labelValue', {
+            label: byType ? labelOf(value) : value,
+            value: formatNumber(count),
+          }),
+        )
         .join(' · ') || t('dashboard.noData')
     )
+  }
   if (widget.amount !== undefined) return formatAmount(BigInt(widget.amount))
   return formatNumber(widget.value ?? widget.count ?? 0, { maximumFractionDigits: 2 })
 }
 
-onMounted(load)
+onMounted(() => {
+  void loadTypes()
+  return load()
+})
 </script>
 
 <template>
@@ -210,7 +230,10 @@ onMounted(load)
               {{ list.name }}
             </label>
           </fieldset>
-          <fieldset class="space-y-2">
+          <fieldset
+            class="space-y-2"
+            :aria-describedby="numericUnavailable ? 'dashboard-numeric-hint' : undefined"
+          >
             <legend class="text-sm font-medium">{{ t('dashboard.widgets') }}</legend>
             <label
               v-for="choice in widgetChoices"
@@ -225,6 +248,13 @@ onMounted(load)
               />
               {{ choice.label }}
             </label>
+            <p
+              v-if="numericUnavailable"
+              id="dashboard-numeric-hint"
+              class="text-sm text-muted-foreground"
+            >
+              {{ t('dashboard.numericHint') }}
+            </p>
           </fieldset>
           <div class="grid gap-4 sm:grid-cols-2">
             <label

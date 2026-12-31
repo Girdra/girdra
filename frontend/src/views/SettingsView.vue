@@ -351,11 +351,6 @@ provideViewContext(settingsViewKey, {
 <template>
   <div class="mx-auto w-full max-w-6xl">
     <SettingsHeader />
-    <div class="mb-4 flex justify-end">
-      <Button variant="outline" @click="router.push('/settings/automations')">
-        {{ t('automation.title') }}
-      </Button>
-    </div>
     <InlineAlert
       v-if="remoteChanged"
       class="mb-4"

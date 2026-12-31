@@ -12,6 +12,7 @@ import {
 } from '@/lib/listViews'
 import { emptyListMessage } from '@/lib/sourceLinks'
 import { useAuth } from '@/composables/useAuth'
+import { useTaskTypes } from '@/composables/useTaskTypes'
 
 /** What the screen of a list computes from its items, its fields and the active view. */
 export function useListData(deps: {
@@ -35,6 +36,7 @@ export function useListData(deps: {
   const emptyMessage = computed(() => emptyListMessage())
   const listItems = computed(() => items.value[selectedListId.value] ?? [])
   const { assigneeId } = useAuth()
+  const { labelOf } = useTaskTypes()
   const closedStatuses = computed(() =>
     (activeList.value.statuses ?? [])
       .filter((status) => status.group === 'done' || status.group === 'closed')
@@ -90,6 +92,7 @@ export function useListData(deps: {
       statusOrder: statusNames.value,
       includeStatuses: readonlyList.value ? [] : statusNames.value,
       fields: liveFieldList.value,
+      typeLabel: labelOf,
     }),
   )
   const boardColumnList = computed(() => boardColumns(listStatuses.value, activeItems.value))

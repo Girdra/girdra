@@ -123,6 +123,29 @@ describe('ProductivityDashboardView', () => {
     )
   })
 
+  it('says why Sum and Average are disabled and drops them when they become impossible', async () => {
+    listOrganizationLists.mockResolvedValue([
+      { id: 'list-1', name: 'Purchases', domain: 'purchases' },
+      { id: 'list-2', name: 'Trips', domain: 'tasks' },
+    ])
+    listOrganizationFields.mockImplementation(async (id: string) =>
+      id === 'list-1'
+        ? [{ id: 'budget', listId: 'list-1', name: 'Budget', type: 'amount', version: 1 }]
+        : [],
+    )
+    const wrapper = mount(DashboardView)
+    await flushPromises()
+    expect(wrapper.find('#dashboard-numeric-hint').exists()).toBe(false)
+    await wrapper.get('input[value="sum"]').setValue(true)
+
+    await wrapper.get('input[value="list-2"]').setValue(true)
+    await flushPromises()
+    expect(wrapper.get('#dashboard-numeric-hint').text()).toContain('Sum and Average need')
+    expect(wrapper.find('fieldset[aria-describedby="dashboard-numeric-hint"]').exists()).toBe(true)
+    const sum = wrapper.get<HTMLInputElement>('input[value="sum"]').element
+    expect([sum.disabled, sum.checked]).toEqual([true, false])
+  })
+
   it('presents a sized loading error and lets the user retry', async () => {
     listOrganizationLists.mockRejectedValueOnce(new Error('offline'))
     const wrapper = mount(DashboardView)

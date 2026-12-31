@@ -10,7 +10,7 @@ import ItemActionsMenu from '@/components/menu/ItemActionsMenu.vue'
 import ItemContextMenu from '@/components/menu/ItemContextMenu.vue'
 import FieldCell from '@/components/views/lists/FieldCell.vue'
 import InlineDate from '@/components/views/lists/InlineDate.vue'
-import InlineText from '@/components/views/lists/InlineText.vue'
+import ItemTitle from '@/components/views/lists/ItemTitle.vue'
 import StatusSelect from '@/components/views/lists/StatusSelect.vue'
 import { useListContext } from '@/composables/useListContext'
 import type { OrganizationField, OrganizationItem } from '@/lib/api'
@@ -19,7 +19,7 @@ import { fieldIdOf, isFieldColumn } from '@/lib/customFields'
 import { itemDueAt, itemStatus, itemTitle, itemType } from '@/lib/listViews'
 import { sourceActionLabel, sourcePath, sourceUnavailableLabel } from '@/lib/sourceLinks'
 import { euros } from '@/lib/utils'
-import { ArrowDown, ArrowUp, ArrowUpDown, Plus } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ArrowUpDown, ListTree, Plus } from '@lucide/vue'
 import ShowMoreRows from '@/components/views/lists/ShowMoreRows.vue'
 import { renderWindow, useRenderLimits } from '@/lib/renderWindow'
 import { reportRendered } from '@/composables/useRenderedItems'
@@ -80,6 +80,7 @@ const {
   pickingDueId,
   endEdit,
   open,
+  hrefFor,
   rename,
   setStatus,
   setDueDay,
@@ -202,34 +203,45 @@ const hasPullRequestBadges = computed(() =>
                 @invalid="invalidField($event)"
               />
               <template v-else-if="column === 'title'">
-                <PublicIdCopy v-if="item.publicId" :public-id="item.publicId" />
-                <RouterLink
-                  v-if="sourcePath(item)"
-                  :to="sourcePath(item)!"
-                  class="text-fg-brand hover:underline"
-                  @click.stop
-                >
-                  {{ itemTitle(item) }}
-                </RouterLink>
-                <InlineText
-                  v-else
-                  :model-value="itemTitle(item)"
-                  :label="t('item.titleOf', { title: itemTitle(item) })"
-                  :readonly="!editable(item)"
-                  :start="renamingId === item.id"
-                  @done="endEdit"
-                  @save="(value) => rename(item, value)"
-                />
-                <span
-                  v-if="item.sourceRef && !sourcePath(item)"
-                  class="ds-caption ml-2 text-fg-tertiary"
-                  role="status"
-                >
-                  {{ sourceUnavailableLabel(item) }}
-                </span>
-                <span v-if="item.isParent" class="ds-caption ml-2 text-fg-tertiary">
-                  {{ t('board.hasSubitems') }}
-                </span>
+                <div class="flex min-w-0 items-center gap-2">
+                  <div class="min-w-0">
+                    <PublicIdCopy v-if="item.publicId" :public-id="item.publicId" />
+                    <RouterLink
+                      v-if="sourcePath(item)"
+                      :to="sourcePath(item)!"
+                      class="text-fg-brand hover:underline"
+                      @click.stop
+                    >
+                      {{ itemTitle(item) }}
+                    </RouterLink>
+                    <ItemTitle
+                      v-else
+                      :title="itemTitle(item)"
+                      :href="hrefFor(item)"
+                      :readonly="!editable(item)"
+                      :start="renamingId === item.id"
+                      @done="endEdit"
+                      @open="open(item)"
+                      @save="(value) => rename(item, value)"
+                    />
+                    <span
+                      v-if="item.sourceRef && !sourcePath(item)"
+                      class="ds-caption ml-2 text-fg-tertiary"
+                      role="status"
+                    >
+                      {{ sourceUnavailableLabel(item) }}
+                    </span>
+                  </div>
+                  <span
+                    v-if="item.isParent"
+                    role="img"
+                    class="shrink-0 text-ic-secondary"
+                    :aria-label="t('board.hasSubitems')"
+                    :title="t('board.hasSubitems')"
+                  >
+                    <ListTree class="size-4" aria-hidden="true" />
+                  </span>
+                </div>
                 <TagChips
                   v-if="tagsField && !tagsColumnVisible"
                   :tags="

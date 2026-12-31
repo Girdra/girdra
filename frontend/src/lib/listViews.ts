@@ -1055,6 +1055,8 @@ export type GroupOptions = {
   includeStatuses?: string[]
   /** Fields available for grouping by value. */
   fields?: OrganizationField[]
+  /** Name to display for a stored item type. */
+  typeLabel?: (type: string) => string
 }
 
 export function groupItems(
@@ -1099,7 +1101,9 @@ export function groupItems(
           ? raw || t('view.noPriority')
           : groupBy === 'dueAt' && raw
             ? formatDay(raw)
-            : raw || empty
+            : groupBy === 'type' && raw
+              ? (options.typeLabel?.(raw) ?? raw)
+              : raw || empty
     const group = groups.get(raw) ?? { key: raw, label, items: [] }
     group.items.push(item)
     groups.set(raw, group)
