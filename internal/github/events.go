@@ -48,6 +48,16 @@ type RecentWebhookEventRepository interface {
 	ListRecent(context.Context, string, string, string, int64) ([]WebhookEvent, error)
 }
 
+// LatestEventRepository reads the last delivery of each repository, keyed by
+// the requested repository name. The payload is not loaded.
+type LatestEventRepository interface {
+	LatestByRepository(
+		ctx context.Context,
+		owner, connectorID string,
+		repositories []string,
+	) (map[string]WebhookEvent, error)
+}
+
 type PermanentFailureEventRepository interface {
 	MarkPermanentlyFailed(context.Context, string, string, time.Time) error
 }

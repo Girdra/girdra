@@ -58,7 +58,10 @@ export const CONNECTOR_STATUS_LABEL: Record<ConnectorStatus, string> = {
   revoked: 'Révoqué',
 }
 
-const STATUS_DISPLAY: Record<ConnectorStatus | 'none', { kind: StatusKind; tone: Tone }> = {
+export const CONNECTOR_STATUS_DISPLAY: Record<
+  ConnectorStatus | 'none',
+  { kind: StatusKind; tone: Tone }
+> = {
   active: { kind: 'done', tone: 'green' },
   pending: { kind: 'todo', tone: 'amber' },
   error: { kind: 'blocked', tone: 'red' },
@@ -92,7 +95,7 @@ export function summarizeConnectors(
     count: own.length,
     status: key,
     label: status ? CONNECTOR_STATUS_LABEL[status] : 'Non configuré',
-    ...STATUS_DISPLAY[key],
+    ...CONNECTOR_STATUS_DISPLAY[key],
   }
 }
 

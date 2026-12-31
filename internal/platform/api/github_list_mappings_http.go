@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"girdra.dev/girdra/internal/connector"
 	"girdra.dev/girdra/internal/github"
@@ -47,6 +49,15 @@ type githubListMappingDTO struct {
 	WorkflowRuleError  string                     `json:"workflowRuleError,omitempty"`
 	Workflows          []githubWorkflowDTO        `json:"workflows"`
 	WorkflowRules      []githubWorkflowStatusRule `json:"workflowRules"`
+	LastEvent          *githubLastEventDTO        `json:"lastEvent,omitempty"`
+}
+
+// githubLastEventDTO is the last webhook delivery received for a repository.
+type githubLastEventDTO struct {
+	Event      string `json:"event"`
+	Status     string `json:"status"`
+	ReceivedAt string `json:"receivedAt"`
+	Error      string `json:"error,omitempty"`
 }
 
 type githubListStatusDTO struct {
@@ -78,7 +89,10 @@ type githubListMappingsInput struct {
 type githubListMappingsSaveInput struct {
 	ID   string `path:"id"`
 	Body struct {
-		Version        uint64                                `json:"version" minimum:"1"`
+		Version uint64 `json:"version" minimum:"1"`
+		// Repository limits the save to one repository; the stored settings of
+		// the others are kept untouched. Empty replaces every repository.
+		Repository     string                                `json:"repository,omitempty" required:"false"`
 		Mappings       map[string]string                     `json:"mappings"`
 		StatusMappings map[string]githubIssueStatusMapping   `json:"statusMappings" required:"false"`
 		WorkflowRules  map[string][]githubWorkflowStatusRule `json:"workflowRules" required:"false"`
@@ -161,9 +175,15 @@ func (h *Handler) listGitHubListMappings(
 		return nil, problem(err)
 	}
 
+	views, err := h.withLastGitHubEvents(ctx, owner, connection.ID,
+		mappingViews(mappings, statusMappings, workflowRules, workflows, lists, connection))
+	if err != nil {
+		return nil, problem(err)
+	}
+
 	output := &githubListMappingsOutput{}
 	output.Body.Version = connection.Version
-	output.Body.Mappings = mappingViews(mappings, statusMappings, workflowRules, workflows, lists, connection)
+	output.Body.Mappings = views
 	output.Body.Lists = listChoices(lists)
 
 	return output, nil
@@ -221,6 +241,23 @@ func (h *Handler) saveGitHubListMappings(
 	updatedStatusMappings := make(map[string]githubIssueStatusMapping, len(suppliedMappings))
 
 	updatedWorkflowRules := make(map[string][]githubWorkflowStatusRule, len(suppliedMappings))
+
+	if strings.TrimSpace(in.Body.Repository) != "" {
+		repository := normalizeGitHubRepository(in.Body.Repository)
+
+		mappings, err = otherGitHubListMappings(connection, repository, suppliedMappings)
+		if err != nil {
+			return nil, err
+		}
+
+		updatedStatusMappings, updatedWorkflowRules = maps.Clone(statusMappings), maps.Clone(workflowRules)
+
+		delete(updatedStatusMappings, repository)
+		delete(updatedWorkflowRules, repository)
+
+		suppliedMappings = map[string]string{repository: suppliedMappings[repository]}
+	}
+
 	for canonical, listID := range suppliedMappings {
 		if _, ok := allowed[canonical]; !ok {
 			return nil, huma.NewError(
@@ -311,12 +348,39 @@ func (h *Handler) saveGitHubListMappings(
 		return nil, problem(err)
 	}
 
+	views, err := h.withLastGitHubEvents(ctx, owner, value.ID,
+		mappingViews(mappings, statusMappings, updatedWorkflowRules, workflows, lists, value))
+	if err != nil {
+		return nil, problem(err)
+	}
+
 	output := &githubListMappingsOutput{}
 	output.Body.Version = value.Version
-	output.Body.Mappings = mappingViews(mappings, statusMappings, updatedWorkflowRules, workflows, lists, value)
+	output.Body.Mappings = views
 	output.Body.Lists = listChoices(lists)
 
 	return output, nil
+}
+
+// otherGitHubListMappings returns the stored lists without the only repository
+// being saved.
+func otherGitHubListMappings(
+	connection connector.Connector,
+	repository string,
+	supplied map[string]string,
+) (map[string]string, error) {
+	if _, ok := supplied[repository]; !ok {
+		return nil, huma.NewError(http.StatusBadRequest, "Le dépôt à enregistrer est absent du mapping GitHub.")
+	}
+
+	mappings, err := decodeGitHubListMappings(connection.Config[githubRepositoryListMappingsConfigKey])
+	if err != nil {
+		return nil, huma.NewError(http.StatusUnprocessableEntity, "Le mapping GitHub est invalide.")
+	}
+
+	delete(mappings, repository)
+
+	return mappings, nil
 }
 
 func validateGitHubRuleRepositoryKeys(
@@ -615,6 +679,40 @@ func mappingViews(
 	})
 
 	return result
+}
+
+// withLastGitHubEvents completes the rows from the local webhook journal,
+// without calling GitHub.
+func (h *Handler) withLastGitHubEvents(
+	ctx context.Context,
+	owner, connectorID string,
+	rows []githubListMappingDTO,
+) ([]githubListMappingDTO, error) {
+	events, ok := h.githubEvents.(github.LatestEventRepository)
+	if !ok {
+		return rows, nil
+	}
+
+	repositories := make([]string, 0, len(rows))
+	for _, row := range rows {
+		repositories = append(repositories, row.Repository)
+	}
+
+	latest, err := events.LatestByRepository(ctx, owner, connectorID, repositories)
+	if err != nil {
+		return nil, err
+	}
+
+	for index := range rows {
+		if event, found := latest[rows[index].Repository]; found {
+			rows[index].LastEvent = &githubLastEventDTO{
+				Event: event.Event, Status: string(event.Status), Error: event.LastError,
+				ReceivedAt: event.ReceivedAt.UTC().Format(time.RFC3339),
+			}
+		}
+	}
+
+	return rows, nil
 }
 
 func (h *Handler) githubWorkflowCatalogs(

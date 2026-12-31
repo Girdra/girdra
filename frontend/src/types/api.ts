@@ -362,6 +362,13 @@ export interface GitHubWorkflowStatusRule {
   sourceStatusIds: string[]
   targetStatusId: string
 }
+/** Dernier événement reçu de GitHub pour un dépôt ; `error` si son traitement a échoué. */
+export interface GitHubLastEvent {
+  event: string
+  status: string
+  receivedAt: string
+  error?: string
+}
 export interface GitHubListMapping {
   repository: string
   listId?: string
@@ -374,6 +381,7 @@ export interface GitHubListMapping {
   workflowRuleError?: string
   workflows: GitHubWorkflowOption[]
   workflowRules: GitHubWorkflowStatusRule[]
+  lastEvent?: GitHubLastEvent
 }
 export interface GitHubListChoice {
   id: string

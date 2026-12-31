@@ -475,6 +475,14 @@ func (d *Database) ensureIndexes(ctx context.Context) error {
 					{Key: "received_at", Value: 1},
 				},
 			},
+			{
+				Keys: bson.D{
+					{Key: "connector_ids", Value: 1},
+					{Key: "repository", Value: 1},
+					{Key: "received_at", Value: -1},
+				},
+				Options: options.Index().SetCollation(repositoryCollation()),
+			},
 		},
 		"github_issue_links":            githubIssueLinkIndexes(),
 		"github_pull_request_links":     githubPullRequestLinkIndexes(),

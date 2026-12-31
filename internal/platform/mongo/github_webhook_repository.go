@@ -272,6 +272,52 @@ func (r *GitHubWebhookRepository) ListRecent(
 	return values, nil
 }
 
+// repositoryCollation compares repository names like GitHub does, without case:
+// a delivery carries the display name, a connector the normalized one.
+func repositoryCollation() *options.Collation {
+	return &options.Collation{Locale: "en", Strength: 2}
+}
+
+// LatestByRepository runs one indexed read per repository: the cost does not
+// grow with the number of recorded deliveries.
+func (r *GitHubWebhookRepository) LatestByRepository(
+	ctx context.Context,
+	owner, connectorID string,
+	repositories []string,
+) (map[string]github.WebhookEvent, error) {
+	ctx, cancel := withTimeout(ctx)
+	defer cancel()
+
+	result := make(map[string]github.WebhookEvent, len(repositories))
+	for _, repository := range repositories {
+		var document githubWebhookEventDocument
+
+		err := r.collection.FindOne(ctx,
+			bson.M{
+				"connector_ids": connectorID,
+				"repository":    repository,
+				// Like the journal, deliveries recorded without an owner are kept.
+				"owner_id": bson.M{"$in": bson.A{owner, "", nil}},
+			},
+			options.FindOne().
+				SetSort(bson.D{{Key: "received_at", Value: -1}}).
+				SetProjection(bson.M{"payload": 0}).
+				SetCollation(repositoryCollation()),
+		).Decode(&document)
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			continue
+		}
+
+		if err != nil {
+			return nil, mapError(err)
+		}
+
+		result[repository] = githubWebhookEventFromDocument(document)
+	}
+
+	return result, nil
+}
+
 func githubWebhookEventFromDocument(document githubWebhookEventDocument) github.WebhookEvent {
 	return github.WebhookEvent{
 		OwnerID:        document.OwnerID,
@@ -290,4 +336,7 @@ func githubWebhookEventFromDocument(document githubWebhookEventDocument) github.
 	}
 }
 
-var _ github.ProcessingEventRepository = (*GitHubWebhookRepository)(nil)
+var (
+	_ github.ProcessingEventRepository = (*GitHubWebhookRepository)(nil)
+	_ github.LatestEventRepository     = (*GitHubWebhookRepository)(nil)
+)

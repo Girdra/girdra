@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { mockGitHub } from './support/github'
 import { baseItem, mockApp, type Item } from './support/lists'
 
 const items: Item[] = [
@@ -129,6 +130,16 @@ const SCREENS: Array<{
   { name: 'types de tâches', path: '/parametres/types', ready: 'Types de tâches' },
   { name: 'modèles d’items', path: '/parametres/modeles', ready: 'Modèles d’items' },
   { name: 'Inbox', path: '/notifications', ready: 'non lue' },
+  { name: 'dépôts GitHub', path: '/apps/github/connecteur', ready: 'acme/mobile' },
+  {
+    name: 'automatismes d’un dépôt GitHub',
+    path: '/apps/github/connecteur',
+    ready: 'acme/mobile',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Modifier acme/mobile' }).click()
+      await page.getByRole('dialog', { name: 'acme/mobile' }).waitFor()
+    },
+  },
 ]
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -143,6 +154,7 @@ for (const scheme of ['light', 'dark'] as const) {
           page,
           items.map((entry) => ({ ...entry })),
         )
+        if (screen.path.startsWith('/apps/github')) await mockGitHub(page)
         // vues enregistrées Calendrier et Cartes : elles n'existent pas parmi les vues natives
         await page.route('**/api/v1/saved-views', (route) =>
           route.fulfill({

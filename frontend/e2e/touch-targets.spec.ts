@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockGitHub } from './support/github'
 import { baseItem, mockApp, type Item } from './support/lists'
 
 const items: Item[] = [
@@ -59,6 +60,14 @@ const SCREENS: Array<{ name: string; path: string; open?: (page: Page) => Promis
   { name: 'modèles', path: '/parametres/modeles' },
   { name: 'Inbox', path: '/notifications' },
   {
+    name: 'automatismes d’un dépôt GitHub',
+    path: '/apps/github/connecteur',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Modifier acme/mobile' }).click()
+      await page.getByRole('dialog', { name: 'acme/mobile' }).waitFor()
+    },
+  },
+  {
     name: 'panneau d’un élément',
     path: '/listes?listId=list-1',
     open: async (page) => {
@@ -86,6 +95,7 @@ test.describe('cibles tactiles', { tag: '@mobile' }, () => {
         page,
         items.map((entry) => ({ ...entry })),
       )
+      if (screen.path.startsWith('/apps/github')) await mockGitHub(page)
       await page.goto(screen.path)
       await page.waitForLoadState('networkidle')
       await screen.open?.(page)

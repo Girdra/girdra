@@ -1496,6 +1496,8 @@ export const api = {
     connectorId: string,
     body: {
       version: number
+      /** Seul dépôt à modifier : les réglages des autres sont conservés tels quels. */
+      repository?: string
       mappings: Record<string, string>
       statusMappings: Record<string, { open: string; closed: string }>
       workflowRules: Record<string, import('@/types/api').GitHubWorkflowStatusRule[]>
