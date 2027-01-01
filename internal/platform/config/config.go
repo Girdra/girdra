@@ -39,6 +39,8 @@ type Config struct {
 	// MetricsEnabled serves the Prometheus metrics on MetricsPort, never on Port.
 	MetricsEnabled bool
 	MetricsPort    string
+	// ImportURLHosts are the host names girdra_import_list may download a bundle from. Empty disables it.
+	ImportURLHosts []string
 }
 
 type bootstrapConfig struct {
@@ -59,6 +61,7 @@ type bootstrapConfig struct {
 	Version              string `yaml:"APP_VERSION"`
 	MetricsEnabled       string `yaml:"METRICS_ENABLED"`
 	MetricsPort          string `yaml:"METRICS_PORT"`
+	ImportURLHosts       string `yaml:"IMPORT_URL_HOSTS"`
 }
 
 var bootstrapKeys = []string{
@@ -78,6 +81,7 @@ var bootstrapKeys = []string{
 	"APP_VERSION",
 	"METRICS_ENABLED",
 	"METRICS_PORT",
+	"IMPORT_URL_HOSTS",
 }
 
 func Load() (Config, error) {
@@ -226,6 +230,7 @@ func LoadFrom(
 		Version:           raw.Version,
 		MetricsEnabled:    metricsEnabled,
 		MetricsPort:       metricsPort,
+		ImportURLHosts:    splitHosts(raw.ImportURLHosts),
 	}
 	switch cfg.Environment {
 	case "development", "test", "production":
@@ -382,3 +387,15 @@ func contains(values []string, target string) bool {
 }
 
 func (c Config) Production() bool { return c.Environment == "production" }
+
+func splitHosts(value string) []string {
+	var hosts []string
+
+	for _, host := range strings.Split(value, ",") {
+		if host = strings.ToLower(strings.TrimSpace(host)); host != "" {
+			hosts = append(hosts, host)
+		}
+	}
+
+	return hosts
+}

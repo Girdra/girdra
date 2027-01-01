@@ -46,6 +46,7 @@ services:
     image: ${GIRDRA_API_IMAGE:-ghcr.io/nyeko-itl/girdra-api}:${GIRDRA_VERSION:?GIRDRA_VERSION must be set}
     environment:
       APP_ENV: production
+      IMPORT_URL_HOSTS: ${GIRDRA_IMPORT_URL_HOSTS:-}
       ALLOW_INSECURE_HTTP: "false"
       MONGO_HOST: mongo
       MONGO_DATABASE: girdra
