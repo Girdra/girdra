@@ -9,5 +9,5 @@ export function versionsDiffer(front: string, api: string | null): boolean {
 /** Source code of the running version, offered to every user as section 13 of the AGPL requires. */
 export function sourceUrl(version: string): string {
   const commit = version.split('+')[1]
-  return `https://github.com/NyeKo-ItL/girdra${commit ? `/tree/${commit}` : ''}`
+  return `https://github.com/Girdra/girdra${commit ? `/tree/${commit}` : ''}`
 }

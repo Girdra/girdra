@@ -10,7 +10,7 @@ test('answers the Go tools for the module and its packages', async () => {
     assert.equal(response.status, 200)
     assert.match(
       await response.text(),
-      /<meta name="go-import" content="girdra\.dev\/girdra git https:\/\/github\.com\/NyeKo-ItL\/girdra">/,
+      /<meta name="go-import" content="girdra\.dev\/girdra git https:\/\/github\.com\/Girdra\/girdra">/,
     )
   }
 })
@@ -18,7 +18,7 @@ test('answers the Go tools for the module and its packages', async () => {
 test('sends browsers to the repository', async () => {
   const response = await get('https://girdra.dev/girdra/cmd/api')
   assert.equal(response.status, 302)
-  assert.equal(response.headers.get('location'), 'https://github.com/NyeKo-ItL/girdra')
+  assert.equal(response.headers.get('location'), 'https://github.com/Girdra/girdra')
 })
 
 test('redirects to HTTPS and to the bare domain, on a fixed host', async () => {

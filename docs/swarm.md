@@ -127,7 +127,7 @@ Swarm installation.
 | `GIRDRA_TRAEFIK_CERT_RESOLVER` | `acme` | Certificate resolver of Traefik. |
 | `GIRDRA_PAGE_MIDDLEWARES` | empty | Middlewares of the pages, such as a maintenance page. |
 | `GIRDRA_API_MIDDLEWARES` | empty | Middlewares of `/api/`, `/mcp`, `/oauth/` and `/.well-known/`. |
-| `GIRDRA_API_IMAGE`, `GIRDRA_WEB_IMAGE` | `ghcr.io/nyeko-itl/girdra-api`, `…/girdra-web` | Image names without a version. |
+| `GIRDRA_API_IMAGE`, `GIRDRA_WEB_IMAGE` | `ghcr.io/girdra/girdra-api`, `…/girdra-web` | Image names without a version. |
 
 The pages and the routes of the API have two routers on the same service. A middleware that replaces a `502` to `504`
 answer with a page suits the pages, not the API: its clients expect the JSON error.

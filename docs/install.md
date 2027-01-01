@@ -53,7 +53,7 @@ Nothing is required. To change a value, write it in a file named `.env` next to 
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `GIRDRA_VERSION` | version of this `compose.yaml` | Version of the `api` and `web` images. |
-| `GIRDRA_API_IMAGE`, `GIRDRA_WEB_IMAGE` | `ghcr.io/nyeko-itl/girdra-api`, `…/girdra-web` | Image names without a version, for a mirror or your own build. |
+| `GIRDRA_API_IMAGE`, `GIRDRA_WEB_IMAGE` | `ghcr.io/girdra/girdra-api`, `…/girdra-web` | Image names without a version, for a mirror or your own build. |
 | `GIRDRA_LISTEN` | `127.0.0.1:8080` | Address and port of Girdra on the host. |
 | `GIRDRA_DOMAIN` | empty | Domain name of the [Caddy profile](#https-with-caddy). |
 | `GIRDRA_PROXY_NETWORK` | `172.30.80` | First three numbers of the network of Caddy. Change it when Docker reports an overlap. |

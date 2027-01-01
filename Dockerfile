@@ -18,7 +18,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 FROM gcr.io/distroless/static-debian13:nonroot
 LABEL org.opencontainers.image.title="Girdra API" \
       org.opencontainers.image.licenses="AGPL-3.0" \
-      org.opencontainers.image.source="https://github.com/NyeKo-ItL/girdra"
+      org.opencontainers.image.source="https://github.com/Girdra/girdra"
 # Version and commit, such as 1.2.3+1a2b3c4d5e6f: exposed by /health and shown in the interface.
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}

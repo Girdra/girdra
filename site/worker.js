@@ -2,7 +2,7 @@
 // The Go tools read the go-import tag to find the repository of girdra.dev/girdra. Moving the
 // repository only means changing REPOSITORY: the module path stays the same.
 const MODULE = 'girdra.dev/girdra'
-const REPOSITORY = 'https://github.com/NyeKo-ItL/girdra'
+const REPOSITORY = 'https://github.com/Girdra/girdra'
 
 const HEADERS = {
   'content-type': 'text/html; charset=utf-8',

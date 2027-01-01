@@ -88,7 +88,7 @@ describe('ProfileDrawer', () => {
     const wrapper = mountDrawer()
     await flushPromises()
     const link = document.body.querySelector<HTMLAnchorElement>('[data-testid="source-code"]')!
-    expect(link.href).toBe('https://github.com/NyeKo-ItL/girdra/tree/1a2b3c4d5e6f')
+    expect(link.href).toBe('https://github.com/Girdra/girdra/tree/1a2b3c4d5e6f')
     wrapper.unmount()
   })
 

@@ -4,7 +4,7 @@
 
 Do not open a public issue for a security problem. Use GitHub's private report instead:
 **Security → Report a vulnerability** on the repository, or
-<https://github.com/NyeKo-ItL/girdra/security/advisories/new>.
+<https://github.com/Girdra/girdra/security/advisories/new>.
 
 Please include:
 

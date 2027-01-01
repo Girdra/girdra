@@ -107,7 +107,7 @@ beforeEach(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   registry = `127.0.0.1:${server.address().port}`
   const version = /GIRDRA_VERSION:-([^}]+)/.exec(readFileSync(join(checkout, 'compose.yaml'), 'utf8'))[1]
-  reference = (name) => `${registry}/nyeko-itl/girdra-${name}:${version}`
+  reference = (name) => `${registry}/girdra/girdra-${name}:${version}`
 })
 
 afterEach(() => {

@@ -43,7 +43,7 @@ services:
         delay: 5s
 
   api:
-    image: ${GIRDRA_API_IMAGE:-ghcr.io/nyeko-itl/girdra-api}:${GIRDRA_VERSION:?GIRDRA_VERSION must be set}
+    image: ${GIRDRA_API_IMAGE:-ghcr.io/girdra/girdra-api}:${GIRDRA_VERSION:?GIRDRA_VERSION must be set}
     environment:
       APP_ENV: production
       IMPORT_URL_HOSTS: ${GIRDRA_IMPORT_URL_HOSTS:-}
@@ -78,7 +78,7 @@ services:
         delay: 5s
 
   web:
-    image: ${GIRDRA_WEB_IMAGE:-ghcr.io/nyeko-itl/girdra-web}:${GIRDRA_VERSION:?GIRDRA_VERSION must be set}
+    image: ${GIRDRA_WEB_IMAGE:-ghcr.io/girdra/girdra-web}:${GIRDRA_VERSION:?GIRDRA_VERSION must be set}
     environment:
       APP_ENV: production
       # The full name of the service: the short name `api` can also resolve to another stack's service on `edge`.

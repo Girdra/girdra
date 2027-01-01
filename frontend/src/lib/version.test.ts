@@ -15,8 +15,8 @@ describe('version', () => {
   })
   it('leads to the source of the published commit, or to the repository when the commit is unknown', () => {
     expect(sourceUrl('1.2.3+1a2b3c4d5e6f')).toBe(
-      'https://github.com/NyeKo-ItL/girdra/tree/1a2b3c4d5e6f',
+      'https://github.com/Girdra/girdra/tree/1a2b3c4d5e6f',
     )
-    expect(sourceUrl('dev')).toBe('https://github.com/NyeKo-ItL/girdra')
+    expect(sourceUrl('dev')).toBe('https://github.com/Girdra/girdra')
   })
 })

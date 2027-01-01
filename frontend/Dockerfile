@@ -17,7 +17,7 @@ RUN pnpm build
 FROM nginx:1.31.0
 LABEL org.opencontainers.image.title="Girdra web" \
       org.opencontainers.image.licenses="AGPL-3.0" \
-      org.opencontainers.image.source="https://github.com/NyeKo-ItL/girdra"
+      org.opencontainers.image.source="https://github.com/Girdra/girdra"
 # Update the packages of the distribution before privileges are reduced.
 RUN apt-get update \
     && apt-get upgrade -y \
