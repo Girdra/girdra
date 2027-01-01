@@ -153,10 +153,16 @@ describe('GitHubConnectorView', () => {
       { id: 6, login: 'other' },
       { id: 7, login: 'acme' },
     ])
-    mocks.api.githubConnectorRepositories.mockResolvedValue([
-      { id: 1, nodeId: 'R1', fullName: 'acme/api', private: true },
-      { id: 2, nodeId: 'R2', fullName: 'acme/new', private: false },
-    ])
+    mocks.api.githubConnectorRepositories.mockImplementation((_id: string, installation: number) =>
+      Promise.resolve(
+        installation === 7
+          ? [
+              { id: 1, nodeId: 'R1', fullName: 'acme/api', private: true },
+              { id: 2, nodeId: 'R2', fullName: 'acme/new', private: false },
+            ]
+          : [{ id: 3, nodeId: 'R3', fullName: 'other/tools', private: false }],
+      ),
+    )
     mocks.api.configureGitHubConnector.mockResolvedValue(value)
     await mountView()
     await wrapper
@@ -164,6 +170,8 @@ describe('GitHubConnectorView', () => {
       .find((item) => item.text() === 'Choose the repositories')!
       .trigger('click')
     await flushPromises()
+    // Every installation is read: the selection spans all of them.
+    expect(mocks.api.githubConnectorRepositories).toHaveBeenCalledWith('c1', 6)
     expect(mocks.api.githubConnectorRepositories).toHaveBeenCalledWith('c1', 7)
     // A repository that became unreachable is announced before it is removed.
     expect(document.body.textContent).toMatch(
@@ -171,13 +179,16 @@ describe('GitHubConnectorView', () => {
     )
 
     document.body.querySelector<HTMLElement>('[role="checkbox"][aria-label="acme/new"]')!.click()
+    document.body.querySelector<HTMLElement>('[role="checkbox"][aria-label="other/tools"]')!.click()
     await flushPromises()
     document.body.querySelector<HTMLElement>('[role="dialog"] button[type="submit"]')!.click()
     await flushPromises()
     expect(mocks.api.configureGitHubConnector).toHaveBeenCalledWith('c1', {
       version: 1,
-      installationId: 7,
-      repositories: ['acme/api', 'acme/new'],
+      installations: [
+        { installationId: 6, repositories: ['other/tools'] },
+        { installationId: 7, repositories: ['acme/api', 'acme/new'] },
+      ],
     })
   })
 

@@ -263,8 +263,15 @@ func (h *Handler) githubCallback(c *gin.Context) {
 	// as the installation is still reachable with the new authorization.
 	reconnected := githubReconnectionKeepsConfiguration(connection, user.Login, installations)
 	if reconnected {
+		for key, value := range connection.Config {
+			if connector.IsGitHubInstallationFlag(key) {
+				config[key] = value
+			}
+		}
+
 		config["installationId"] = connection.Config["installationId"]
 		config["repositories"] = connection.Config["repositories"]
+		config["repositoryInstallations"] = connection.Config["repositoryInstallations"]
 		status = connection.Status
 	}
 
@@ -315,13 +322,24 @@ func githubReconnectionKeepsConfiguration(
 		return false
 	}
 
+	// Every installation that the connector serves must still be visible.
+	visible := make(map[string]bool, len(installations))
 	for _, installation := range installations {
-		if strconv.FormatInt(installation.ID, 10) == installationID {
-			return true
+		visible[strconv.FormatInt(installation.ID, 10)] = true
+	}
+
+	if !visible[installationID] {
+		return false
+	}
+
+	for key, value := range connection.Config {
+		if connector.IsGitHubInstallationFlag(key) && value == "1" &&
+			!visible[strings.TrimPrefix(key, "installation_")] {
+			return false
 		}
 	}
 
-	return false
+	return true
 }
 
 func clearGitHubOAuthCookie(c *gin.Context) {

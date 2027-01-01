@@ -1491,7 +1491,10 @@ export const api = {
     ),
   configureGitHubConnector: (
     connectorId: string,
-    body: { version: number; installationId: number; repositories: string[] },
+    body: {
+      version: number
+      installations: { installationId: number; repositories: string[] }[]
+    },
   ) =>
     request<Connector>(
       `/v1/connectors/${encodeURIComponent(connectorId)}/github/configure`,

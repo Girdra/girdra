@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -333,7 +334,7 @@ func (h *Handler) githubLinkContext(
 		return productivity.Item{}, connector.Connector{}, "", connector.ErrInvalid
 	}
 
-	installationID, err := strconv.ParseInt(connection.Config["installationId"], 10, 64)
+	installationID, err := githubRepositoryInstallationID(connection, repository)
 	if err != nil || installationID < 1 {
 		return productivity.Item{}, connector.Connector{}, "", connector.ErrInvalid
 	}
@@ -378,3 +379,20 @@ func githubLinkProblem(err error) error {
 }
 
 func nowUTC() time.Time { return time.Now().UTC() }
+
+// githubRepositoryInstallationID is the installation that serves a repository of the connector: the one
+// recorded for it, or the only installation of a connector chosen before several were supported.
+func githubRepositoryInstallationID(connection connector.Connector, repository string) (int64, error) {
+	var byRepository map[string]int64
+	if raw := strings.TrimSpace(connection.Config["repositoryInstallations"]); raw != "" {
+		if err := json.Unmarshal([]byte(raw), &byRepository); err != nil {
+			return 0, err
+		}
+	}
+
+	if id, ok := byRepository[strings.ToLower(strings.TrimSpace(repository))]; ok {
+		return id, nil
+	}
+
+	return strconv.ParseInt(connection.Config["installationId"], 10, 64)
+}
