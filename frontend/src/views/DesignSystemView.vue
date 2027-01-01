@@ -3,6 +3,11 @@ import { ref } from 'vue'
 import { Bug, ListTodo, Rocket } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import Badge from '@/components/ui/Badge.vue'
+import Input from '@/components/ui/Input.vue'
+import FilterChip from '@/components/ds/FilterChip.vue'
+import ListRow from '@/components/ds/ListRow.vue'
+import PageHeader from '@/components/ds/PageHeader.vue'
 import AvatarStack from '@/components/ds/AvatarStack.vue'
 import CountBadge from '@/components/ds/CountBadge.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
@@ -27,6 +32,22 @@ const people = ['Ada Lovelace', 'Alan Turing', 'Grace Hopper', 'Linus Torvalds']
 const toast = useToast()
 const editing = ref(false)
 const title = ref('Attic insulation')
+const chip = ref('all')
+const query = ref('')
+const SURFACES = [
+  ['bg-app', 'App'],
+  ['bg-sidebar', 'Sidebar'],
+  ['bg-subtle', 'Subtle'],
+  ['bg-hover', 'Hover'],
+  ['bg-selected', 'Selected'],
+  ['bg-brand', 'Brand'],
+] as const
+const TEXTS = [
+  ['text-foreground', 'Primary'],
+  ['text-fg-secondary', 'Secondary'],
+  ['text-fg-tertiary', 'Tertiary'],
+  ['text-fg-brand', 'Brand'],
+] as const
 </script>
 
 <template>
@@ -37,6 +58,100 @@ const title = ref('Attic insulation')
         Business components — light and dark through the theme.
       </p>
     </header>
+
+    <section class="grid gap-4" aria-labelledby="ds-charter">
+      <h2 id="ds-charter" class="ds-heading">Charter</h2>
+      <p class="ds-body-sm max-w-2xl text-fg-secondary">
+        Sober, lean, dense and monochrome. Near-black and white surfaces, hairline borders, no
+        accent colour: the primary action is the inverse of the page. Colour is kept for status. See
+        <code class="font-mono">docs/design.md</code>.
+      </p>
+      <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <div v-for="[cls, name] in SURFACES" :key="cls" class="grid gap-1">
+          <div :class="['h-12 rounded-md border', cls]" />
+          <span class="ds-caption text-fg-secondary">{{ name }}</span>
+        </div>
+      </div>
+      <div class="grid gap-1 rounded-lg border p-4">
+        <p class="ds-display">Display 28</p>
+        <p class="ds-title-lg">Title 22</p>
+        <p class="ds-title-md">Title 18</p>
+        <p class="ds-heading">Heading 15</p>
+        <p class="ds-body">Body 14: the default text of the interface.</p>
+        <p class="ds-body-sm text-fg-secondary">Body small 13: rows, properties, secondary text.</p>
+        <p class="ds-caption text-fg-tertiary">
+          Caption 12 · <span class="font-mono">GIR-42</span>
+        </p>
+        <p class="ds-overline text-fg-tertiary">Overline 11</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <span v-for="[cls, name] in TEXTS" :key="cls" :class="['ds-body-sm', cls]">{{ name }}</span>
+        <span class="ds-caption rounded-sm border px-2 py-1">radius 4</span>
+        <span class="ds-caption rounded-md border px-2 py-1">radius 6</span>
+        <span class="ds-caption rounded-lg border px-2 py-1">radius 8</span>
+        <span class="ds-caption rounded-lg border bg-raised px-2 py-1 shadow-md"
+          >floating layer</span
+        >
+      </div>
+    </section>
+
+    <section class="grid gap-3" aria-labelledby="ds-base">
+      <h2 id="ds-base" class="ds-heading">Buttons, fields, badges, filters</h2>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button>Primary</Button>
+        <Button variant="outline">Outline</Button>
+        <Button variant="ghost">Ghost</Button>
+        <Button variant="danger">Delete</Button>
+        <Button size="sm">Small</Button>
+        <Button size="sm" variant="outline">Small outline</Button>
+        <Button disabled>Disabled</Button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Input v-model="query" placeholder="Search…" class="max-w-xs" />
+        <Badge>Default</Badge>
+        <Badge variant="outline">Outline</Badge>
+        <Badge variant="success">Success</Badge>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        <FilterChip
+          v-for="value in ['all', 'planned', 'in-progress', 'shipped']"
+          :key="value"
+          :pressed="chip === value"
+          @click="chip = value"
+          >{{ value }}</FilterChip
+        >
+      </div>
+      <PageHeader
+        class="mt-2"
+        title="Roadmap"
+        description="What is planned, in progress and shipped."
+      >
+        <Button size="sm" variant="outline">Subscribe</Button>
+      </PageHeader>
+      <ul class="overflow-hidden rounded-lg border">
+        <ListRow>
+          <template #leading><StatusIcon kind="doing" tone="pink" decorative /></template>
+          Export a list as CSV
+          <template #trailing
+            ><span class="ds-caption font-mono text-fg-tertiary">GIR-12</span><Kbd>E</Kbd></template
+          >
+        </ListRow>
+        <ListRow>
+          <template #leading><StatusIcon kind="todo" tone="slate" decorative /></template>
+          Keyboard shortcuts for every view
+          <template #trailing
+            ><span class="ds-caption font-mono text-fg-tertiary">GIR-13</span></template
+          >
+        </ListRow>
+        <ListRow>
+          <template #leading><StatusIcon kind="done" tone="green" decorative /></template>
+          Self-hosted install in two commands
+          <template #trailing
+            ><span class="ds-caption font-mono text-fg-tertiary">GIR-9</span></template
+          >
+        </ListRow>
+      </ul>
+    </section>
 
     <section class="grid gap-3" aria-labelledby="ds-types">
       <h2 id="ds-types" class="ds-heading">Types and statuses</h2>

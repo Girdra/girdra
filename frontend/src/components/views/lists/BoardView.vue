@@ -26,7 +26,7 @@ import { fieldIdOf, isFieldColumn } from '@/lib/customFields'
 import type { MenuEntry } from '@/lib/itemMenu'
 import { itemDueAt, itemTitle, itemType } from '@/lib/listViews'
 import { statusKind } from '@/lib/statusKind'
-import { SOFT_TONE, toneOf } from '@/lib/tones'
+import { toneOf } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n'
 
@@ -207,7 +207,7 @@ useFlip(root)
             :class="
               cn(
                 'inline-flex h-6 min-w-0 items-center gap-1.5 rounded-md px-2 text-[0.6875rem] font-semibold tracking-wide uppercase',
-                SOFT_TONE[toneOf(col.color) ?? 'slate'],
+                'text-fg-secondary',
               )
             "
           >

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'default' | 'outline' | 'ghost' | 'danger'
+    variant?: 'default' | 'outline' | 'ghost' | 'danger' | 'secondary'
     size?: 'default' | 'sm' | 'icon'
     class?: string
     type?: 'button' | 'submit'
@@ -15,15 +15,16 @@ const variants = {
   default: 'default',
   outline: 'outline',
   ghost: 'ghost',
+  secondary: 'secondary',
   danger: 'destructive',
 } as const
-const sizes = { default: 'h-10 px-4', sm: 'h-8 px-3 text-xs', icon: 'size-10 p-0' } as const
+const sizes = { default: 'h-9 px-3.5', sm: 'h-7 px-2.5 text-xs', icon: 'size-9 p-0' } as const
 </script>
 <template>
   <BaseButton
     :type="type"
     :variant="variants[variant]"
-    :class="cn('gap-2 rounded-lg', sizes[size], props.class)"
+    :class="cn('gap-2 rounded-md', sizes[size], props.class)"
   >
     <slot />
   </BaseButton>

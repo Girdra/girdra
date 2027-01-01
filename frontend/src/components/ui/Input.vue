@@ -28,7 +28,7 @@ defineExpose({
     :placeholder="placeholder"
     :required="required"
     :min="min"
-    :class="cn('h-10 rounded-lg bg-background px-3 py-2 text-base md:text-sm', $props.class)"
+    :class="cn('h-9 rounded-md bg-background px-3 py-2 text-base md:text-sm', $props.class)"
     @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
   />
 </template>
