@@ -13,10 +13,10 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/attachment"
-	"girdra.dev/girdra/internal/document"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/platform/disk"
+	"go.girdra.dev/girdra/internal/attachment"
+	"go.girdra.dev/girdra/internal/document"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/platform/disk"
 )
 
 type diskAttachmentRepository struct {

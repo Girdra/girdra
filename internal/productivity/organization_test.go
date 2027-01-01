@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 func TestOrganizationListRequiresExplicitSharingMembers(t *testing.T) {

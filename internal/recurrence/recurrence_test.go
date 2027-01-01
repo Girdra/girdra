@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 func TestDailyIntervalUTC(t *testing.T) {

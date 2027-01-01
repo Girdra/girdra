@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type productivityListIn struct {

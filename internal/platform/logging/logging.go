@@ -14,9 +14,9 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 func NewLogger(lc fx.Lifecycle, cfg config.Config) (*zap.Logger, error) {

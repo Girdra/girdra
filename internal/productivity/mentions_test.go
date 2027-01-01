@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 func TestCommentMentionsAreReadByID(t *testing.T) {

@@ -10,17 +10,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"girdra.dev/girdra/internal/credentialgrant"
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/notification"
-	"girdra.dev/girdra/internal/oidcclient"
-	"girdra.dev/girdra/internal/oidcprovider"
-	"girdra.dev/girdra/internal/platform/auth"
-	"girdra.dev/girdra/internal/platform/httpproblem"
-	platformmcp "girdra.dev/girdra/internal/platform/mcp"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/credentialgrant"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/oidcprovider"
+	"go.girdra.dev/girdra/internal/platform/auth"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
+	platformmcp "go.girdra.dev/girdra/internal/platform/mcp"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 type Handler struct {

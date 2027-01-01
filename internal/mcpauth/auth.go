@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/settings"
-	"girdra.dev/girdra/internal/technical"
 	"github.com/NyeKo-ItL/jwt"
+	"go.girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/technical"
 )
 
 const (

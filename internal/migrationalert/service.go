@@ -9,13 +9,13 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/job"
-	"girdra.dev/girdra/internal/mailer"
-	"girdra.dev/girdra/internal/mailqueue"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/migrations"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/job"
+	"go.girdra.dev/girdra/internal/mailer"
+	"go.girdra.dev/girdra/internal/mailqueue"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/migrations"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 const JobKind = "migration.failure.email"

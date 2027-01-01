@@ -9,9 +9,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/message"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/message"
+	platformgithub "go.girdra.dev/girdra/internal/platform/github"
 )
 
 type githubAppGrantInput struct {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 // PlanImportedItems checks source identities and orders parents before children.

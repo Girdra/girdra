@@ -3,7 +3,7 @@ package mongo
 import (
 	"time"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type savedViewDTO struct {

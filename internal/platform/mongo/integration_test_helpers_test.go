@@ -10,7 +10,7 @@ import (
 	"testing"
 	"uuid"
 
-	"girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/platform/config"
 )
 
 const mongoIntegrationURIKey = "GIRDRA_MONGO_INTEGRATION_URI"

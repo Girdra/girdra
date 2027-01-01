@@ -11,14 +11,14 @@ import (
 	"errors"
 	"strconv"
 
-	"girdra.dev/girdra/internal/access"
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/household"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/notification"
-	"girdra.dev/girdra/internal/ownerscope"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/access"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // Members reads the members of the household of the context's owner.

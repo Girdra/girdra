@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 var (

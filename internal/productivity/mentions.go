@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"slices"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // A mention is written in a comment's Markdown as `@[Name](member:ID)`: the

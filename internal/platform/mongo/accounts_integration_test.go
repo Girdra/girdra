@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/account"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/account"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/settings"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

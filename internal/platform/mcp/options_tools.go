@@ -3,8 +3,8 @@ package mcp
 import (
 	"context"
 
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/option"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/option"
 )
 
 type listOptionsIn struct {

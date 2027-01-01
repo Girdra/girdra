@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/oidcprovider"
 	"github.com/NyeKo-ItL/jwt"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/oidcprovider"
 )
 
 type fixedOIDCSigningKeyStore struct {

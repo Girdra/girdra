@@ -3,7 +3,7 @@ package api
 import (
 	"context"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type dashboardCreateInput struct {

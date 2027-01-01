@@ -4,9 +4,9 @@ import (
 	"os"
 	"testing"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/listtransfer"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/listtransfer"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func TestImportHouseListKeepsPublicIDsAndHierarchy(t *testing.T) {

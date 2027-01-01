@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"girdra.dev/girdra/internal/access"
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/access"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 type organizationItemCompleteInput struct {

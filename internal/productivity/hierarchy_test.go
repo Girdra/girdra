@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 // hierarchyMemory adds the space and folder ports to the in-memory organization store.

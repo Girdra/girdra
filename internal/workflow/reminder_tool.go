@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/notification"
 )
 
 // InboxEventNotifier is the narrow Inbox capability used by the reminder tool.

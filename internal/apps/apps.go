@@ -13,8 +13,8 @@ import (
 	"slices"
 	"strings"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // MaxPinned bounds the rail so it stays usable on small screens.

@@ -3,9 +3,9 @@ package mongo
 import (
 	"context"
 
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/job"
-	"girdra.dev/girdra/internal/mailqueue"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/job"
+	"go.girdra.dev/girdra/internal/mailqueue"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

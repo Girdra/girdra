@@ -6,8 +6,8 @@ import (
 	"strings"
 	"uuid"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // ConfigurationService owns the versioned task types and item templates.

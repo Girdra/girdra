@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/platform/auth"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/platform/auth"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/settings"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 )

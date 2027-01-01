@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"girdra.dev/girdra/internal/platform/config"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/platform/config"
 )
 
 const (

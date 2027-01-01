@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"time"
 
-	"girdra.dev/girdra/internal/settings"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 const (

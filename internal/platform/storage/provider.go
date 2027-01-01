@@ -9,13 +9,13 @@ import (
 
 	"go.uber.org/zap"
 
-	"girdra.dev/girdra/internal/attachment"
-	"girdra.dev/girdra/internal/document"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/disk"
-	"girdra.dev/girdra/internal/platform/s3"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/attachment"
+	"go.girdra.dev/girdra/internal/document"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/disk"
+	"go.girdra.dev/girdra/internal/platform/s3"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 const probeTimeout = 10 * time.Second

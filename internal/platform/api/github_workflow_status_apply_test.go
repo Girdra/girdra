@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func TestSuccessfulWorkflowPromotionMovesOnlyLinkedItemsFromConfiguredStatuses(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/notification"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 )

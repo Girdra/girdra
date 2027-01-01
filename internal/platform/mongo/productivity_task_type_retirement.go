@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/workflow"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )

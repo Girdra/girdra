@@ -8,8 +8,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 type GitHubSyncErrorRepository struct{ collection *mongo.Collection }

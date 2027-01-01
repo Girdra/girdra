@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/option"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/option"
 )
 
 type optionBody struct {

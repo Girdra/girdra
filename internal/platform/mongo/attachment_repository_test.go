@@ -3,7 +3,7 @@ package mongo
 import (
 	"testing"
 
-	"girdra.dev/girdra/internal/attachment"
+	"go.girdra.dev/girdra/internal/attachment"
 )
 
 func TestAttachmentOwnerFilterScopesGenericItemsByItemID(t *testing.T) {

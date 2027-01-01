@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"girdra.dev/girdra/internal/account"
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/account"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 // Repository is an account.Repository in memory.

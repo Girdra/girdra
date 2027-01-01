@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/settings"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/settings"
 	"go.uber.org/zap"
 )
 

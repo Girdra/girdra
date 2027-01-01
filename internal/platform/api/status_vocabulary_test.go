@@ -5,7 +5,7 @@ package api
 import (
 	"testing"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func TestGitHubClosingDoesNotDependOnStatusNames(t *testing.T) {

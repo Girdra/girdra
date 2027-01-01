@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/mcpauth"
 )
 
 func TestOAuthClientRevocationBlocksOldConcurrentGrantAndAllowsNewConsent(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 type WebhookEventStatus string

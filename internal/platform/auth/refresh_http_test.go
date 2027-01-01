@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/notification"
-	"girdra.dev/girdra/internal/platform/webproxy"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
 	"github.com/NyeKo-ItL/jwt"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/platform/webproxy"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 type loginNotificationCapture struct {

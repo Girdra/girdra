@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/notification"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/tools"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/tools"
+	"go.girdra.dev/girdra/internal/workflow"
 )
 
 const (

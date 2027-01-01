@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"girdra.dev/girdra/internal/listtransfer"
+	"go.girdra.dev/girdra/internal/listtransfer"
 )
 
 func (s *Services) listImportTools() {

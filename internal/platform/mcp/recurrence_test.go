@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/recurrence"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/recurrence"
 )
 
 type recurrenceMCPRepository struct {

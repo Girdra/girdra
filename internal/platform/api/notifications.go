@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/notification"
 )
 
 type notificationListInput struct {

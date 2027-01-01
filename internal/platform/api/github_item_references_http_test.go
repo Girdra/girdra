@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 const mergedPullRequestReferencingItems = `{"action":"closed","repository":{"full_name":"Acme/girdra"},"pull_request":{"number":9,"node_id":"PR_9","title":"fix(listes): champs","body":"Closes HS-12.\n\nSans lien avec HS-13.","html_url":"https://github.com/Acme/girdra/pull/9","state":"closed","merged":true,"merged_at":"2026-11-26T12:00:00Z","user":{"login":"Acme"},"base":{"ref":"main"},"head":{"ref":"fix","sha":"def"},"created_at":"2026-11-26T10:00:00Z","updated_at":"2026-11-26T12:00:00Z"}}`

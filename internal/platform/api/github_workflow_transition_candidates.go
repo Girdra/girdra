@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/connector"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // githubWorkflowMergeClockSkew tolerates a small clock difference between the

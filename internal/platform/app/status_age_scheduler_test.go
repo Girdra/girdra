@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/workflow"
 )
 
 func TestStatusAgeOccurrenceIdentityIsStableForOneStatusDuration(t *testing.T) {

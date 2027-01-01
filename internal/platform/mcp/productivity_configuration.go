@@ -3,7 +3,7 @@ package mcp
 import (
 	"context"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type taskTypeCreateMCP struct {

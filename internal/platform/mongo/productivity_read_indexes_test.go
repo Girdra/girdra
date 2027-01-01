@@ -12,7 +12,7 @@ import (
 	driverMongo "go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func indexKeyPaths(models []driverMongo.IndexModel) [][]string {

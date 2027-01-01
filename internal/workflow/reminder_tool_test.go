@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/notification"
 )
 
 type reminderInbox struct {

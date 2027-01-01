@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/settings"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/workflow"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 )

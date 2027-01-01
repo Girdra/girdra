@@ -8,12 +8,12 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/auth"
-	"girdra.dev/girdra/internal/platform/httpproblem"
-	"girdra.dev/girdra/internal/tools"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/auth"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/tools"
+	"go.girdra.dev/girdra/internal/workflow"
 )
 
 type toolInvocationBody struct {

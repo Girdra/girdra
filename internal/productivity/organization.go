@@ -13,8 +13,8 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // ListVisibility controls who can see an organizational list. Sharing is

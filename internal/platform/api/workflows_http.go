@@ -8,10 +8,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/httpproblem"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/workflow"
 )
 
 type workflowDTO struct {

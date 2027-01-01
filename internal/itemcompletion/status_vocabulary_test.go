@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/recurrence"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/recurrence"
 )
 
 func TestCompletionAndRecurrenceDoNotDependOnStatusNames(t *testing.T) {

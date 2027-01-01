@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/household"
-	"girdra.dev/girdra/internal/oidcclient"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 type householdAppRegistry struct {

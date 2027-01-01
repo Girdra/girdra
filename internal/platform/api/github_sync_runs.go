@@ -8,7 +8,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // A GitHub synchronization reads hundreds of Issues, Pull Requests, reviews and

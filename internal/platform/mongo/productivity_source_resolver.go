@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/option"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/option"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // ProductivitySourceResolver adapts business repositories to the productivity

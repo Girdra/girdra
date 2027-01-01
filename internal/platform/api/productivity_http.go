@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type savedViewBody struct {

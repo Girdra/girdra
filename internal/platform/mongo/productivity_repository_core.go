@@ -1,7 +1,7 @@
 package mongo
 
 import (
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 

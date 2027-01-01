@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

@@ -17,15 +17,15 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/attachment"
-	"girdra.dev/girdra/internal/document"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/itemcompletion"
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/ownerscope"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/recurrence"
-	"girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/attachment"
+	"go.girdra.dev/girdra/internal/document"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/itemcompletion"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/recurrence"
+	"go.girdra.dev/girdra/internal/securityaudit"
 )
 
 type auditCapture struct{ events []securityaudit.Event }

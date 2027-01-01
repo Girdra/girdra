@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 type prefixMemory struct {

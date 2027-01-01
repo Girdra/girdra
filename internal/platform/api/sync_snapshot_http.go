@@ -16,9 +16,9 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/httpproblem"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 const (

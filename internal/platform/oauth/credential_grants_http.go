@@ -15,11 +15,11 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/credentialgrant"
-	"girdra.dev/girdra/internal/oidcprovider"
-	"girdra.dev/girdra/internal/platform/auth"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/credentialgrant"
+	"go.girdra.dev/girdra/internal/oidcprovider"
+	"go.girdra.dev/girdra/internal/platform/auth"
 )
 
 const grantConsentClientID = "house:credential-grant-consent"

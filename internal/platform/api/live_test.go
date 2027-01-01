@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"girdra.dev/girdra/internal/live"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/live"
 )
 
 func TestLiveEventsRequiresAuthenticatedOwner(t *testing.T) {

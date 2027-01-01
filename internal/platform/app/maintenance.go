@@ -5,12 +5,12 @@ import (
 	"errors"
 	"time"
 
-	"girdra.dev/girdra/internal/account"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/platform/config"
-	platformmongo "girdra.dev/girdra/internal/platform/mongo"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/account"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/platform/config"
+	platformmongo "go.girdra.dev/girdra/internal/platform/mongo"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
 	"go.uber.org/fx"
 )
 

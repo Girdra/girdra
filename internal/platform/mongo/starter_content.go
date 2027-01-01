@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/starter"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/starter"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/recurrence"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/recurrence"
 )
 
 // recurrenceRepository holds one list; the embedded interface leaves out the

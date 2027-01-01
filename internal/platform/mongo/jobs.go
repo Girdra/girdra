@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/job"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/job"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"

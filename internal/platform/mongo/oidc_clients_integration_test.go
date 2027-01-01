@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/oidcclient"
 )
 
 func TestOIDCClientRegistryKeepsMCPClientsSeparate(t *testing.T) {

@@ -6,10 +6,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"girdra.dev/girdra/internal/access"
-	"girdra.dev/girdra/internal/assignment"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/access"
+	"go.girdra.dev/girdra/internal/assignment"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // ConfigureAssignment wires the members who may be assigned an item.

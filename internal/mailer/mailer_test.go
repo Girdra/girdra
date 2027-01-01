@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 type fakeTransport struct {

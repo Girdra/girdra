@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func TestValidateGitHubWorkflowStatusRulesAllowsMultipleSourcesAndRequiredWorkflows(t *testing.T) {

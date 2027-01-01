@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/itemcompletion"
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/itemcompletion"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func TestItemCompletionMCPClosesAnItem(t *testing.T) {

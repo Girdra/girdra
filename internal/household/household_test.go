@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/household"
-	"girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/ownerscope"
 )
 
 const owner = "owner@example.com"

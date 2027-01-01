@@ -7,9 +7,9 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // ItemComment is a Markdown comment attached to a canonical organization item.

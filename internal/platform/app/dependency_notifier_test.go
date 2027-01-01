@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/job"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/job"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type dependencyJobRepository struct{ queued job.Job }

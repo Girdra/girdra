@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/account"
-	"girdra.dev/girdra/internal/account/accounttest"
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/household"
-	"girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/account"
+	"go.girdra.dev/girdra/internal/account/accounttest"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/ownerscope"
 )
 
 const origin = "https://girdra.example"

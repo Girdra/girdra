@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // RefreshInterval is the polling period suggested to subscribers, through

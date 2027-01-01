@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/calendar"
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/calendar"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 func TestCalendarFeedsMongoTokenHashAndOptimisticVersion(t *testing.T) {

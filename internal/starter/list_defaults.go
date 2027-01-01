@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // InstallAction tells what happened to one default of a list.

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // Organization is the part of the organization service the import uses.

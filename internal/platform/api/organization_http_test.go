@@ -13,13 +13,13 @@ import (
 
 	"go.uber.org/zap"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/itemcompletion"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/auth"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/itemcompletion"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/auth"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 func TestOrganizationHTTPViewTotalsAreScopedToActiveListItems(t *testing.T) {

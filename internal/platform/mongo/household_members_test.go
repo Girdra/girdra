@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/household"
 )
 
 func TestHouseholdMemberApplicationGrantsRoundTrip(t *testing.T) {

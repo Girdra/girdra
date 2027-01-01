@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/live"
-	"girdra.dev/girdra/internal/message"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
+	"go.girdra.dev/girdra/internal/connector"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/live"
+	"go.girdra.dev/girdra/internal/message"
+	platformgithub "go.girdra.dev/girdra/internal/platform/github"
 )
 
 // githubActionsRunsPage is the number of recent runs read per repository by

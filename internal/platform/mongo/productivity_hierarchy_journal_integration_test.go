@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/live"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/live"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func TestProductivityHierarchyWritesJournalAtomically(t *testing.T) {

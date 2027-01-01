@@ -7,8 +7,8 @@ import (
 	"strings"
 	"uuid"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // StatusGroup tells what a status means for the work: still going, done but kept

@@ -16,10 +16,10 @@ import (
 	"github.com/NyeKo-ItL/jwt"
 	"github.com/gin-gonic/gin"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 const (

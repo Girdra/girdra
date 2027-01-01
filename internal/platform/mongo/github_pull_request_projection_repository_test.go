@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/github"
 )
 
 func TestGitHubPullRequestProjectionPersistsMergeCommitSHA(t *testing.T) {

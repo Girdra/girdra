@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/mcpauth"
 )
 
 func TestAttachmentMCPMetadataOmitsObjectKeys(t *testing.T) {

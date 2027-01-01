@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/connector"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 type ConnectorReader interface {

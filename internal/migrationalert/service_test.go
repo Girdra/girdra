@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/job"
-	"girdra.dev/girdra/internal/mailqueue"
-	"girdra.dev/girdra/internal/platform/migrations"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/job"
+	"go.girdra.dev/girdra/internal/mailqueue"
+	"go.girdra.dev/girdra/internal/platform/migrations"
 )
 
 type alertTestClock struct{ now time.Time }

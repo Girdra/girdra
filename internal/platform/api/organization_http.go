@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/access"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/option"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/access"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/option"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type organizationListBody struct {

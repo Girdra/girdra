@@ -3,7 +3,7 @@ package mongo
 import (
 	"testing"
 
-	"girdra.dev/girdra/internal/apps"
+	"go.girdra.dev/girdra/internal/apps"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )

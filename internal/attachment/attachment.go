@@ -10,10 +10,10 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/document"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/technical"
+	"go.girdra.dev/girdra/internal/document"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/technical"
 )
 
 const (

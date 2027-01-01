@@ -24,8 +24,8 @@ import (
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
 
-	"girdra.dev/girdra/internal/document"
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/document"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 // Config holds the connection parameters for an S3-compatible bucket.

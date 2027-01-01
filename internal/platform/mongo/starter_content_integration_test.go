@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/starter"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/starter"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

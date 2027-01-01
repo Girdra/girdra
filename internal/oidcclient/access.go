@@ -3,7 +3,7 @@ package oidcclient
 import (
 	"slices"
 
-	"girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/actor"
 )
 
 const (

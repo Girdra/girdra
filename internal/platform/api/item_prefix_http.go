@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"girdra.dev/girdra/internal/domain"
 	"github.com/danielgtaylor/huma/v2"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 type itemPrefixInput struct {

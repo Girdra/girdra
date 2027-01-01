@@ -5,9 +5,9 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/recurrence"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/recurrence"
 )
 
 type recurrenceSaveIn struct {

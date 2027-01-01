@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/live"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/live"
 )
 
 type streamJournalFake struct {

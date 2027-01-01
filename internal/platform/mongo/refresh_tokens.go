@@ -9,8 +9,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/platform/auth"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/platform/auth"
 )
 
 // auth_revocations stores family tombstones and monotonic user generations so

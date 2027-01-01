@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/oidcprovider"
 	"github.com/NyeKo-ItL/jwt"
+	"go.girdra.dev/girdra/internal/oidcprovider"
 )
 
 type grantProofVerifier struct {

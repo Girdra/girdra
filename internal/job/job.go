@@ -11,7 +11,7 @@ import (
 
 	"go.uber.org/fx"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 type Status string

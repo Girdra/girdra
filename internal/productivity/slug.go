@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // MaxSlugLength bounds the readable address segment of a space, folder or list.

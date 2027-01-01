@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"time"
 
-	"girdra.dev/girdra/internal/live"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/live"
 )
 
 // syncStreamPollInterval is a variable so that the tests can shorten the polling fallback.

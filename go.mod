@@ -1,4 +1,4 @@
-module girdra.dev/girdra
+module go.girdra.dev/girdra
 
 go 1.27.5
 

@@ -13,15 +13,15 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/itemcompletion"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/config"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/recurrence"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/connector"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/itemcompletion"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/config"
+	platformgithub "go.girdra.dev/girdra/internal/platform/github"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/recurrence"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 type memoryGitHubIssueLinks struct {

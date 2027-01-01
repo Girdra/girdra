@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 func TestDetailReturnsStableCodesAndEnglishMessages(t *testing.T) {

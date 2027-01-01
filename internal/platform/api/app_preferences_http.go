@@ -3,8 +3,8 @@ package api
 import (
 	"context"
 
-	"girdra.dev/girdra/internal/apps"
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/apps"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 // ConfigureApps wires the per-user preferences of the "Apps" menu (pinned apps).

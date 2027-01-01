@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/credentialgrant"
-	"girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/credentialgrant"
+	"go.girdra.dev/girdra/internal/oidcclient"
 )
 
 func TestCredentialGrantPolicyReaderMapsPersistedClientPolicy(t *testing.T) {

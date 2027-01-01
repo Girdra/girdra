@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"girdra.dev/girdra/internal/attachment"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/attachment"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type attachmentItemReader interface {

@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/attachment"
-	"girdra.dev/girdra/internal/document"
+	"go.girdra.dev/girdra/internal/attachment"
+	"go.girdra.dev/girdra/internal/document"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

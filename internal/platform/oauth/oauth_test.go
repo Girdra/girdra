@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
 	"go.uber.org/zap"
 )
 

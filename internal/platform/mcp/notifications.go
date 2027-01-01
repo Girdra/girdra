@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"girdra.dev/girdra/internal/mcpauth"
-	"girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/mcpauth"
+	"go.girdra.dev/girdra/internal/notification"
 )
 
 type notificationIDIn struct {

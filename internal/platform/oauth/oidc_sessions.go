@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"girdra.dev/girdra/internal/oidcclient"
-	"girdra.dev/girdra/internal/oidcprovider"
-	"girdra.dev/girdra/internal/platform/auth"
+	"go.girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/oidcprovider"
+	"go.girdra.dev/girdra/internal/platform/auth"
 )
 
 type oidcAccountSessions struct {

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/recurrence"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/recurrence"
 )
 
 func TestRecurrenceRuleIdempotencyKeyIsUniquePerTarget(t *testing.T) {

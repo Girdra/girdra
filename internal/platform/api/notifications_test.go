@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/notification"
-	"girdra.dev/girdra/internal/platform/auth"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/push"
-	"girdra.dev/girdra/internal/settings"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/platform/auth"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/push"
+	"go.girdra.dev/girdra/internal/settings"
 	"go.uber.org/zap"
 )
 

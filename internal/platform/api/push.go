@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/push"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/push"
 )
 
 type subscriptionCreateInput struct {

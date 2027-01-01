@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"girdra.dev/girdra/internal/ownerscope"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/workflow"
 )
 
 type Contract struct {

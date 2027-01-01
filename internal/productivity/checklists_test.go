@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 func TestNormalizeChecklistsAssignsIdentifiersAndTrims(t *testing.T) {

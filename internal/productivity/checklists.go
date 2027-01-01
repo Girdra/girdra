@@ -5,8 +5,8 @@ import (
 	"strings"
 	"uuid"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // Checklists are a component of an item: they live inside the item document,

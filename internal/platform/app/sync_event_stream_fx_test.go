@@ -3,8 +3,8 @@ package app
 import (
 	"testing"
 
-	"girdra.dev/girdra/internal/platform/api"
-	platformmongo "girdra.dev/girdra/internal/platform/mongo"
+	"go.girdra.dev/girdra/internal/platform/api"
+	platformmongo "go.girdra.dev/girdra/internal/platform/mongo"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 )

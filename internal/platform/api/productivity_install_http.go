@@ -3,8 +3,8 @@ package api
 import (
 	"context"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/starter"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/starter"
 )
 
 // ConfigureStarter wires the installation of defaults and starter content.

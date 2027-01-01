@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/platform/auth"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/platform/auth"
 )
 
 func TestRefreshTokenRepositoryPersistsRotationState(t *testing.T) {

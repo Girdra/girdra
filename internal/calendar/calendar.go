@@ -22,9 +22,9 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // MaxLists bounds the lists of one feed, so one subscription poll stays cheap.

@@ -9,14 +9,14 @@ import (
 	"sync"
 	"testing"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/household"
-	"girdra.dev/girdra/internal/oidcclient"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 type memoryHouseholdMembers struct {

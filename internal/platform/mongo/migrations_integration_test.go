@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/platform/config"
-	platformmigrations "girdra.dev/girdra/internal/platform/migrations"
+	"go.girdra.dev/girdra/internal/platform/config"
+	platformmigrations "go.girdra.dev/girdra/internal/platform/migrations"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"

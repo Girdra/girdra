@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/attachment"
+	"go.girdra.dev/girdra/internal/attachment"
 
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 func TestSettingsMappingRoundTrip(t *testing.T) {

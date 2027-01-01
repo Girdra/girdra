@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/settings"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

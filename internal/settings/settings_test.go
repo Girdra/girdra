@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 	"go.uber.org/fx/fxtest"
 	"go.uber.org/zap"
 )

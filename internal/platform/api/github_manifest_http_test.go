@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/connector"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 const manifestTestSessionSecret = "a secret long enough for secure session cookies"

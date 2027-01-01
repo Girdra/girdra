@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"girdra.dev/girdra/internal/ownerscope"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/workflow"
 )
 
 func TestCatalogIsSortedAndPublishesContracts(t *testing.T) {

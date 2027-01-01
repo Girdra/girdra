@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/ownerscope"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // Scope is what the connected person may see and change, resolved once per

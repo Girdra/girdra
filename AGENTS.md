@@ -9,7 +9,7 @@ Read [the architecture](docs/architecture.md) and [the development guide](docs/d
 ## Repository
 
 - `girdra.com` is the product site. `girdra.dev` hosts the open source project management and the
-  technical side: the Go module path is `girdra.dev/girdra`, npm packages (if any) use the `@girdra` scope.
+  technical side. `go.girdra.dev` serves the Go import paths (the Go module path is `go.girdra.dev/girdra`; the service lives in the private `girdra-ci` repository), npm packages (if any) use the `@girdra` scope.
 - No CI yet. Do not add a workflow until the owner asks for it; run `./scripts/quality.sh` instead.
 - Everything is written in English: code, comments, logs, API, interface source texts, documentation.
 - Nothing personal or tied to one installation: no private domain, name, e-mail, host path or secret.

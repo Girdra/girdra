@@ -3,7 +3,7 @@ package domain
 import (
 	"context"
 
-	"girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/ownerscope"
 )
 
 // WithOwner returns a context scoped to the authenticated owner.

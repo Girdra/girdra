@@ -12,10 +12,10 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/oidcclient"
 	"github.com/NyeKo-ItL/jwt"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/oidcclient"
 )
 
 const (

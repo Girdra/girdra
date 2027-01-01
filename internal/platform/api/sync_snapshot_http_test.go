@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/productivity"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type snapshotCursorFake struct {

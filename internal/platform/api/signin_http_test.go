@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/account"
-	"girdra.dev/girdra/internal/account/accounttest"
-	"girdra.dev/girdra/internal/household"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/account"
+	"go.girdra.dev/girdra/internal/account/accounttest"
+	"go.girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 func newTestAccounts(t *testing.T) *account.Service {

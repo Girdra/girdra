@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/settings"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 type fakeDirectory struct {

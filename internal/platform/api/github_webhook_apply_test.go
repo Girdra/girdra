@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/live"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/live"
 )
 
 func TestWorkflowWebhookNotifiesOwnerAfterProjection(t *testing.T) {

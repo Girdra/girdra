@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/message"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
+	"go.girdra.dev/girdra/internal/message"
+	platformgithub "go.girdra.dev/girdra/internal/platform/github"
 )
 
 func TestGitHubCallFailureExplainsMissingPermission(t *testing.T) {

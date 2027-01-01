@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/tools"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/tools"
+	"go.girdra.dev/girdra/internal/workflow"
 )
 
 type toolWorkspaceFake struct {

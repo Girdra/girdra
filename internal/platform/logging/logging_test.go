@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/platform/config"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/platform/config"
 	"go.uber.org/fx/fxtest"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"

@@ -7,10 +7,10 @@ import (
 	"io"
 	"time"
 
-	"girdra.dev/girdra/internal/account"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/account"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 // ownerRecovery makes a password link for the owner, whoever runs it: the

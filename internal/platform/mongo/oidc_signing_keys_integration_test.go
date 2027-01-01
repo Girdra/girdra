@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/oidcprovider"
-	"girdra.dev/girdra/internal/settings"
 	"github.com/NyeKo-ItL/jwt"
+	"go.girdra.dev/girdra/internal/oidcprovider"
+	"go.girdra.dev/girdra/internal/settings"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"

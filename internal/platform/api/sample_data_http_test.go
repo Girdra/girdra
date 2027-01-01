@@ -6,11 +6,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/platform/auth"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/starter"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/platform/auth"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/starter"
 	"go.uber.org/zap"
 )
 

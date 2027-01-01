@@ -3,8 +3,8 @@ package oidcclient_test
 import (
 	"testing"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/oidcclient"
 )
 
 func TestCanAccessRequiresAnExplicitGrantExceptForOwner(t *testing.T) {

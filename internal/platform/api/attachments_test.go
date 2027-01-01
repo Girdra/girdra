@@ -7,10 +7,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"girdra.dev/girdra/internal/attachment"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/attachment"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 type attachmentCountsRepositoryStub struct {

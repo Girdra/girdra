@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"girdra.dev/girdra/internal/credentialgrant"
-	"girdra.dev/girdra/internal/oidcprovider"
+	"go.girdra.dev/girdra/internal/credentialgrant"
+	"go.girdra.dev/girdra/internal/oidcprovider"
 )
 
 // CredentialGrantPolicy adapts the OIDC client registry's persisted

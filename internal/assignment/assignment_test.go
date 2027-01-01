@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/access"
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/assignment"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/household"
-	"girdra.dev/girdra/internal/notification"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/access"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/assignment"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 const owner = "owner@girdra.test"

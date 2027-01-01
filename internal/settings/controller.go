@@ -11,7 +11,7 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 const PollInterval = 3 * time.Second

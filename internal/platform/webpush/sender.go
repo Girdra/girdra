@@ -22,9 +22,9 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/push"
-	"girdra.dev/girdra/internal/settings"
 	"github.com/NyeKo-ItL/jwt"
+	"go.girdra.dev/girdra/internal/push"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 type Sender struct {

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"time"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // The following DTOs capture the BSON keys of values nested inside the

@@ -11,12 +11,12 @@ import (
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
 
-	"girdra.dev/girdra/internal/account"
-	"girdra.dev/girdra/internal/account/accounttest"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
-	"girdra.dev/girdra/internal/starter"
+	"go.girdra.dev/girdra/internal/account"
+	"go.girdra.dev/girdra/internal/account/accounttest"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/starter"
 )
 
 const (

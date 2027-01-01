@@ -3,8 +3,8 @@ package oauth
 import (
 	"net/http"
 
-	"girdra.dev/girdra/internal/oidcprovider"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/oidcprovider"
 )
 
 func (h *Handler) oidcMetadata(c *gin.Context) {

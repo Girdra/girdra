@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/live"
+	"go.girdra.dev/girdra/internal/live"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

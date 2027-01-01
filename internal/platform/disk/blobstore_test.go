@@ -14,8 +14,8 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"girdra.dev/girdra/internal/document"
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/document"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 func files(t *testing.T, directory string) []string {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func TestItemCommentsHTTPCRUDAndSearch(t *testing.T) {

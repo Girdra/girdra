@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/message"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
-	"girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/connector"
+	"go.girdra.dev/girdra/internal/message"
+	platformgithub "go.girdra.dev/girdra/internal/platform/github"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 // githubAccessExpiresAtConfig mirrors the connector key in which the

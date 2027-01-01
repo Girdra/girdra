@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/oidcclient"
-	"girdra.dev/girdra/internal/oidcprovider"
-	"girdra.dev/girdra/internal/platform/auth"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/oidcprovider"
+	"go.girdra.dev/girdra/internal/platform/auth"
 )
 
 type oidcRateWindow struct {

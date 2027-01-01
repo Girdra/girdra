@@ -7,8 +7,8 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/oidcprovider"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/oidcprovider"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )

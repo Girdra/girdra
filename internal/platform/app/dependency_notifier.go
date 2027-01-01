@@ -8,9 +8,9 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/job"
-	"girdra.dev/girdra/internal/notification"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/job"
+	"go.girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 const dependencyResolvedJobKind = "notification.dependency.resolved"

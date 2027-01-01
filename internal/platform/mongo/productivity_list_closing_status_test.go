@@ -3,7 +3,7 @@ package mongo
 import (
 	"testing"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func TestOrganizationListClosingStatusIDRoundTrips(t *testing.T) {

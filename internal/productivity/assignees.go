@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // OwnerAssignee is the assignee ID of the household owner, who has no member

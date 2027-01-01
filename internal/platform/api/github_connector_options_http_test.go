@@ -7,10 +7,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/platform/config"
-	"girdra.dev/girdra/internal/productivity"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/connector"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 func TestGitHubConnectorOptionsRestrictConfigurationToInstallationRepositories(t *testing.T) {

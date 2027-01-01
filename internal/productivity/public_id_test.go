@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/domain"
 )
 
 func TestItemPrefixAndPublicID(t *testing.T) {

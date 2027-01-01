@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/document"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/platform/disk"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/document"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/platform/disk"
+	"go.girdra.dev/girdra/internal/settings"
 	"go.uber.org/zap"
 )
 

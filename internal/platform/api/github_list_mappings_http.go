@@ -12,11 +12,11 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/httpproblem"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/connector"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 const githubRepositoryListMappingsConfigKey = "repositoryListMappings"

@@ -5,11 +5,11 @@ import (
 	"errors"
 	"strings"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/household"
-	"girdra.dev/girdra/internal/oidcclient"
-	"girdra.dev/girdra/internal/oidcprovider"
-	"girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/oidcprovider"
+	"go.girdra.dev/girdra/internal/settings"
 )
 
 type OIDCIdentityResolver struct {

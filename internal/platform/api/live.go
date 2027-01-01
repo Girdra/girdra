@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"girdra.dev/girdra/internal/live"
 	"github.com/gin-gonic/gin"
+	"go.girdra.dev/girdra/internal/live"
 )
 
 // RegisterLiveEvents installs the authenticated SSE endpoint on a group whose

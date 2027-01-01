@@ -7,9 +7,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"girdra.dev/girdra/internal/access"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/access"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 // ConfigureAccess wires the sharing of the household with its members.

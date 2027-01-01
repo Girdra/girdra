@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
 )
 
 // hostPattern accepts host names and IPv4 addresses. Browsers send

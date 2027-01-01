@@ -11,11 +11,11 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
 
-	"girdra.dev/girdra/internal/connector"
-	"girdra.dev/girdra/internal/github"
-	"girdra.dev/girdra/internal/message"
-	platformgithub "girdra.dev/girdra/internal/platform/github"
-	"girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/connector"
+	"go.girdra.dev/girdra/internal/github"
+	"go.girdra.dev/girdra/internal/message"
+	platformgithub "go.girdra.dev/girdra/internal/platform/github"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 const (

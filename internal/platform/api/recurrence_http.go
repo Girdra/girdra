@@ -5,8 +5,8 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/recurrence"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/recurrence"
 )
 
 type recurrenceRuleFields struct {

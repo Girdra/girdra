@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/domain"
-	platformmigrations "girdra.dev/girdra/internal/platform/migrations"
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/domain"
+	platformmigrations "go.girdra.dev/girdra/internal/platform/migrations"
+	"go.girdra.dev/girdra/internal/productivity"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

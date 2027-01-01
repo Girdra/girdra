@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"girdra.dev/girdra/internal/platform/app"
+	"go.girdra.dev/girdra/internal/platform/app"
 	"go.uber.org/fx"
 )
 

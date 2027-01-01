@@ -13,12 +13,12 @@ import (
 
 	"go.uber.org/zap"
 
-	"girdra.dev/girdra/internal/account"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/securityaudit"
-	"girdra.dev/girdra/internal/settings"
-	"girdra.dev/girdra/internal/starter"
+	"go.girdra.dev/girdra/internal/account"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/securityaudit"
+	"go.girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/starter"
 )
 
 var (

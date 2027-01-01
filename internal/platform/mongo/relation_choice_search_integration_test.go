@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/productivity"
+	"go.girdra.dev/girdra/internal/productivity"
 )
 
 func TestRelationChoiceSearchMongoFindsFrenchTextAndIsOwnerScopedActiveAndLimited(t *testing.T) {

@@ -7,9 +7,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/platform/httpproblem"
 )
 
 // memberRoute is an API route opened to members who are not administrators.

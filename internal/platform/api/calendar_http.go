@@ -11,9 +11,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"girdra.dev/girdra/internal/calendar"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/calendar"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/ownerscope"
 )
 
 // CalendarFeedPathPrefix is the public, unauthenticated prefix of the

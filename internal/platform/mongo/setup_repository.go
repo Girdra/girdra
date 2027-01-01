@@ -3,8 +3,8 @@ package mongo
 import (
 	"context"
 
-	"girdra.dev/girdra/internal/settings"
-	"girdra.dev/girdra/internal/setup"
+	"go.girdra.dev/girdra/internal/settings"
+	"go.girdra.dev/girdra/internal/setup"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )

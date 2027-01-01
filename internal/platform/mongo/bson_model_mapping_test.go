@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"girdra.dev/girdra/internal/live"
-	"girdra.dev/girdra/internal/oidcclient"
-	"girdra.dev/girdra/internal/workflow"
+	"go.girdra.dev/girdra/internal/live"
+	"go.girdra.dev/girdra/internal/oidcclient"
+	"go.girdra.dev/girdra/internal/workflow"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

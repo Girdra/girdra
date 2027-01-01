@@ -17,11 +17,11 @@ import (
 	"time"
 	"uuid"
 
-	"girdra.dev/girdra/internal/account"
-	"girdra.dev/girdra/internal/actor"
-	"girdra.dev/girdra/internal/domain"
-	"girdra.dev/girdra/internal/message"
-	"girdra.dev/girdra/internal/ownerscope"
+	"go.girdra.dev/girdra/internal/account"
+	"go.girdra.dev/girdra/internal/actor"
+	"go.girdra.dev/girdra/internal/domain"
+	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/ownerscope"
 )
 
 // Status tells whether an invited member signed in at least once.
