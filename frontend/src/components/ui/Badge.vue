@@ -9,10 +9,9 @@ const props = defineProps<{ class?: string; variant?: 'default' | 'outline' | 's
     :variant="props.variant === 'outline' ? 'outline' : 'secondary'"
     :class="
       cn(
-        'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+        'rounded-md px-2 py-0.5 text-xs font-medium',
         (props.variant ?? 'default') === 'default' && 'border-transparent bg-secondary',
-        props.variant === 'success' &&
-          'border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+        props.variant === 'success' && 'border-transparent bg-tag-green text-tag-green-fg',
         props.class,
       )
     "

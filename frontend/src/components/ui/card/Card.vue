@@ -15,10 +15,7 @@ const props = withDefaults(defineProps<PrimitiveProps & { class?: HTMLAttributes
     data-slot="card"
     :as="props.as"
     :class="
-      cn(
-        'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm',
-        props.class,
-      )
+      cn('bg-card text-card-foreground flex flex-col gap-6 rounded-lg border py-6', props.class)
     "
   >
     <slot />

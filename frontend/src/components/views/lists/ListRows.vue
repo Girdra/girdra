@@ -35,7 +35,7 @@ import {
 } from '@/lib/listViews'
 import { statusKind } from '@/lib/statusKind'
 import { sourcePath, sourceUnavailableLabel } from '@/lib/sourceLinks'
-import { SOFT_TONE, toneOf } from '@/lib/tones'
+import { toneOf } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { euros } from '@/lib/utils'
 import { groupZone } from '@/lib/zones'
@@ -206,7 +206,8 @@ const toneFor = (item: OrganizationItem) =>
 /** Group header: tinted pill of the status (or neutral for another grouping). */
 const groupStatus = (label: string) =>
   props.groupBy === 'status' ? statuses.value.find((status) => status.name === label) : undefined
-const groupPill = (label: string) => SOFT_TONE[toneOf(groupStatus(label)?.color) ?? 'slate']
+// Quiet group headers: the shape of the icon and the label carry the status, not a tinted block.
+const groupPill = () => 'text-fg-secondary'
 const groupKind = (label: string) => statusKind(statuses.value, label)
 
 async function openAdd(key: string) {
@@ -250,7 +251,7 @@ function submitAdd(key: string) {
             :class="
               cn(
                 'ds-caption inline-flex h-6 min-w-0 items-center gap-1.5 rounded-md px-2 font-semibold tracking-wide uppercase',
-                groupPill(section.label),
+                groupPill(),
               )
             "
           >

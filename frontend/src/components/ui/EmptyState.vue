@@ -27,7 +27,7 @@ const meta = computed(() => META[props.kind])
   <div
     :role="kind === 'error' ? 'alert' : undefined"
     :data-kind="kind"
-    class="grid min-w-0 place-items-center rounded-xl border border-dashed p-10 text-center"
+    class="grid min-w-0 place-items-center rounded-lg border border-dashed p-10 text-center"
   >
     <component :is="meta.icon" :class="cn('mb-3 size-8', meta.tone)" aria-hidden="true" />
     <p class="max-w-full font-semibold break-words">{{ title }}</p>

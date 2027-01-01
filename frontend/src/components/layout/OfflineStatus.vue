@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
       </button>
       <button
         type="button"
-        class="rounded bg-bg-danger px-2 py-1 font-medium text-white disabled:opacity-50"
+        class="rounded bg-bg-danger px-2 py-1 font-medium text-destructive-foreground disabled:opacity-50"
         :disabled="recoveringVault"
         @click="recoverVault"
       >

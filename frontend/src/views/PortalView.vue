@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { ArrowLeft } from '@lucide/vue'
+import FilterChip from '@/components/ds/FilterChip.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
+import ListRow from '@/components/ds/ListRow.vue'
+import PageHeader from '@/components/ds/PageHeader.vue'
+import StatusIcon from '@/components/ds/StatusIcon.vue'
+import StatusPill from '@/components/ds/StatusPill.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import { statusKind } from '@/lib/statusKind'
+import { toneOf } from '@/lib/tones'
 import { api } from '@/lib/api'
 import { t } from '@/i18n'
 import type { PortalSession, PublicItem, PublicList } from '@/types/api'
@@ -20,6 +29,7 @@ const session = ref<PortalSession>({ signInAvailable: false, visitor: null })
 const signInResult = ref('')
 
 const current = computed(() => lists.value.find((list) => list.id === selectedList.value))
+const kindOf = (name: string) => statusKind(current.value?.statuses ?? [], name)
 
 async function loadItems() {
   opened.value = null
@@ -92,12 +102,12 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="mx-auto grid w-full max-w-5xl gap-6 p-4 sm:p-8" data-testid="portal">
-    <header class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ t('portal.title') }}</h1>
+  <main class="mx-auto grid w-full max-w-4xl gap-5 p-4 sm:p-8" data-testid="portal">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <PageHeader display :title="t('portal.title')" :description="current?.description" />
       <div
         v-if="session.visitor"
-        class="flex items-center gap-2 text-sm"
+        class="ds-body-sm flex items-center gap-2"
         data-testid="portal-visitor"
       >
         <img :src="session.visitor.avatarUrl" alt="" class="size-6 rounded-full" />
@@ -107,92 +117,111 @@ onMounted(async () => {
       <a
         v-else-if="session.signInAvailable"
         :href="signInLink"
-        class="rounded-full border px-3 py-1 text-sm"
+        class="ds-body-sm rounded-md border px-3 py-1.5 transition-colors hover:bg-bg-hover"
         data-testid="portal-sign-in"
       >
         {{ t('portal.signIn') }}
       </a>
-    </header>
+    </div>
     <InlineAlert v-if="signInResult" variant="error">{{ signInResult }}</InlineAlert>
     <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
-    <p v-else-if="!loading && !lists.length" class="text-muted-foreground">
-      {{ t('portal.noLists') }}
-    </p>
+    <EmptyState
+      v-else-if="!loading && !lists.length"
+      kind="empty"
+      :title="t('portal.noLists')"
+      description=""
+    />
     <template v-else-if="lists.length">
-      <nav class="flex flex-wrap gap-2" :aria-label="t('portal.lists')">
+      <nav
+        class="flex flex-wrap gap-1 border-b"
+        :aria-label="t('portal.lists')"
+        data-testid="portal-lists"
+      >
         <button
           v-for="list in lists"
           :key="list.id"
           type="button"
-          class="rounded-full border px-3 py-1 text-sm"
-          :class="list.id === selectedList ? 'bg-primary text-primary-foreground' : ''"
+          class="ds-body-sm-strong -mb-px border-b-2 px-3 py-2 transition-colors focus-visible:outline-none focus-visible:shadow-focus"
+          :class="
+            list.id === selectedList
+              ? 'border-line-brand text-foreground'
+              : 'border-transparent text-fg-secondary hover:text-foreground'
+          "
           :aria-pressed="list.id === selectedList"
           @click="chooseList(list.id)"
         >
           {{ list.name }}
         </button>
       </nav>
-      <p v-if="current?.description" class="text-sm text-muted-foreground">
-        {{ current.description }}
-      </p>
       <div
         v-if="current"
-        class="flex flex-wrap gap-2"
+        class="flex flex-wrap gap-1.5"
         role="group"
         :aria-label="t('portal.field.status')"
       >
-        <button
-          type="button"
-          class="rounded-full border px-3 py-1 text-xs"
-          :aria-pressed="selectedStatus === ''"
-          @click="chooseStatus('')"
-        >
+        <FilterChip :pressed="selectedStatus === ''" @click="chooseStatus('')">
           {{ t('portal.allStatuses') }}
-        </button>
-        <button
+        </FilterChip>
+        <FilterChip
           v-for="status in current.statuses"
           :key="status.id"
-          type="button"
-          class="rounded-full border px-3 py-1 text-xs"
-          :aria-pressed="selectedStatus === status.id"
+          :pressed="selectedStatus === status.id"
           @click="chooseStatus(status.id)"
         >
           {{ status.name }}
-        </button>
+        </FilterChip>
       </div>
 
-      <article v-if="opened" class="grid gap-3 rounded-xl border p-4" data-testid="portal-item">
-        <button type="button" class="justify-self-start text-sm underline" @click="opened = null">
-          {{ t('portal.back') }}
+      <article v-if="opened" class="grid gap-4 rounded-lg border p-5" data-testid="portal-item">
+        <button
+          type="button"
+          class="ds-body-sm flex items-center gap-1 justify-self-start text-fg-secondary hover:text-foreground"
+          @click="opened = null"
+        >
+          <ArrowLeft class="size-3.5" aria-hidden="true" />{{ t('portal.back') }}
         </button>
-        <h2 class="text-xl font-semibold">{{ opened.title }}</h2>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt class="text-muted-foreground">{{ t('portal.field.status') }}</dt>
-          <dd>{{ opened.status.name }}</dd>
-          <dt class="text-muted-foreground">{{ t('portal.field.type') }}</dt>
+        <div class="flex items-center gap-2">
+          <span class="ds-caption font-mono text-fg-tertiary">{{ opened.publicId }}</span>
+          <h2 class="ds-title-md">{{ opened.title }}</h2>
+        </div>
+        <dl class="ds-body-sm grid grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-2">
+          <dt class="text-fg-secondary">{{ t('portal.field.status') }}</dt>
+          <dd>
+            <StatusPill
+              :label="opened.status.name"
+              :kind="kindOf(opened.status.name)"
+              :tone="toneOf(opened.status.color)"
+              variant="dot"
+            />
+          </dd>
+          <dt class="text-fg-secondary">{{ t('portal.field.type') }}</dt>
           <dd>{{ opened.type }}</dd>
           <template v-for="field in opened.fields" :key="field.id">
-            <dt class="text-muted-foreground">{{ field.name }}</dt>
+            <dt class="text-fg-secondary">{{ field.name }}</dt>
             <dd>{{ field.value }}</dd>
           </template>
         </dl>
-        <p v-if="opened.description" class="whitespace-pre-wrap text-sm">
+        <p v-if="opened.description" class="ds-body whitespace-pre-wrap text-fg-secondary">
           {{ opened.description }}
         </p>
       </article>
-      <ul v-else-if="items.length" class="divide-y rounded-xl border">
-        <li v-for="item in items" :key="item.id">
-          <button
-            type="button"
-            class="flex w-full items-center justify-between gap-3 p-3 text-left"
-            @click="opened = item"
-          >
-            <span>{{ item.title }}</span>
-            <span class="text-xs text-muted-foreground">{{ item.status.name }}</span>
-          </button>
-        </li>
+      <ul v-else-if="items.length" class="overflow-hidden rounded-lg border">
+        <ListRow v-for="item in items" :key="item.id" @click="opened = item">
+          <template #leading>
+            <StatusIcon
+              :kind="kindOf(item.status.name)"
+              :tone="toneOf(item.status.color)"
+              :label="item.status.name"
+            />
+          </template>
+          {{ item.title }}
+          <template #trailing>
+            <span class="ds-caption font-mono text-fg-tertiary">{{ item.publicId }}</span>
+            <span class="ds-caption hidden sm:inline">{{ item.status.name }}</span>
+          </template>
+        </ListRow>
       </ul>
-      <p v-else class="text-muted-foreground">{{ t('portal.noItems') }}</p>
+      <EmptyState v-else kind="empty" :title="t('portal.noItems')" description="" />
     </template>
   </main>
 </template>
