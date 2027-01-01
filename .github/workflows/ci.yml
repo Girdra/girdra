@@ -1,9 +1,8 @@
 name: CI
 
+# Only pull requests are checked: the ruleset requires an up-to-date, green branch before the merge.
 on:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
