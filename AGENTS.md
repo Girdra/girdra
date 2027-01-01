@@ -24,8 +24,9 @@ Work is followed on cards, in a private tracker. A card has a number, such as `G
 
 - One card per commit. Name the card in the **description** of the commit, as a last line `Refs GIR-123`.
   The same holds for the squash commit of a pull request.
-- Never name a card in the commit title, the body of a pull request, the code or the documentation:
-  it means nothing to outside readers.
+- Always name the card in the body of a pull request, as a last line `Refs GIR-123`: the rules of the GitHub
+  connector read it to move the card when the pull request is merged.
+- Never name a card in the commit title, the code or the documentation: it means nothing to outside readers.
 - Never merge or make the repository public without an explicit request from the owner.
 
 ## Architecture
