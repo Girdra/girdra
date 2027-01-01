@@ -85,6 +85,8 @@ services:
 | `MONGO_APP_PASSWORD_FILE` | empty | File that holds the password. It wins over `MONGO_APP_PASSWORD`. |
 | `MONGO_APPLY_SCHEMAS` | `false` | `true` also installs validation rules in MongoDB. |
 | `IMPORT_URL_HOSTS` | empty | Comma-separated host names that `girdra_import_list` may [download a list from](mcp.md#import-a-large-list). Empty turns it off. |
+| `UPDATES_ENABLED` | `false` | `true` checks GitHub for a new release (at most every 6 hours) and lets the owner request its deployment from the settings. Off, nothing leaves the server. |
+| `UPDATES_AGENT_TOKEN` | empty | Secret that the host agent presents to carry out a requested deployment. Generate it with `openssl rand -hex 32`. |
 | `GIRDRA_FILES_DIR` | `/data/files` | Directory of the [attachments](#attachments). |
 | `GIRDRA_SETTINGS_KEY_FILE` | `/data/keys/settings.key` | File of the [settings key](#settings-key). |
 | `METRICS_ENABLED`, `METRICS_PORT` | `false`, `9090` | [Prometheus metrics](observability.md#metrics). |

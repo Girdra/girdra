@@ -133,6 +133,8 @@ Swarm installation.
 | `GIRDRA_PAGE_MIDDLEWARES` | empty | Middlewares of the pages, such as a maintenance page. |
 | `GIRDRA_API_MIDDLEWARES` | empty | Middlewares of `/api/`, `/mcp`, `/oauth/` and `/.well-known/`. |
 | `GIRDRA_IMPORT_URL_HOSTS` | empty | Hosts that the [list import](install.md#import-lists-from-house) may download from. |
+| `GIRDRA_UPDATES_ENABLED` | `false` | `true` shows new releases in the settings and lets the owner request a deployment. |
+| `GIRDRA_UPDATES_AGENT_TOKEN` | empty | Secret of the host agent that carries the deployment out. |
 | `GIRDRA_API_IMAGE`, `GIRDRA_WEB_IMAGE` | `ghcr.io/girdra/girdra-api`, `…/girdra-web` | Image names without a version. |
 
 The pages and the routes of the API have two routers on the same service. A middleware that replaces a `502` to `504`

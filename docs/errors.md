@@ -324,6 +324,11 @@ Never rename or reuse a code. Add a new code when the meaning changes, and keep 
 | `github_installation_missing` | No installation of the GitHub App is accessible. |
 | `github_repositories_unavailable` | The GitHub repositories cannot be read. Try again in a moment. |
 | `github_installation_refused` | This GitHub installation is not accessible. |
+| `updates_disabled` | Updates from the app are not enabled on this server. |
+| `update_agent_missing` | No update agent is configured on this server: set UPDATES_AGENT_TOKEN. |
+| `update_in_progress` | An update is already requested or running. |
+| `update_not_available` | There is no newer release to deploy. |
+| `update_status_invalid` | The update status is not valid. |
 | `github_organization_invalid` | The name of a GitHub organization is not valid. |
 | `github_repository_invalid` | The name of a GitHub repository is not valid. |
 | `github_repository_not_installed` | The GitHub installation does not have access to a selected repository. |

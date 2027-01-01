@@ -577,3 +577,24 @@ export interface ApiErrorBody {
   params?: Record<string, string | number>
   reason?: { message?: string }
 }
+
+export interface UpdateRequest {
+  version: string
+  status: 'requested' | 'running' | 'done' | 'failed'
+  message: string
+  requestedBy: string
+  requestedAt: string
+  updatedAt: string
+}
+
+export interface UpdateStatus {
+  enabled: boolean
+  current: string
+  latest: string
+  releaseUrl: string
+  updateAvailable: boolean
+  checkFailed: boolean
+  agentConfigured: boolean
+  agentSeenAt?: string
+  request?: UpdateRequest
+}

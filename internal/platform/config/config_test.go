@@ -329,3 +329,23 @@ func TestLoadFromReadsImportURLHosts(t *testing.T) {
 		t.Fatalf("default hosts = %v, %v", none.ImportURLHosts, err)
 	}
 }
+
+func TestLoadFromReadsUpdateSettings(t *testing.T) {
+	off, err := LoadFrom(filepath.Join(t.TempDir(), "missing"), lookup(nil))
+	if err != nil || off.UpdatesEnabled || off.UpdatesAgentToken != "" {
+		t.Fatalf("defaults = %+v, %v", off, err)
+	}
+
+	on, err := LoadFrom(
+		filepath.Join(t.TempDir(), "missing"),
+		lookup(map[string]string{"UPDATES_ENABLED": "true", "UPDATES_AGENT_TOKEN": " secret "}),
+	)
+	if err != nil || !on.UpdatesEnabled || on.UpdatesAgentToken != "secret" {
+		t.Fatalf("enabled = %+v, %v", on, err)
+	}
+
+	_, err = LoadFrom(filepath.Join(t.TempDir(), "missing"), lookup(map[string]string{"UPDATES_ENABLED": "maybe"}))
+	if err == nil || !strings.Contains(err.Error(), "UPDATES_ENABLED must be") {
+		t.Fatalf("invalid flag error = %v", err)
+	}
+}
