@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -42,10 +44,19 @@ type githubConnectorInstallationInput struct {
 type githubConnectorConfigureInput struct {
 	ID   string `path:"id"`
 	Body struct {
-		Version        uint64   `json:"version" minimum:"1"`
-		InstallationID int64    `json:"installationId" minimum:"1"`
-		Repositories   []string `json:"repositories" minItems:"1"`
+		Version uint64 `json:"version" minimum:"1"`
+		// Installations gives the repositories chosen in each installation: a connector can serve the personal
+		// account and several organizations.
+		Installations []githubConnectorInstallationChoice `json:"installations" required:"false"`
+		// InstallationID and Repositories choose the repositories of a single installation.
+		InstallationID int64    `json:"installationId" required:"false" minimum:"1"`
+		Repositories   []string `json:"repositories" required:"false"`
 	}
+}
+
+type githubConnectorInstallationChoice struct {
+	InstallationID int64    `json:"installationId" minimum:"1"`
+	Repositories   []string `json:"repositories"               minItems:"1"`
 }
 
 func (h *Handler) registerGitHubConnectorOptions(api huma.API) {
@@ -147,67 +158,43 @@ func (h *Handler) configureGitHubConnector(
 		return nil, err
 	}
 
+	choices := in.Body.Installations
+	if len(choices) == 0 && in.Body.InstallationID > 0 {
+		choices = []githubConnectorInstallationChoice{
+			{InstallationID: in.Body.InstallationID, Repositories: in.Body.Repositories},
+		}
+	}
+
+	if len(choices) == 0 {
+		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRequired)
+	}
+
 	installations, err := h.githubAPIClient().Installations(ctx, token)
 	if err != nil {
 		return nil, httpproblem.New(http.StatusBadGateway, message.GitHubInstallationsUnavailable)
 	}
 
-	var selectedInstallation *platformgithub.Installation
-
-	for index := range installations {
-		if installations[index].ID == in.Body.InstallationID {
-			selectedInstallation = &installations[index]
-
-			break
-		}
-	}
-
-	if selectedInstallation == nil {
-		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubInstallationRefused)
-	}
-
-	available, err := h.githubAPIClient().InstallationRepositories(
-		ctx,
-		token,
-		in.Body.InstallationID,
-	)
+	selection, err := h.githubConnectorSelection(ctx, token, installations, choices)
 	if err != nil {
-		return nil, httpproblem.New(http.StatusBadGateway, message.GitHubRepositoriesUnavailable)
+		return nil, err
 	}
 
-	availableByName := make(map[string]string, len(available))
-	for _, repository := range available {
-		normalized := normalizeGitHubRepository(repository.FullName)
-		if normalized != "" {
-			availableByName[normalized] = repository.FullName
+	config := map[string]string{
+		"installationId":          strconv.FormatInt(selection.installations[0].ID, 10),
+		"accountLogin":            selection.installations[0].Account.Login,
+		"repositories":            strings.Join(selection.repositories, ","),
+		"repositoryInstallations": selection.byRepository,
+	}
+
+	// Each selected installation is flagged, and the flag of an installation no longer selected is cleared.
+	for key := range connection.Config {
+		if connector.IsGitHubInstallationFlag(key) {
+			config[key] = ""
 		}
 	}
 
-	selected := make([]string, 0, len(in.Body.Repositories))
-
-	seen := make(map[string]struct{}, len(in.Body.Repositories))
-	for _, value := range in.Body.Repositories {
-		normalized := normalizeGitHubRepository(value)
-		if normalized == "" {
-			return nil, httpproblem.New(http.StatusBadRequest, message.GitHubRepositoryInvalid)
-		}
-
-		repository, ok := availableByName[normalized]
-		if !ok {
-			return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryNotInstalled)
-		}
-
-		if _, ok := seen[normalized]; ok {
-			continue
-		}
-
-		seen[normalized] = struct{}{}
-
-		selected = append(selected, repository)
-	}
-
-	if len(selected) == 0 {
-		return nil, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRequired)
+	for _, installation := range selection.installations {
+		config[connector.GitHubInstallationFlag(strconv.FormatInt(installation.ID, 10))] = "1"
 	}
 
 	value, err := h.connectors.UpdateProvider(
@@ -220,11 +207,7 @@ func (h *Handler) configureGitHubConnector(
 		connection.Provider,
 		connection.Scope,
 		connector.StatusActive,
-		map[string]string{
-			"installationId": strconv.FormatInt(selectedInstallation.ID, 10),
-			"accountLogin":   selectedInstallation.Account.Login,
-			"repositories":   strings.Join(selected, ","),
-		},
+		config,
 		nil,
 	)
 	if err != nil {
@@ -232,6 +215,93 @@ func (h *Handler) configureGitHubConnector(
 	}
 
 	return &connectorOutput{Body: connectorView(value)}, nil
+}
+
+// githubConnectorSelectionResult is the validated choice: the installations in the order of the request, the
+// repositories of all of them and the installation of each repository, as JSON.
+type githubConnectorSelectionResult struct {
+	installations []platformgithub.Installation
+	repositories  []string
+	byRepository  string
+}
+
+func (h *Handler) githubConnectorSelection(
+	ctx context.Context,
+	token string,
+	installations []platformgithub.Installation,
+	choices []githubConnectorInstallationChoice,
+) (githubConnectorSelectionResult, error) {
+	result := githubConnectorSelectionResult{}
+	byRepository := map[string]int64{}
+	seenInstallations := map[int64]struct{}{}
+
+	for _, choice := range choices {
+		if _, ok := seenInstallations[choice.InstallationID]; ok {
+			return result, httpproblem.New(http.StatusBadRequest, message.GitHubRepositoryInvalid)
+		}
+
+		seenInstallations[choice.InstallationID] = struct{}{}
+
+		index := slices.IndexFunc(installations, func(value platformgithub.Installation) bool {
+			return value.ID == choice.InstallationID
+		})
+		if index < 0 {
+			return result, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubInstallationRefused)
+		}
+
+		available, err := h.githubAPIClient().InstallationRepositories(ctx, token, choice.InstallationID)
+		if err != nil {
+			return result, httpproblem.New(http.StatusBadGateway, message.GitHubRepositoriesUnavailable)
+		}
+
+		availableByName := make(map[string]string, len(available))
+
+		for _, repository := range available {
+			if normalized := normalizeGitHubRepository(repository.FullName); normalized != "" {
+				availableByName[normalized] = repository.FullName
+			}
+		}
+
+		added := 0
+
+		for _, value := range choice.Repositories {
+			normalized := normalizeGitHubRepository(value)
+			if normalized == "" {
+				return result, httpproblem.New(http.StatusBadRequest, message.GitHubRepositoryInvalid)
+			}
+
+			repository, ok := availableByName[normalized]
+			if !ok {
+				return result, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryNotInstalled)
+			}
+
+			if _, ok := byRepository[normalized]; ok {
+				continue
+			}
+
+			byRepository[normalized] = choice.InstallationID
+
+			result.repositories = append(result.repositories, repository)
+			added++
+		}
+
+		if added > 0 {
+			result.installations = append(result.installations, installations[index])
+		}
+	}
+
+	if len(result.repositories) == 0 {
+		return result, httpproblem.New(http.StatusUnprocessableEntity, message.GitHubRepositoryRequired)
+	}
+
+	encoded, err := json.Marshal(byRepository)
+	if err != nil {
+		return result, err
+	}
+
+	result.byRepository = string(encoded)
+
+	return result, nil
 }
 
 func (h *Handler) githubConnectorContext(

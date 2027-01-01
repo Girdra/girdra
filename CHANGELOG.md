@@ -6,6 +6,10 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ## Unreleased
 
+### Fixed
+
+- The repository picker of the GitHub connector keeps the repositories of every installation: the personal account and the organizations can be chosen together.
+
 ### Added
 
 - A rule of the GitHub connector can be triggered by the merge of a pull request, with the branch that the pull request targets.

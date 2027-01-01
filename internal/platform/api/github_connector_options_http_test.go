@@ -345,3 +345,130 @@ func TestGitHubRepositoryListMappingCreatesAndLinksAGirdraList(t *testing.T) {
 		t.Fatalf("created lists = %d, want 1", len(organization.lists))
 	}
 }
+
+func TestGitHubConnectorServesRepositoriesOfSeveralInstallations(t *testing.T) {
+	repository := &webhookConnectorRepository{}
+
+	value, err := connector.New(
+		"development@local",
+		"",
+		connector.ProviderGitHub,
+		connector.ProviderGitHub,
+		connector.ScopeUser,
+		map[string]string{
+			"appId":       "1",
+			"clientId":    "client",
+			"callbackUrl": "https://girdra.example/api/github/callback",
+		},
+		map[string]string{"accessToken": "token"},
+		fixedClock{}.Now(),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	repository.values = append(repository.values, value)
+
+	gitHub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/user/installations":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"installations": []map[string]any{
+					{"id": 42, "account": map[string]string{"login": "Acme"}},
+					{"id": 43, "account": map[string]string{"login": "Girdra"}},
+				},
+			})
+		case "/user/installations/42/repositories":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"repositories": []map[string]any{{"id": 1, "node_id": "R_1", "full_name": "Acme/tools"}},
+			})
+		case "/user/installations/43/repositories":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"repositories": []map[string]any{{"id": 2, "node_id": "R_2", "full_name": "Girdra/girdra"}},
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer gitHub.Close()
+
+	server := testRouterWithRuntime(
+		t, &memoryPurchases{}, config.Config{Environment: "development"},
+		settings.State{Settings: settings.RuntimeSettings{
+			AuthDisabled: true, SessionSecret: "a secret long enough for secure session cookies",
+			Version: 1, UpdatedAt: fixedClock{}.Now(),
+		}},
+		func(h *Handler) {
+			h.connectors = connector.NewService(repository, fixedClock{})
+			h.githubAPIBaseURL = gitHub.URL
+		},
+	)
+	defer server.Close()
+
+	configure := func(body map[string]any) int {
+		t.Helper()
+
+		encoded, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		request, err := http.NewRequest(
+			http.MethodPost, server.URL+"/api/v1/connectors/"+value.ID+"/github/configure", bytes.NewReader(encoded),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		request.Header.Set("Content-Type", "application/json")
+
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = response.Body.Close() }()
+
+		return response.StatusCode
+	}
+
+	status := configure(map[string]any{
+		"version": value.Version,
+		"installations": []map[string]any{
+			{"installationId": 42, "repositories": []string{"Acme/tools"}},
+			{"installationId": 43, "repositories": []string{"Girdra/girdra"}},
+		},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("configure status = %d", status)
+	}
+
+	stored := repository.values[0]
+	if stored.Config["repositories"] != "Acme/tools,Girdra/girdra" || stored.Config["installationId"] != "42" ||
+		stored.Config["installation_42"] != "1" || stored.Config["installation_43"] != "1" {
+		t.Fatalf("configured connector = %#v", stored.Config)
+	}
+
+	for repositoryName, want := range map[string]int64{"Girdra/girdra": 43, "acme/tools": 42} {
+		got, err := githubRepositoryInstallationID(stored, repositoryName)
+		if err != nil || got != want {
+			t.Fatalf("installation of %s = %d, %v; want %d", repositoryName, got, err, want)
+		}
+	}
+
+	// A later choice of one installation clears the flag of the other.
+	status = configure(map[string]any{
+		"version": stored.Version,
+		"installations": []map[string]any{
+			{"installationId": 43, "repositories": []string{"Girdra/girdra"}},
+		},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("second configure status = %d", status)
+	}
+
+	stored = repository.values[0]
+	if stored.Config["installationId"] != "43" || stored.Config["installation_42"] == "1" ||
+		stored.Config["installation_43"] != "1" || stored.Config["repositories"] != "Girdra/girdra" {
+		t.Fatalf("reconfigured connector = %#v", stored.Config)
+	}
+}

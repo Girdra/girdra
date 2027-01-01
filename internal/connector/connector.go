@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"maps"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 	"uuid"
@@ -214,7 +215,7 @@ func (c Connector) PublicConfig() map[string]string {
 	if c.Provider == ProviderGitHub {
 		for _, key := range []string{
 			"appId", "clientId", "callbackUrl", "installationId",
-			"accountLogin", "repositories", "repositoryListMappings",
+			"accountLogin", "repositories", "repositoryInstallations", "repositoryListMappings",
 			"installUrl", "manifestVersion", "manifestPending", "appSettingsUrl",
 		} {
 			allowed[key] = struct{}{}
@@ -358,14 +359,24 @@ func (s *Service) FindGitHubCandidates(
 		return nil, errors.New("connector external lookup is not configured")
 	}
 
-	values, err := finder.FindByConfig(
-		ctx,
-		ProviderGitHub,
-		"installationId",
-		strings.TrimSpace(installationID),
-	)
+	installationID = strings.TrimSpace(installationID)
+
+	values, err := finder.FindByConfig(ctx, ProviderGitHub, "installationId", installationID)
 	if err != nil {
 		return nil, err
+	}
+
+	// A connector that serves several installations flags each of them: its primary
+	// installation is the only one in `installationId`.
+	others, err := finder.FindByConfig(ctx, ProviderGitHub, GitHubInstallationFlag(installationID), "1")
+	if err != nil {
+		return nil, err
+	}
+
+	for _, other := range others {
+		if !slices.ContainsFunc(values, func(value Connector) bool { return value.ID == other.ID }) {
+			values = append(values, other)
+		}
 	}
 
 	repository = strings.ToLower(strings.TrimSpace(repository))
@@ -635,9 +646,24 @@ func (s *Service) update(
 	return value, nil
 }
 
+// githubInstallationFlagPrefix starts the config keys that flag each installation of a GitHub connector, so
+// that a webhook finds the connector of any installation it serves.
+const githubInstallationFlagPrefix = "installation_"
+
+// GitHubInstallationFlag is the config key that marks an installation as served by a GitHub connector.
+func GitHubInstallationFlag(installationID string) string {
+	return githubInstallationFlagPrefix + installationID
+}
+
+// IsGitHubInstallationFlag reports whether a config key flags an installation.
+func IsGitHubInstallationFlag(key string) bool {
+	return strings.HasPrefix(key, githubInstallationFlagPrefix)
+}
+
 func providerManagedConfigKey(provider, key string) bool {
 	return provider == ProviderGitHub &&
 		(key == "installationId" || key == "accountLogin" ||
+			IsGitHubInstallationFlag(key) || key == "repositoryInstallations" ||
 			key == "repositories" || key == "repositoryListMappings" ||
 			key == "repositoryStatusMappings" ||
 			key == githubAccessExpiresAtKey)
