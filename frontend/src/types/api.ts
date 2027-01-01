@@ -372,6 +372,8 @@ export interface GitHubWorkflowOption {
 }
 export interface GitHubWorkflowStatusRule {
   workflowIds: number[]
+  /** The merge of a pull request triggers the rule instead of workflows; the branch is then its target. */
+  onMerge?: boolean
   branch?: string
   sourceStatusIds: string[]
   targetStatusId: string

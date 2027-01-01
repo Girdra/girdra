@@ -373,7 +373,7 @@ Never rename or reuse a code. Add a new code when the meaning changes, and keep 
 | `github_state_unsupported` | Girdra does not support this GitHub state. |
 | `github_target_status_missing` | Choose the statuses of the open and closed issues. |
 | `github_target_status_deleted` | A chosen status no longer exists in the list. |
-| `github_rule_workflow_required` | Choose at least one workflow. |
+| `github_rule_workflow_required` | Choose at least one workflow, or the merge of a pull request. |
 | `github_rule_workflow_missing` | A chosen workflow is no longer available. |
 | `github_rule_source_required` | Choose at least one starting status. |
 | `github_rule_target_missing` | The target status is not in the list. |

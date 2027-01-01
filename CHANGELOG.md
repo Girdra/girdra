@@ -6,6 +6,10 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ## Unreleased
 
+### Added
+
+- A rule of the GitHub connector can be triggered by the merge of a pull request, with the branch that the pull request targets.
+
 ## 0.4.0 - 2027-01-01
 
 First public release.

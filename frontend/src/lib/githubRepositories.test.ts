@@ -55,6 +55,27 @@ describe('automations of a repository', () => {
     )
   })
 
+  it('describes a rule triggered by the merge, with the branch that the pull request targets', () => {
+    const rules = [
+      {
+        workflowIds: [],
+        onMerge: true,
+        branch: 'main',
+        sourceStatusIds: ['doing'],
+        targetStatusId: 'done',
+      },
+      { workflowIds: [], onMerge: true, sourceStatusIds: ['todo'], targetStatusId: 'done' },
+    ]
+    const texts = sentences(mapping({ workflowRules: rules }))
+    expect(texts).toHaveLength(4)
+    expect(texts[2]).toBe(
+      'When a pull request is merged into the branch “main”, the items it mentions move from “In progress” to “Done”.',
+    )
+    expect(texts[3]).toBe(
+      'When a pull request is merged, the items it mentions move from “To do” to “Done”.',
+    )
+  })
+
   it('reports a paused rule without restoring the closing on merge', () => {
     const rules = [
       { workflowIds: [1], sourceStatusIds: ['doing'], targetStatusId: 'done', paused: true },
