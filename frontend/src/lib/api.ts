@@ -1066,6 +1066,7 @@ import type {
   Option,
   OptionCreateInput,
   OptionUpdateInput,
+  PortalHost,
   PortalPublication,
   PublicItem,
   PublicList,
@@ -1475,6 +1476,12 @@ export const api = {
     request<void>(`/v1/settings/portal/publications/${kind}/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
+  portalHosts: () => request<PortalHost[]>('/v1/settings/portal/hosts'),
+  addPortalHost: (name: string) =>
+    request<PortalHost>('/v1/settings/portal/hosts', json('POST', { name })),
+  deletePortalHost: (name: string) =>
+    request<void>(`/v1/settings/portal/hosts/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+  publicHost: () => request<{ portal: boolean }>('/public/v1/host'),
   publicLists: () => request<PublicList[]>('/public/v1/lists'),
   publicItems: (listId: string, statusId = '') =>
     request<PublicItem[]>(

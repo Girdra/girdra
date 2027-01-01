@@ -17,6 +17,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
       revokeAccountSession: vi.fn().mockResolvedValue(undefined),
       updateStatus: vi.fn().mockResolvedValue({ enabled: false }),
       portalPublications: vi.fn().mockResolvedValue([]),
+      portalHosts: vi.fn().mockResolvedValue([]),
       listOrganizationSpaces: vi.fn().mockResolvedValue([]),
       listOrganizationFolders: vi.fn().mockResolvedValue([]),
       listOrganizationLists: vi.fn().mockResolvedValue([]),

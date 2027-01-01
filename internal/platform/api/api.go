@@ -413,6 +413,7 @@ func newRouter(
 	}
 
 	r.Use(logging.Recovery(logger))
+	r.Use(h.portalHostGate())
 	r.GET("/health", health(cfg.Version))
 	r.GET("/ready", h.ready)
 	authn.Register(r)

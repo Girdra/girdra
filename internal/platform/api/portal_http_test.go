@@ -109,7 +109,7 @@ func TestPublicPortalExposesOnlyPublishedItemsAndNeedsNoSession(t *testing.T) {
 			AuthDisabled: true, SessionSecret: "a secret long enough for secure session cookies",
 			Version: 1, UpdatedAt: fixedClock{}.Now(),
 		}},
-		func(h *Handler) { ConfigurePortal(h, portal.NewService(repo, portalCatalog{})) },
+		func(h *Handler) { ConfigurePortal(h, portal.NewService(repo, &portalHosts{}, portalCatalog{})) },
 	)
 	defer server.Close()
 
@@ -144,5 +144,111 @@ func TestPublicPortalExposesOnlyPublishedItemsAndNeedsNoSession(t *testing.T) {
 
 	if status, _ = get("/api/public/v1/items/i1"); status != http.StatusOK {
 		t.Fatalf("published item status = %d", status)
+	}
+}
+
+type portalHosts struct{ names []string }
+
+func (r *portalHosts) ListHosts(context.Context, string) ([]portal.Host, error) {
+	out := make([]portal.Host, 0, len(r.names))
+	for _, name := range r.names {
+		out = append(out, portal.Host{Name: name})
+	}
+
+	return out, nil
+}
+
+func (r *portalHosts) ListAllHosts(context.Context) ([]string, error) { return r.names, nil }
+
+func (r *portalHosts) AddHost(_ context.Context, _ string, host portal.Host) error {
+	r.names = append(r.names, host.Name)
+
+	return nil
+}
+
+func (r *portalHosts) RemoveHost(context.Context, string, string) error { return nil }
+
+func TestPortalHostServesOnlyThePortal(t *testing.T) {
+	repo := &portalRepository{values: []portal.Publication{{Kind: portal.KindSpace, ID: "s1", Published: true}}}
+	hosts := &portalHosts{names: []string{"community.example.com"}}
+
+	server := testRouterWithRuntime(
+		t,
+		&memoryPurchases{},
+		config.Config{Environment: "development"},
+		settings.State{Settings: settings.RuntimeSettings{
+			AuthDisabled: true, SessionSecret: "a secret long enough for secure session cookies",
+			Version: 1, UpdatedAt: fixedClock{}.Now(),
+		}},
+		func(h *Handler) { ConfigurePortal(h, portal.NewService(repo, hosts, portalCatalog{})) },
+	)
+	defer server.Close()
+
+	call := func(host, path string) (int, string, http.Header) {
+		request, err := http.NewRequest(http.MethodGet, server.URL+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		request.Host = host
+		request.Header.Set("Origin", "https://evil.example")
+
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = response.Body.Close() }()
+
+		body, _ := io.ReadAll(response.Body)
+
+		return response.StatusCode, string(body), response.Header
+	}
+
+	const portalHost = "community.example.com"
+
+	// The portal host reads the portal, and never the application.
+	if status, _, _ := call(portalHost, "/api/public/v1/lists"); status != http.StatusOK {
+		t.Fatalf("portal lists on the portal host = %d", status)
+	}
+
+	for _, path := range []string{"/api/v1/lists", "/api/v1/settings/runtime", "/api/auth/session", "/mcp", "/oauth/token"} {
+		status, body, _ := call(portalHost, path)
+		if status != http.StatusNotFound || strings.Contains(body, "Roadmap") {
+			t.Errorf("%s on the portal host = %d %s, want a neutral 404", path, status, body)
+		}
+	}
+
+	// Another host keeps the normal application.
+	if status, _, _ := call("girdra.example.com", "/api/v1/settings/portal/hosts"); status != http.StatusOK {
+		t.Errorf("owner routes on the main host = %d", status)
+	}
+
+	// The frontend learns which kind of host it is on, and the proxy which hosts may get a certificate.
+	if _, body, _ := call(portalHost, "/api/public/v1/host"); !strings.Contains(body, `"portal":true`) {
+		t.Errorf("host on the portal host = %s", body)
+	}
+
+	if _, body, _ := call("girdra.example.com", "/api/public/v1/host"); !strings.Contains(body, `"portal":false`) {
+		t.Errorf("host on the main host = %s", body)
+	}
+
+	if status, _, _ := call(
+		"girdra.example.com",
+		"/api/public/v1/tls-allowed?domain="+portalHost,
+	); status != http.StatusOK {
+		t.Errorf("tls-allowed for a registered host = %d", status)
+	}
+
+	if status, _, _ := call(
+		"girdra.example.com",
+		"/api/public/v1/tls-allowed?domain=unknown.example.com",
+	); status != http.StatusNotFound {
+		t.Errorf("tls-allowed for an unknown host = %d, want 404", status)
+	}
+
+	// No cross-origin access and no cookie on the portal answers.
+	_, _, header := call(portalHost, "/api/public/v1/lists")
+	if header.Get("Access-Control-Allow-Origin") != "" || header.Get("Set-Cookie") != "" {
+		t.Errorf("portal answer carries CORS or cookie headers: %v", header)
 	}
 }

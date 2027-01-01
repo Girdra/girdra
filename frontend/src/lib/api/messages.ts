@@ -650,6 +650,10 @@ export function translateApiError(code: string, params: MessageParams): string |
       return t('errors.api.update_not_available', params)
     case 'update_status_invalid':
       return t('errors.api.update_status_invalid', params)
+    case 'portal_host_invalid':
+      return t('errors.api.portal_host_invalid', params)
+    case 'portal_host_taken':
+      return t('errors.api.portal_host_taken', params)
     case 'portal_kind_invalid':
       return t('errors.api.portal_kind_invalid', params)
     case 'portal_node_invalid':

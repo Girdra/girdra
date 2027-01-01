@@ -86,12 +86,14 @@ type Catalog interface {
 type Service struct {
 	repo    Repository
 	catalog Catalog
+	hosts   HostRepository
+	cache   *hostCache
 	now     func() time.Time
 }
 
 // NewService builds the service.
-func NewService(repo Repository, catalog Catalog) *Service {
-	return &Service{repo: repo, catalog: catalog, now: time.Now}
+func NewService(repo Repository, hosts HostRepository, catalog Catalog) *Service {
+	return &Service{repo: repo, hosts: hosts, catalog: catalog, cache: &hostCache{}, now: time.Now}
 }
 
 // PublicStatus is a status as visitors see it.

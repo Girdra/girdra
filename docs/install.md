@@ -106,6 +106,12 @@ right. The MCP server needs HTTPS: turn it off in the settings before you move t
 The command does not configure your proxy. With the Caddy profile, also change `GIRDRA_DOMAIN` in `.env` and run
 `docker compose up -d`.
 
+## A public portal on its own domain
+
+The [public portal](portal.md) can be served on a domain of its own, including one outside the domain of your instance:
+create a `CNAME` record to your instance, register the name in the settings, and let your proxy issue its certificate on
+demand. The steps, and the Caddy configuration, are in [Use your own domain](portal.md#use-your-own-domain).
+
 ## Back up
 
 ```sh

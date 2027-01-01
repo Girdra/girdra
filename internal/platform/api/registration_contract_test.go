@@ -45,7 +45,7 @@ func TestOpenAPIRouteRegistrationContract(t *testing.T) {
 
 	contract := strings.Join(operations, "\n")
 
-	const wantSHA256 = "7d41e14d493ec43fb8a4565b39c93f7721089565190b09c11281dd756157b4a5"
+	const wantSHA256 = "011abf9d9da1c330bdbc4d308b0bdaa53c2be29358b1cb41189395221fe7af18"
 	if got := fmt.Sprintf("%x", sha256.Sum256([]byte(contract))); got != wantSHA256 {
 		t.Fatalf("OpenAPI registration changed (%d operations, SHA-256 %s):\n%s", len(operations), got, contract)
 	}

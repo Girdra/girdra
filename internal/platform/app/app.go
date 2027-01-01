@@ -742,8 +742,12 @@ var Module = fx.Options(
 		attachment.NewService,
 		notification.NewServiceWithPush,
 		apps.NewService,
-		func(repository portal.Repository, catalog *productivity.OrganizationService) *portal.Service {
-			return portal.NewService(repository, catalog)
+		func(
+			repository portal.Repository,
+			hosts portal.HostRepository,
+			catalog *productivity.OrganizationService,
+		) *portal.Service {
+			return portal.NewService(repository, hosts, catalog)
 		},
 		func(cfg config.Config, repository selfupdate.Repository) *selfupdate.Service {
 			return selfupdate.NewService(selfupdate.Options{

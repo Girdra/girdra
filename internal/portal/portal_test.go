@@ -3,6 +3,7 @@ package portal
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"go.girdra.dev/girdra/internal/domain"
@@ -132,7 +133,7 @@ func fixture() (*Service, *memoryRepository) {
 	}
 	repo := &memoryRepository{}
 
-	return NewService(repo, catalog), repo
+	return NewService(repo, &memoryHosts{}, catalog), repo
 }
 
 func TestNothingIsPublicByDefault(t *testing.T) {
@@ -283,5 +284,101 @@ func TestRemoveMakesTheNodeInheritAgain(t *testing.T) {
 
 	if _, err := service.Items(ctx, "owner", "l1", ""); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("error after remove = %v", err)
+	}
+}
+
+type memoryHosts struct{ values []Host }
+
+func (r *memoryHosts) ListHosts(context.Context, string) ([]Host, error) { return r.values, nil }
+
+func (r *memoryHosts) ListAllHosts(context.Context) ([]string, error) {
+	names := make([]string, 0, len(r.values))
+	for _, host := range r.values {
+		names = append(names, host.Name)
+	}
+
+	return names, nil
+}
+
+func (r *memoryHosts) AddHost(_ context.Context, _ string, host Host) error {
+	for _, current := range r.values {
+		if current.Name == host.Name {
+			return domain.ErrConflict
+		}
+	}
+
+	r.values = append(r.values, host)
+
+	return nil
+}
+
+func (r *memoryHosts) RemoveHost(_ context.Context, _, name string) error {
+	for i, current := range r.values {
+		if current.Name == name {
+			r.values = append(r.values[:i], r.values[i+1:]...)
+		}
+	}
+
+	return nil
+}
+
+func TestNormalizeHost(t *testing.T) {
+	good := map[string]string{
+		"Community.Example.com": "community.example.com",
+		"Portal.Example.org.":   "portal.example.org",
+		"a-b.example.com":       "a-b.example.com",
+	}
+
+	for input, want := range good {
+		if got, err := NormalizeHost(input); err != nil || got != want {
+			t.Errorf("NormalizeHost(%q) = %q, %v; want %q", input, got, err, want)
+		}
+	}
+
+	for _, input := range []string{
+		"", "localhost", "https://example.com", "example.com:8080", "example.com/path", "user@example.com",
+		"192.168.1.10", "[::1]", "-bad.example.com", "bad_.example.com", "ex ample.com", strings.Repeat("a", 64) + ".com",
+	} {
+		if got, err := NormalizeHost(input); !errors.Is(err, domain.ErrInvalid) {
+			t.Errorf("NormalizeHost(%q) = %q, %v; want invalid", input, got, err)
+		}
+	}
+}
+
+func TestHostsAreUniqueAndResolvedFromTheHostHeader(t *testing.T) {
+	service, _ := fixture()
+	ctx := context.Background()
+
+	if service.IsPortalHost(ctx, "community.example.com") {
+		t.Fatal("no host is registered yet")
+	}
+
+	if _, err := service.AddHost(ctx, "owner", "Community.Example.com"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := service.AddHost(ctx, "other", "community.example.com"); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("duplicate error = %v, want conflict", err)
+	}
+
+	for header, want := range map[string]bool{
+		"community.example.com":      true,
+		"COMMUNITY.example.com:8443": true,
+		"example.com":                false,
+		"other.example.com":          false,
+		"":                           false,
+		"[::1]:8080":                 false,
+	} {
+		if got := service.IsPortalHost(ctx, header); got != want {
+			t.Errorf("IsPortalHost(%q) = %v, want %v", header, got, want)
+		}
+	}
+
+	if err := service.RemoveHost(ctx, "owner", "community.example.com"); err != nil {
+		t.Fatal(err)
+	}
+
+	if service.IsPortalHost(ctx, "community.example.com") {
+		t.Fatal("a removed host must stop serving the portal at once")
 	}
 }

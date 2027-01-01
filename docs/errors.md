@@ -329,6 +329,8 @@ Never rename or reuse a code. Add a new code when the meaning changes, and keep 
 | `update_in_progress` | An update is already requested or running. |
 | `update_not_available` | There is no newer release to deploy. |
 | `update_status_invalid` | The update status is not valid. |
+| `portal_host_invalid` | Enter a domain name such as community.example.com, without scheme, port or path. |
+| `portal_host_taken` | This domain already serves a portal on this instance. |
 | `portal_kind_invalid` | A publication setting applies to a space, a folder or a list. |
 | `portal_node_invalid` | The space, folder or list to publish is not valid. |
 | `portal_selection_too_large` | Too many statuses, types, fields or publication settings. |

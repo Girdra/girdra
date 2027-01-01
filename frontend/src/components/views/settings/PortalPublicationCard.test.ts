@@ -21,6 +21,7 @@ async function mountCard(publications = [] as (typeof saved)[]) {
   vi.spyOn(api, 'listOrganizationFolders').mockResolvedValue([])
   vi.spyOn(api, 'listOrganizationLists').mockResolvedValue([{ id: 'l1', name: 'Roadmap' }] as never)
   vi.spyOn(api, 'portalPublications').mockResolvedValue(publications)
+  vi.spyOn(api, 'portalHosts').mockResolvedValue([])
   const wrapper = mount(PortalPublicationCard)
   await flushPromises()
   return wrapper
@@ -59,5 +60,28 @@ describe('PortalPublicationCard', () => {
     await flushPromises()
     expect(remove).toHaveBeenCalledWith('list', 'l1')
     expect(wrapper.find('[data-testid="publications"]').exists()).toBe(false)
+  })
+
+  it('adds and removes a domain', async () => {
+    const add = vi
+      .spyOn(api, 'addPortalHost')
+      .mockResolvedValue({ name: 'community.example.org', createdAt: '2027-01-01T00:00:00Z' })
+    const wrapper = await mountCard()
+    expect(wrapper.get('[data-testid="portal-hosts"]').text()).toContain('No domain')
+
+    const input = wrapper.get('[aria-label="Domain name"]')
+    await input.setValue(' community.example.org ')
+    vi.mocked(api.portalHosts).mockResolvedValue([
+      { name: 'community.example.org', createdAt: '2027-01-01T00:00:00Z' },
+    ])
+    await wrapper.get('[data-testid="portal-hosts"] button').trigger('click')
+    await flushPromises()
+    expect(add).toHaveBeenCalledWith('community.example.org')
+    expect(wrapper.get('[data-testid="portal-hosts"]').text()).toContain('community.example.org')
+
+    const remove = vi.spyOn(api, 'deletePortalHost').mockResolvedValue(undefined)
+    await wrapper.get('[aria-label="Remove the domain community.example.org"]').trigger('click')
+    await flushPromises()
+    expect(remove).toHaveBeenCalledWith('community.example.org')
   })
 })

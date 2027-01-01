@@ -5,12 +5,14 @@ import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
 import { api } from '@/lib/api'
 import { t } from '@/i18n'
-import type { PortalPublication } from '@/types/api'
+import type { PortalHost, PortalPublication } from '@/types/api'
 
 /** Publication settings of the public portal: which space, folder or list visitors can read. */
 type Node = { kind: PortalPublication['kind']; id: string; name: string }
 const publications = ref<PortalPublication[]>([])
 const nodes = ref<Node[]>([])
+const hosts = ref<PortalHost[]>([])
+const newHost = ref('')
 const error = ref('')
 const busy = ref(false)
 const form = reactive({
@@ -39,11 +41,12 @@ const options = computed(() =>
 
 async function load() {
   try {
-    const [spaces, folders, lists, saved] = await Promise.all([
+    const [spaces, folders, lists, saved, savedHosts] = await Promise.all([
       api.listOrganizationSpaces(),
       api.listOrganizationFolders(),
       api.listOrganizationLists(),
       api.portalPublications(),
+      api.portalHosts(),
     ])
     nodes.value = [
       ...spaces.map((space) => ({ kind: 'space' as const, id: space.id, name: space.name })),
@@ -51,6 +54,7 @@ async function load() {
       ...lists.map((list) => ({ kind: 'list' as const, id: list.id, name: list.name })),
     ]
     publications.value = saved
+    hosts.value = savedHosts
   } catch {
     error.value = t('publication.loadFailed')
   }
@@ -91,6 +95,32 @@ async function remove(publication: PortalPublication) {
     )
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : t('publication.saveFailed')
+  }
+}
+
+async function addHost() {
+  const name = newHost.value.trim()
+  if (!name || busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await api.addPortalHost(name)
+    hosts.value = await api.portalHosts()
+    newHost.value = ''
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : t('portalHosts.failed')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function removeHost(host: PortalHost) {
+  error.value = ''
+  try {
+    await api.deletePortalHost(host.name)
+    hosts.value = hosts.value.filter((entry) => entry.name !== host.name)
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : t('portalHosts.failed')
   }
 }
 
@@ -160,6 +190,43 @@ onMounted(load)
     >
       {{ t('publication.add') }}
     </Button>
+    <div class="grid gap-3 border-t pt-4" data-testid="portal-hosts">
+      <div>
+        <h3 class="font-medium">{{ t('portalHosts.title') }}</h3>
+        <p class="text-sm text-muted-foreground">{{ t('portalHosts.hint') }}</p>
+      </div>
+      <ul v-if="hosts.length" class="divide-y rounded-lg border">
+        <li
+          v-for="host in hosts"
+          :key="host.name"
+          class="flex items-center justify-between gap-3 p-3 text-sm"
+        >
+          <span>{{ host.name }}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            :aria-label="t('portalHosts.removeNamed', { name: host.name })"
+            @click="removeHost(host)"
+          >
+            {{ t('portalHosts.remove') }}
+          </Button>
+        </li>
+      </ul>
+      <p v-else class="text-sm text-muted-foreground">{{ t('portalHosts.empty') }}</p>
+      <div class="flex flex-wrap gap-2">
+        <input
+          v-model="newHost"
+          class="input min-w-0 flex-1 basis-56"
+          :aria-label="t('portalHosts.name')"
+          :placeholder="t('portalHosts.placeholder')"
+          @keydown.enter.prevent="addHost"
+        />
+        <Button type="button" :disabled="busy || !newHost.trim()" @click="addHost">
+          {{ t('portalHosts.add') }}
+        </Button>
+      </div>
+    </div>
     <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
   </Card>
 </template>

@@ -618,7 +618,12 @@ var (
 	UpdateInProgress    = define("update_in_progress", "An update is already requested or running.")
 	UpdateNotAvailable  = define("update_not_available", "There is no newer release to deploy.")
 	UpdateStatusInvalid = define("update_status_invalid", "The update status is not valid.")
-	PortalKindInvalid   = define(
+	PortalHostInvalid   = define(
+		"portal_host_invalid",
+		"Enter a domain name such as community.example.com, without scheme, port or path.",
+	)
+	PortalHostTaken   = define("portal_host_taken", "This domain already serves a portal on this instance.")
+	PortalKindInvalid = define(
 		"portal_kind_invalid",
 		"A publication setting applies to a space, a folder or a list.",
 	)

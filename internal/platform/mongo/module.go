@@ -88,6 +88,7 @@ var Module = fx.Module("mongo", fx.Provide(
 	fx.Annotate(NewAppPreferencesRepository, fx.As(new(apps.Repository))),
 	fx.Annotate(NewSelfUpdateRepository, fx.As(new(selfupdate.Repository))),
 	fx.Annotate(NewPortalPublicationRepository, fx.As(new(portal.Repository))),
+	fx.Annotate(NewPortalHostRepository, fx.As(new(portal.HostRepository))),
 	fx.Annotate(NewAccountRepository, fx.As(new(account.Repository))),
 	fx.Annotate(NewHouseholdMemberRepository, fx.As(new(household.Repository))),
 	fx.Annotate(NewAccessGrantRepository, fx.As(new(access.Repository))),

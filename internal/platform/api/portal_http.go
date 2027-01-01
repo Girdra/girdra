@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -61,6 +62,108 @@ func (h *Handler) registerPortal(api huma.API) {
 		api, http.MethodDelete, "/api/v1/settings/portal/publications/{kind}/{id}",
 		"delete-portal-publication", h.deletePublication,
 	)
+	reg(api, http.MethodGet, "/api/v1/settings/portal/hosts", "list-portal-hosts", h.listPortalHosts)
+	reg(api, http.MethodPost, "/api/v1/settings/portal/hosts", "add-portal-host", h.addPortalHost)
+	reg(api, http.MethodDelete, "/api/v1/settings/portal/hosts/{name}", "delete-portal-host", h.deletePortalHost)
+}
+
+type portalHostBody struct {
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type (
+	portalHostListOutput struct{ Body []portalHostBody }
+	portalHostOutput     struct{ Body portalHostBody }
+	portalHostInput      struct {
+		Body struct {
+			Name string `json:"name" maxLength:"253" minLength:"1"`
+		}
+	}
+	portalHostNameInput struct {
+		Name string `path:"name"`
+	}
+)
+
+func (h *Handler) listPortalHosts(ctx context.Context, _ *struct{}) (*portalHostListOutput, error) {
+	if h.portal == nil {
+		return nil, problem(domain.ErrNotFound)
+	}
+
+	owner, err := h.currentUserID()
+	if err != nil {
+		return nil, err
+	}
+
+	hosts, err := h.portal.Hosts(ctx, owner)
+	if err != nil {
+		return nil, problem(err)
+	}
+
+	out := make([]portalHostBody, 0, len(hosts))
+	for _, host := range hosts {
+		out = append(out, portalHostBody{Name: host.Name, CreatedAt: host.CreatedAt})
+	}
+
+	return &portalHostListOutput{Body: out}, nil
+}
+
+func (h *Handler) addPortalHost(ctx context.Context, input *portalHostInput) (*portalHostOutput, error) {
+	if h.portal == nil {
+		return nil, problem(domain.ErrNotFound)
+	}
+
+	owner, err := h.currentUserID()
+	if err != nil {
+		return nil, err
+	}
+
+	host, err := h.portal.AddHost(ctx, owner, input.Body.Name)
+	if err != nil {
+		return nil, problem(err)
+	}
+
+	return &portalHostOutput{Body: portalHostBody{Name: host.Name, CreatedAt: host.CreatedAt}}, nil
+}
+
+func (h *Handler) deletePortalHost(ctx context.Context, input *portalHostNameInput) (*struct{}, error) {
+	if h.portal == nil {
+		return nil, problem(domain.ErrNotFound)
+	}
+
+	owner, err := h.currentUserID()
+	if err != nil {
+		return nil, err
+	}
+
+	if err = h.portal.RemoveHost(ctx, owner, input.Name); err != nil {
+		return nil, problem(err)
+	}
+
+	return &struct{}{}, nil
+}
+
+// portalHostGate makes a registered host serve the portal and nothing else:
+// the application, its API, MCP and OAuth answer a neutral 404 there, so that
+// no session of the main application is usable from a portal origin.
+func (h *Handler) portalHostGate() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if h.portal == nil || !h.portal.IsPortalHost(c.Request.Context(), c.Request.Host) {
+			c.Next()
+
+			return
+		}
+
+		path := c.Request.URL.Path
+		if strings.HasPrefix(path, "/api/public/v1/") || path == "/health" || path == "/ready" {
+			c.Next()
+
+			return
+		}
+
+		c.Header("Cache-Control", cacheControlNoStore)
+		httpproblem.Abort(c, http.StatusNotFound, message.NotFound)
+	}
 }
 
 func (h *Handler) listPublications(ctx context.Context, _ *struct{}) (*publicationListOutput, error) {
@@ -190,6 +293,26 @@ func (h *Handler) registerPortalPublic(r *gin.Engine) {
 	group.GET("/lists", h.publicLists)
 	group.GET("/lists/:id/items", h.publicItems)
 	group.GET("/items/:id", h.publicItem)
+	group.GET("/host", h.publicHost)
+	group.GET("/tls-allowed", h.tlsAllowed)
+}
+
+// publicHost tells the frontend whether it is served on a portal host.
+func (h *Handler) publicHost(c *gin.Context) {
+	isPortal := h.portal != nil && h.portal.IsPortalHost(c.Request.Context(), c.Request.Host)
+	c.JSON(http.StatusOK, gin.H{"portal": isPortal})
+}
+
+// tlsAllowed answers the proxy that issues certificates on demand: only a
+// registered host may get one. It reveals nothing but that yes or no.
+func (h *Handler) tlsAllowed(c *gin.Context) {
+	if h.portal != nil && h.portal.IsPortalHost(c.Request.Context(), c.Query("domain")) {
+		c.Status(http.StatusOK)
+
+		return
+	}
+
+	httpproblem.Abort(c, http.StatusNotFound, message.NotFound)
 }
 
 func (h *Handler) publicOwner(c *gin.Context) (string, bool) {

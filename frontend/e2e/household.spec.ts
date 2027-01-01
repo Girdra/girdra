@@ -110,6 +110,8 @@ async function mockHousehold(
     if (pathname === '/api/auth/refresh') return route.fulfill({ json: { accessToken: 'e2e' } })
     if (pathname === '/api/auth/session')
       return route.fulfill({ json: { authenticated: true, ...session } })
+    // The public routes answer anyone, members included.
+    if (pathname === '/api/public/v1/host') return route.fulfill({ json: { portal: false } })
     if (!admin && !MEMBER_ROUTES.some((pattern) => pattern.test(call))) {
       forbidden.push(call)
       return route.fulfill({ status: 403, json: { detail: 'Forbidden' } })

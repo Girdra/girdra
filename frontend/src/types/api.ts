@@ -639,3 +639,8 @@ export interface PublicItem {
   createdAt: string
   updatedAt: string
 }
+
+export interface PortalHost {
+  name: string
+  createdAt: string
+}
