@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+versions follow [Semantic Versioning](https://semver.org). Migrations only go forward: the notes of a release say when
+it contains one, and [the update guide](docs/install.md#update) tells you to back up first.
+
+## Unreleased
+
+### Added
+
+- Import a list exported by House with the MCP tool `girdra_import_list`, by address for a large list.
+- Run several installations on one Docker Swarm with `GIRDRA_STACK`.
+- `just connect-db` opens a temporary tunnel to the database of a Swarm stack.
+
+### Changed
+
+- The Go module path is `go.girdra.dev/girdra`.
+
+### Fixed
+
+- The causes of a server error (HTTP 5xx) are written in the log of the API.
+
+## 0.1.3 to 0.1.0
+
+Pre-release versions, published to private images only.
