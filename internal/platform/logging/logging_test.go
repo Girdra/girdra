@@ -3,6 +3,7 @@ package logging
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -365,5 +366,49 @@ func TestProductionLogsAreJSON(t *testing.T) {
 	var entry map[string]any
 	if err := json.Unmarshal(raw, &entry); err != nil || entry["msg"] != "started" || entry["address"] != ":8080" {
 		t.Fatalf("log = %q, error = %v", raw, err)
+	}
+}
+
+func TestAccessLogsTheCausesOfServerErrorsOnly(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	core, recorded := observer.New(zap.InfoLevel)
+	router := gin.New()
+	router.Use(Access(zap.New(core)))
+	router.GET("/broken", func(c *gin.Context) {
+		_ = c.Error(errors.New("storage refused the upload"))
+		c.Status(http.StatusInternalServerError)
+	})
+	router.GET("/invalid", func(c *gin.Context) {
+		_ = c.Error(errors.New("bad input"))
+		c.Status(http.StatusBadRequest)
+	})
+
+	router.ServeHTTP(newResponseRecorder(), httptest.NewRequest(http.MethodGet, "/invalid", nil))
+
+	if got := recorded.FilterMessage("HTTP server error").Len(); got != 0 {
+		t.Fatalf("a 4xx logged %d server errors", got)
+	}
+
+	router.ServeHTTP(newResponseRecorder(), httptest.NewRequest(http.MethodGet, "/broken", nil))
+
+	entries := recorded.FilterMessage("HTTP server error").All()
+	if len(entries) != 1 {
+		t.Fatalf("server error entries = %d, want 1", len(entries))
+	}
+
+	fields := entries[0].ContextMap()
+
+	causes, _ := fields["causes"].([]any)
+	if len(causes) != 1 {
+		t.Fatalf("causes = %v", fields["causes"])
+	}
+
+	if cause, _ := causes[0].(string); cause != "storage refused the upload" {
+		t.Fatalf("cause = %q", cause)
+	}
+
+	if fields["path"] != "/broken" || fields["status"] != int64(http.StatusInternalServerError) {
+		t.Fatalf("fields = %v", fields)
 	}
 }

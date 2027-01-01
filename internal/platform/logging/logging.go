@@ -141,6 +141,22 @@ func Access(logger *zap.Logger) gin.HandlerFunc {
 		}
 
 		logger.Info("HTTP request", fields...)
+
+		// The response only says that the API log has the details: write the causes.
+		if status >= http.StatusInternalServerError && len(c.Errors) > 0 {
+			causes := make([]string, 0, len(c.Errors))
+			for _, err := range c.Errors {
+				causes = append(causes, err.Error())
+			}
+
+			logger.Error("HTTP server error",
+				zap.String("correlation_id", correlationIDValue(c)),
+				zap.String("method", c.Request.Method),
+				zap.String("path", LoggedPath(c.Request.URL.Path)),
+				zap.Int("status", status),
+				zap.Strings("causes", causes),
+			)
+		}
 	}
 }
 
