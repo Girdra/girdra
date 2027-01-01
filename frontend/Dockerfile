@@ -14,15 +14,14 @@ ENV VITE_APP_VERSION=${APP_VERSION} \
     VITE_SYNC_REPLICA_ENABLED=${VITE_SYNC_REPLICA_ENABLED}
 RUN pnpm build
 
-FROM nginx:1.31.0
+FROM nginx:1.31.0-alpine
 LABEL org.opencontainers.image.title="Girdra web" \
       org.opencontainers.image.licenses="AGPL-3.0" \
       org.opencontainers.image.source="https://github.com/Girdra/girdra"
-# Update the packages of the distribution before privileges are reduced.
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/* \
+# Updates the packages of the distribution before privileges are reduced. The release workflow changes
+# PACKAGES_REFRESH every week, so that the layer is rebuilt (and not taken from the build cache) at least then.
+ARG PACKAGES_REFRESH=manual
+RUN apk upgrade --no-cache \
     && mkdir -p /var/cache/nginx /etc/nginx/conf.d \
     && chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d /usr/share/nginx/html
 COPY nginx-main.conf /etc/nginx/nginx.conf
@@ -41,4 +40,4 @@ COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 USER nginx
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 CMD curl -fsS http://127.0.0.1:8080/healthz >/dev/null || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

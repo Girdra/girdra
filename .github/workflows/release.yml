@@ -1,7 +1,7 @@
 name: Release
 
 # A maintainer creates a tag `vX.Y.Z` on `main`. The job then waits for the approval of a reviewer of the
-# `release` environment before it builds, signs and publishes the images. See docs/release.md.
+# `release` environment before it builds, signs and publishes the images, side by side. See docs/release.md.
 on:
   push:
     tags: ['v*']
@@ -14,17 +14,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # The only job that waits for the approval of a reviewer: the others start after it.
+  prepare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 10
     environment: release
-    permissions:
-      contents: write # the GitHub release
-      packages: write # the images
-      id-token: write # the keyless signature
-    env:
-      REGISTRY: ghcr.io
-      OWNER: girdra
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+      refresh: ${{ steps.tag.outputs.refresh }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,8 +42,40 @@ jobs:
           if printf '%s' "$version" | grep -q -- '-'; then prerelease=true; else prerelease=false; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          # The packages of the web image are upgraded again at least once a week, whatever the build cache holds.
+          echo "refresh=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
 
+  # The two images are built side by side, each one signed by its own job.
+  images:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            context: .
+          - name: web
+            context: frontend
+    permissions:
+      contents: read
+      packages: write # the images and their build cache
+      id-token: write # the keyless signature
+    env:
+      REGISTRY: ghcr.io
+      OWNER: girdra
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+      NAME: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only the web image runs a command for another architecture (apk upgrade): the API is cross-compiled.
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: matrix.name == 'web'
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -54,69 +84,63 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Tags of the images
+      - name: Tags of the image
         id: meta
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
         run: |
           # Floating tags only follow stable versions.
-          for name in api web; do
-            image="${REGISTRY}/${OWNER}/girdra-${name}"
-            tags="${image}:${VERSION}"
-            if [ "$PRERELEASE" = false ]; then
-              major=${VERSION%%.*}; minor=${VERSION#*.}; minor=${minor%%.*}
-              tags="${tags}"$'\n'"${image}:${major}.${minor}"$'\n'"${image}:${major}"$'\n'"${image}:latest"
-            fi
-            {
-              echo "${name}<<EOF"
-              echo "$tags"
-              echo "EOF"
-            } >> "$GITHUB_OUTPUT"
-          done
+          image="${REGISTRY}/${OWNER}/girdra-${NAME}"
+          tags="${image}:${VERSION}"
+          if [ "$PRERELEASE" = false ]; then
+            major=${VERSION%%.*}; minor=${VERSION#*.}; minor=${minor%%.*}
+            tags="${tags}"$'\n'"${image}:${major}.${minor}"$'\n'"${image}:${major}"$'\n'"${image}:latest"
+          fi
+          {
+            echo "tags<<EOF"
+            echo "$tags"
+            echo "EOF"
+            echo "cache=${image}:buildcache"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Build and push the API image
-        id: api
+      - name: Build and push the image
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
+          context: ${{ matrix.context }}
           platforms: linux/amd64,linux/arm64
           push: true
           provenance: mode=max
           sbom: true
-          tags: ${{ steps.meta.outputs.api }}
-          build-args: APP_VERSION=${{ steps.tag.outputs.version }}+${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          # The layers of the dependencies are reused from one release to the next.
+          cache-from: type=registry,ref=${{ steps.meta.outputs.cache }}
+          cache-to: type=registry,ref=${{ steps.meta.outputs.cache }},mode=max,image-manifest=true,oci-mediatypes=true
+          build-args: |
+            APP_VERSION=${{ env.VERSION }}+${{ github.sha }}
+            ${{ matrix.name == 'web' && format('PACKAGES_REFRESH={0}', needs.prepare.outputs.refresh) || '' }}
           labels: |
-            org.opencontainers.image.version=${{ steps.tag.outputs.version }}
+            org.opencontainers.image.version=${{ env.VERSION }}
             org.opencontainers.image.revision=${{ github.sha }}
 
-      - name: Build and push the web image
-        id: web
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: frontend
-          platforms: linux/amd64,linux/arm64
-          push: true
-          provenance: mode=max
-          sbom: true
-          tags: ${{ steps.meta.outputs.web }}
-          build-args: APP_VERSION=${{ steps.tag.outputs.version }}+${{ github.sha }}
-          labels: |
-            org.opencontainers.image.version=${{ steps.tag.outputs.version }}
-            org.opencontainers.image.revision=${{ github.sha }}
-
-      - name: Sign the images
+      - name: Sign the image
         env:
-          API_DIGEST: ${{ steps.api.outputs.digest }}
-          WEB_DIGEST: ${{ steps.web.outputs.digest }}
-        run: |
-          cosign sign --yes "${REGISTRY}/${OWNER}/girdra-api@${API_DIGEST}"
-          cosign sign --yes "${REGISTRY}/${OWNER}/girdra-web@${WEB_DIGEST}"
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "${REGISTRY}/${OWNER}/girdra-${NAME}@${DIGEST}"
+
+  release:
+    needs: [prepare, images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # the GitHub release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
         run: |
           flags=""
           [ "$PRERELEASE" = true ] && flags="--prerelease"

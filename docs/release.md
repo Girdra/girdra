@@ -25,13 +25,18 @@ your PGP key (`git tag -s`) and pushes it. Without `just`: `git tag -s v0.5.0 -m
 signing key needs `gpg` and `git config user.signingkey <KEY>`.
 
 The [release workflow](../.github/workflows/release.yml) starts and waits. A reviewer of the `release` environment
-opens the run on GitHub and approves it. The job then:
+opens the run on GitHub and approves it once. The workflow then:
 
-1. checks that the tag is `vMAJOR.MINOR.PATCH` and that its commit is on `main`;
-2. builds `girdra-api` and `girdra-web` for `linux/amd64` and `linux/arm64` and pushes them to `ghcr.io/girdra`, with a
-   provenance attestation and an SBOM;
-3. signs both images by digest, without a key, with the identity of the workflow (cosign);
-4. creates the GitHub release, with generated notes. A version with a suffix, such as `0.2.0-rc.1`, is a prerelease.
+1. checks that the tag is `vMAJOR.MINOR.PATCH` and that its commit is on `main` (the job that waits for the approval);
+2. builds `girdra-api` and `girdra-web` side by side, for `linux/amd64` and `linux/arm64`, and pushes them to
+   `ghcr.io/girdra`, with a provenance attestation and an SBOM;
+3. signs each image by digest, without a key, with the identity of the workflow (cosign);
+4. creates the GitHub release, once both images are there, with generated notes. A version with a suffix, such as
+   `0.2.0-rc.1`, is a prerelease.
+
+The layers of the dependencies are kept in the registry, in the `buildcache` tag of each image, so that a release only
+rebuilds what changed. It is a cache, not a version: never run it. The packages of the web image are upgraded again at
+least once a week, even when nothing else changed.
 
 ## Tags of the images
 
@@ -65,8 +70,8 @@ make a public package private again.
 - **The run stays blocked.** Nobody approved it, or the `release` environment has no reviewer. Approve or cancel the run.
 - **The tag check fails.** Delete the tag (`git push origin :v0.2.0`), fix what it names, tag again. A version that
   reached the registry is never replaced: choose another one.
-- **Only one image is there.** Run the failed job again from the same run: the images are rebuilt, and the same version
-  takes the new digest. Tell the users if someone pulled the first one.
+- **Only one image is there.** Run the failed job again from the same run: only that image is rebuilt, and the same
+  version takes the new digest. Tell the users if someone pulled the first one.
 
 ## Version and source code
 
