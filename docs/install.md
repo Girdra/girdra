@@ -137,7 +137,45 @@ the archive.
 
 Use the version of Girdra that made the backup, or a later one.
 
+## Import lists from House
+
+Girdra can take over lists from a House installation, with their statuses, fields, item types, descriptions, checklists,
+the parent and child links and the **public numbers** of the items. The transfer goes through MCP only: connect an
+assistant to both servers (see [mcp.md](mcp.md)), with the `girdra.write` scope on Girdra, then ask it to export each
+list with `house_export_list` and to import it with `girdra_import_list`. One list at a time, smallest first.
+
+- **Large lists.** A list of several hundred kilobytes cannot go through the assistant. Ask for the export by link
+  (`delivery: link` on `house_export_list`): House gives a path that works once for ten minutes, with its SHA-256. Pass the
+  full address and the hash to `girdra_import_list` as `url` and `sha256`. Girdra downloads it itself, if the host is
+  listed in `IMPORT_URL_HOSTS` (`GIRDRA_IMPORT_URL_HOSTS` on Swarm). Without that variable, only the `bundle` form works.
+  A large import can outlast the timeout of your assistant: the server keeps going, so check the list before you retry.
+- **Not carried over.** The answer of the import lists warnings: comments, attachments, links between items, recurrences,
+  automations, assignees, members and access, settings and connectors, saved views and item templates. Set them up again.
+- **Public numbers are kept and reserved.** An import stops before it writes when a number already exists, and an
+  archived item keeps its number. After a failure, the error names the list it created: archive it, fix the cause and
+  import again. If items were already written, their numbers stay taken: delete that data, or import into a fresh
+  instance.
+- **Creating an item afterwards** takes the next number of its prefix. A prefix shared with the earlier installation
+  continues from its highest number, so the first new item of an imported list may be far above the last imported one.
+- **Statuses.** An item whose status is an identifier instead of a name is refused, and the import reports the item.
+
 ## Update
+
+The quick way is the script, which backs up first, downloads the files of the release, pulls the images and waits for
+the API to be healthy. Run it in the directory of `compose.yaml`:
+
+```sh
+scripts/update.sh --check   # tells whether a newer stable release exists (exit 10 when it does)
+scripts/update.sh           # asks, then updates
+scripts/update.sh --yes     # without the question: for cron or a systemd timer
+```
+
+It installs the latest stable release of the same major version. A new major version, or a chosen one, needs
+`--to VERSION` after you read the release notes. `compose.yaml` of the previous version stays as `compose.yaml.previous`.
+On Swarm, add `--swarm` and run it in the directory of `stack.yaml`. Nothing needs a CI: the script only reads the public
+files of the release. The images are [signed](release.md#verify-an-image).
+
+By hand:
 
 1. Read the release notes and run `./scripts/backup.sh`.
 2. Replace `compose.yaml` and the two scripts with those of the new version. It also updates MongoDB and Caddy, which are
@@ -146,6 +184,10 @@ Use the version of Girdra that made the backup, or a later one.
 
 The API migrates the database when it starts, and Girdra answers once this is done. Follow it with
 `docker compose logs --follow api`.
+
+**Floating tags.** `compose.yaml` pins an exact version. Setting `GIRDRA_VERSION` to `0.2`, or to `latest`, follows new
+releases at each `docker compose pull`, without reading the notes: prefer a scheduled `scripts/update.sh --check` that
+tells you, and update when you decide to. See [the tags](release.md#tags-of-the-images).
 
 ## Go back to the previous version
 

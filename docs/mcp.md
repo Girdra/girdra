@@ -66,7 +66,7 @@ The main ones:
 - `girdra_read_attachment` gives the content of a file to the assistant;
 - `girdra_fields`, `girdra_task_types`, `girdra_item_templates` and `girdra_saved_views` for the configuration;
 - `girdra_notifications` for the inbox;
-- `girdra_import_list` imports a list exported by House, [by address](#import-a-large-list) when it is large.
+- `girdra_import_list` imports a list exported by House, [by address](#import-a-large-list) when it is large. The [installation guide](install.md#import-lists-from-house) covers the whole move.
 
 A change needs the current `version` of the object, as in the [API](api.md#rules). Files sent by an assistant are limited
 to 10 MiB.

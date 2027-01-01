@@ -8,6 +8,8 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Added
 
+- `scripts/update.sh` updates an installation to a release, with a backup first, for Compose and Swarm.
+- Images are published by a release workflow, signed, for `linux/amd64` and `linux/arm64`, with floating tags.
 - Import a list exported by House with the MCP tool `girdra_import_list`, by address for a large list.
 - Run several installations on one Docker Swarm with `GIRDRA_STACK`.
 - `just connect-db` opens a temporary tunnel to the database of a Swarm stack.

@@ -18,8 +18,9 @@ covers what differs.
   [reverse-proxy.md](reverse-proxy.md#trusted_proxies).
 - A manager that holds the volumes. MongoDB and the API stay on it (`node.role == manager`): with several nodes, make
   sure it is always the same one.
-- While the images are private, the manager must be signed in to the registry with an account that can read the packages
-  (a token with `read:packages`): `docker login ghcr.io`. Check with `docker pull <image>:<version>` before you start.
+- If you use private images, such as a mirror, the manager must be signed in to the registry with an account that can
+  read the packages (for GitHub, a token with `read:packages`): `docker login ghcr.io`. Check with
+  `docker pull <image>:<version>` before you start. The images of the project are public.
 
 ## Install
 
@@ -97,9 +98,13 @@ address: update the value, run `docker stack deploy` again, and the web service 
 
 ## Update
 
+`scripts/update.sh --swarm` does the steps below and checks the result; see [install.md](install.md#update). If you cloned
+the repository, run `git pull` first: a new version can change `stack.yaml`, and the deploy reads the file of your
+copy.
+
 1. Run `swarm/backup.sh`.
 2. Change `GIRDRA_VERSION` in `.env`, and replace `stack.yaml` and the two scripts of MongoDB with those of the new version.
-3. Run the two `docker stack deploy` commands again. Follow the API with `docker service logs --follow girdra_api`.
+3. Run the `docker stack deploy` command again. Follow the API with `docker service logs --follow girdra_api`.
 
 The web service starts its new task before it stops the old one. The API stops first, as it migrates the database. When
 an update fails, Swarm pauses it instead of going back: an older version refuses a migrated database. Read
@@ -127,6 +132,7 @@ Swarm installation.
 | `GIRDRA_TRAEFIK_CERT_RESOLVER` | `acme` | Certificate resolver of Traefik. |
 | `GIRDRA_PAGE_MIDDLEWARES` | empty | Middlewares of the pages, such as a maintenance page. |
 | `GIRDRA_API_MIDDLEWARES` | empty | Middlewares of `/api/`, `/mcp`, `/oauth/` and `/.well-known/`. |
+| `GIRDRA_IMPORT_URL_HOSTS` | empty | Hosts that the [list import](install.md#import-lists-from-house) may download from. |
 | `GIRDRA_API_IMAGE`, `GIRDRA_WEB_IMAGE` | `ghcr.io/girdra/girdra-api`, `…/girdra-web` | Image names without a version. |
 
 The pages and the routes of the API have two routers on the same service. A middleware that replaces a `502` to `504`
