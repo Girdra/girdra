@@ -14,6 +14,22 @@ owner clicks Deploy ──▶ API stores the request ◀── agent polls every
                         settings show the outcome ◀── agent reports running / done / failed
 ```
 
+## Set it up with one command
+
+In the directory of `compose.yaml` (or of `stack.yaml`), with the scripts of the release next to it:
+
+```sh
+sudo scripts/setup-updates.sh --url https://girdra.example --systemd          # Compose
+sudo scripts/setup-updates.sh --url https://girdra.example --systemd --swarm  # Swarm
+```
+
+It generates the token, turns the flag on in `.env`, writes `/etc/girdra-agent.env` (readable by root only), installs
+the service and the timer below and starts the timer. It keeps the token of `.env` when run again and never prints
+it. Then redeploy (`docker compose up -d`, or `docker stack deploy` as in [swarm.md](swarm.md)) so that the API reads
+the flag. Without `--systemd`, it writes `agent.env` in the current directory and stops there.
+
+The sections below do the same by hand.
+
 ## Turn it on
 
 1. Generate a secret for the agent: `openssl rand -hex 32`.

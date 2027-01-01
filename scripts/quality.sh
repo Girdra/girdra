@@ -51,6 +51,7 @@ script_tests() {
   node --test ../site/
   ../scripts/update.test.sh
   ../scripts/update-agent.test.sh
+  ../scripts/setup-updates.test.sh
 }
 
 frontend_app() {
