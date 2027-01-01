@@ -34,8 +34,6 @@ const (
 	// DefaultRepository is the GitHub repository whose releases are followed.
 	DefaultRepository = "Girdra/girdra"
 	defaultAPI        = "https://api.github.com"
-	cacheTTL          = 6 * time.Hour
-	errorCacheTTL     = 10 * time.Minute
 	// staleAfter lets a new request replace one the agent never finished.
 	staleAfter     = time.Hour
 	maxMessage     = 500
@@ -87,10 +85,9 @@ type Service struct {
 	client  *http.Client
 	now     func() time.Time
 
-	mu      sync.Mutex
-	latest  Release
-	checked time.Time
-	checkOK bool
+	// mu guards latest, the last release that GitHub answered. It is only a fallback: nothing is cached.
+	mu     sync.Mutex
+	latest Release
 }
 
 // Release is the latest published version.
@@ -250,28 +247,14 @@ func truncate(value string, limit int) string {
 	return string(runes[:limit])
 }
 
-// release returns the latest release, from the cache when it is recent. The
-// boolean is false when the check failed and no earlier answer exists.
+// release asks GitHub for the latest release each time, so that a release
+// published after the start shows at once. When GitHub cannot be reached, the
+// last release it answered is returned; the boolean is false when there is none.
 func (s *Service) release(ctx context.Context) (Release, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	now := s.now()
-	if !s.checked.IsZero() {
-		ttl := cacheTTL
-		if !s.checkOK {
-			ttl = errorCacheTTL
-		}
-
-		if now.Sub(s.checked) < ttl {
-			return s.latest, s.checkOK || s.latest.Version != ""
-		}
-	}
-
 	release, err := s.fetch(ctx)
 
-	s.checked = now
-	s.checkOK = err == nil
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	if err == nil {
 		s.latest = release

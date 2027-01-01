@@ -13,6 +13,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Fixed
 
+- The settings show a release published after the API started: the update check no longer keeps its answer for six hours.
 - The repository picker of the GitHub connector keeps the repositories of every installation: the personal account and the organizations can be chosen together.
 
 ### Added

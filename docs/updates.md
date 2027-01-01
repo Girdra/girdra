@@ -42,7 +42,8 @@ The sections below do the same by hand.
 
 3. Install the agent on the host, as below.
 
-With the flag on, the API asks GitHub for the latest release at most every 6 hours. Off, nothing leaves the
+With the flag on, the API asks GitHub for the latest release each time the settings read the update status, so a new release shows
+at once. If GitHub cannot be reached, the last release it answered stays. Off, nothing leaves the
 server and the routes of the agent answer `401`.
 
 ## Install the agent
