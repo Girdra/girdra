@@ -7,6 +7,9 @@ inputs:
   node:
     description: Install Node and pnpm.
     default: 'false'
+  cache:
+    description: Cache the pnpm store, for a job that installs the frontend dependencies.
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -27,5 +30,5 @@ runs:
       if: inputs.node == 'true'
       with:
         node-version: '26'
-        cache: pnpm
+        cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
         cache-dependency-path: frontend/pnpm-lock.yaml

@@ -75,6 +75,7 @@ jobs:
         with:
           go: 'false'
           node: 'true'
+          cache: 'true'
       - run: ./scripts/quality.sh frontend_unit
         env:
           VITEST_SHARD: ${{ matrix.shard }}
@@ -90,6 +91,7 @@ jobs:
         with:
           go: 'false'
           node: 'true'
+          cache: 'true'
       - run: ./scripts/quality.sh frontend_app
 
   web-e2e:
@@ -107,6 +109,7 @@ jobs:
         with:
           go: 'false'
           node: 'true'
+          cache: 'true'
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -139,6 +142,7 @@ jobs:
         with:
           go: 'false'
           node: 'true'
+          cache: 'true'
       - run: ./scripts/quality.sh script_tests
 
   # The name of this job is the status check that the ruleset of `main` requires.
