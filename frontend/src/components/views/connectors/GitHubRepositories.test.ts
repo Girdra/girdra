@@ -183,6 +183,24 @@ describe('GitHubRepositories', () => {
     expect(button('Save').disabled).toBe(true)
   })
 
+  it('opens a repository whose merge rule comes with null instead of a workflow list', async () => {
+    const rule = {
+      onMerge: true,
+      workflowIds: null,
+      branch: 'main',
+      sourceStatusIds: ['testing'],
+      targetStatusId: 'done',
+    }
+    mocks.githubConnectorListMappings.mockResolvedValue({
+      ...mappingState,
+      mappings: [{ ...mappingState.mappings[0], workflowRules: [rule] }],
+    })
+    await mountRepositories()
+    await click(byLabel('Edit acme/girdra'))
+    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(byLabel('Delete rule 1 for acme/girdra')).not.toBeNull()
+  })
+
   it('keeps the unsaved settings when the connector was changed elsewhere', async () => {
     const { ApiError } = await import('@/lib/api')
     mocks.saveGitHubConnectorListMappings.mockRejectedValueOnce(
