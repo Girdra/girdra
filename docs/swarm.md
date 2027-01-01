@@ -137,3 +137,10 @@ answer with a page suits the pages, not the API: its clients expect the JSON err
 `scripts/check-swarm.sh` renders the stack with `docker stack config` and checks that the two MongoDB scripts match the ones
 in `compose.yaml`. `scripts/quality.sh` runs it. It does not start a Swarm: try a new version on a test stack first.
 To try the stack without touching a real Swarm, run it in a throwaway `docker:dind` container with `docker swarm init`.
+
+## Open the database with Compass
+
+MongoDB publishes no port. `just connect-db` opens a temporary SSH tunnel to it. Copy `.connect-db.env.example` to
+`.connect-db.env`, which Git ignores, and fill in the SSH host and the stack. The recipe stops when the file is missing.
+It then prints the connection string without the password, and the command that reads the password from the `api`
+service. Keep `directConnection=true`: the replica set announces itself as `mongo`, which your machine does not know.
