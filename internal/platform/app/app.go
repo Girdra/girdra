@@ -18,6 +18,7 @@ import (
 	"go.girdra.dev/girdra/internal/calendar"
 	"go.girdra.dev/girdra/internal/household"
 	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/selfupdate"
 
 	"go.girdra.dev/girdra/internal/connector"
 	"go.girdra.dev/girdra/internal/document"
@@ -740,6 +741,11 @@ var Module = fx.Options(
 		attachment.NewService,
 		notification.NewServiceWithPush,
 		apps.NewService,
+		func(cfg config.Config, repository selfupdate.Repository) *selfupdate.Service {
+			return selfupdate.NewService(selfupdate.Options{
+				Enabled: cfg.UpdatesEnabled, AgentToken: cfg.UpdatesAgentToken, CurrentVersion: cfg.Version,
+			}, repository)
+		},
 		household.NewSMTPInvitationMailer,
 		fx.Annotate(household.AsInvitationMailer, fx.As(new(household.InvitationMailer))),
 		fx.Annotate(
@@ -808,6 +814,7 @@ var Module = fx.Options(
 		api.ConfigureGitHubSyncErrors,
 		api.ConfigureGitHubActions,
 		api.ConfigureApps,
+		api.ConfigureSelfUpdate,
 		api.ConfigureHousehold,
 		api.ConfigureOIDCApplications,
 		func(applications *oidcclient.Service, members *household.Service) {

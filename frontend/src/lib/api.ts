@@ -1068,6 +1068,7 @@ import type {
   OptionUpdateInput,
   RuntimeSettings,
   RuntimeSettingsUpdate,
+  UpdateStatus,
   SetupInput,
   SignInMethods,
   LoginResult,
@@ -1464,6 +1465,8 @@ export const api = {
     request<NotificationSubscription>(`/v1/notification-subscriptions/${id}/revoke`, json('POST')),
   dashboard: () => request<Dashboard>('/v1/dashboard'),
   runtimeSettings: () => request<RuntimeSettings>('/v1/settings/runtime'),
+  updateStatus: () => request<UpdateStatus>('/v1/settings/updates'),
+  requestUpdate: () => request<UpdateStatus>('/v1/settings/updates/deploy', json('POST', {})),
   appPreferences: () => request<AppPreferences>('/v1/apps/preferences'),
   updateAppPreferences: (body: AppPreferencesUpdate) =>
     request<AppPreferences>('/v1/apps/preferences', json('PUT', body)),

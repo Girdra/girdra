@@ -640,6 +640,16 @@ export function translateApiError(code: string, params: MessageParams): string |
       return t('errors.api.github_repositories_unavailable', params)
     case 'github_installation_refused':
       return t('errors.api.github_installation_refused', params)
+    case 'updates_disabled':
+      return t('errors.api.updates_disabled', params)
+    case 'update_agent_missing':
+      return t('errors.api.update_agent_missing', params)
+    case 'update_in_progress':
+      return t('errors.api.update_in_progress', params)
+    case 'update_not_available':
+      return t('errors.api.update_not_available', params)
+    case 'update_status_invalid':
+      return t('errors.api.update_status_invalid', params)
     case 'github_organization_invalid':
       return t('errors.api.github_organization_invalid', params)
     case 'github_repository_invalid':

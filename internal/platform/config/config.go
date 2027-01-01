@@ -41,6 +41,10 @@ type Config struct {
 	MetricsPort    string
 	// ImportURLHosts are the host names girdra_import_list may download a bundle from. Empty disables it.
 	ImportURLHosts []string
+	// UpdatesEnabled turns on the release check and the deployment requests from the app (UPDATES_ENABLED).
+	UpdatesEnabled bool
+	// UpdatesAgentToken is the secret of the host agent that carries the requests out (UPDATES_AGENT_TOKEN).
+	UpdatesAgentToken string
 }
 
 type bootstrapConfig struct {
@@ -62,6 +66,8 @@ type bootstrapConfig struct {
 	MetricsEnabled       string `yaml:"METRICS_ENABLED"`
 	MetricsPort          string `yaml:"METRICS_PORT"`
 	ImportURLHosts       string `yaml:"IMPORT_URL_HOSTS"`
+	UpdatesEnabled       string `yaml:"UPDATES_ENABLED"`
+	UpdatesAgentToken    string `yaml:"UPDATES_AGENT_TOKEN"`
 }
 
 var bootstrapKeys = []string{
@@ -82,6 +88,8 @@ var bootstrapKeys = []string{
 	"METRICS_ENABLED",
 	"METRICS_PORT",
 	"IMPORT_URL_HOSTS",
+	"UPDATES_ENABLED",
+	"UPDATES_AGENT_TOKEN",
 }
 
 func Load() (Config, error) {
@@ -218,6 +226,17 @@ func LoadFrom(
 		return Config{}, err
 	}
 
+	updatesEnabled := false
+
+	if value := strings.TrimSpace(raw.UpdatesEnabled); value != "" {
+		parsed, parseErr := strconv.ParseBool(value)
+		if parseErr != nil {
+			return Config{}, fmt.Errorf("UPDATES_ENABLED must be true or false")
+		}
+
+		updatesEnabled = parsed
+	}
+
 	cfg := Config{
 		Environment:       raw.Environment,
 		Port:              raw.Port,
@@ -231,6 +250,8 @@ func LoadFrom(
 		MetricsEnabled:    metricsEnabled,
 		MetricsPort:       metricsPort,
 		ImportURLHosts:    splitHosts(raw.ImportURLHosts),
+		UpdatesEnabled:    updatesEnabled,
+		UpdatesAgentToken: strings.TrimSpace(raw.UpdatesAgentToken),
 	}
 	switch cfg.Environment {
 	case "development", "test", "production":

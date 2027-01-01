@@ -610,6 +610,14 @@ var (
 		"github_organization_invalid",
 		"The name of a GitHub organization is not valid.",
 	)
+	UpdatesDisabled    = define("updates_disabled", "Updates from the app are not enabled on this server.")
+	UpdateAgentMissing = define(
+		"update_agent_missing",
+		"No update agent is configured on this server: set UPDATES_AGENT_TOKEN.",
+	)
+	UpdateInProgress        = define("update_in_progress", "An update is already requested or running.")
+	UpdateNotAvailable      = define("update_not_available", "There is no newer release to deploy.")
+	UpdateStatusInvalid     = define("update_status_invalid", "The update status is not valid.")
 	GitHubRepositoryInvalid = define(
 		"github_repository_invalid",
 		"The name of a GitHub repository is not valid.",
