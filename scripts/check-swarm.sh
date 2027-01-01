@@ -23,4 +23,15 @@ done
 
 GIRDRA_VERSION=0.0.0 GIRDRA_DOMAIN=girdra.example.com GIRDRA_TRUSTED_PROXIES=10.0.0.2/32 \
 	docker stack config -c swarm/stack.yaml >/dev/null
+
+# A second installation must not share a router, a service or an upstream with the first.
+render() { GIRDRA_STACK=$1 GIRDRA_VERSION=0.0.0 GIRDRA_DOMAIN=girdra.example.com GIRDRA_TRUSTED_PROXIES=10.0.0.2/32 \
+	docker stack config -c swarm/stack.yaml; }
+first=$(render girdra) second=$(render girdra-prod)
+has() { printf '%s\n' "$1" | grep -q -- "$2"; }
+has "$first" 'API_UPSTREAM: girdra_api' || { echo 'The default stack must use girdra_api.' >&2; exit 1; }
+has "$second" 'API_UPSTREAM: girdra-prod_api' && has "$second" 'routers.girdra-prod-web.rule' ||
+	{ echo 'GIRDRA_STACK must rename the upstream and the Traefik routers.' >&2; exit 1; }
+! has "$second" 'routers.girdra-web\.' && ! has "$second" 'API_UPSTREAM: girdra_api' ||
+	{ echo 'GIRDRA_STACK leaves a fixed name in the stack.' >&2; exit 1; }
 echo 'Swarm stack: ok'

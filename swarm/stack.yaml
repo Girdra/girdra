@@ -1,7 +1,8 @@
 # Girdra on Docker Swarm, behind a Traefik that reads Swarm labels: see docs/swarm.md.
 #   docker stack deploy --with-registry-auth --detach=false -c stack.yaml girdra
 # Values come from the environment of the command; swarm/.env.example lists them.
-# Keep `girdra` as the name of the stack: API_UPSTREAM below refers to `girdra_api`.
+# The name given to `docker stack deploy` must be GIRDRA_STACK (default `girdra`): API_UPSTREAM below refers to
+# `<stack>_api`, and the Traefik routers take the name too, so that two installations can share a Traefik.
 #
 # Differences from compose.yaml, which Swarm does not support or does differently:
 # configs are bind-mounted files, tmpfs is a mount, no port is published and Traefik reaches `web`
@@ -80,7 +81,7 @@ services:
     environment:
       APP_ENV: production
       # The full name of the service: the short name `api` can also resolve to another stack's service on `edge`.
-      API_UPSTREAM: girdra_api
+      API_UPSTREAM: ${GIRDRA_STACK:-girdra}_api
       ALLOW_INSECURE_HTTP: "false"
       # Only the Traefik task(s): see docs/swarm.md#trusted-proxies.
       TRUSTED_PROXIES: ${GIRDRA_TRUSTED_PROXIES:?GIRDRA_TRUSTED_PROXIES must be set}
@@ -103,22 +104,22 @@ services:
       labels:
         - traefik.enable=true
         - traefik.swarm.network=${GIRDRA_TRAEFIK_NETWORK:-edge}
-        - traefik.http.services.girdra-web.loadbalancer.server.port=8080
+        - traefik.http.services.${GIRDRA_STACK:-girdra}-web.loadbalancer.server.port=8080
         # The pages. GIRDRA_PAGE_MIDDLEWARES can name a maintenance page that replaces a 502 to 504 answer.
-        - traefik.http.routers.girdra-web.rule=Host(`${GIRDRA_DOMAIN:?GIRDRA_DOMAIN must be set}`)
-        - traefik.http.routers.girdra-web.entrypoints=websecure
-        - traefik.http.routers.girdra-web.tls=true
-        - traefik.http.routers.girdra-web.tls.certresolver=${GIRDRA_TRAEFIK_CERT_RESOLVER:-acme}
-        - traefik.http.routers.girdra-web.service=girdra-web
-        - traefik.http.routers.girdra-web.middlewares=${GIRDRA_PAGE_MIDDLEWARES:-}
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web.rule=Host(`${GIRDRA_DOMAIN:?GIRDRA_DOMAIN must be set}`)
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web.entrypoints=websecure
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web.tls=true
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web.tls.certresolver=${GIRDRA_TRAEFIK_CERT_RESOLVER:-acme}
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web.service=${GIRDRA_STACK:-girdra}-web
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web.middlewares=${GIRDRA_PAGE_MIDDLEWARES:-}
         # What the API answers, with its own JSON errors: no middleware may replace them.
-        - traefik.http.routers.girdra-web-api.rule=Host(`${GIRDRA_DOMAIN}`) && (PathPrefix(`/api/`) || Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/`))
-        - traefik.http.routers.girdra-web-api.priority=100
-        - traefik.http.routers.girdra-web-api.entrypoints=websecure
-        - traefik.http.routers.girdra-web-api.tls=true
-        - traefik.http.routers.girdra-web-api.tls.certresolver=${GIRDRA_TRAEFIK_CERT_RESOLVER:-acme}
-        - traefik.http.routers.girdra-web-api.service=girdra-web
-        - traefik.http.routers.girdra-web-api.middlewares=${GIRDRA_API_MIDDLEWARES:-}
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web-api.rule=Host(`${GIRDRA_DOMAIN}`) && (PathPrefix(`/api/`) || Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/`))
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web-api.priority=100
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web-api.entrypoints=websecure
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web-api.tls=true
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web-api.tls.certresolver=${GIRDRA_TRAEFIK_CERT_RESOLVER:-acme}
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web-api.service=${GIRDRA_STACK:-girdra}-web
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-web-api.middlewares=${GIRDRA_API_MIDDLEWARES:-}
 
 networks:
   database:

@@ -34,12 +34,20 @@ Set `GIRDRA_VERSION`, `GIRDRA_DOMAIN` and `GIRDRA_TRUSTED_PROXIES` (see [below](
 
 ```sh
 set -a; . ./.env; set +a
-docker stack deploy --with-registry-auth --detach=false -c stack.yaml girdra
-docker service logs girdra_api 2>&1 | grep 'setup code'
+docker stack deploy --with-registry-auth --detach=false -c stack.yaml "$GIRDRA_STACK"
+docker service logs "${GIRDRA_STACK}_api" 2>&1 | grep 'setup code'
 ```
 
-Keep `girdra` as the name of the stack: the web service reaches the API as `girdra_api`, the full name that cannot
-resolve to the `api` of another stack on the shared network.
+`GIRDRA_STACK` (`girdra` by default) must be the name given to `docker stack deploy`: the web service reaches the API as
+`<stack>_api`, the full name that cannot resolve to the `api` of another stack on the shared network, and the Traefik
+routers carry the name too. The commands below write `girdra`: replace it with your stack name.
+
+### Several installations on one Swarm
+
+Give each installation its own directory, its own `.env` and its own `GIRDRA_STACK`, such as `girdra-preprod` and
+`girdra-prod`, with a different `GIRDRA_DOMAIN`. The volumes are named after the stack, so they stay apart, and so do the
+Traefik routers. Only one installation should use the name `girdra` without `GIRDRA_STACK`. Run `swarm/backup.sh` with the
+same `GIRDRA_STACK`.
 
 The first start takes up to a minute while MongoDB prepares its replica set: `docker service ls` then shows `1/1` for
 the three services. The code appears a few seconds later: repeat the second command if it shows nothing.
@@ -111,6 +119,7 @@ Swarm installation.
 
 | Variable | Default | Effect |
 | --- | --- | --- |
+| `GIRDRA_STACK` | `girdra` | Name of the stack, as given to `docker stack deploy`. |
 | `GIRDRA_VERSION` | none | Version of the `api` and `web` images. |
 | `GIRDRA_DOMAIN` | none | Domain name of the routers. |
 | `GIRDRA_TRUSTED_PROXIES` | none | [Addresses of Traefik](#trusted-proxies). |
