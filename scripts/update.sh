@@ -40,6 +40,14 @@ raw=${GIRDRA_UPDATE_RAW:-https://raw.githubusercontent.com/$repository}
 if [ -n "$swarm" ]; then file=stack.yaml; else file=compose.yaml; fi
 [ -f "$file" ] || fail "$file not found: run this script in the directory of the installation."
 
+# The stack is named in .env: backup.sh and the checks below read it from the environment, which a timer or
+# a plain shell does not fill.
+if [ -n "$swarm" ] && [ -f .env ]; then
+	set -a
+	. ./.env
+	set +a
+fi
+
 is_version() { printf '%s' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; }
 
 # The tag that the installation starts: .env wins over the default written in the file. It can be exact, or
@@ -54,8 +62,7 @@ if is_version "$tag"; then
 	current=$tag
 else
 	if [ -n "$swarm" ]; then
-		stack=$(sed -n 's/^GIRDRA_STACK=//p' .env 2>/dev/null | tail -n 1)
-		image=$(docker service inspect "${stack:-${GIRDRA_STACK:-girdra}}_api" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' 2>/dev/null || true)
+		image=$(docker service inspect "${GIRDRA_STACK:-girdra}_api" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' 2>/dev/null || true)
 		image=${image%%@*}
 	else
 		image=$(docker compose images --quiet api 2>/dev/null | head -n 1)

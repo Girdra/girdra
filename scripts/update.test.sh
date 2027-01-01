@@ -92,8 +92,10 @@ dir=$(install_dir)
 printf 'GIRDRA_STACK=demo\n' >"$dir/.env"
 mv "$dir/compose.yaml" "$dir/stack.yaml"
 printf 'image: api:${GIRDRA_VERSION:-0.1.3}\n' >"$dir/stack.yaml"
-cp "$dir/scripts/backup.sh" "$dir/backup.sh"
+printf '#!/bin/sh\necho "backup of ${GIRDRA_STACK:-girdra}" >>"$FAKE_LOG"\n' >"$dir/backup.sh"
+chmod +x "$dir/backup.sh"
 FAKE_LATEST=0.1.4 update --swarm --yes >"$work/out" 2>&1
+expect 'swarm backs up the stack named in .env' grep -q '^backup of demo$' "$FAKE_LOG"
 expect 'swarm deploys the stack' grep -q 'docker stack deploy --with-registry-auth --detach=false -c stack.yaml demo' "$FAKE_LOG"
 FAKE_LATEST=0.1.5 FAKE_STATE=rollback_completed update --swarm --yes >"$work/out" 2>&1 && code=0 || code=$?
 expect 'swarm reports a failed update' test "$code" = 1
