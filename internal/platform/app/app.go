@@ -194,7 +194,12 @@ func ConfigureProductivityConfigurationMCP(s *platformmcp.Services, service *pro
 	s.WithProductivityConfiguration(service)
 }
 
-func ConfigureOrganizationMCP(s *platformmcp.Services, service *productivity.OrganizationService) {
+func ConfigureOrganizationMCP(
+	s *platformmcp.Services,
+	service *productivity.OrganizationService,
+	cfg config.Config,
+) {
+	s.WithImportHosts(cfg.ImportURLHosts)
 	s.WithOrganization(service)
 }
 

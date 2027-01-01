@@ -65,10 +65,20 @@ The main ones:
 - `girdra_complete_item` closes an item and applies its recurrence;
 - `girdra_read_attachment` gives the content of a file to the assistant;
 - `girdra_fields`, `girdra_task_types`, `girdra_item_templates` and `girdra_saved_views` for the configuration;
-- `girdra_notifications` for the inbox.
+- `girdra_notifications` for the inbox;
+- `girdra_import_list` imports a list exported by House, [by address](#import-a-large-list) when it is large.
 
 A change needs the current `version` of the object, as in the [API](api.md#rules). Files sent by an assistant are limited
 to 10 MiB.
+
+## Import a large list
+
+`girdra_import_list` takes the exported list as `bundle`, which is limited by what the assistant can send in one call.
+For a large list, give `url` instead: the single-use address of the export, with its `sha256`. Girdra downloads it
+itself, so the content never goes through the assistant.
+
+The address must use HTTPS, name a host of `IMPORT_URL_HOSTS`, resolve to a public address and answer without redirect.
+The bundle is still limited to 16 MiB. Without `IMPORT_URL_HOSTS`, only `bundle` works.
 
 ## When it does not connect
 

@@ -14,6 +14,7 @@ import (
 
 	"go.girdra.dev/girdra/internal/attachment"
 	"go.girdra.dev/girdra/internal/itemcompletion"
+	"go.girdra.dev/girdra/internal/listtransfer"
 	"go.girdra.dev/girdra/internal/mcpauth"
 	"go.girdra.dev/girdra/internal/notification"
 	"go.girdra.dev/girdra/internal/option"
@@ -78,6 +79,7 @@ type Services struct {
 	streamable      http.Handler
 	registeredTools map[string]registeredTool
 	catalogOnce     sync.Once
+	importFetcher   *listtransfer.Fetcher
 }
 
 func NewCutoverRuntime(
@@ -217,6 +219,13 @@ func (s *Services) WithProductivity(value *productivity.Service) *Services {
 func (s *Services) WithProductivityConfiguration(value *productivity.ConfigurationService) *Services {
 	s.productivityConfiguration = value
 	s.productivityConfigurationTools()
+
+	return s
+}
+
+// WithImportHosts lets girdra_import_list download a bundle from these hosts. Call it before WithOrganization.
+func (s *Services) WithImportHosts(hosts []string) *Services {
+	s.importFetcher = listtransfer.NewFetcher(hosts)
 
 	return s
 }

@@ -71,6 +71,7 @@ services:
 | `MONGO_APP_USERNAME`, `MONGO_APP_PASSWORD` | empty | MongoDB account, stored in that database. With an account, the replica set must be named `rs0`. |
 | `MONGO_APP_PASSWORD_FILE` | empty | File that holds the password. It wins over `MONGO_APP_PASSWORD`. |
 | `MONGO_APPLY_SCHEMAS` | `false` | `true` also installs validation rules in MongoDB. |
+| `IMPORT_URL_HOSTS` | empty | Comma-separated host names that `girdra_import_list` may [download a list from](mcp.md#import-a-large-list). Empty turns it off. |
 | `GIRDRA_FILES_DIR` | `/data/files` | Directory of the [attachments](#attachments). |
 | `GIRDRA_SETTINGS_KEY_FILE` | `/data/keys/settings.key` | File of the [settings key](#settings-key). |
 | `METRICS_ENABLED`, `METRICS_PORT` | `false`, `9090` | [Prometheus metrics](observability.md#metrics). |

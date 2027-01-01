@@ -310,3 +310,22 @@ func TestLoadFromMetricsSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadFromReadsImportURLHosts(t *testing.T) {
+	cfg, err := LoadFrom(
+		filepath.Join(t.TempDir(), "missing"),
+		lookup(map[string]string{"IMPORT_URL_HOSTS": " House.Example , ,other.example"}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := strings.Join(cfg.ImportURLHosts, "|"); got != "house.example|other.example" {
+		t.Fatalf("hosts = %q", got)
+	}
+
+	none, err := LoadFrom(filepath.Join(t.TempDir(), "missing"), lookup(nil))
+	if err != nil || len(none.ImportURLHosts) != 0 {
+		t.Fatalf("default hosts = %v, %v", none.ImportURLHosts, err)
+	}
+}
