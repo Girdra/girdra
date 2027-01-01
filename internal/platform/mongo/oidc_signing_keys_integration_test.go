@@ -59,7 +59,7 @@ func TestOIDCSigningKeyMongoIntegrationPersistsRotationAcrossInstances(t *testin
 	db := client.Database(mongoIntegrationDatabaseName("girdra_oidc_keys_"))
 	defer func() { _ = db.Drop(context.Background()) }()
 
-	database := &Database{Client: client, DB: db}
+	database := &Database{Client: client, DB: &safeDatabase{Database: db}}
 	if err = database.ensureIndexes(ctx); err != nil {
 		t.Fatalf("create Mongo indexes: %v", err)
 	}

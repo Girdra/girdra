@@ -16,7 +16,7 @@ import (
 )
 
 type GitHubWebhookRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func NewGitHubWebhookRepository(db *Database) *GitHubWebhookRepository {

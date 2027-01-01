@@ -16,7 +16,7 @@ import (
 // Expired claims become outcome_unknown; this store never automatically replays
 // an operation whose business effect may already have happened.
 type WorkflowToolResultStore struct {
-	collection *mongo.Collection
+	collection *safeCollection
 	now        func() time.Time
 }
 

@@ -14,7 +14,7 @@ import (
 
 const oauthKindOIDCClient = "oidc_client"
 
-type OIDCClientRepository struct{ collection *mongo.Collection }
+type OIDCClientRepository struct{ collection *safeCollection }
 
 func NewOIDCClientRepository(db *Database) *OIDCClientRepository {
 	return &OIDCClientRepository{collection: db.DB.Collection(oauthCollection)}

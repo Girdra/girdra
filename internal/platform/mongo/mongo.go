@@ -19,7 +19,7 @@ const operationTimeout = 10 * time.Second
 type Database struct {
 	settingsCipher *settingsCipher
 	Client         *mongo.Client
-	DB             *mongo.Database
+	DB             *safeDatabase
 	environment    string
 }
 
@@ -31,7 +31,7 @@ func NewDatabase(lc fx.Lifecycle, cfg config.Config) (*Database, error) {
 
 	db := &Database{
 		Client:         client,
-		DB:             client.Database(cfg.MongoDatabase),
+		DB:             &safeDatabase{Database: client.Database(cfg.MongoDatabase)},
 		environment:    cfg.Environment,
 		settingsCipher: &settingsCipher{},
 	}

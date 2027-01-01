@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"go.mongodb.org/mongo-driver/v2/bson"
+
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/productivity"
 )
@@ -134,7 +136,7 @@ func TestProductivityItemMetadataWritesJournal(t *testing.T) {
 	}
 
 	var storedEvent map[string]any
-	if err := db.DB.Collection("sync_events").FindOne(ctx, map[string]any{
+	if err := db.DB.Collection("sync_events").FindOne(ctx, bson.M{
 		"owner_id": ownerID, "seq": uint64(1),
 	}).Decode(&storedEvent); err != nil {
 		t.Fatalf("read stored event: %v", err)

@@ -19,8 +19,8 @@ import (
 const authRevocationCollection = "auth_revocations"
 
 type RefreshTokenRepository struct {
-	collection  *mongo.Collection
-	revocations *mongo.Collection
+	collection  *safeCollection
+	revocations *safeCollection
 }
 
 func NewRefreshTokenRepository(db *Database) *RefreshTokenRepository {

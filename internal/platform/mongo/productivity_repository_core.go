@@ -2,18 +2,17 @@ package mongo
 
 import (
 	"go.girdra.dev/girdra/internal/productivity"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type ProductivityRepository struct {
 	db                                                         *Database
-	views, lists, organizationLists, items, fields, dashboards *mongo.Collection
-	itemComments                                               *mongo.Collection
-	itemLinks                                                  *mongo.Collection
-	itemLinkGraphLocks                                         *mongo.Collection
-	spaces, folders                                            *mongo.Collection
-	itemTemplates, taskTypes                                   *mongo.Collection
-	workflows                                                  *mongo.Collection
+	views, lists, organizationLists, items, fields, dashboards *safeCollection
+	itemComments                                               *safeCollection
+	itemLinks                                                  *safeCollection
+	itemLinkGraphLocks                                         *safeCollection
+	spaces, folders                                            *safeCollection
+	itemTemplates, taskTypes                                   *safeCollection
+	workflows                                                  *safeCollection
 	syncJournal                                                *SyncJournal
 }
 

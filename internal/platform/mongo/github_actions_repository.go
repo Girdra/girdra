@@ -23,10 +23,10 @@ const (
 // the reconciliation. Every write is conditional so an older delivery, or a
 // reconciliation that read GitHub before a webhook, never moves data back.
 type GitHubActionsRepository struct {
-	runs      *mongo.Collection
-	jobs      *mongo.Collection
-	workflows *mongo.Collection
-	checks    *mongo.Collection
+	runs      *safeCollection
+	jobs      *safeCollection
+	workflows *safeCollection
+	checks    *safeCollection
 }
 
 func NewGitHubActionsRepository(db *Database) *GitHubActionsRepository {
@@ -157,7 +157,7 @@ func (d githubCheckRunDocument) domain() github.CheckRun {
 // duplicate key means a newer version is already stored: the write is skipped.
 func conditionalUpsert(
 	ctx context.Context,
-	collection *mongo.Collection,
+	collection *safeCollection,
 	filter bson.M,
 	document any,
 ) error {

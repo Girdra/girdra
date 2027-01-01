@@ -17,7 +17,7 @@ const (
 )
 
 type OIDCCredentialGrantRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func NewOIDCCredentialGrantRepository(db *Database) *OIDCCredentialGrantRepository {

@@ -169,11 +169,11 @@ class Instance {
   }
 }
 
-/** HTTPS through Caddy, with the certificate of its internal authority. */
-const secure = (domain, port, path) =>
+/** HTTPS through Caddy. The certificate is checked against the root of its internal authority. */
+const secure = (domain, port, path, ca) =>
   new Promise((resolve, reject) => {
     request(
-      { host: '127.0.0.1', port, path, servername: domain, rejectUnauthorized: false, headers: { Host: domain } },
+      { host: '127.0.0.1', port, path, servername: domain, ca, headers: { Host: domain } },
       (response) => {
         response.resume()
         response.on('end', () => resolve(response.statusCode))
@@ -269,9 +269,15 @@ async function main() {
     GIRDRA_PROXY_NETWORK: `10.213.${process.pid % 256}`,
   })
   second.compose('up', '--detach')
-  await eventually('HTTPS', async () => assert.equal(await secure(domain, httpsPort, '/api/setup'), 200))
+  const root = () => second.compose('exec', '-T', 'caddy', 'cat', '/data/caddy/pki/authorities/local/root.crt')
+  let ca = ''
+  await eventually('the root certificate', async () => {
+    ca = root()
+    assert.match(ca, /BEGIN CERTIFICATE/)
+  })
+  await eventually('HTTPS', async () => assert.equal(await secure(domain, httpsPort, '/api/setup', ca), 200))
   // Without the trusted proxy, the web server would answer 403 to what looks like plain HTTP.
-  assert.equal(await secure(domain, httpsPort, '/'), 200)
+  assert.equal(await secure(domain, httpsPort, '/', ca), 200)
   const plain = await fetch(`http://127.0.0.1:${httpPort}/`, { redirect: 'manual', headers: { Host: domain } })
   assert.equal(plain.status, 308)
   await second.verify(item)

@@ -11,7 +11,7 @@ import (
 )
 
 type GitHubPullRequestLinkRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func NewGitHubPullRequestLinkRepository(db *Database) *GitHubPullRequestLinkRepository {

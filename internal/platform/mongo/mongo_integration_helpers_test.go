@@ -29,7 +29,7 @@ func financialIntegrationDatabaseForTest(
 
 	db := &Database{
 		Client: client,
-		DB:     client.Database(mongoIntegrationDatabaseName("girdra_fin_it_")),
+		DB:     &safeDatabase{Database: client.Database(mongoIntegrationDatabaseName("girdra_fin_it_"))},
 	}
 	if err := client.Ping(setupCtx, nil); err != nil {
 		_ = client.Disconnect(context.Background())

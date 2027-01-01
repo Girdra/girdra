@@ -13,8 +13,8 @@ import (
 )
 
 type (
-	RecurrenceRuleRepository       struct{ collection *mongo.Collection }
-	RecurrenceOccurrenceRepository struct{ collection *mongo.Collection }
+	RecurrenceRuleRepository       struct{ collection *safeCollection }
+	RecurrenceOccurrenceRepository struct{ collection *safeCollection }
 )
 
 // recurrenceRuleDTO preserves the historical driver-default lowercase BSON

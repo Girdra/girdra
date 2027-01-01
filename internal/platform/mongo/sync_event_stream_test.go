@@ -74,7 +74,7 @@ func TestSyncEventStreamerIntegration(t *testing.T) {
 
 	published := make(chan live.JournalEvent, 1)
 	streamer := &SyncEventStreamer{
-		collection: db.Collection("sync_events"),
+		collection: &safeCollection{Collection: db.Collection("sync_events")},
 		publisher:  syncEventPublisherFake{events: published},
 	}
 

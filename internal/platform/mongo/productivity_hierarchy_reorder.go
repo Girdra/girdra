@@ -38,7 +38,7 @@ func (r *ProductivityRepository) ReorderLists(
 func reorderHierarchyCollection(
 	ctx context.Context,
 	db *Database,
-	collection *driverMongo.Collection,
+	collection *safeCollection,
 	owner string,
 	targets []productivity.HierarchyOrderTarget,
 ) error {

@@ -14,8 +14,8 @@ import (
 // WorkflowRepository is the MongoDB adapter for the generic workflow engine.
 // All lookups and writes include owner/workspace to prevent cross-tenant access.
 type WorkflowRepository struct {
-	workflows  *mongo.Collection
-	executions *mongo.Collection
+	workflows  *safeCollection
+	executions *safeCollection
 }
 
 func NewWorkflowRepository(db *Database) *WorkflowRepository {

@@ -38,7 +38,7 @@ func migrationIntegrationDatabase(
 	db := &Database{
 		Client:         client,
 		settingsCipher: testSettingsCipher(t),
-		DB:             client.Database(mongoIntegrationDatabaseName("girdra_mig_it_")),
+		DB:             &safeDatabase{Database: client.Database(mongoIntegrationDatabaseName("girdra_mig_it_"))},
 	}
 	if err := client.Ping(setupCtx, nil); err != nil {
 		_ = client.Disconnect(context.Background())

@@ -24,7 +24,7 @@ const (
 	oauthKindGrantGeneration = "grant_generation"
 )
 
-type OAuthRepository struct{ collection *mongo.Collection }
+type OAuthRepository struct{ collection *safeCollection }
 
 func NewOAuthRepository(db *Database) *OAuthRepository {
 	return &OAuthRepository{collection: db.DB.Collection(oauthCollection)}

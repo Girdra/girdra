@@ -32,7 +32,8 @@ function looksLikeText(value) {
   if (!letters.test(text) || NAMES.has(text)) return false
   if (/[À-ÖØ-öø-ÿŒœ’“”«»…]/.test(text)) return true
   if (/^[A-Z][a-z]+$/.test(text)) return true
-  return /^[A-Z][\w'-]*[,.:]? (\S+ ?)+$/.test(text) && !/[[\]=<>]/.test(text)
+  // Words separated by one space: each word is matched once, so that no input makes the engine backtrack.
+  return /^[A-Z][\w'-]*[,.:]? \S+(?: \S+)* ?$/.test(text) && !/[[\]=<>]/.test(text)
 }
 
 /** A word next to a value: `${count} items`. Selectors, addresses and class names have other signs. */

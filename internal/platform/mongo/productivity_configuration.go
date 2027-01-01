@@ -7,7 +7,6 @@ import (
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/productivity"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
@@ -266,7 +265,7 @@ func (r *ProductivityRepository) ListTaskTypes(
 }
 
 func listProductivityConfiguration[D any, V any](
-	ctx context.Context, collection *mongo.Collection, filter bson.M, archived *bool,
+	ctx context.Context, collection *safeCollection, filter bson.M, archived *bool,
 	sort bson.D, convert func(D) V,
 ) ([]V, error) {
 	if archived != nil {

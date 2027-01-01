@@ -89,11 +89,11 @@ type syncMutation struct {
 // are committed atomically with it.
 type SyncJournal struct {
 	db       *Database
-	events   *mongo.Collection
-	counters *mongo.Collection
-	heads    *mongo.Collection
-	items    *mongo.Collection
-	lists    *mongo.Collection
+	events   *safeCollection
+	counters *safeCollection
+	heads    *safeCollection
+	items    *safeCollection
+	lists    *safeCollection
 }
 
 func NewSyncJournal(db *Database) *SyncJournal {

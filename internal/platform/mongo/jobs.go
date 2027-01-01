@@ -7,7 +7,6 @@ import (
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/job"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
@@ -27,7 +26,7 @@ type jobDTO struct {
 	UpdatedAt        time.Time         `bson:"updated_at"`
 }
 
-type JobRepository struct{ collection *mongo.Collection }
+type JobRepository struct{ collection *safeCollection }
 
 func NewJobRepository(db *Database) *JobRepository {
 	return &JobRepository{collection: db.DB.Collection("jobs")}

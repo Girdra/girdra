@@ -6,11 +6,10 @@ import (
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/option"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-type OptionRepository struct{ collection *mongo.Collection }
+type OptionRepository struct{ collection *safeCollection }
 
 func NewOptionRepository(db *Database) *OptionRepository {
 	return &OptionRepository{db.DB.Collection("organization_options")}

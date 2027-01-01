@@ -125,7 +125,7 @@ func (d *Database) keepItemPrefix(ctx context.Context) error {
 	lists := d.DB.Collection("organization_lists")
 	used := false
 
-	for _, collection := range []*mongo.Collection{
+	for _, collection := range []*safeCollection{
 		lists, d.DB.Collection(organizationItemPublicIDSequenceCollection),
 	} {
 		count, err := collection.CountDocuments(ctx, bson.M{}, options.Count().SetLimit(1))

@@ -34,7 +34,7 @@ type selfUpdateDTO struct {
 // two fields are written independently, so the agent's sign of life never
 // overwrites a request.
 type SelfUpdateRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func NewSelfUpdateRepository(db *Database) *SelfUpdateRepository {
