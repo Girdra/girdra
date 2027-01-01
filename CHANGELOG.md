@@ -6,6 +6,10 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ## Unreleased
 
+### Changed
+
+- `compose.yaml` and the Swarm example start the `latest` image: a release no longer needs a change of version in the files, and `scripts/update.sh` follows floating tags.
+
 ### Fixed
 
 - The repository picker of the GitHub connector keeps the repositories of every installation: the personal account and the organizations can be chosen together.

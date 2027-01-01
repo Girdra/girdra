@@ -103,7 +103,7 @@ the repository, run `git pull` first: a new version can change `stack.yaml`, and
 copy.
 
 1. Run `swarm/backup.sh`.
-2. Change `GIRDRA_VERSION` in `.env`, and replace `stack.yaml` and the two scripts of MongoDB with those of the new version.
+2. Change `GIRDRA_VERSION` in `.env` if it is an exact version (with `latest`, the deploy pulls the new images), and replace `stack.yaml` and the two scripts of MongoDB with those of the new version.
 3. Run the `docker stack deploy` command again. Follow the API with `docker service logs --follow girdra_api`.
 
 The web service starts its new task before it stops the old one. The API stops first, as it migrates the database. When
@@ -125,7 +125,7 @@ Swarm installation.
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `GIRDRA_STACK` | `girdra` | Name of the stack, as given to `docker stack deploy`. |
-| `GIRDRA_VERSION` | none | Version of the `api` and `web` images. |
+| `GIRDRA_VERSION` | none | Tag of the `api` and `web` images: `latest`, a line such as `0.5`, or an exact version. `swarm/.env.example` uses `latest`. |
 | `GIRDRA_DOMAIN` | none | Domain name of the routers. |
 | `GIRDRA_TRUSTED_PROXIES` | none | [Addresses of Traefik](#trusted-proxies). |
 | `GIRDRA_TRAEFIK_NETWORK` | `edge` | Overlay network shared with Traefik. |

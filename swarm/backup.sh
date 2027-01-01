@@ -17,7 +17,10 @@ api=${stack}_api
 image=$(docker service inspect "${stack}_mongo" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}')
 version=$(docker service inspect "$api" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}')
 version=${version%%@*}
-version=${version##*:}
+tag=${version##*:}
+# The tag can be `latest`: the archive records the version of the image that runs.
+version=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$version" 2>/dev/null || true)
+version=${version:-$tag}
 replicas=$(docker service inspect "$api" --format '{{.Spec.Mode.Replicated.Replicas}}')
 
 finish() {

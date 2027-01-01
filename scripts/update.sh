@@ -16,7 +16,7 @@ fail() {
 	exit 1
 }
 
-swarm= check= target= yes=
+swarm= check= target= yes= explicit=
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 	--swarm) swarm=1 ;;
@@ -25,6 +25,7 @@ while [ "$#" -gt 0 ]; do
 	--to)
 		[ "$#" -ge 2 ] || fail '--to needs a version.'
 		target=${2#v}
+		explicit=1
 		shift
 		;;
 	*) fail 'Usage: scripts/update.sh [--swarm] [--check] [--to VERSION] [--yes]' ;;
@@ -41,18 +42,35 @@ if [ -n "$swarm" ]; then file=stack.yaml; else file=compose.yaml; fi
 
 is_version() { printf '%s' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; }
 
-# The version that the installation starts: .env wins over the default written in the file.
-current=
-if [ -f .env ]; then current=$(sed -n 's/^GIRDRA_VERSION=//p' .env | tail -n 1); fi
-if [ -z "$current" ]; then current=$(sed -n 's/.*GIRDRA_VERSION:-\([^}]*\)}.*/\1/p' "$file" | head -n 1); fi
-is_version "$current" || fail "Cannot read the current version from .env or $file."
+# The tag that the installation starts: .env wins over the default written in the file. It can be exact, or
+# floating (`latest`, 0.5): the images then move at each pull.
+tag=
+if [ -f .env ]; then tag=$(sed -n 's/^GIRDRA_VERSION=//p' .env | tail -n 1); fi
+if [ -z "$tag" ]; then tag=$(sed -n 's/.*GIRDRA_VERSION:-\([^}]*\)}.*/\1/p' "$file" | head -n 1); fi
+[ -n "$tag" ] || fail "Cannot read the version from .env or $file."
+
+# The version that runs: the tag when it is exact, else the label of the image that is there.
+if is_version "$tag"; then
+	current=$tag
+else
+	if [ -n "$swarm" ]; then
+		stack=$(sed -n 's/^GIRDRA_STACK=//p' .env 2>/dev/null | tail -n 1)
+		image=$(docker service inspect "${stack:-${GIRDRA_STACK:-girdra}}_api" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' 2>/dev/null || true)
+		image=${image%%@*}
+	else
+		image=$(docker compose images --quiet api 2>/dev/null | head -n 1)
+	fi
+	current=
+	[ -z "$image" ] || current=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$image" 2>/dev/null || true)
+	is_version "$current" || current=unknown
+fi
 
 if [ -z "$target" ]; then
 	# /releases/latest never returns a prerelease or a draft.
 	target=$(curl -fsS --proto '=https,http' "$api/releases/latest" | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n 1)
 	is_version "$target" || fail 'Cannot read the latest release.'
 	# A new major version can need a manual step: it is never installed without --to.
-	if [ "${target%%.*}" != "${current%%.*}" ]; then
+	if [ "$current" != unknown ] && [ "${target%%.*}" != "${current%%.*}" ]; then
 		fail "Version $target is a new major version. Read its release notes, then run: scripts/update.sh --to $target"
 	fi
 fi
@@ -64,6 +82,10 @@ newer() {
 	[ "$a" != "$b" ] || return 1
 	[ "$(printf '%s\n%s\n' "$a" "$b" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)" = "$b" ]
 }
+
+if [ "$current" = unknown ]; then
+	newer() { return 0; }
+fi
 
 if [ "$current" = "$target" ]; then
 	echo "Girdra is up to date ($current)."
@@ -118,15 +140,20 @@ if [ -n "$swarm" ]; then
 	done
 fi
 
-# An explicit version in .env would override the new default.
+# A version written in .env overrides the default of the file, and so does a version asked with --to. A floating
+# tag left alone needs nothing: the new pull brings the release.
 if [ -f .env ] && grep -q '^GIRDRA_VERSION=' .env; then
-	sed "s/^GIRDRA_VERSION=.*/GIRDRA_VERSION=$target/" .env >"$work/env"
-	cat "$work/env" >.env
+	if is_version "$tag" || [ -n "$explicit" ]; then
+		sed "s/^GIRDRA_VERSION=.*/GIRDRA_VERSION=$target/" .env >"$work/env"
+		cat "$work/env" >.env
+	fi
+elif [ -n "$explicit" ]; then
+	printf 'GIRDRA_VERSION=%s\n' "$target" >>.env
 fi
 
 rollback() {
 	echo "Going back needs the backup made above: restore it with scripts/restore.sh (Compose) or read docs/swarm.md (Swarm)," >&2
-	echo "then put back $file.previous and GIRDRA_VERSION=$current." >&2
+	echo "then put back $file.previous and GIRDRA_VERSION=$tag." >&2
 }
 
 if [ -n "$swarm" ]; then

@@ -36,7 +36,7 @@ services:
       driver: local
 
   api:
-    image: ${GIRDRA_API_IMAGE:-ghcr.io/girdra/girdra-api}:${GIRDRA_VERSION:-0.4.0}
+    image: ${GIRDRA_API_IMAGE:-ghcr.io/girdra/girdra-api}:${GIRDRA_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       mongo:
@@ -59,7 +59,7 @@ services:
     logging: *logging
 
   web:
-    image: ${GIRDRA_WEB_IMAGE:-ghcr.io/girdra/girdra-web}:${GIRDRA_VERSION:-0.4.0}
+    image: ${GIRDRA_WEB_IMAGE:-ghcr.io/girdra/girdra-web}:${GIRDRA_VERSION:-latest}
     restart: unless-stopped
     depends_on: [api]
     environment:
@@ -116,7 +116,7 @@ services:
         condition: service_healthy
     entrypoint: [bash, -euo, pipefail, -c]
     environment:
-      GIRDRA_VERSION: ${GIRDRA_VERSION:-0.4.0}
+      GIRDRA_VERSION: ${GIRDRA_VERSION:-latest}
     volumes:
       - files:/data/files
       - keys:/data/keys
