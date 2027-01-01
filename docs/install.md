@@ -52,7 +52,7 @@ Nothing is required. To change a value, write it in a file named `.env` next to 
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `GIRDRA_VERSION` | version of this `compose.yaml` | Version of the `api` and `web` images. |
+| `GIRDRA_VERSION` | `latest` | Tag of the `api` and `web` images: `latest`, a line such as `0.5`, or an exact version such as `0.5.0`. |
 | `GIRDRA_API_IMAGE`, `GIRDRA_WEB_IMAGE` | `ghcr.io/girdra/girdra-api`, `…/girdra-web` | Image names without a version, for a mirror or your own build. |
 | `GIRDRA_LISTEN` | `127.0.0.1:8080` | Address and port of Girdra on the host. |
 | `GIRDRA_DOMAIN` | empty | Domain name of the [Caddy profile](#https-with-caddy). |
@@ -179,15 +179,17 @@ By hand:
 
 1. Read the release notes and run `./scripts/backup.sh`.
 2. Replace `compose.yaml` and the two scripts with those of the new version. It also updates MongoDB and Caddy, which are
-   pinned in the file. If `GIRDRA_VERSION` is in your `.env`, change it too.
+   pinned in the file. If `GIRDRA_VERSION` in your `.env` is an exact version, change it too.
 3. Run `docker compose pull`, then `docker compose up -d`.
 
 The API migrates the database when it starts, and Girdra answers once this is done. Follow it with
 `docker compose logs --follow api`.
 
-**Floating tags.** `compose.yaml` pins an exact version. Setting `GIRDRA_VERSION` to `0.2`, or to `latest`, follows new
-releases at each `docker compose pull`, without reading the notes: prefer a scheduled `scripts/update.sh --check` that
-tells you, and update when you decide to. See [the tags](release.md#tags-of-the-images).
+**Which version you follow.** `compose.yaml` starts `latest`, the last stable release: each `docker compose pull` brings
+the new one, without reading its notes, and the API migrates the database when it starts. To decide yourself, set
+`GIRDRA_VERSION` in `.env` to an exact version (`0.5.0`), or to a line (`0.5`) that only receives fixes. Either way,
+prefer a scheduled `scripts/update.sh --check`, which tells you when a release exists and updates after a backup. See
+[the tags](release.md#tags-of-the-images).
 
 ## Go back to the previous version
 

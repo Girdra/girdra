@@ -24,9 +24,14 @@ trap 'exit 1' HUP INT TERM
 
 [ -z "$running" ] || compose stop api
 
+# The tag can be `latest`: the archive records the version of the image that runs.
+version=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' \
+	"$(compose images --quiet api | head -n 1)" 2>/dev/null || true)
+if [ -n "$version" ]; then set -- -e "GIRDRA_VERSION=$version"; else set --; fi
+
 # Runs in the "backup" service. The archive goes to the standard output.
 # shellcheck disable=SC2016 # expanded in the container
-compose run --rm -T backup '
+compose run --rm -T "$@" backup '
 	umask 077
 	if [ ! -s /data/keys/settings.key ]; then
 		# Leave new volumes usable by the API.

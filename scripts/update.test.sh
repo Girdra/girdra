@@ -28,6 +28,8 @@ cat >"$work/bin/docker" <<'DOCKER'
 echo "docker $*" >>"$FAKE_LOG"
 case "$*" in
 "compose ps"*) echo "${FAKE_HEALTH:-healthy}" ;;
+"compose images"*) echo sha256:image ;;
+"image inspect"*) echo "${FAKE_LABEL:-}" ;;
 "service inspect"*) echo "${FAKE_STATE:-completed}" ;;
 esac
 exit 0
@@ -95,6 +97,29 @@ FAKE_LATEST=0.1.4 update --swarm --yes >"$work/out" 2>&1
 expect 'swarm deploys the stack' grep -q 'docker stack deploy --with-registry-auth --detach=false -c stack.yaml demo' "$FAKE_LOG"
 FAKE_LATEST=0.1.5 FAKE_STATE=rollback_completed update --swarm --yes >"$work/out" 2>&1 && code=0 || code=$?
 expect 'swarm reports a failed update' test "$code" = 1
+
+# A floating tag: the version that runs is the label of the image.
+floating_dir() {
+	dir=$(install_dir)
+	printf 'image: api:${GIRDRA_VERSION:-latest}\n' >"$dir/compose.yaml"
+}
+
+floating_dir
+FAKE_LABEL=0.1.4 FAKE_LATEST=0.1.4 update --yes >"$work/out" 2>&1
+expect 'a floating tag at the latest release is up to date' grep -q 'up to date' "$work/out"
+
+floating_dir
+FAKE_LABEL=0.1.3 FAKE_LATEST=0.1.4 update --yes >"$work/out" 2>&1
+expect 'a floating tag behind the latest release is updated' grep -q 'docker compose pull' "$FAKE_LOG"
+expect 'a floating tag creates no .env' test ! -f "$dir/.env"
+
+floating_dir
+FAKE_LABEL= FAKE_LATEST=0.1.4 update --yes >"$work/out" 2>&1
+expect 'an unknown running version is updated' grep -q 'docker compose up -d' "$FAKE_LOG"
+
+floating_dir
+FAKE_LATEST=0.1.4 update --yes --to 0.1.2 >"$work/out" 2>&1
+expect '--to pins the version in .env' grep -qx 'GIRDRA_VERSION=0.1.2' "$dir/.env"
 
 [ "$failures" = 0 ] || { echo "$failures failed."; exit 1; }
 echo 'update.sh: all tests passed.'
