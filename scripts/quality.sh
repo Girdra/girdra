@@ -34,7 +34,8 @@ go_tests() {
 frontend_unit() {
   cd "$ROOT_DIR/frontend"
   pnpm test:ci
-  node --test ../site/ ../scripts/publish-images.test.mjs
+  node --test ../site/
+  ../scripts/update.test.sh
 }
 
 frontend_app() {
