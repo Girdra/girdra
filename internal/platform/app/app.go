@@ -18,6 +18,7 @@ import (
 	"go.girdra.dev/girdra/internal/calendar"
 	"go.girdra.dev/girdra/internal/household"
 	"go.girdra.dev/girdra/internal/message"
+	"go.girdra.dev/girdra/internal/portal"
 	"go.girdra.dev/girdra/internal/selfupdate"
 
 	"go.girdra.dev/girdra/internal/connector"
@@ -741,6 +742,9 @@ var Module = fx.Options(
 		attachment.NewService,
 		notification.NewServiceWithPush,
 		apps.NewService,
+		func(repository portal.Repository, catalog *productivity.OrganizationService) *portal.Service {
+			return portal.NewService(repository, catalog)
+		},
 		func(cfg config.Config, repository selfupdate.Repository) *selfupdate.Service {
 			return selfupdate.NewService(selfupdate.Options{
 				Enabled: cfg.UpdatesEnabled, AgentToken: cfg.UpdatesAgentToken, CurrentVersion: cfg.Version,
@@ -815,6 +819,7 @@ var Module = fx.Options(
 		api.ConfigureGitHubActions,
 		api.ConfigureApps,
 		api.ConfigureSelfUpdate,
+		api.ConfigurePortal,
 		api.ConfigureHousehold,
 		api.ConfigureOIDCApplications,
 		func(applications *oidcclient.Service, members *household.Service) {

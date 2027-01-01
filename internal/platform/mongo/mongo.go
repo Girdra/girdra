@@ -562,6 +562,7 @@ func (d *Database) ensureIndexes(ctx context.Context) error {
 		},
 		"inbox_preferences":          inboxPreferencesIndexes(),
 		appPreferencesCollection:     appPreferencesIndexes(),
+		portalPublicationsCollection: portalPublicationIndexes(),
 		householdMembersCollection:   householdMemberIndexes(),
 		accessGrantsCollection:       accessGrantIndexes(),
 		calendarFeedsCollection:      calendarFeedIndexes(),

@@ -47,6 +47,7 @@ To work on Girdra:
 - [Architecture](docs/architecture.md)
 - [HTTP API](docs/api.md)
 - [Interface texts and languages](docs/translations.md)
+- [Public portal](docs/portal.md)
 - [Update from the app](docs/updates.md)
 - [Release the images](docs/release.md)
 - [Contributing](CONTRIBUTING.md) and the [security policy](SECURITY.md)

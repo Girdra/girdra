@@ -27,6 +27,7 @@ import (
 	"go.girdra.dev/girdra/internal/live"
 	"go.girdra.dev/girdra/internal/message"
 	"go.girdra.dev/girdra/internal/platform/httpproblem"
+	"go.girdra.dev/girdra/internal/portal"
 	"go.girdra.dev/girdra/internal/recurrence"
 	"go.girdra.dev/girdra/internal/selfupdate"
 
@@ -111,6 +112,7 @@ type Handler struct {
 	githubEvents           github.EventRepository
 	apps                   *apps.Service
 	selfUpdate             *selfupdate.Service
+	portal                 *portal.Service
 	household              *household.Service
 	accounts               *account.Service
 	checkIssuer            func(context.Context, string) error
@@ -420,6 +422,7 @@ func newRouter(
 	r.GET("/api/github/app-manifest/callback", h.githubAppManifestCallback)
 	r.POST("/api/github/webhook", h.githubWebhook)
 	h.registerUpdateAgent(r)
+	h.registerPortalPublic(r)
 	h.registerCalendarFeed(r)
 
 	if oauth != nil && mcpServer != nil {
@@ -545,6 +548,7 @@ func (h *Handler) register(api huma.API) {
 	h.registerOrganization(api)
 	h.registerNotifications(api)
 	h.registerSelfUpdate(api)
+	h.registerPortal(api)
 	h.registerSettings(api)
 	h.registerAttachments(api)
 }

@@ -1066,6 +1066,9 @@ import type {
   Option,
   OptionCreateInput,
   OptionUpdateInput,
+  PortalPublication,
+  PublicItem,
+  PublicList,
   RuntimeSettings,
   RuntimeSettingsUpdate,
   UpdateStatus,
@@ -1465,6 +1468,19 @@ export const api = {
     request<NotificationSubscription>(`/v1/notification-subscriptions/${id}/revoke`, json('POST')),
   dashboard: () => request<Dashboard>('/v1/dashboard'),
   runtimeSettings: () => request<RuntimeSettings>('/v1/settings/runtime'),
+  portalPublications: () => request<PortalPublication[]>('/v1/settings/portal/publications'),
+  savePortalPublication: (body: Omit<PortalPublication, 'updatedAt'>) =>
+    request<PortalPublication>('/v1/settings/portal/publications', json('PUT', body)),
+  deletePortalPublication: (kind: PortalPublication['kind'], id: string) =>
+    request<void>(`/v1/settings/portal/publications/${kind}/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  publicLists: () => request<PublicList[]>('/public/v1/lists'),
+  publicItems: (listId: string, statusId = '') =>
+    request<PublicItem[]>(
+      `/public/v1/lists/${encodeURIComponent(listId)}/items${query({ status: statusId || undefined })}`,
+    ),
+  publicItem: (id: string) => request<PublicItem>(`/public/v1/items/${encodeURIComponent(id)}`),
   updateStatus: () => request<UpdateStatus>('/v1/settings/updates'),
   requestUpdate: () => request<UpdateStatus>('/v1/settings/updates/deploy', json('POST', {})),
   appPreferences: () => request<AppPreferences>('/v1/apps/preferences'),

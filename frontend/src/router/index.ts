@@ -21,6 +21,13 @@ const router = createRouter({
       component: () => import('@/views/SetupView.vue'),
       meta: { public: true },
     },
+    // The public portal: no session, no application shell.
+    {
+      path: '/portal',
+      name: 'portal',
+      component: () => import('@/views/PortalView.vue'),
+      meta: { public: true },
+    },
     { path: '/', name: 'home', component: HomeView },
     {
       path: '/lists',

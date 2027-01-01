@@ -8,6 +8,7 @@ import (
 	"go.girdra.dev/girdra/internal/calendar"
 	"go.girdra.dev/girdra/internal/credentialgrant"
 	"go.girdra.dev/girdra/internal/household"
+	"go.girdra.dev/girdra/internal/portal"
 	"go.girdra.dev/girdra/internal/selfupdate"
 
 	"go.girdra.dev/girdra/internal/connector"
@@ -86,6 +87,7 @@ var Module = fx.Module("mongo", fx.Provide(
 	fx.Annotate(NewNotificationRepository, fx.As(new(notification.Repository))),
 	fx.Annotate(NewAppPreferencesRepository, fx.As(new(apps.Repository))),
 	fx.Annotate(NewSelfUpdateRepository, fx.As(new(selfupdate.Repository))),
+	fx.Annotate(NewPortalPublicationRepository, fx.As(new(portal.Repository))),
 	fx.Annotate(NewAccountRepository, fx.As(new(account.Repository))),
 	fx.Annotate(NewHouseholdMemberRepository, fx.As(new(household.Repository))),
 	fx.Annotate(NewAccessGrantRepository, fx.As(new(access.Repository))),

@@ -650,6 +650,14 @@ export function translateApiError(code: string, params: MessageParams): string |
       return t('errors.api.update_not_available', params)
     case 'update_status_invalid':
       return t('errors.api.update_status_invalid', params)
+    case 'portal_kind_invalid':
+      return t('errors.api.portal_kind_invalid', params)
+    case 'portal_node_invalid':
+      return t('errors.api.portal_node_invalid', params)
+    case 'portal_selection_too_large':
+      return t('errors.api.portal_selection_too_large', params)
+    case 'portal_pending_not_publishable':
+      return t('errors.api.portal_pending_not_publishable', params)
     case 'github_organization_invalid':
       return t('errors.api.github_organization_invalid', params)
     case 'github_repository_invalid':
