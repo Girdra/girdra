@@ -127,6 +127,7 @@ Swarm installation.
 | `GIRDRA_STACK` | `girdra` | Name of the stack, as given to `docker stack deploy`. |
 | `GIRDRA_VERSION` | none | Tag of the `api` and `web` images: `latest`, a line such as `0.5`, or an exact version. `swarm/.env.example` uses `latest`. |
 | `GIRDRA_DOMAIN` | none | Domain name of the routers. |
+| `GIRDRA_PORTAL_DOMAIN` | none | Domain of the [public portal](portal.md#use-your-own-domain), with its own router and certificate. Deploy the stack with `-c stack.yaml -c portal.yaml` when it is set; `scripts/update.sh` does it. |
 | `GIRDRA_TRUSTED_PROXIES` | none | [Addresses of Traefik](#trusted-proxies). |
 | `GIRDRA_TRAEFIK_NETWORK` | `edge` | Overlay network shared with Traefik. |
 | `GIRDRA_TRAEFIK_CERT_RESOLVER` | `acme` | Certificate resolver of Traefik. |
