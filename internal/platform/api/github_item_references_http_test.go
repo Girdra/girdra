@@ -359,3 +359,74 @@ func getJSON(t *testing.T, url string, target any) {
 		t.Fatal(err)
 	}
 }
+
+func mergeRuleFixture(t *testing.T, rule string) githubSyncFixture {
+	t.Helper()
+
+	fixture := closingFallbackFixture(t, "testing")
+	fixture.organization.comments = map[string]productivity.ItemComment{}
+	fixture.connectors.values[0].Config[githubRepositoryWorkflowStatusMappingsConfigKey] =
+		`{"acme/girdra":[` + rule + `]}`
+
+	return fixture
+}
+
+func TestMergedPullRequestMovesItemsWithAMergeRule(t *testing.T) {
+	fixture := mergeRuleFixture(
+		t,
+		`{"onMerge":true,"branch":"main","sourceStatusIds":["doing"],"targetStatusId":"done"}`,
+	)
+
+	// Even a reference that does not close an item triggers the rule.
+	applyWebhook(t, fixture, "pull_request", closingPullRequestPayload("Fixes HS-12"))
+
+	item := fixture.organization.items["bug"]
+	if item.Status != "Closed" {
+		t.Fatalf("merge rule did not move the item: %+v", item)
+	}
+
+	if item.CompletedAt == nil || !item.CompletedAt.Equal(time.Date(2026, time.November, 26, 12, 0, 0, 0, time.UTC)) {
+		t.Fatalf("merge rule did not complete the item at the merge date: %+v", item)
+	}
+}
+
+func TestMergeRuleUsesTheTargetBranchOfThePullRequest(t *testing.T) {
+	fixture := mergeRuleFixture(
+		t,
+		`{"onMerge":true,"branch":"release","sourceStatusIds":["doing"],"targetStatusId":"done"}`,
+	)
+
+	applyWebhook(t, fixture, "pull_request", closingPullRequestPayload("Fixes HS-12"))
+
+	if item := fixture.organization.items["bug"]; item.Status != "En cours" {
+		t.Fatalf("a rule of another branch moved the item: %+v", item)
+	}
+}
+
+func TestPausedMergeRuleMovesNothing(t *testing.T) {
+	fixture := mergeRuleFixture(t, `{"onMerge":true,"sourceStatusIds":["doing"],"targetStatusId":"done","paused":true}`)
+
+	applyWebhook(t, fixture, "pull_request", closingPullRequestPayload("Fixes HS-12"))
+
+	if item := fixture.organization.items["bug"]; item.Status != "En cours" {
+		t.Fatalf("a paused rule moved the item: %+v", item)
+	}
+}
+
+func TestMergeRuleRefusesNoWorkflowWithoutTheMergeTrigger(t *testing.T) {
+	list := productivity.OrganizationList{}
+	rule := githubWorkflowStatusRule{SourceStatusIDs: []string{"a"}, TargetStatusID: "b"}
+
+	if err := validateGitHubWorkflowStatusRules(
+		list,
+		github.ActionWorkflows{},
+		[]githubWorkflowStatusRule{rule},
+	); err == nil {
+		t.Fatal("a rule with neither workflow nor merge trigger was accepted")
+	}
+
+	rule.OnMerge, rule.WorkflowIDs = true, []int64{7}
+	if got := normalizeGitHubWorkflowStatusRules([]githubWorkflowStatusRule{rule})[0]; len(got.WorkflowIDs) != 0 {
+		t.Fatalf("a merge rule kept its workflows: %+v", got)
+	}
+}

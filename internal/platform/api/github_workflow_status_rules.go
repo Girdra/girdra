@@ -17,7 +17,10 @@ const (
 )
 
 type githubWorkflowStatusRule struct {
-	WorkflowIDs     []int64  `json:"workflowIds"`
+	WorkflowIDs []int64 `json:"workflowIds"`
+	// OnMerge makes the merge of a Pull Request the trigger, instead of workflows. The branch is then the one
+	// that the Pull Request targets (its base), and no workflow is kept.
+	OnMerge         bool     `json:"onMerge,omitempty"`
 	Branch          string   `json:"branch,omitempty"`
 	SourceStatusIDs []string `json:"sourceStatusIds"`
 	TargetStatusID  string   `json:"targetStatusId"`
@@ -68,7 +71,12 @@ func normalizeGitHubWorkflowStatusRules(rules []githubWorkflowStatusRule) []gith
 			SourceStatusIDs: normalizeStringSet(rule.SourceStatusIDs),
 			TargetStatusID:  strings.TrimSpace(rule.TargetStatusID),
 			Paused:          rule.Paused,
+			OnMerge:         rule.OnMerge,
 		}
+		if normalized.OnMerge {
+			normalized.WorkflowIDs = nil
+		}
+
 		slices.Sort(normalized.WorkflowIDs)
 		normalized.WorkflowIDs = slices.Compact(normalized.WorkflowIDs)
 		result = append(result, normalized)
@@ -122,14 +130,8 @@ func validateGitHubWorkflowStatusRules(
 	}
 
 	for _, rule := range activeGitHubWorkflowStatusRules(rules) {
-		if len(rule.WorkflowIDs) == 0 {
-			return message.GitHubRuleWorkflowRequired.New()
-		}
-
-		for _, workflowID := range rule.WorkflowIDs {
-			if _, ok := available[workflowID]; !ok {
-				return message.GitHubRuleWorkflowMissing.New()
-			}
+		if err := validateGitHubRuleTrigger(rule, available); err != nil {
+			return err
 		}
 
 		if len(rule.SourceStatusIDs) == 0 {
@@ -152,6 +154,21 @@ func validateGitHubWorkflowStatusRules(
 			if statusOrder[statusID] >= statusOrder[rule.TargetStatusID] {
 				return message.GitHubRuleBackwards.New()
 			}
+		}
+	}
+
+	return nil
+}
+
+// validateGitHubRuleTrigger checks the trigger of a rule: the merge of a Pull Request, or active workflows.
+func validateGitHubRuleTrigger(rule githubWorkflowStatusRule, available map[int64]struct{}) error {
+	if len(rule.WorkflowIDs) == 0 && !rule.OnMerge {
+		return message.GitHubRuleWorkflowRequired.New()
+	}
+
+	for _, workflowID := range rule.WorkflowIDs {
+		if _, ok := available[workflowID]; !ok {
+			return message.GitHubRuleWorkflowMissing.New()
 		}
 	}
 

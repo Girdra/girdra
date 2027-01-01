@@ -145,6 +145,14 @@ function sourceChoices(rule: GitHubWorkflowStatusRule) {
   ]
 }
 
+/** The merge replaces the workflows: a rule has one trigger. The field disappears when it is unchecked. */
+function setMergeTrigger(rule: GitHubWorkflowStatusRule, merge: boolean) {
+  if (merge) {
+    rule.onMerge = true
+    rule.workflowIds = []
+  } else delete rule.onMerge
+}
+
 /** The field disappears on resume: the rule becomes identical to the saved one again. */
 function togglePause(rule: GitHubWorkflowStatusRule) {
   if (rule.paused) delete rule.paused
@@ -357,6 +365,17 @@ async function createList() {
             >
               <p class="ds-caption text-fg-secondary">{{ t('githubRepositories.workflows') }}</p>
               <div class="flex flex-wrap gap-x-5 pointer-coarse:mt-1 pointer-coarse:gap-y-2">
+                <label class="ds-body-sm flex min-h-9 items-center gap-2">
+                  <Checkbox
+                    :model-value="rule.onMerge === true"
+                    :disabled="saving"
+                    :aria-label="t('githubRepositories.mergeTrigger')"
+                    @update:model-value="setMergeTrigger(rule, $event === true)"
+                  />
+                  <span class="min-w-0 break-words">{{
+                    t('githubRepositories.mergeTrigger')
+                  }}</span>
+                </label>
                 <label
                   v-for="workflow in workflowChoices(rule)"
                   :key="workflow.id"
@@ -364,7 +383,7 @@ async function createList() {
                 >
                   <Checkbox
                     :model-value="rule.workflowIds.includes(workflow.id)"
-                    :disabled="saving"
+                    :disabled="saving || rule.onMerge === true"
                     :aria-label="workflow.name"
                     @update:model-value="
                       rule.workflowIds = toggled(rule.workflowIds, workflow.id, $event === true)
@@ -375,7 +394,7 @@ async function createList() {
               </div>
             </div>
             <label class="ds-caption grid gap-1 text-fg-secondary">
-              {{ t('githubMapping.branch') }}
+              {{ rule.onMerge ? t('githubMapping.targetBranch') : t('githubMapping.branch') }}
               <Input v-model="rule.branch" class="text-foreground" placeholder="main" />
             </label>
             <div

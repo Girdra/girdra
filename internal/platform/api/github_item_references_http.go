@@ -390,6 +390,10 @@ func (h *Handler) closeMergedPullRequestItems(
 
 	var failures []error
 
+	if err := h.applyMergeStatusRules(ctx, owner, connection, repository, value); err != nil {
+		failures = append(failures, err)
+	}
+
 	for _, reference := range github.ItemReferences(value.Title, value.Body) {
 		if !reference.Closing {
 			continue

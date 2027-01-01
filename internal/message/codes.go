@@ -745,12 +745,15 @@ var (
 		"github_target_status_deleted",
 		"A chosen status no longer exists in the list.",
 	)
-	GitHubRuleWorkflowRequired = define("github_rule_workflow_required", "Choose at least one workflow.")
-	GitHubRuleWorkflowMissing  = define("github_rule_workflow_missing", "A chosen workflow is no longer available.")
-	GitHubRuleSourceRequired   = define("github_rule_source_required", "Choose at least one starting status.")
-	GitHubRuleTargetMissing    = define("github_rule_target_missing", "The target status is not in the list.")
-	GitHubRuleSourceMissing    = define("github_rule_source_missing", "A starting status is not in the list.")
-	GitHubRuleSourceIsTarget   = define(
+	GitHubRuleWorkflowRequired = define(
+		"github_rule_workflow_required",
+		"Choose at least one workflow, or the merge of a pull request.",
+	)
+	GitHubRuleWorkflowMissing = define("github_rule_workflow_missing", "A chosen workflow is no longer available.")
+	GitHubRuleSourceRequired  = define("github_rule_source_required", "Choose at least one starting status.")
+	GitHubRuleTargetMissing   = define("github_rule_target_missing", "The target status is not in the list.")
+	GitHubRuleSourceMissing   = define("github_rule_source_missing", "A starting status is not in the list.")
+	GitHubRuleSourceIsTarget  = define(
 		"github_rule_source_is_target",
 		"A starting status cannot also be the target status.",
 	)

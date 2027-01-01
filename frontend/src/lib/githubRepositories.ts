@@ -71,12 +71,29 @@ const statusName = (list: GitHubListChoice, id: string | undefined) => {
   return status ? quote(status.name) : t('githubRepositories.deletedStatus')
 }
 
+/** Rule triggered by the merge of a pull request, in one sentence. */
+function describeMergeRule(rule: GitHubWorkflowStatusRule, list: GitHubListChoice): string {
+  const known = list.statuses.filter((status) => rule.sourceStatusIds.includes(status.id))
+  const sources = known.map((status) => quote(status.name))
+  if (sources.length < rule.sourceStatusIds.length)
+    sources.push(t('githubRepositories.deletedStatus'))
+  const from = sources.length ? formatChoice(sources) : t('githubRepositories.statusToChoose')
+  const target = rule.targetStatusId
+    ? statusName(list, rule.targetStatusId)
+    : t('githubRepositories.statusToChoose')
+  const branch = rule.branch?.trim()
+  return branch
+    ? t('githubRepositories.rule.mergeOnBranch', { branch: quote(branch), sources: from, target })
+    : t('githubRepositories.rule.merge', { sources: from, target })
+}
+
 /** GitHub Actions rule in one sentence; an absent or deleted choice stays visible. */
 export function describeWorkflowRule(
   rule: GitHubWorkflowStatusRule,
   list: GitHubListChoice,
   workflows: readonly GitHubWorkflowOption[],
 ): string {
+  if (rule.onMerge) return describeMergeRule(rule, list)
   const names = rule.workflowIds.map((id) => {
     const workflow = workflows.find((entry) => entry.id === id)
     return workflow ? quote(workflow.name) : t('githubRepositories.deletedWorkflow')
