@@ -101,6 +101,7 @@ type Handler struct {
 	githubJobRefreshes     map[int64]time.Time
 	githubAPIBaseURL       string
 	githubOAuthBaseURL     string
+	visitors               visitorAuth
 	githubRuns             githubSyncRuns
 	workflows              *workflow.Service
 	tools                  tools.Registry

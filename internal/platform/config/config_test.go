@@ -344,6 +344,14 @@ func TestLoadFromReadsUpdateSettings(t *testing.T) {
 		t.Fatalf("enabled = %+v, %v", on, err)
 	}
 
+	portal, err := LoadFrom(
+		filepath.Join(t.TempDir(), "missing"),
+		lookup(map[string]string{"PORTAL_GITHUB_CLIENT_ID": " id ", "PORTAL_GITHUB_CLIENT_SECRET": " s "}),
+	)
+	if err != nil || portal.PortalGitHubClientID != "id" || portal.PortalGitHubClientSecret != "s" {
+		t.Fatalf("portal sign-in = %+v, %v", portal, err)
+	}
+
 	_, err = LoadFrom(filepath.Join(t.TempDir(), "missing"), lookup(map[string]string{"UPDATES_ENABLED": "maybe"}))
 	if err == nil || !strings.Contains(err.Error(), "UPDATES_ENABLED must be") {
 		t.Fatalf("invalid flag error = %v", err)

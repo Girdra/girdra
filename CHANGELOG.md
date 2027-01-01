@@ -17,6 +17,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Added
 
+- Visitors can sign in to the public portal with GitHub. They are not members of the household: the portal keeps their GitHub number, login and avatar, and the owner can block one from the settings. Set `PORTAL_GITHUB_CLIENT_ID` and `PORTAL_GITHUB_CLIENT_SECRET` to turn it on.
 - The GitHub App of the connector can be created under an organization, by giving its login.
 - A rule of the GitHub connector can be triggered by the merge of a pull request, with the branch that the pull request targets.
 

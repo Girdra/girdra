@@ -62,4 +62,63 @@ describe('PortalView', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('The portal cannot be read')
   })
+  describe('visitor identity', () => {
+    const anonymous = { signInAvailable: true, visitor: null }
+    const signedIn = {
+      signInAvailable: true,
+      visitor: {
+        id: 'v1',
+        login: 'octocat',
+        avatarUrl: 'https://avatars.githubusercontent.com/u/42',
+      },
+    }
+
+    it('offers the GitHub sign-in to an anonymous visitor, and only when it is available', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([])
+      const session = vi.spyOn(api, 'portalSession').mockResolvedValue(anonymous)
+      let wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.get('[data-testid="portal-sign-in"]').attributes('href')).toContain(
+        '/api/public/v1/auth/github/login?returnTo=',
+      )
+
+      session.mockResolvedValue({ signInAvailable: false, visitor: null })
+      wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.find('[data-testid="portal-sign-in"]').exists()).toBe(false)
+    })
+
+    it('shows who is signed in and signs out', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([])
+      vi.spyOn(api, 'portalSession').mockResolvedValue(signedIn)
+      const signOut = vi.spyOn(api, 'portalSignOut').mockResolvedValue(undefined)
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.get('[data-testid="portal-visitor"]').text()).toContain('Signed in as octocat')
+
+      await wrapper.get('[data-testid="portal-visitor"] button').trigger('click')
+      await flushPromises()
+      expect(signOut).toHaveBeenCalled()
+      expect(wrapper.find('[data-testid="portal-visitor"]').exists()).toBe(false)
+    })
+
+    it('reads without a session when the identity cannot be loaded', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([list])
+      vi.spyOn(api, 'publicItems').mockResolvedValue([item('i1', 'Dark mode', 'todo')])
+      vi.spyOn(api, 'portalSession').mockRejectedValue(new Error('down'))
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.text()).toContain('Dark mode')
+    })
+
+    it('explains a refused sign-in and cleans the address', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([])
+      vi.spyOn(api, 'portalSession').mockResolvedValue(anonymous)
+      window.history.replaceState(null, '', '/portal?signin=blocked')
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.text()).toContain('This account cannot sign in to the portal.')
+      expect(window.location.search).toBe('')
+    })
+  })
 })

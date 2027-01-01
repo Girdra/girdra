@@ -1067,6 +1067,8 @@ import type {
   OptionCreateInput,
   OptionUpdateInput,
   PortalHost,
+  PortalSession,
+  PortalVisitorAdmin,
   PortalPublication,
   PublicItem,
   PublicList,
@@ -1481,6 +1483,14 @@ export const api = {
     request<PortalHost>('/v1/settings/portal/hosts', json('POST', { name })),
   deletePortalHost: (name: string) =>
     request<void>(`/v1/settings/portal/hosts/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+  portalVisitors: () => request<PortalVisitorAdmin[]>('/v1/settings/portal/visitors'),
+  blockPortalVisitor: (id: string, blocked: boolean) =>
+    request<PortalVisitorAdmin>(
+      `/v1/settings/portal/visitors/${encodeURIComponent(id)}`,
+      json('PUT', { blocked }),
+    ),
+  portalSession: () => request<PortalSession>('/public/v1/me'),
+  portalSignOut: () => request<void>('/public/v1/auth/signout', { method: 'POST' }),
   publicHost: () => request<{ portal: boolean }>('/public/v1/host'),
   publicLists: () => request<PublicList[]>('/public/v1/lists'),
   publicItems: (listId: string, statusId = '') =>

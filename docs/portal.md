@@ -71,3 +71,32 @@ providers:
 
 With another proxy, route the new name to the web container in the same way and obtain its certificate as you do for
 your own domain. A host that is not registered is served by the main application as before.
+
+## Visitors
+
+Reading needs no account. A visitor can sign in with GitHub to be known by name in what the next features let them
+write. A visitor is **not** a member of the household: it has no access to the application, its API, MCP or OAuth, and
+nothing it holds works there.
+
+The portal keeps the GitHub number, the login and the public avatar of the account, and nothing else: no e-mail, no
+GitHub token (the token is used once to read the profile, then dropped), and the OAuth app asks for no scope.
+
+1. **Create a GitHub OAuth app**, under your account or your organization. Its homepage is your portal domain, and its
+   callback URL is `https://<portal domain>/api/public/v1/auth/github/callback`.
+2. **Give the client to the instance** with `PORTAL_GITHUB_CLIENT_ID` and `PORTAL_GITHUB_CLIENT_SECRET` (see
+   [configuration](configuration.md)), then restart. Keep the secret in the environment of the server, never in a
+   repository. Without both, nobody can sign in and the portal stays read-only.
+
+The sign-in works on a [registered domain](#use-your-own-domain) only, so that its cookie never exists on the origin of the
+application. The session is a cookie of the portal domain, `HttpOnly` and `Secure`, valid for 30 days; the server only
+stores its hash. Signing out, or being blocked, ends it at once.
+
+| Route | Does |
+| --- | --- |
+| `GET /api/public/v1/me` | Tells whether the sign-in is available, and who is signed in. |
+| `GET /api/public/v1/auth/github/login?returnTo=/portal` | Sends the visitor to GitHub. `returnTo` is a path of the portal. |
+| `GET /api/public/v1/auth/github/callback` | Where GitHub sends the visitor back; opens the session. |
+| `POST /api/public/v1/auth/signout` | Ends the session. |
+
+The owner lists the visitors and blocks or unblocks one in **Settings → Portal visitors**, or with
+`GET /api/v1/settings/portal/visitors` and `PUT /api/v1/settings/portal/visitors/{id}`.

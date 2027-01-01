@@ -67,6 +67,7 @@ func (h *Handler) registerPortal(api huma.API) {
 	reg(api, http.MethodGet, "/api/v1/settings/portal/hosts", "list-portal-hosts", h.listPortalHosts)
 	reg(api, http.MethodPost, "/api/v1/settings/portal/hosts", "add-portal-host", h.addPortalHost)
 	reg(api, http.MethodDelete, "/api/v1/settings/portal/hosts/{name}", "delete-portal-host", h.deletePortalHost)
+	h.registerPortalVisitorsAdmin(api)
 }
 
 type portalHostBody struct {
@@ -297,6 +298,7 @@ func (h *Handler) registerPortalPublic(r *gin.Engine) {
 	group.GET("/items/:id", h.publicItem)
 	group.GET("/host", h.publicHost)
 	group.GET("/proxy/traefik", h.traefikProvider)
+	h.registerPortalVisitors(group)
 }
 
 // publicHost tells the frontend whether it is served on a portal host.

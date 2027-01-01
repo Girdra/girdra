@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import { api } from '@/lib/api'
 import { t } from '@/i18n'
-import type { PublicItem, PublicList } from '@/types/api'
+import type { PortalSession, PublicItem, PublicList } from '@/types/api'
 
 /**
  * Read-only view of what the owner published. It needs no session and only
@@ -16,6 +16,8 @@ const selectedStatus = ref('')
 const opened = ref<PublicItem | null>(null)
 const loading = ref(true)
 const error = ref('')
+const session = ref<PortalSession>({ signInAvailable: false, visitor: null })
+const signInResult = ref('')
 
 const current = computed(() => lists.value.find((list) => list.id === selectedList.value))
 
@@ -44,7 +46,40 @@ async function chooseStatus(id: string) {
   await loadItems()
 }
 
+const signInLink = computed(
+  () => `/api/public/v1/auth/github/login?returnTo=${encodeURIComponent(window.location.pathname)}`,
+)
+
+async function signOut() {
+  try {
+    await api.portalSignOut()
+  } finally {
+    session.value = { ...session.value, visitor: null }
+  }
+}
+
+function readSignInResult() {
+  const params = new URLSearchParams(window.location.search)
+  const result = params.get('signin')
+  if (!result) return
+  signInResult.value =
+    result === 'blocked'
+      ? t('portal.signin.blocked')
+      : result === 'cancelled'
+        ? t('portal.signin.cancelled')
+        : t('portal.signin.failed')
+  params.delete('signin')
+  const rest = params.toString()
+  window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''))
+}
+
 onMounted(async () => {
+  readSignInResult()
+  // The sign-in is optional: the portal reads without it.
+  api
+    .portalSession()
+    .then((value) => (session.value = value))
+    .catch(() => undefined)
   try {
     lists.value = await api.publicLists()
     if (lists.value[0]) await chooseList(lists.value[0].id)
@@ -58,7 +93,27 @@ onMounted(async () => {
 
 <template>
   <main class="mx-auto grid w-full max-w-5xl gap-6 p-4 sm:p-8" data-testid="portal">
-    <h1 class="text-2xl font-semibold">{{ t('portal.title') }}</h1>
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl font-semibold">{{ t('portal.title') }}</h1>
+      <div
+        v-if="session.visitor"
+        class="flex items-center gap-2 text-sm"
+        data-testid="portal-visitor"
+      >
+        <img :src="session.visitor.avatarUrl" alt="" class="size-6 rounded-full" />
+        <span>{{ t('portal.signedInAs', { login: session.visitor.login }) }}</span>
+        <button type="button" class="underline" @click="signOut">{{ t('portal.signOut') }}</button>
+      </div>
+      <a
+        v-else-if="session.signInAvailable"
+        :href="signInLink"
+        class="rounded-full border px-3 py-1 text-sm"
+        data-testid="portal-sign-in"
+      >
+        {{ t('portal.signIn') }}
+      </a>
+    </header>
+    <InlineAlert v-if="signInResult" variant="error">{{ signInResult }}</InlineAlert>
     <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
     <p v-else-if="!loading && !lists.length" class="text-muted-foreground">
       {{ t('portal.noLists') }}
