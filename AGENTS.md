@@ -10,7 +10,7 @@ Read [the architecture](docs/architecture.md) and [the development guide](docs/d
 
 - `girdra.com` is the product site. `girdra.dev` hosts the open source project management and the
   technical side. `go.girdra.dev` serves the Go import paths (the Go module path is `go.girdra.dev/girdra`; the service lives in the private `go-module` repository), npm packages (if any) use the `@girdra` scope.
-- The CI (`.github/workflows/ci.yml`) runs the checks of `./scripts/quality.sh`: run it yourself before every push. A
+- The CI (`.github/workflows/ci.yml`) runs the checks of `./scripts/quality.sh` as parallel jobs, and the job `quality` waits for all of them: run the script yourself before every push. A
   release is a `v*` tag; its workflow waits for a maintainer's approval before it publishes the images, see
   [the release guide](docs/release.md). Never create or move a tag without an explicit request from the owner.
 - Everything is written in English: code, comments, logs, API, interface source texts, documentation.

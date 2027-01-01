@@ -2,6 +2,9 @@
 # Full validation. Independent checks run side by side; each writes its own log.
 # SKIP_E2E=1 skips Playwright, SKIP_MONGO=1 skips the MongoDB integration tests,
 # SKIP_NGINX=1 skips the web container tests (Docker).
+# With arguments, it runs only the named checks, which is how the CI splits the work into jobs:
+#   scripts/quality.sh repo_checks go_lint go_tests frontend_unit frontend_app frontend_e2e nginx_tests script_tests
+# GO_SHARD=1/4, VITEST_SHARD=1/4 and E2E_SHARD=1/2 run one part of a check.
 set -eu
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -24,16 +27,27 @@ go_lint() {
 
 go_tests() {
   cd "$ROOT_DIR"
+  packages=./...
+  if [ -n "${GO_SHARD:-}" ]; then
+    # GO_SHARD=K/N: the packages whose position is K modulo N.
+    packages=$(go list ./... | awk -v k="${GO_SHARD%/*}" -v n="${GO_SHARD#*/}" 'NR % n == k % n')
+  fi
   if [ "${SKIP_MONGO:-0}" = 1 ]; then
-    go test -count=1 ./...
+    # shellcheck disable=SC2086 # one word per package
+    go test -count=1 $packages
   else
-    scripts/test-mongo.sh ./...
+    # shellcheck disable=SC2086
+    scripts/test-mongo.sh $packages
   fi
 }
 
 frontend_unit() {
   cd "$ROOT_DIR/frontend"
-  pnpm test:ci
+  pnpm test:ci ${VITEST_SHARD:+--shard="$VITEST_SHARD"}
+}
+
+script_tests() {
+  cd "$ROOT_DIR/frontend"
   node --test ../site/
   ../scripts/update.test.sh
 }
@@ -43,13 +57,22 @@ frontend_app() {
   pnpm format:check
   pnpm typecheck
   pnpm build
-  if [ "${SKIP_E2E:-0}" != 1 ]; then
-    pnpm exec playwright install chromium
-    # A free port lets several checkouts run their checks at the same time.
-    E2E_PORT=$(node -e 's=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
-    export E2E_PORT
-    E2E_MOCK_API=1 pnpm test:e2e
-  fi
+}
+
+frontend_e2e() {
+  [ "${SKIP_E2E:-0}" != 1 ] || return 0
+  cd "$ROOT_DIR/frontend"
+  pnpm exec playwright install chromium
+  # A free port lets several checkouts run their checks at the same time.
+  E2E_PORT=$(node -e 's=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
+  export E2E_PORT
+  E2E_MOCK_API=1 pnpm test:e2e ${E2E_SHARD:+--shard="$E2E_SHARD"}
+}
+
+repo_checks() {
+  "$ROOT_DIR/scripts/check-private-references.sh"
+  "$ROOT_DIR/scripts/check-go-english.sh"
+  node "$ROOT_DIR/scripts/check-doc-links.mjs"
 }
 
 nginx_tests() {
@@ -65,18 +88,29 @@ nginx_tests() {
     -f "$ROOT_DIR/compose.yaml" -f "$ROOT_DIR/compose.observability.yaml" config --quiet
 }
 
-"$ROOT_DIR/scripts/check-private-references.sh"
-"$ROOT_DIR/scripts/check-go-english.sh"
-node "$ROOT_DIR/scripts/check-doc-links.mjs"
-(cd "$ROOT_DIR/frontend" && pnpm install --frozen-lockfile)
+# Some checks read the dependencies of the frontend.
+install_frontend() { (cd "$ROOT_DIR/frontend" && pnpm install --frozen-lockfile); }
 
-for check in go_lint go_tests nginx_tests frontend_unit frontend_app; do
+if [ "$#" -gt 0 ]; then
+  for check in "$@"; do
+    case "$check" in frontend_* | script_tests) install_frontend ;; esac
+    (set -e; "$check")
+  done
+  echo 'All checks passed.'
+  exit 0
+fi
+
+repo_checks
+install_frontend
+
+checks="go_lint go_tests nginx_tests script_tests frontend_unit frontend_app frontend_e2e"
+for check in $checks; do
   (set -e; "$check") >"$LOG_DIR/$check" 2>&1 &
   eval "${check}_pid=$!"
 done
 
 failed=0
-for check in go_lint go_tests nginx_tests frontend_unit frontend_app; do
+for check in $checks; do
   eval "pid=\$${check}_pid"
   wait "$pid" || { failed=1; echo "== $check failed =="; cat "$LOG_DIR/$check"; }
 done
