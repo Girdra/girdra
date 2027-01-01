@@ -6,6 +6,10 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ## Unreleased
 
+## 0.4.0 - 2027-01-01
+
+First public release.
+
 ### Added
 
 - `scripts/update.sh` updates an installation to a release, with a backup first, for Compose and Swarm.
