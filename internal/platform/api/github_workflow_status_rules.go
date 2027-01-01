@@ -78,7 +78,8 @@ func normalizeGitHubWorkflowStatusRules(rules []githubWorkflowStatusRule) []gith
 		}
 
 		slices.Sort(normalized.WorkflowIDs)
-		normalized.WorkflowIDs = slices.Compact(normalized.WorkflowIDs)
+		// Never nil: a null would reach the page as workflowIds: null.
+		normalized.WorkflowIDs = append([]int64{}, slices.Compact(normalized.WorkflowIDs)...)
 		result = append(result, normalized)
 	}
 

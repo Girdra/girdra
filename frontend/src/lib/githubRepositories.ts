@@ -94,7 +94,7 @@ export function describeWorkflowRule(
   workflows: readonly GitHubWorkflowOption[],
 ): string {
   if (rule.onMerge) return describeMergeRule(rule, list)
-  const names = rule.workflowIds.map((id) => {
+  const names = (rule.workflowIds ?? []).map((id) => {
     const workflow = workflows.find((entry) => entry.id === id)
     return workflow ? quote(workflow.name) : t('githubRepositories.deletedWorkflow')
   })

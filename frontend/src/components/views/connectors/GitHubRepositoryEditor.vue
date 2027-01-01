@@ -44,8 +44,9 @@ const stored = (): Draft => ({
   closed: props.mapping.closedStatusId ?? '',
   rules: props.mapping.workflowRules.map((rule) => ({
     ...rule,
-    workflowIds: [...rule.workflowIds],
-    sourceStatusIds: [...rule.sourceStatusIds],
+    // A rule saved by an older version can carry null instead of an empty list.
+    workflowIds: [...(rule.workflowIds ?? [])],
+    sourceStatusIds: [...(rule.sourceStatusIds ?? [])],
   })),
 })
 
