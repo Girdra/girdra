@@ -50,6 +50,7 @@ script_tests() {
   cd "$ROOT_DIR/frontend"
   node --test ../site/
   ../scripts/update.test.sh
+  ../scripts/update-agent.test.sh
 }
 
 frontend_app() {

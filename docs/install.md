@@ -191,6 +191,9 @@ the new one, without reading its notes, and the API migrates the database when i
 prefer a scheduled `scripts/update.sh --check`, which tells you when a release exists and updates after a backup. See
 [the tags](release.md#tags-of-the-images).
 
+**From the app.** The owner can also be told of a new release in the settings and deploy it with a button, through a small agent on
+the host: see [Update from the app](updates.md).
+
 ## Go back to the previous version
 
 Migrations only go forward. An older version refuses to start on a database that a newer one migrated, with
