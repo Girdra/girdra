@@ -7,7 +7,6 @@ import (
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/push"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
@@ -25,7 +24,7 @@ type pushSubscriptionDTO struct {
 	RevokedAt      *time.Time `bson:"revoked_at,omitempty"`
 }
 
-type PushSubscriptionRepository struct{ collection *mongo.Collection }
+type PushSubscriptionRepository struct{ collection *safeCollection }
 
 func NewPushSubscriptionRepository(db *Database) *PushSubscriptionRepository {
 	return &PushSubscriptionRepository{

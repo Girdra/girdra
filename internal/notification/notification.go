@@ -75,10 +75,12 @@ func (n Notification) Validate() error {
 	}
 
 	if n.Route != "" {
+		// An internal path starts with a single slash. Anything else is refused, whatever its scheme
+		// (https:, javascript:, data:, …), which a list of schemes could not cover.
 		u, err := url.Parse(n.Route)
-		if err != nil || u.IsAbs() || u.Host != "" ||
-			strings.HasPrefix(n.Route, "//") ||
-			strings.HasPrefix(n.Route, "javascript:") {
+		if err != nil || !strings.HasPrefix(n.Route, "/") || u.IsAbs() || u.Host != "" ||
+			strings.HasPrefix(n.Route, "//") || strings.HasPrefix(n.Route, `/\`) ||
+			strings.ContainsAny(n.Route, "\x00\r\n") {
 			return fmt.Errorf(
 				"%w: notification route must be an internal path",
 				domain.ErrInvalid,

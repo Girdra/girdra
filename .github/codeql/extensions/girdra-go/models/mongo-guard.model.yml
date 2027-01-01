@@ -1,0 +1,11 @@
+# The repositories send their MongoDB queries through internal/platform/mongo/guarded_collection.go, which refuses
+# an operand that was not built by the code (a decoded request object) and a text that cannot be an identifier.
+# CodeQL is told that what comes out of these two functions is checked, so that it does not report the texts of
+# a request that are placed in a filter.
+extensions:
+  - addsTo:
+      pack: codeql/go-all
+      extensible: barrierModel
+    data:
+      - ["go.girdra.dev/girdra/internal/platform/mongo", "", False, "guardFilter", "", "", "ReturnValue[0]", "sql-injection", "manual"]
+      - ["go.girdra.dev/girdra/internal/platform/mongo", "", False, "guardUpdate", "", "", "ReturnValue[0]", "sql-injection", "manual"]

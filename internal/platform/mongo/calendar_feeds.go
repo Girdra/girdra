@@ -28,7 +28,7 @@ type calendarFeedDTO struct {
 }
 
 type CalendarFeedRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func calendarFeedIndexes() []mongo.IndexModel {

@@ -30,7 +30,7 @@ type syncEventFullDocument struct {
 // SyncEventStreamer relays committed journal inserts to the process-local
 // wakeup hub. The journal itself remains the only source of event data.
 type SyncEventStreamer struct {
-	collection *mongo.Collection
+	collection *safeCollection
 	publisher  syncEventPublisher
 }
 

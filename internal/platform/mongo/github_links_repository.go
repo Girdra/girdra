@@ -12,7 +12,7 @@ import (
 )
 
 type GitHubIssueLinkRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func NewGitHubIssueLinkRepository(db *Database) *GitHubIssueLinkRepository {

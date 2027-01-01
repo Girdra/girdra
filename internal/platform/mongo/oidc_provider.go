@@ -21,8 +21,8 @@ const (
 )
 
 type OIDCProviderRepository struct {
-	collection  *mongo.Collection
-	revocations *mongo.Collection
+	collection  *safeCollection
+	revocations *safeCollection
 	database    *Database
 }
 

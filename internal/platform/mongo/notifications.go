@@ -48,8 +48,8 @@ type inboxPreferencesDTO struct {
 }
 
 type NotificationRepository struct {
-	collection  *mongo.Collection
-	preferences *mongo.Collection
+	collection  *safeCollection
+	preferences *safeCollection
 }
 
 func inboxPreferencesIndexes() []mongo.IndexModel {

@@ -138,7 +138,8 @@ func LoadFrom(
 		layers = append(layers, raw)
 	}
 
-	yamlOptions := make([]uberconfig.YAMLOption, 0, len(layers)+2)
+	// The options are appended one by one: the size of the slice is not computed from the number of layers.
+	var yamlOptions []uberconfig.YAMLOption
 
 	yamlOptions = append(
 		yamlOptions,

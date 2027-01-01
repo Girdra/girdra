@@ -18,7 +18,10 @@ func TestQueueDepthsAndReadinessIntegration(t *testing.T) {
 
 	defer func() { _ = client.Disconnect(context.Background()) }()
 
-	db := &Database{Client: client, DB: client.Database(mongoIntegrationDatabaseName("girdra_queues_"))}
+	db := &Database{
+		Client: client,
+		DB:     &safeDatabase{Database: client.Database(mongoIntegrationDatabaseName("girdra_queues_"))},
+	}
 	defer func() { _ = db.DB.Drop(context.Background()) }()
 
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)

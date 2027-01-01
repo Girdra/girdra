@@ -45,7 +45,7 @@ func accessGrantIndexes() []mongo.IndexModel {
 
 // AccessGrantRepository stores what is shared with each member of a household.
 type AccessGrantRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func NewAccessGrantRepository(db *Database) *AccessGrantRepository {

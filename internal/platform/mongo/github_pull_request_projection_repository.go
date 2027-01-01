@@ -13,7 +13,7 @@ import (
 )
 
 type GitHubPullRequestProjectionRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func NewGitHubPullRequestProjectionRepository(db *Database) *GitHubPullRequestProjectionRepository {

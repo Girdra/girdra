@@ -43,8 +43,8 @@ func accountPasswordLinkIndexes() []mongo.IndexModel {
 // AccountRepository stores the local accounts and their password links.
 type AccountRepository struct {
 	db       *Database
-	accounts *mongo.Collection
-	links    *mongo.Collection
+	accounts *safeCollection
+	links    *safeCollection
 }
 
 func NewAccountRepository(db *Database) *AccountRepository {

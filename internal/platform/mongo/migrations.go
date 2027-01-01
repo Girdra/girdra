@@ -25,7 +25,7 @@ const (
 )
 
 type mongoMigrationStore struct {
-	collection    *mongo.Collection
+	collection    *safeCollection
 	leaseDuration time.Duration
 }
 

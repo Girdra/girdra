@@ -49,7 +49,7 @@ type pinnedWorkflowDTO struct {
 }
 
 type AppPreferencesRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func appPreferencesIndexes() []mongo.IndexModel {
@@ -147,7 +147,7 @@ func (r *AppPreferencesRepository) GetPreferences(ctx context.Context, userID st
 // inserting defaults on first read (a concurrent insert is tolerated).
 func findOrInsertUserDocument[T any](
 	ctx context.Context,
-	collection *mongo.Collection,
+	collection *safeCollection,
 	userID string,
 	defaults T,
 ) (T, error) {

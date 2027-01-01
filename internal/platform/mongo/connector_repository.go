@@ -7,12 +7,11 @@ import (
 	"go.girdra.dev/girdra/internal/connector"
 	"go.girdra.dev/girdra/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 type ConnectorRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func NewConnectorRepository(db *Database) *ConnectorRepository {

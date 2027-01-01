@@ -10,7 +10,6 @@ import (
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/productivity"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/unicode/norm"
@@ -261,7 +260,7 @@ func (r *ProductivityRepository) searchRelatedItems(
 }
 
 type itemSearchSource struct {
-	collection *mongo.Collection
+	collection *safeCollection
 	filter     bson.M
 	field      string
 }
@@ -368,8 +367,8 @@ type relatedItemSearchHit struct {
 
 func searchRelatedItemContent(
 	ctx context.Context,
-	itemsCollection *mongo.Collection,
-	collection *mongo.Collection,
+	itemsCollection *safeCollection,
+	collection *safeCollection,
 	filter bson.M,
 	contentField, textQuery, originalQuery string,
 	fuzzyOnly bool,
@@ -459,7 +458,7 @@ func searchRelatedItemContent(
 
 func eligibleRelatedItemSearchHits(
 	ctx context.Context,
-	itemsCollection *mongo.Collection,
+	itemsCollection *safeCollection,
 	scope relatedItemSearchScope,
 	candidates []relatedItemSearchHit,
 	limit int,

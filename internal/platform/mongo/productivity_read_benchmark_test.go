@@ -118,7 +118,7 @@ func BenchmarkMongoProductivityReads(b *testing.B) {
 
 	dbName := fmt.Sprintf("girdra_read_bench_%d_%d", os.Getpid(), time.Now().UnixNano())
 
-	db := &Database{Client: client, DB: client.Database(dbName)}
+	db := &Database{Client: client, DB: &safeDatabase{Database: client.Database(dbName)}}
 	if err := db.DB.Drop(ctx); err != nil {
 		b.Fatalf("clear stale isolated benchmark database: %v", err)
 	}

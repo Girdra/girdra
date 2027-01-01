@@ -10,7 +10,6 @@ import (
 	"go.girdra.dev/girdra/internal/productivity"
 	"go.girdra.dev/girdra/internal/workflow"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type taskTypeRetirementWrites struct {
@@ -681,7 +680,7 @@ func replaceTypeValues(values []string, source, target string) bool {
 
 func replaceTaskTypeDocument(
 	ctx context.Context,
-	collection *mongo.Collection,
+	collection *safeCollection,
 	owner, id string,
 	version uint64,
 	document any,
@@ -704,7 +703,7 @@ func replaceTaskTypeDocument(
 
 func replaceTaskTypeWorkflowDocument(
 	ctx context.Context,
-	collection *mongo.Collection,
+	collection *safeCollection,
 	value workflow.Workflow,
 	document workflowDocument,
 ) error {

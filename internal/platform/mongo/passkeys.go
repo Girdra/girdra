@@ -45,8 +45,8 @@ type passkeyCeremonyDTO struct {
 }
 
 type PasskeyRepository struct {
-	credentials *mongo.Collection
-	ceremonies  *mongo.Collection
+	credentials *safeCollection
+	ceremonies  *safeCollection
 }
 
 func NewPasskeyRepository(db *Database) *PasskeyRepository {

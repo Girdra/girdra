@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"go.mongodb.org/mongo-driver/v2/bson"
+
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/live"
 	"go.girdra.dev/girdra/internal/productivity"
@@ -79,7 +81,7 @@ func TestProductivityHierarchyWritesJournalAtomically(t *testing.T) {
 		{entity: "folder", entityID: folder.ID, op: "updated"},
 	})
 
-	eventCount, err := db.DB.Collection("sync_events").CountDocuments(ctx, map[string]any{
+	eventCount, err := db.DB.Collection("sync_events").CountDocuments(ctx, bson.M{
 		"owner_id": space.OwnerID,
 	})
 	if err != nil || eventCount != 4 {

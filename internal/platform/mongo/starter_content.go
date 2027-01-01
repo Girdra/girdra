@@ -8,7 +8,6 @@ import (
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/starter"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
@@ -33,7 +32,7 @@ type StarterRepository struct{ db *Database }
 // NewStarterRepository returns the repository.
 func NewStarterRepository(db *Database) *StarterRepository { return &StarterRepository{db: db} }
 
-func (r *StarterRepository) collection() *mongo.Collection {
+func (r *StarterRepository) collection() *safeCollection {
 	return r.db.DB.Collection("starter_content")
 }
 

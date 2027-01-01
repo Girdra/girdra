@@ -7,7 +7,6 @@ import (
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/mailqueue"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
@@ -29,7 +28,7 @@ type mailDTO struct {
 	UpdatedAt        time.Time  `bson:"updated_at"`
 }
 
-type MailRepository struct{ collection *mongo.Collection }
+type MailRepository struct{ collection *safeCollection }
 
 func NewMailRepository(db *Database) *MailRepository {
 	return &MailRepository{collection: db.DB.Collection("mail_queue")}

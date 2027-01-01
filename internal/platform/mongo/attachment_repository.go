@@ -13,7 +13,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-type AttachmentRepository struct{ collection *mongo.Collection }
+type AttachmentRepository struct{ collection *safeCollection }
 
 func NewAttachmentRepository(db *Database) *AttachmentRepository {
 	return &AttachmentRepository{collection: db.DB.Collection("attachments")}

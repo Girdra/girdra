@@ -12,7 +12,7 @@ import (
 	"go.girdra.dev/girdra/internal/message"
 )
 
-type GitHubSyncErrorRepository struct{ collection *mongo.Collection }
+type GitHubSyncErrorRepository struct{ collection *safeCollection }
 
 func NewGitHubSyncErrorRepository(db *Database) *GitHubSyncErrorRepository {
 	return &GitHubSyncErrorRepository{collection: db.DB.Collection("github_sync_errors")}

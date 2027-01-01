@@ -44,7 +44,7 @@ func householdMemberIndexes() []mongo.IndexModel {
 
 // HouseholdMemberRepository stores the invited members of a household.
 type HouseholdMemberRepository struct {
-	collection *mongo.Collection
+	collection *safeCollection
 }
 
 func NewHouseholdMemberRepository(db *Database) *HouseholdMemberRepository {

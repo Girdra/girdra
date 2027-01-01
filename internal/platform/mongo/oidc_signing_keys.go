@@ -28,7 +28,7 @@ const (
 )
 
 type OIDCSigningKeyStore struct {
-	collection *mongo.Collection
+	collection *safeCollection
 	runtime    *settings.Controller
 }
 

@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 func decodeBSONValue(value any, target any) error {
@@ -16,7 +15,7 @@ func decodeBSONValue(value any, target any) error {
 	return bson.Raw(encoded).Lookup("value").Unmarshal(target)
 }
 
-func collectionExists(ctx context.Context, db *mongo.Database, name string) (bool, error) {
+func collectionExists(ctx context.Context, db *safeDatabase, name string) (bool, error) {
 	names, err := db.ListCollectionNames(ctx, bson.M{"name": name})
 
 	return len(names) == 1, err

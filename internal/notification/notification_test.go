@@ -256,3 +256,41 @@ func TestNotifyInboxEventClassifiesChangesAsOther(t *testing.T) {
 		}
 	}
 }
+
+func TestNotificationRouteMustBeAnInternalPath(t *testing.T) {
+	valid := []string{"", "/lists", "/lists?itemId=item-1", "/settings/account", "/items/GIR-12#comments"}
+	invalid := []string{
+		"https://evil.example", "http://evil.example", "//evil.example", `/\evil.example`, "javascript:alert(1)",
+		"data:text/html,x", "vbscript:x", "mailto:a@b.example", "lists", "./lists", "/lists\nLocation: x", "/a\x00b",
+	}
+
+	for _, route := range valid {
+		value := Notification{
+			ID:       "id",
+			UserID:   "owner@example.com",
+			Type:     "test",
+			Severity: SeverityInfo,
+			Title:    "Titre",
+			Body:     "Corps",
+			Route:    route,
+		}
+		if err := value.Validate(); err != nil {
+			t.Errorf("route %q was refused: %v", route, err)
+		}
+	}
+
+	for _, route := range invalid {
+		value := Notification{
+			ID:       "id",
+			UserID:   "owner@example.com",
+			Type:     "test",
+			Severity: SeverityInfo,
+			Title:    "Titre",
+			Body:     "Corps",
+			Route:    route,
+		}
+		if err := value.Validate(); err == nil {
+			t.Errorf("route %q was accepted", route)
+		}
+	}
+}
