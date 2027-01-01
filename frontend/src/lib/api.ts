@@ -1476,11 +1476,11 @@ export const api = {
     request<CalendarFeed>('/v1/apps/calendar/token/revoke', json('POST', version(currentVersion))),
   authorizeGitHubConnector: (connectorId: string, returnTo = '/apps/github/connector') =>
     request<{ url: string }>(`/v1/connectors/github/authorize${query({ connectorId, returnTo })}`),
-  createGitHubAppManifest: (returnTo = '/apps/github/connector') =>
+  createGitHubAppManifest: (returnTo = '/apps/github/connector', organization = '') =>
     request<{
       action: string
       manifest: Record<string, unknown>
-    }>('/v1/connectors/github/manifest', json('POST', { returnTo })),
+    }>('/v1/connectors/github/manifest', json('POST', { returnTo, organization })),
   githubConnectorInstallations: (connectorId: string) =>
     request<import('@/types/api').GitHubConnectorInstallation[]>(
       `/v1/connectors/${encodeURIComponent(connectorId)}/github/installations`,

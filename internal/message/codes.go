@@ -606,6 +606,10 @@ var (
 		"github_installation_refused",
 		"This GitHub installation is not accessible.",
 	)
+	GitHubOrganizationInvalid = define(
+		"github_organization_invalid",
+		"The name of a GitHub organization is not valid.",
+	)
 	GitHubRepositoryInvalid = define(
 		"github_repository_invalid",
 		"The name of a GitHub repository is not valid.",

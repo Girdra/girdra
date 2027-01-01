@@ -18,6 +18,7 @@ const emit = defineEmits<{ close: []; saved: [message: string] }>()
 
 const saving = ref(false)
 const creatingApp = ref(false)
+const organization = ref('')
 const error = ref('')
 const form = reactive({
   appId: props.connector?.config.appId ?? '',
@@ -86,7 +87,10 @@ async function createGitHubApp() {
   creatingApp.value = true
   error.value = ''
   try {
-    const registration = await api.createGitHubAppManifest(GITHUB_CONNECTOR_PATH)
+    const registration = await api.createGitHubAppManifest(
+      GITHUB_CONNECTOR_PATH,
+      organization.value.trim(),
+    )
     const formElement = document.createElement('form')
     formElement.method = 'POST'
     formElement.action = registration.action
@@ -115,6 +119,18 @@ async function createGitHubApp() {
   >
     <form class="grid gap-4" @submit.prevent="save">
       <template v-if="!connector">
+        <label class="ds-body-sm grid gap-1">
+          {{ t('githubConnector.organization') }}
+          <Input
+            v-model="organization"
+            autocomplete="off"
+            spellcheck="false"
+            :disabled="creatingApp"
+          />
+          <span class="ds-caption text-fg-secondary">{{
+            t('githubConnector.organizationHint')
+          }}</span>
+        </label>
         <Button class="justify-self-start" :disabled="creatingApp" @click="createGitHubApp">
           {{ creatingApp ? t('githubConnector.preparing') : t('githubConnector.createApp') }}
         </Button>

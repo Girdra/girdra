@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -29,6 +30,9 @@ const (
 type githubManifestStartInput struct {
 	Body struct {
 		ReturnTo string `json:"returnTo" required:"false"`
+		// Organization creates the App under this GitHub organization instead of the personal account, so
+		// that the organization can install it.
+		Organization string `json:"organization" required:"false"`
 	}
 }
 
@@ -75,6 +79,11 @@ func (h *Handler) startGitHubAppManifest(
 
 	if !validLocalReturnTo(returnTo) {
 		return nil, httpproblem.New(http.StatusBadRequest, message.ReturnAddressInvalid)
+	}
+
+	organization := strings.TrimSpace(in.Body.Organization)
+	if organization != "" && !githubOrganizationLogin.MatchString(organization) {
+		return nil, httpproblem.New(http.StatusBadRequest, message.GitHubOrganizationInvalid)
 	}
 
 	baseURL, err := githubAppRuntimeBaseURL(current.State.Settings.AppDomain)
@@ -161,10 +170,23 @@ func (h *Handler) startGitHubAppManifest(
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(time.Hour.Seconds()),
 	}).String()
-	output.Body.Action = oauthBase + "/settings/apps/new?state=" + url.QueryEscape(encodedState)
+	output.Body.Action = githubAppCreationURL(oauthBase, organization) + "?state=" + url.QueryEscape(encodedState)
 	output.Body.Manifest = manifest
 
 	return output, nil
+}
+
+// githubOrganizationLogin is the form of a GitHub login: letters, digits and single hyphens.
+var githubOrganizationLogin = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$`)
+
+// githubAppCreationURL is the page that registers an App from a manifest: under the user, or under an
+// organization when one is given.
+func githubAppCreationURL(oauthBase, organization string) string {
+	if organization == "" {
+		return oauthBase + "/settings/apps/new"
+	}
+
+	return oauthBase + "/organizations/" + url.PathEscape(organization) + "/settings/apps/new"
 }
 
 func (h *Handler) githubAppManifestCallback(c *gin.Context) {

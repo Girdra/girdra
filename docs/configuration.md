@@ -27,6 +27,19 @@ Open **Settings** in the interface. Girdra stores these values in MongoDB and en
 The same page gives access to the members, applications, item types, item templates, automations and connectors. The GitHub connector is
 configured there, not with variables.
 
+#### GitHub: organizations and repositories
+
+The connector uses a GitHub App. Girdra creates it for you from the connector page, on your own account or, when you
+enter the login of an organization that you own, under that organization. A private App can only be installed by the
+account that owns it, so create it under the organization to serve the repositories of that organization.
+
+Then install the App on each account that you want to follow: *Install App* on its GitHub page, choosing all the
+repositories or a selection. The repository picker of the connector lists the repositories of every installation that
+your GitHub account can reach, so you can choose the repositories of your personal account and of several
+organizations together. A repository only appears when the App is installed on it and your account can read it.
+To serve both your account and organizations with one App, make the App public in its GitHub settings (*Advanced*) and
+install it on each of them.
+
 ### E-mail
 
 Girdra uses one SMTP server for invitations, forgotten passwords and migration alerts. Its fields appear in the section

@@ -178,3 +178,53 @@ func TestGitHubManifestCallbackReportsEncryptionFailureAndArchivesConnector(t *t
 		t.Fatal("pending connector should be archived after a failed save")
 	}
 }
+
+func TestGitHubManifestStartCreatesTheAppUnderAnOrganization(t *testing.T) {
+	repository := &webhookConnectorRepository{}
+	keys := []connector.SecretKey{{Version: 1, Value: strings.Repeat("k", 32)}}
+	service := connector.NewServiceWithSecretBox(
+		repository,
+		fixedClock{},
+		connector.NewVersionedSecretBox(func() []connector.SecretKey { return keys }),
+	)
+
+	server := manifestTestServer(t, service, "")
+	defer server.Close()
+
+	start := func(organization string) (int, string) {
+		response, err := http.Post(
+			server.URL+"/api/v1/connectors/github/manifest",
+			"application/json",
+			strings.NewReader(`{"organization":"`+organization+`"}`),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = response.Body.Close() }()
+
+		var body struct {
+			Action string `json:"action"`
+		}
+
+		_ = json.NewDecoder(response.Body).Decode(&body)
+
+		return response.StatusCode, body.Action
+	}
+
+	status, action := start("Girdra")
+	if status != http.StatusOK || !strings.Contains(action, "/organizations/Girdra/settings/apps/new?state=") {
+		t.Fatalf("organization start = %d %q", status, action)
+	}
+
+	status, action = start("")
+	if status != http.StatusOK || !strings.Contains(action, "/settings/apps/new?state=") ||
+		strings.Contains(action, "/organizations/") {
+		t.Fatalf("personal start = %d %q", status, action)
+	}
+
+	for _, invalid := range []string{"a/b", "-bad", "bad name", strings.Repeat("a", 40)} {
+		if status, _ := start(invalid); status != http.StatusBadRequest {
+			t.Fatalf("organization %q status = %d, want 400", invalid, status)
+		}
+	}
+}
