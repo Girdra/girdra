@@ -1,0 +1,34 @@
+name: Set up the toolchains
+description: Go, Node and pnpm with their caches, for one job of the CI.
+inputs:
+  go:
+    description: Install Go and the linter cache.
+    default: 'false'
+  node:
+    description: Install Node and pnpm.
+    default: 'false'
+  cache:
+    description: Cache the pnpm store, for a job that installs the frontend dependencies.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      if: inputs.go == 'true'
+      with:
+        go-version-file: go.mod
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.go == 'true'
+      with:
+        path: ~/.cache/tools
+        key: tools-${{ runner.os }}-${{ hashFiles('scripts/quality.sh', '.golangci.yml') }}
+    - name: Install pnpm
+      if: inputs.node == 'true'
+      shell: bash
+      run: npm install --global pnpm@12.4.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      if: inputs.node == 'true'
+      with:
+        node-version: '26'
+        cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
+        cache-dependency-path: frontend/pnpm-lock.yaml
