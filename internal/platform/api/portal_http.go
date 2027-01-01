@@ -19,20 +19,31 @@ import (
 // ConfigurePortal wires the publication settings and the anonymous read side.
 func ConfigurePortal(h *Handler, service *portal.Service) { h.portal = service }
 
+// publicationSettings is what the owner sends: the server sets the date.
+type publicationSettings struct {
+	Kind            string   `json:"kind"            enum:"space,folder,list"`
+	ID              string   `json:"id"                                       maxLength:"100" minLength:"1"`
+	Published       bool     `json:"published"`
+	StatusIDs       []string `json:"statusIds"                                                              maxItems:"100"`
+	ItemTypes       []string `json:"itemTypes"                                                              maxItems:"100"`
+	FieldIDs        []string `json:"fieldIds"                                                               maxItems:"100"`
+	ShowDescription bool     `json:"showDescription"`
+}
+
 type publicationBody struct {
-	Kind            string    `json:"kind"            enum:"space,folder,list"`
-	ID              string    `json:"id"                                       maxLength:"100" minLength:"1"`
+	Kind            string    `json:"kind"`
+	ID              string    `json:"id"`
 	Published       bool      `json:"published"`
-	StatusIDs       []string  `json:"statusIds"                                                              maxItems:"100"`
-	ItemTypes       []string  `json:"itemTypes"                                                              maxItems:"100"`
-	FieldIDs        []string  `json:"fieldIds"                                                               maxItems:"100"`
+	StatusIDs       []string  `json:"statusIds"`
+	ItemTypes       []string  `json:"itemTypes"`
+	FieldIDs        []string  `json:"fieldIds"`
 	ShowDescription bool      `json:"showDescription"`
 	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
 type (
 	publicationListOutput struct{ Body []publicationBody }
-	publicationInput      struct{ Body publicationBody }
+	publicationInput      struct{ Body publicationSettings }
 	publicationOutput     struct{ Body publicationBody }
 	publicationKeyInput   struct {
 		Kind string `path:"kind" enum:"space,folder,list"`
