@@ -324,6 +324,7 @@ Never rename or reuse a code. Add a new code when the meaning changes, and keep 
 | `github_installation_missing` | No installation of the GitHub App is accessible. |
 | `github_repositories_unavailable` | The GitHub repositories cannot be read. Try again in a moment. |
 | `github_installation_refused` | This GitHub installation is not accessible. |
+| `github_organization_invalid` | The name of a GitHub organization is not valid. |
 | `github_repository_invalid` | The name of a GitHub repository is not valid. |
 | `github_repository_not_installed` | The GitHub installation does not have access to a selected repository. |
 | `github_repository_required` | Choose at least one GitHub repository. |
