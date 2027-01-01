@@ -8,6 +8,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Changed
 
+- The HTTPS profile of `compose.yaml` runs Traefik: set `COMPOSE_PROFILES=traefik` (with `GIRDRA_DOMAIN`) instead of the former profile, then run `docker compose up -d`. Certificates are obtained again, for the same domain.
 - `compose.yaml` and the Swarm example start the `latest` image: a release no longer needs a change of version in the files, and `scripts/update.sh` follows floating tags.
 
 ### Fixed
@@ -16,6 +17,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Added
 
+- Visitors can sign in to the public portal with GitHub. They are not members of the household: the portal keeps their GitHub number, login and avatar, and the owner can block one from the settings. Set `PORTAL_GITHUB_CLIENT_ID` and `PORTAL_GITHUB_CLIENT_SECRET` to turn it on.
 - The GitHub App of the connector can be created under an organization, by giving its login.
 - A rule of the GitHub connector can be triggered by the merge of a pull request, with the branch that the pull request targets.
 

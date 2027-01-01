@@ -53,6 +53,17 @@ function redirectToLogin() {
 onMounted(async () => {
   window.addEventListener('girdra-auth-required', redirectToLogin)
   await auth.load()
+  // A registered portal domain shows the portal, never the application.
+  if (
+    await api.publicHost().then(
+      (host) => host.portal,
+      () => false,
+    )
+  ) {
+    await router.isReady()
+    if (route.path !== '/portal') await router.replace('/portal')
+    return
+  }
   if (!auth.user.value) {
     // The first page may still be loading: without waiting, its public access would be unknown.
     await router.isReady()

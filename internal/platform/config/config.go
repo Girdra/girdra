@@ -45,6 +45,10 @@ type Config struct {
 	UpdatesEnabled bool
 	// UpdatesAgentToken is the secret of the host agent that carries the requests out (UPDATES_AGENT_TOKEN).
 	UpdatesAgentToken string
+	// PortalGitHubClientID and PortalGitHubClientSecret are the OAuth app that signs portal visitors in
+	// (PORTAL_GITHUB_CLIENT_ID, PORTAL_GITHUB_CLIENT_SECRET). Without both, the portal has no sign-in.
+	PortalGitHubClientID     string
+	PortalGitHubClientSecret string
 }
 
 type bootstrapConfig struct {
@@ -68,6 +72,9 @@ type bootstrapConfig struct {
 	ImportURLHosts       string `yaml:"IMPORT_URL_HOSTS"`
 	UpdatesEnabled       string `yaml:"UPDATES_ENABLED"`
 	UpdatesAgentToken    string `yaml:"UPDATES_AGENT_TOKEN"`
+
+	PortalGitHubClientID     string `yaml:"PORTAL_GITHUB_CLIENT_ID"`
+	PortalGitHubClientSecret string `yaml:"PORTAL_GITHUB_CLIENT_SECRET"`
 }
 
 var bootstrapKeys = []string{
@@ -90,6 +97,8 @@ var bootstrapKeys = []string{
 	"IMPORT_URL_HOSTS",
 	"UPDATES_ENABLED",
 	"UPDATES_AGENT_TOKEN",
+	"PORTAL_GITHUB_CLIENT_ID",
+	"PORTAL_GITHUB_CLIENT_SECRET",
 }
 
 func Load() (Config, error) {
@@ -253,6 +262,9 @@ func LoadFrom(
 		ImportURLHosts:    splitHosts(raw.ImportURLHosts),
 		UpdatesEnabled:    updatesEnabled,
 		UpdatesAgentToken: strings.TrimSpace(raw.UpdatesAgentToken),
+
+		PortalGitHubClientID:     strings.TrimSpace(raw.PortalGitHubClientID),
+		PortalGitHubClientSecret: strings.TrimSpace(raw.PortalGitHubClientSecret),
 	}
 	switch cfg.Environment {
 	case "development", "test", "production":

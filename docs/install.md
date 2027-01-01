@@ -55,9 +55,9 @@ Nothing is required. To change a value, write it in a file named `.env` next to 
 | `GIRDRA_VERSION` | `latest` | Tag of the `api` and `web` images: `latest`, a line such as `0.5`, or an exact version such as `0.5.0`. |
 | `GIRDRA_API_IMAGE`, `GIRDRA_WEB_IMAGE` | `ghcr.io/girdra/girdra-api`, `…/girdra-web` | Image names without a version, for a mirror or your own build. |
 | `GIRDRA_LISTEN` | `127.0.0.1:8080` | Address and port of Girdra on the host. |
-| `GIRDRA_DOMAIN` | empty | Domain name of the [Caddy profile](#https-with-caddy). |
-| `GIRDRA_PROXY_NETWORK` | `172.30.80` | First three numbers of the network of Caddy. Change it when Docker reports an overlap. |
-| `COMPOSE_PROFILES` | empty | `caddy` starts the Caddy profile. |
+| `GIRDRA_DOMAIN` | empty | Domain name of the [Traefik profile](#https-with-traefik). |
+| `GIRDRA_PROXY_NETWORK` | `172.30.80` | First three numbers of the network of Traefik. Change it when Docker reports an overlap. |
+| `COMPOSE_PROFILES` | empty | `traefik` starts the Traefik profile. |
 | `TRUSTED_PROXIES`, `ALLOW_INSECURE_HTTP` | empty, `false` | See [reverse-proxy.md](reverse-proxy.md). |
 
 [configuration.md](configuration.md) describes the settings page and the variables of the containers.
@@ -65,20 +65,21 @@ Nothing is required. To change a value, write it in a file named `.env` next to 
 To open Girdra from other machines without HTTPS, on a network you trust only, set `GIRDRA_LISTEN=0.0.0.0:8080` and
 `ALLOW_INSECURE_HTTP=true`. Read [the limits](reverse-proxy.md#plain-http-on-a-local-network) first.
 
-## HTTPS with Caddy
+## HTTPS with Traefik
 
 Point the domain name to the server and open ports 80 and 443. Then write in `.env`:
 
 ```sh
-COMPOSE_PROFILES=caddy
+COMPOSE_PROFILES=traefik
 GIRDRA_DOMAIN=girdra.example.com
 ```
 
-Run `docker compose up -d`. Caddy obtains and renews the certificate, and Girdra trusts the address of this Caddy only.
-Do it before the first setup: the setup asks for the public address, here `https://girdra.example.com`.
+Run `docker compose up -d`. Traefik obtains and renews the certificate (Let's Encrypt, HTTP challenge), and Girdra
+trusts the address of this Traefik only. Do it before the first setup: the setup asks for the public address, here
+`https://girdra.example.com`.
 
-For names that are not public, such as `girdra.internal`, Caddy signs the certificate with its own authority, which your
-devices must trust. To use another proxy, see [reverse-proxy.md](reverse-proxy.md).
+A name that is not public, such as `girdra.internal`, gets the self-signed certificate of Traefik, which your devices
+must be told to trust. To use another proxy, see [reverse-proxy.md](reverse-proxy.md).
 
 ## Correct the public address
 
@@ -103,8 +104,13 @@ The command also lists what you have to do for the features that this instance u
 Without a password, the owner gets one with [`recovery-link`](accounts.md#lost-password), once the address is
 right. The MCP server needs HTTPS: turn it off in the settings before you move to an `http://` address.
 
-The command does not configure your proxy. With the Caddy profile, also change `GIRDRA_DOMAIN` in `.env` and run
+The command does not configure your proxy. With the Traefik profile, also change `GIRDRA_DOMAIN` in `.env` and run
 `docker compose up -d`.
+
+## A public portal on its own domain
+
+The [public portal](portal.md) can be served on a domain of its own, including one outside the domain of your instance:
+create a `CNAME` record to your instance, register the name in the settings, and let Traefik obtain its certificate. The steps are in [Use your own domain](portal.md#use-your-own-domain).
 
 ## Back up
 
@@ -113,7 +119,7 @@ The command does not configure your proxy. With the Caddy profile, also change `
 ```
 
 The archive goes to `backups/`, or to the directory given as argument. It holds the MongoDB database, the attachments
-stored on disk and the settings key. It does not hold `.env`, files stored on S3, or the certificates of Caddy.
+stored on disk and the settings key. It does not hold `.env`, files stored on S3, or the certificates of Traefik.
 
 - **The archive contains the settings key.** Whoever reads it gets all the data and every stored password and token. The
   file is readable by its owner only: keep it that way, and encrypt it before you copy it elsewhere.
@@ -178,7 +184,7 @@ files of the release. The images are [signed](release.md#verify-an-image).
 By hand:
 
 1. Read the release notes and run `./scripts/backup.sh`.
-2. Replace `compose.yaml` and the two scripts with those of the new version. It also updates MongoDB and Caddy, which are
+2. Replace `compose.yaml` and the two scripts with those of the new version. It also updates MongoDB and Traefik, which are
    pinned in the file. If `GIRDRA_VERSION` in your `.env` is an exact version, change it too.
 3. Run `docker compose pull`, then `docker compose up -d`.
 

@@ -8,6 +8,7 @@
 // scripts/quality.sh does not run it.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { X509Certificate } from 'node:crypto'
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { request } from 'node:https'
 import { createServer } from 'node:net'
@@ -169,11 +170,15 @@ class Instance {
   }
 }
 
-/** HTTPS through Caddy. The certificate is checked against the root of its internal authority. */
-const secure = (domain, port, path, ca) =>
+/** Accepts the pinned certificate only: its name is not the domain, but it is the one Traefik served first. */
+const pinnedCertificate = (pinned) => (_name, certificate) =>
+  certificate.raw.equals(new X509Certificate(pinned).raw) ? undefined : new Error('unexpected certificate')
+
+/** HTTPS through Traefik. The certificate must be the one that was pinned, never any certificate. */
+const secure = (domain, port, path, pinned) =>
   new Promise((resolve, reject) => {
     request(
-      { host: '127.0.0.1', port, path, servername: domain, ca, headers: { Host: domain } },
+      { host: '127.0.0.1', port, path, servername: domain, ca: pinned, checkServerIdentity: pinnedCertificate(pinned), headers: { Host: domain } },
       (response) => {
         response.resume()
         response.on('end', () => resolve(response.statusCode))
@@ -255,31 +260,35 @@ async function main() {
   first.must('scripts/restore.sh', '--replace', archive)
   await first.verify(item)
 
-  console.log('HTTPS with Caddy')
-  // Caddy signs .internal names itself: no certificate authority is contacted.
+  console.log('HTTPS with Traefik')
+  // No authority can validate a .internal name: Traefik keeps its default certificate, which the test accepts.
   const domain = 'girdra.internal'
   const [httpPort, httpsPort] = [await freePort(), await freePort()]
   writeFileSync(
     join(second.directory, 'compose.override.yaml'),
-    `services:\n  caddy:\n    ports: !override ['127.0.0.1:${httpPort}:80', '127.0.0.1:${httpsPort}:443']\n`,
+    `services:\n  traefik:\n    ports: !override ['127.0.0.1:${httpPort}:80', '127.0.0.1:${httpsPort}:443']\n`,
   )
   second.configure({
-    COMPOSE_PROFILES: 'caddy',
+    COMPOSE_PROFILES: 'traefik',
     GIRDRA_DOMAIN: domain,
     GIRDRA_PROXY_NETWORK: `10.213.${process.pid % 256}`,
   })
   second.compose('up', '--detach')
-  const root = () => second.compose('exec', '-T', 'caddy', 'cat', '/data/caddy/pki/authorities/local/root.crt')
+  // The default certificate is self-signed and regenerated at each start: read it once, then require that exact one.
   let ca = ''
-  await eventually('the root certificate', async () => {
-    ca = root()
+  await eventually('the default certificate', async () => {
+    ca = spawnSync(
+      'sh',
+      ['-c', `openssl s_client -connect 127.0.0.1:${httpsPort} -servername ${domain} </dev/null 2>/dev/null | openssl x509`],
+      { encoding: 'utf8' },
+    ).stdout
     assert.match(ca, /BEGIN CERTIFICATE/)
   })
   await eventually('HTTPS', async () => assert.equal(await secure(domain, httpsPort, '/api/setup', ca), 200))
   // Without the trusted proxy, the web server would answer 403 to what looks like plain HTTP.
   assert.equal(await secure(domain, httpsPort, '/', ca), 200)
   const plain = await fetch(`http://127.0.0.1:${httpPort}/`, { redirect: 'manual', headers: { Host: domain } })
-  assert.equal(plain.status, 308)
+  assert.equal(plain.status, 301)
   await second.verify(item)
 
   console.log('Installation: OK')

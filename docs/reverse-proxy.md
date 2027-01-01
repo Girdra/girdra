@@ -41,7 +41,7 @@ writes a deprecation notice to the log.
 
 The examples below expect this layout. The proxy reaches Girdra as `web`, and the fixed subnet gives
 a stable value for `TRUSTED_PROXIES`. Write it in `compose.override.yaml`, next to `compose.yaml`, with
-the image and files of your proxy. The [Caddy profile](install.md#https-with-caddy) needs none of this.
+the image and files of your proxy. The [Traefik profile](install.md#https-with-traefik) needs none of this.
 
 ```yaml
 services:
@@ -52,7 +52,7 @@ services:
     networks: [default, proxy]
 
   proxy:
-    image: caddy:2.11.9-alpine # or the image named in the example you follow
+    image: traefik:v3.8.3 # or the image named in the example you follow
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     networks: [proxy]
@@ -66,18 +66,6 @@ networks:
 
 Replace `girdra.example.com` with your domain. These examples are started and checked by
 `frontend/nginx-proxy.test.sh`: client address, scheme, live events and a 25 MiB upload.
-
-### Caddy
-
-Image `caddy:2.11.9-alpine`. Mount this file as `/etc/caddy/Caddyfile` and keep `/data` in a volume.
-Caddy obtains the certificate and redirects HTTP to HTTPS by itself.
-
-<!-- test: caddy /etc/caddy/Caddyfile -->
-```caddyfile
-girdra.example.com {
-	reverse_proxy web:8080
-}
-```
 
 ### Traefik
 
@@ -173,9 +161,8 @@ HTTPS, anyone on the network can read passwords, sessions and data. Two cases st
 - `localhost`, `*.localhost`, `127.0.0.0/8` and `[::1]`, which browsers treat as secure;
 - the health probes `/healthz` and `/api/health`.
 
-The best option on a local network is a proxy with a certificate, for example Caddy with
-[`tls internal`](https://caddyserver.com/docs/caddyfile/directives/tls), or a domain validated through
-DNS.
+The best option on a local network is a proxy with a certificate, for example Traefik with a
+certificate from your own authority, or a domain validated through DNS.
 
 To accept plain HTTP on a network you trust, set `ALLOW_INSECURE_HTTP=true` on **both** the `web` and
 `api` containers. Each one writes a warning at start-up. With it:

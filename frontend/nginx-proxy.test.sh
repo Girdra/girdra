@@ -11,7 +11,7 @@ name="girdra-nginx-proxy-$$"
 nginx_image=nginx:1.30.7-alpine
 node_image=node:26-alpine
 domain=girdra.example.com
-containers="upstream client direct lan web caddy traefik nginx"
+containers="upstream client direct lan web traefik nginx"
 
 cleanup() {
 	for container in $containers; do
@@ -84,11 +84,6 @@ install_example() { # PROXY FILE
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$domain" \
 	-keyout "$tmp/privkey.pem" -out "$tmp/fullchain.pem" 2>/dev/null
 
-example caddy /etc/caddy/Caddyfile
-{ printf '{\n\tlocal_certs\n\tskip_install_trust\n}\n'; cat "$tmp/example"; } >"$tmp/caddyfile"
-mv "$tmp/caddyfile" "$tmp/example"
-install_example caddy /etc/caddy/Caddyfile
-
 example traefik /etc/traefik/traefik.yml
 sed '/^certificatesResolvers:/,$d' "$tmp/example" >"$tmp/static" && mv "$tmp/static" "$tmp/example"
 install_example traefik /etc/traefik/traefik.yml
@@ -101,7 +96,7 @@ install_example nginx /etc/nginx/conf.d/girdra.conf
 mkdir -p "$tmp/nginx/etc/nginx/certs"
 mv "$tmp/privkey.pem" "$tmp/fullchain.pem" "$tmp/nginx/etc/nginx/certs/"
 
-for proxy in caddy traefik nginx; do
+for proxy in traefik nginx; do
 	image=$(grep -o "^Image \`$proxy:[^\`]*" "$doc" | cut -d'`' -f2)
 	docker create --name "$name-$proxy" --network "$name-edge" --network-alias "$proxy" "$image" >/dev/null
 	docker network connect "$name-proxy" "$name-$proxy"
@@ -109,7 +104,7 @@ for proxy in caddy traefik nginx; do
 done
 
 docker start "$name-upstream" "$name-client" "$name-direct" "$name-lan" "$name-web" >/dev/null
-docker start "$name-caddy" "$name-traefik" "$name-nginx" >/dev/null
+docker start "$name-traefik" "$name-nginx" >/dev/null
 client_ip=$(address client edge)
 
 client() { docker exec "$name-client" curl -4 -sk --max-time 20 "$@"; }
@@ -161,7 +156,7 @@ expect 'directory redirect' /directory/ "$(docker exec "$name-nginx" curl -s -o 
 	-w '%header{location}' -H 'X-Forwarded-Proto: https' http://web:8080/directory)"
 
 docker exec "$name-client" sh -c 'head -c 26214400 /dev/zero >/tmp/upload'
-for proxy in caddy traefik nginx; do
+for proxy in traefik nginx; do
 	through() { "$@" --connect-to "$domain:443:$proxy:443" --connect-to "$domain:80:$proxy:80"; }
 	through wait_for "the $proxy example" "https://$domain/api/health"
 	expect "$proxy: client address and scheme" "$client_ip $client_ip https $domain - - 0" \

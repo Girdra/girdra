@@ -615,9 +615,27 @@ var (
 		"update_agent_missing",
 		"No update agent is configured on this server: set UPDATES_AGENT_TOKEN.",
 	)
-	UpdateInProgress        = define("update_in_progress", "An update is already requested or running.")
-	UpdateNotAvailable      = define("update_not_available", "There is no newer release to deploy.")
-	UpdateStatusInvalid     = define("update_status_invalid", "The update status is not valid.")
+	UpdateInProgress    = define("update_in_progress", "An update is already requested or running.")
+	UpdateNotAvailable  = define("update_not_available", "There is no newer release to deploy.")
+	UpdateStatusInvalid = define("update_status_invalid", "The update status is not valid.")
+	PortalHostInvalid   = define(
+		"portal_host_invalid",
+		"Enter a domain name such as community.example.com, without scheme, port or path.",
+	)
+	PortalHostTaken   = define("portal_host_taken", "This domain already serves a portal on this instance.")
+	PortalKindInvalid = define(
+		"portal_kind_invalid",
+		"A publication setting applies to a space, a folder or a list.",
+	)
+	PortalNodeInvalid       = define("portal_node_invalid", "The space, folder or list to publish is not valid.")
+	PortalSelectionTooLarge = define(
+		"portal_selection_too_large",
+		"Too many statuses, types, fields or publication settings.",
+	)
+	PortalPendingNotPublishable = define(
+		"portal_pending_not_publishable",
+		"Requests that wait for moderation are never published.",
+	)
 	GitHubRepositoryInvalid = define(
 		"github_repository_invalid",
 		"The name of a GitHub repository is not valid.",

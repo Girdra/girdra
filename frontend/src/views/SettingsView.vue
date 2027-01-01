@@ -318,6 +318,8 @@ import SettingsMcp from '@/components/views/settings/SettingsMcp.vue'
 import SettingsStorage from '@/components/views/settings/SettingsStorage.vue'
 import SettingsWebPush from '@/components/views/settings/SettingsWebPush.vue'
 import SettingsMigrationAlerts from '@/components/views/settings/SettingsMigrationAlerts.vue'
+import PortalPublicationCard from '@/components/views/settings/PortalPublicationCard.vue'
+import PortalVisitorsCard from '@/components/views/settings/PortalVisitorsCard.vue'
 import UpdateCard from '@/components/views/settings/UpdateCard.vue'
 import SampleDataCard from '@/components/views/settings/SampleDataCard.vue'
 import PasswordCard from '@/components/views/settings/PasswordCard.vue'
@@ -419,6 +421,8 @@ provideViewContext(settingsViewKey, {
       </section>
       <SettingsWebPush />
       <SettingsMigrationAlerts />
+      <PortalPublicationCard />
+      <PortalVisitorsCard />
       <UpdateCard />
       <SampleDataCard />
       <PasswordCard />

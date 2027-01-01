@@ -598,3 +598,68 @@ export interface UpdateStatus {
   agentSeenAt?: string
   request?: UpdateRequest
 }
+
+export interface PortalPublication {
+  kind: 'space' | 'folder' | 'list'
+  id: string
+  published: boolean
+  statusIds: string[]
+  itemTypes: string[]
+  fieldIds: string[]
+  showDescription: boolean
+  updatedAt: string
+}
+
+export interface PublicStatus {
+  id: string
+  name: string
+  color?: string
+  group?: string
+}
+
+export interface PublicList {
+  id: string
+  name: string
+  description?: string
+  icon?: string
+  color?: string
+  statuses: PublicStatus[]
+  types: string[]
+}
+
+export interface PublicItem {
+  id: string
+  publicId: string
+  listId: string
+  type: string
+  title: string
+  description?: string
+  status: PublicStatus
+  fields: { id: string; name: string; type: string; value: string }[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** Who the portal shows for the current browser: only a GitHub login and avatar. */
+export interface PortalVisitor {
+  id: string
+  login: string
+  avatarUrl: string
+}
+
+export interface PortalSession {
+  signInAvailable: boolean
+  visitor: PortalVisitor | null
+}
+
+/** A visitor as the owner sees it. */
+export interface PortalVisitorAdmin extends PortalVisitor {
+  blocked: boolean
+  createdAt: string
+  lastSeenAt: string
+}
+
+export interface PortalHost {
+  name: string
+  createdAt: string
+}
