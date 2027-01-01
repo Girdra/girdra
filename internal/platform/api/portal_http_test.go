@@ -232,23 +232,30 @@ func TestPortalHostServesOnlyThePortal(t *testing.T) {
 		t.Errorf("host on the main host = %s", body)
 	}
 
-	if status, _, _ := call(
-		"girdra.example.com",
-		"/api/public/v1/tls-allowed?domain="+portalHost,
-	); status != http.StatusOK {
-		t.Errorf("tls-allowed for a registered host = %d", status)
+	_, body, proxyHeader := call("girdra.example.com", "/api/public/v1/proxy/traefik?service=web@docker")
+	for _, want := range []string{
+		"Host(`community.example.com`)", `"service":"web@docker"`, `"entryPoints":["websecure"]`, `"certResolver":"letsencrypt"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("Traefik configuration %s lacks %s", body, want)
+		}
 	}
 
+	if !strings.Contains(proxyHeader.Get("Content-Type"), "application/json") {
+		t.Errorf("Traefik configuration content type = %q", proxyHeader.Get("Content-Type"))
+	}
+
+	// A name outside the alphabet cannot be injected in a rule.
 	if status, _, _ := call(
 		"girdra.example.com",
-		"/api/public/v1/tls-allowed?domain=unknown.example.com",
-	); status != http.StatusNotFound {
-		t.Errorf("tls-allowed for an unknown host = %d, want 404", status)
+		"/api/public/v1/proxy/traefik?service=a%60%7C%7CHost%28%60b",
+	); status == http.StatusOK {
+		t.Errorf("a service name with a backtick was accepted")
 	}
 
 	// No cross-origin access and no cookie on the portal answers.
-	_, _, header := call(portalHost, "/api/public/v1/lists")
-	if header.Get("Access-Control-Allow-Origin") != "" || header.Get("Set-Cookie") != "" {
-		t.Errorf("portal answer carries CORS or cookie headers: %v", header)
+	_, _, portalHeader := call(portalHost, "/api/public/v1/lists")
+	if portalHeader.Get("Access-Control-Allow-Origin") != "" || portalHeader.Get("Set-Cookie") != "" {
+		t.Errorf("portal answer carries CORS or cookie headers: %v", portalHeader)
 	}
 }

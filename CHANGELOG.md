@@ -8,6 +8,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Changed
 
+- The HTTPS profile of `compose.yaml` runs Traefik: set `COMPOSE_PROFILES=traefik` (with `GIRDRA_DOMAIN`) instead of the former profile, then run `docker compose up -d`. Certificates are obtained again, for the same domain.
 - `compose.yaml` and the Swarm example start the `latest` image: a release no longer needs a change of version in the files, and `scripts/update.sh` follows floating tags.
 
 ### Fixed

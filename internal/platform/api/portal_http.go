@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -294,7 +296,7 @@ func (h *Handler) registerPortalPublic(r *gin.Engine) {
 	group.GET("/lists/:id/items", h.publicItems)
 	group.GET("/items/:id", h.publicItem)
 	group.GET("/host", h.publicHost)
-	group.GET("/tls-allowed", h.tlsAllowed)
+	group.GET("/proxy/traefik", h.traefikProvider)
 }
 
 // publicHost tells the frontend whether it is served on a portal host.
@@ -303,16 +305,56 @@ func (h *Handler) publicHost(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"portal": isPortal})
 }
 
-// tlsAllowed answers the proxy that issues certificates on demand: only a
-// registered host may get one. It reveals nothing but that yes or no.
-func (h *Handler) tlsAllowed(c *gin.Context) {
-	if h.portal != nil && h.portal.IsPortalHost(c.Request.Context(), c.Query("domain")) {
-		c.Status(http.StatusOK)
+var (
+	traefikName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.@-]{0,99}$`)
+	// A router name is built from the index, never from a host.
+	traefikDefaults = map[string]string{"service": "girdra@file", "entrypoint": "websecure", "resolver": "letsencrypt"}
+)
+
+// traefikProvider is the dynamic configuration that Traefik polls with its HTTP
+// provider: one router per registered portal host, with a certificate obtained
+// for that host only. Traefik cannot issue certificates on demand, so the hosts
+// that the API knows are the whole list. The names come from the query, and
+// only from a restricted alphabet.
+func (h *Handler) traefikProvider(c *gin.Context) {
+	if h.portal == nil {
+		httpproblem.Abort(c, http.StatusNotFound, message.NotFound)
 
 		return
 	}
 
-	httpproblem.Abort(c, http.StatusNotFound, message.NotFound)
+	options := map[string]string{}
+
+	for key, fallback := range traefikDefaults {
+		value := c.DefaultQuery(key, fallback)
+		if !traefikName.MatchString(value) {
+			httpproblem.Abort(c, http.StatusBadRequest, message.NotFound)
+
+			return
+		}
+
+		options[key] = value
+	}
+
+	names, err := h.portal.HostNames(c.Request.Context())
+	if err != nil {
+		h.publicFailure(c, err)
+
+		return
+	}
+
+	routers := make(map[string]any, len(names))
+
+	for i, name := range names {
+		routers["girdra-portal-"+strconv.Itoa(i)] = gin.H{
+			"rule":        "Host(`" + name + "`)",
+			"entryPoints": []string{options["entrypoint"]},
+			"service":     options["service"],
+			"tls":         gin.H{"certResolver": options["resolver"]},
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{schemeHTTP: gin.H{"routers": routers}})
 }
 
 func (h *Handler) publicOwner(c *gin.Context) (string, bool) {

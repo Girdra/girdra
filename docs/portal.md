@@ -50,27 +50,24 @@ portal answers carry no cookie and no cross-origin permission.
    the domain: without it, nobody reaches your portal, and no certificate can be issued for it.
 2. **Register the host** in **Settings → Public portal**. A name is unique on the instance, and it is a plain domain
    name: no scheme, port or path.
-3. **Let the proxy issue the certificate.** With Caddy, issue certificates on demand, only for the hosts that the API
-   knows. Caddy asks the API before each issuance; the API answers `200` for a registered host and `404` for any other:
+3. **Let Traefik route it and obtain the certificate.** Traefik cannot issue certificates on demand, so it asks the API
+   which domains are registered. Add this HTTP provider to its static configuration. The API answers with one router per
+   registered domain, each with a certificate for that domain only, and Traefik polls it again every few seconds:
 
-```caddyfile
-{
-	on_demand_tls {
-		ask http://web:8080/api/public/v1/tls-allowed
-	}
-}
-
-girdra.example.com {
-	reverse_proxy web:8080
-}
-
-https:// {
-	tls {
-		on_demand
-	}
-	reverse_proxy web:8080
-}
+```yaml
+providers:
+  http:
+    endpoint: http://web:8080/api/public/v1/proxy/traefik?service=girdra@file
+    pollInterval: 15s
+    headers:
+      X-Forwarded-Proto: https
 ```
+
+   The `service` is the Traefik service that leads to the `web` container (`girdra` in the file example of
+   [reverse-proxy.md](reverse-proxy.md#traefik), or the name of your Swarm service such as `girdra-prod-web@swarm`).
+   `entrypoint` (default `websecure`) and `resolver` (default `letsencrypt`) can be set in the same way. The header is
+   needed because the web container answers plain HTTP only to local addresses. The Compose profile
+   [`traefik`](install.md#https-with-traefik) already does all this.
 
 With another proxy, route the new name to the web container in the same way and obtain its certificate as you do for
 your own domain. A host that is not registered is served by the main application as before.

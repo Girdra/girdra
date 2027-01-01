@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -79,6 +80,18 @@ type hostCache struct {
 // Hosts returns the hosts of the portal.
 func (s *Service) Hosts(ctx context.Context, owner string) ([]Host, error) {
 	return s.hosts.ListHosts(ctx, owner)
+}
+
+// HostNames returns every registered host name, sorted, for the proxy that routes them.
+func (s *Service) HostNames(ctx context.Context) ([]string, error) {
+	names, err := s.hosts.ListAllHosts(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	slices.Sort(names)
+
+	return names, nil
 }
 
 // AddHost registers a host, which must be unique on the instance.
