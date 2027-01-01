@@ -50,7 +50,10 @@ portal answers carry no cookie and no cross-origin permission.
    the domain: without it, nobody reaches your portal, and no certificate can be issued for it.
 2. **Register the host** in **Settings → Public portal**. A name is unique on the instance, and it is a plain domain
    name: no scheme, port or path.
-3. **Let Traefik route it and obtain the certificate.** Traefik cannot issue certificates on demand, so it asks the API
+3. **Let Traefik route it and obtain the certificate.** With the [Swarm stack](swarm.md), set `GIRDRA_PORTAL_DOMAIN` to
+   the name and deploy the stack with `portal.yaml` too (`docker stack deploy … -c stack.yaml -c portal.yaml`, which
+   `scripts/update.sh` does by itself): its labels are enough, and you can skip the rest of this step. Otherwise,
+   Traefik cannot issue certificates on demand, so it asks the API
    which domains are registered. Add this HTTP provider to its static configuration. The API answers with one router per
    registered domain, each with a certificate for that domain only, and Traefik polls it again every few seconds:
 

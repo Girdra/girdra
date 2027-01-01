@@ -126,6 +126,8 @@ if [ -n "$swarm" ]; then
 	fetch swarm/stack.yaml
 	fetch swarm/start-mongo.sh
 	fetch swarm/check-mongo.js
+	# Releases before the portal domain have no such file: the update goes on without it.
+	fetch swarm/portal.yaml || rm -f "$work/portal.yaml"
 else
 	fetch compose.yaml
 fi
@@ -142,8 +144,8 @@ fi
 cp "$file" "$file.previous"
 cp "$work/$file" "$file"
 if [ -n "$swarm" ]; then
-	for extra in start-mongo.sh check-mongo.js; do
-		[ ! -f "$extra" ] || { cp "$extra" "$extra.previous"; cp "$work/$extra" "$extra"; }
+	for extra in start-mongo.sh check-mongo.js portal.yaml; do
+		[ ! -f "$extra" ] || [ ! -f "$work/$extra" ] || { cp "$extra" "$extra.previous"; cp "$work/$extra" "$extra"; }
 	done
 fi
 
@@ -168,7 +170,11 @@ if [ -n "$swarm" ]; then
 	[ ! -f .env ] || . ./.env
 	set +a
 	stack=${GIRDRA_STACK:-girdra}
-	docker stack deploy --with-registry-auth --detach=false -c stack.yaml "$stack" || { rollback; exit 1; }
+	files='-c stack.yaml'
+	# The domain of the public portal is routed by an optional file, used when the domain is set.
+	if [ -n "${GIRDRA_PORTAL_DOMAIN:-}" ] && [ -f portal.yaml ]; then files='-c stack.yaml -c portal.yaml'; fi
+	# shellcheck disable=SC2086
+	docker stack deploy --with-registry-auth --detach=false $files "$stack" || { rollback; exit 1; }
 	state=$(docker service inspect "${stack}_api" --format '{{if .UpdateStatus}}{{.UpdateStatus.State}}{{end}}')
 	case "$state" in
 	completed | '') ;;

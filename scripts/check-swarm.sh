@@ -34,4 +34,8 @@ has "$second" 'API_UPSTREAM: girdra-prod_api' && has "$second" 'routers.girdra-p
 	{ echo 'GIRDRA_STACK must rename the upstream and the Traefik routers.' >&2; exit 1; }
 ! has "$second" 'routers.girdra-web\.' && ! has "$second" 'API_UPSTREAM: girdra_api' ||
 	{ echo 'GIRDRA_STACK leaves a fixed name in the stack.' >&2; exit 1; }
+portal=$(GIRDRA_PORTAL_DOMAIN=community.example.org GIRDRA_STACK=girdra-prod GIRDRA_VERSION=0.0.0 GIRDRA_DOMAIN=girdra.example.com \
+	GIRDRA_TRUSTED_PROXIES=10.0.0.2/32 docker stack config -c swarm/stack.yaml -c swarm/portal.yaml)
+has "$portal" 'girdra-prod-portal.rule: Host(`community.example.org`)' && has "$portal" 'girdra-prod-portal.service: girdra-prod-web' ||
+	{ echo 'swarm/portal.yaml must route GIRDRA_PORTAL_DOMAIN to the web service of the stack.' >&2; exit 1; }
 echo 'Swarm stack: ok'

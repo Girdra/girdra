@@ -97,6 +97,18 @@ chmod +x "$dir/backup.sh"
 FAKE_LATEST=0.1.4 update --swarm --yes >"$work/out" 2>&1
 expect 'swarm backs up the stack named in .env' grep -q '^backup of demo$' "$FAKE_LOG"
 expect 'swarm deploys the stack' grep -q 'docker stack deploy --with-registry-auth --detach=false -c stack.yaml demo' "$FAKE_LOG"
+# The domain of the portal is routed by portal.yaml, only when the domain is set and the file is installed.
+printf 'GIRDRA_STACK=demo\nGIRDRA_VERSION=0.1.4\nGIRDRA_PORTAL_DOMAIN=community.example.org\n' >"$dir/.env"
+printf 'labels\n' >"$dir/portal.yaml"
+: >"$FAKE_LOG"
+FAKE_LATEST=0.1.5 update --swarm --yes >"$work/out" 2>&1 || { cat "$work/out"; exit 1; }
+expect 'swarm deploys the portal file when the domain is set' grep -q 'docker stack deploy --with-registry-auth --detach=false -c stack.yaml -c portal.yaml demo' "$FAKE_LOG"
+expect 'swarm keeps the previous portal file' test -f "$dir/portal.yaml.previous"
+printf 'GIRDRA_STACK=demo\nGIRDRA_VERSION=0.1.5\n' >"$dir/.env"
+: >"$FAKE_LOG"
+FAKE_LATEST=0.1.6 update --swarm --yes >"$work/out" 2>&1
+expect 'swarm ignores the portal file without a domain' grep -q 'detach=false -c stack.yaml demo' "$FAKE_LOG"
+printf 'GIRDRA_STACK=demo\nGIRDRA_VERSION=0.1.6\n' >"$dir/.env"
 FAKE_LATEST=0.1.5 FAKE_STATE=rollback_completed update --swarm --yes >"$work/out" 2>&1 && code=0 || code=$?
 expect 'swarm reports a failed update' test "$code" = 1
 

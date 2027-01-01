@@ -1,0 +1,13 @@
+# Optional. Routes the domain of the public portal (docs/portal.md) to the web service, with its own certificate.
+# Deploy it with the stack, when GIRDRA_PORTAL_DOMAIN is set:
+#   docker stack deploy --with-registry-auth --detach=false -c stack.yaml -c portal.yaml "$GIRDRA_STACK"
+# scripts/update.sh does it by itself. Register the same name in the settings of the application.
+services:
+  web:
+    deploy:
+      labels:
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-portal.rule=Host(`${GIRDRA_PORTAL_DOMAIN:?GIRDRA_PORTAL_DOMAIN must be set}`)
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-portal.entrypoints=websecure
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-portal.tls=true
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-portal.tls.certresolver=${GIRDRA_TRAEFIK_CERT_RESOLVER:-acme}
+        - traefik.http.routers.${GIRDRA_STACK:-girdra}-portal.service=${GIRDRA_STACK:-girdra}-web
