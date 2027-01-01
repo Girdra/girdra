@@ -85,7 +85,7 @@ services:
 | `MONGO_APP_PASSWORD_FILE` | empty | File that holds the password. It wins over `MONGO_APP_PASSWORD`. |
 | `MONGO_APPLY_SCHEMAS` | `false` | `true` also installs validation rules in MongoDB. |
 | `IMPORT_URL_HOSTS` | empty | Comma-separated host names that `girdra_import_list` may [download a list from](mcp.md#import-a-large-list). Empty turns it off. |
-| `UPDATES_ENABLED` | `false` | `true` checks GitHub for a new release (at most every 6 hours) and lets the owner request its deployment from the settings. Off, nothing leaves the server. See [Update from the app](updates.md). |
+| `UPDATES_ENABLED` | `false` | `true` checks GitHub for a new release each time the settings read the update status, and lets the owner request its deployment from the settings. Off, nothing leaves the server. See [Update from the app](updates.md). |
 | `UPDATES_AGENT_TOKEN` | empty | Secret that the host agent presents to carry out a requested deployment. Generate it with `openssl rand -hex 32`. See [Update from the app](updates.md). |
 | `PORTAL_GITHUB_CLIENT_ID`, `PORTAL_GITHUB_CLIENT_SECRET` | empty | Client of the GitHub OAuth app that signs visitors in to the [public portal](portal.md#visitors). Both are needed; empty, the portal has no sign-in. The secret stays in the environment, never in the repository. |
 | `GIRDRA_FILES_DIR` | `/data/files` | Directory of the [attachments](#attachments). |

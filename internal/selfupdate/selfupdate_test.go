@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -106,22 +107,67 @@ func TestDisabledServiceContactsNobodyAndRefusesRequests(t *testing.T) {
 	}
 }
 
-func TestStatusReportsNewerReleaseAndCachesIt(t *testing.T) {
-	service, _, calls := newTestService(t, true, "0.5.0+abc", latestBody)
+func TestStatusReportsNewerRelease(t *testing.T) {
+	service, _, _ := newTestService(t, true, "0.5.0+abc", latestBody)
 
-	for range 3 {
+	status, err := service.Status(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !status.UpdateAvailable || status.Latest != "v0.6.0" || status.CheckFailed || !status.AgentConfigured {
+		t.Fatalf("status = %+v", status)
+	}
+}
+
+func TestStatusSeesAReleasePublishedAfterTheFirstCheck(t *testing.T) {
+	var (
+		mu   sync.Mutex
+		body = latestBody
+		code = http.StatusOK
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+
+		w.WriteHeader(code)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+
+	service := NewService(Options{
+		Enabled: true, AgentToken: "agent-secret", CurrentVersion: "0.5.0", APIURL: server.URL,
+	}, &memoryRepository{})
+
+	read := func() Status {
 		status, err := service.Status(context.Background())
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		if !status.UpdateAvailable || status.Latest != "v0.6.0" || status.CheckFailed || !status.AgentConfigured {
-			t.Fatalf("status = %+v", status)
-		}
+		return status
 	}
 
-	if calls.Load() != 1 {
-		t.Fatalf("release endpoint called %d times, want 1 (cached)", calls.Load())
+	if status := read(); status.Latest != "v0.6.0" {
+		t.Fatalf("first status = %+v", status)
+	}
+
+	mu.Lock()
+	body = `{"tag_name":"v0.7.0","html_url":"https://example.test/r2","prerelease":false,"draft":false}`
+	mu.Unlock()
+
+	if status := read(); status.Latest != "v0.7.0" || !status.UpdateAvailable {
+		t.Fatalf("a new release is not seen at once: %+v", status)
+	}
+
+	// GitHub cannot be reached: the last known release stays, and the check is not reported as failed.
+	mu.Lock()
+	code = http.StatusForbidden
+	mu.Unlock()
+
+	if status := read(); status.Latest != "v0.7.0" || !status.UpdateAvailable {
+		t.Fatalf("the last known release is lost: %+v", status)
 	}
 }
 
