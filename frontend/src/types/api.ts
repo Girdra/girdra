@@ -611,6 +611,8 @@ export interface PortalPublication {
   showClosed: boolean
   acceptRequests: boolean
   acceptComments: boolean
+  /** Plain https address of the code of conduct and moderation rules. */
+  rulesUrl?: string
   updatedAt: string
 }
 
@@ -631,6 +633,7 @@ export interface PublicList {
   types: string[]
   acceptsRequests: boolean
   acceptsComments: boolean
+  rulesUrl?: string
 }
 
 /** A request as its author sees it on the portal. */

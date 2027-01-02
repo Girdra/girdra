@@ -57,6 +57,11 @@ const voting = ref(false)
 const form = reactive({ title: '', description: '', contact: '', website: '' })
 
 const current = computed(() => lists.value.find((list) => list.id === selectedList.value))
+// Only a plain https address becomes a link, whatever the API answers.
+const rulesUrl = computed(() => {
+  const value = current.value?.rulesUrl ?? ''
+  return value.startsWith('https://') ? value : ''
+})
 const kindOf = (name: string) => statusKind(current.value?.statuses ?? [], name)
 
 function fetchPage(cursor: string) {
@@ -325,6 +330,11 @@ onMounted(async () => {
   <main class="mx-auto grid w-full max-w-4xl gap-5 p-4 sm:p-8" data-testid="portal">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <PageHeader display :title="t('portal.title')" :description="current?.description" />
+      <p v-if="rulesUrl" class="ds-body-sm" data-testid="portal-rules">
+        <a :href="rulesUrl" class="underline" target="_blank" rel="noopener noreferrer">
+          {{ t('portal.rules') }}
+        </a>
+      </p>
       <div
         v-if="session.visitor"
         class="ds-body-sm flex items-center gap-2"

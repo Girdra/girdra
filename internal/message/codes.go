@@ -640,6 +640,10 @@ var (
 		"comment_edit_window_closed",
 		"A comment can only be changed for a few minutes after it is posted.",
 	)
+	PortalRulesURLInvalid = define(
+		"portal_rules_url_invalid",
+		"The address of the rules must be a plain https address.",
+	)
 	PortalVotesClosed       = define("portal_votes_closed", "Votes are closed on this item.")
 	PortalReactionInvalid   = define("portal_reaction_invalid", "This reaction is not available.")
 	PortalCommentsClosed    = define("portal_comments_closed", "Comments are closed on this item.")

@@ -351,6 +351,30 @@ describe('PortalView', () => {
     })
   })
 
+  describe('rules', () => {
+    it('links the code of conduct when the list has a plain https address', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([
+        { ...list, rulesUrl: 'https://example.org/conduct' },
+      ])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
+      vi.spyOn(api, 'portalSession').mockResolvedValue({ signInAvailable: false, visitor: null })
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      const link = wrapper.get('[data-testid="portal-rules"] a')
+      expect(link.attributes('href')).toBe('https://example.org/conduct')
+      expect(link.attributes('rel')).toContain('noopener')
+    })
+
+    it('never links another scheme', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([{ ...list, rulesUrl: 'javascript:alert(1)' }])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
+      vi.spyOn(api, 'portalSession').mockResolvedValue({ signInAvailable: false, visitor: null })
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.find('[data-testid="portal-rules"]').exists()).toBe(false)
+    })
+  })
+
   it('shows an error when the portal cannot be read', async () => {
     vi.spyOn(api, 'publicLists').mockRejectedValue(new Error('down'))
     const wrapper = mount(PortalView)

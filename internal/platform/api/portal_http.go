@@ -32,6 +32,7 @@ type publicationSettings struct {
 	ShowClosed      bool     `json:"showClosed"                                                                                   required:"false"`
 	AcceptRequests  bool     `json:"acceptRequests"                                                                               required:"false"`
 	AcceptComments  bool     `json:"acceptComments"                                                                               required:"false"`
+	RulesURL        string   `json:"rulesUrl"                                        maxLength:"500"                              required:"false"`
 }
 
 type publicationBody struct {
@@ -46,6 +47,7 @@ type publicationBody struct {
 	ShowClosed      bool      `json:"showClosed"`
 	AcceptRequests  bool      `json:"acceptRequests"`
 	AcceptComments  bool      `json:"acceptComments"`
+	RulesURL        string    `json:"rulesUrl,omitempty"`
 	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
@@ -74,6 +76,7 @@ func publicationResponse(value portal.Publication) publicationBody {
 		ShowClosed:      value.ShowClosed,
 		AcceptRequests:  value.AcceptRequests,
 		AcceptComments:  value.AcceptComments,
+		RulesURL:        value.RulesURL,
 		UpdatedAt:       value.UpdatedAt,
 	}
 }
@@ -248,6 +251,7 @@ func (h *Handler) savePublication(ctx context.Context, input *publicationInput) 
 		ShowClosed:      body.ShowClosed,
 		AcceptRequests:  body.AcceptRequests,
 		AcceptComments:  body.AcceptComments,
+		RulesURL:        body.RulesURL,
 	})
 	if err != nil {
 		return nil, problem(err)
@@ -318,6 +322,7 @@ type publicListJSON struct {
 	Types           []string           `json:"types"`
 	AcceptsRequests bool               `json:"acceptsRequests"`
 	AcceptsComments bool               `json:"acceptsComments"`
+	RulesURL        string             `json:"rulesUrl,omitempty"`
 }
 
 func publicStatusOf(status portal.PublicStatus) publicStatusJSON {
@@ -471,6 +476,7 @@ func (h *Handler) publicLists(c *gin.Context) {
 			Types:           list.Types,
 			AcceptsRequests: list.AcceptsRequests,
 			AcceptsComments: list.AcceptsComments,
+			RulesURL:        list.RulesURL,
 		})
 	}
 

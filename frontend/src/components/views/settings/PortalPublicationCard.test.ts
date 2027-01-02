@@ -57,6 +57,9 @@ describe('PortalPublicationCard', () => {
     box('Bug')!.click()
     box('Accept requests from visitors')!.click()
     box('Accept comments from visitors')!.click()
+    const rules = panel.querySelector<HTMLInputElement>('[data-testid="publication-rules-url"]')!
+    rules.value = ' https://example.org/conduct '
+    rules.dispatchEvent(new Event('input'))
     box("Show the closed statuses (archived, won't do)")!.click()
     box('TASK')!.click()
     await flushPromises()
@@ -76,6 +79,7 @@ describe('PortalPublicationCard', () => {
       showClosed: true,
       acceptRequests: true,
       acceptComments: true,
+      rulesUrl: 'https://example.org/conduct',
       itemTypes: ['Bug'],
       itemPrefixes: ['TASK'],
     })

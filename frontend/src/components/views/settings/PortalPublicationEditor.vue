@@ -34,6 +34,7 @@ const draft = reactive({
   showClosed: props.publication?.showClosed ?? false,
   acceptRequests: props.publication?.acceptRequests ?? false,
   acceptComments: props.publication?.acceptComments ?? false,
+  rulesUrl: props.publication?.rulesUrl ?? '',
   itemTypes: [...(props.publication?.itemTypes ?? [])],
   itemPrefixes: [...(props.publication?.itemPrefixes ?? [])],
 })
@@ -75,6 +76,7 @@ async function save() {
       showClosed: draft.showClosed,
       acceptRequests: draft.acceptRequests,
       acceptComments: draft.acceptComments,
+      rulesUrl: draft.rulesUrl.trim(),
       itemTypes: draft.itemTypes,
       itemPrefixes: draft.itemPrefixes,
     })
@@ -139,6 +141,18 @@ async function save() {
           {{ t('publication.acceptComments') }}
         </label>
         <p class="ds-caption text-muted-foreground">{{ t('publication.acceptCommentsHint') }}</p>
+        <label class="grid gap-1 text-sm">
+          {{ t('publication.rulesUrl') }}
+          <input
+            v-model="draft.rulesUrl"
+            type="url"
+            maxlength="500"
+            placeholder="https://"
+            class="input"
+            data-testid="publication-rules-url"
+          />
+        </label>
+        <p class="ds-caption text-muted-foreground">{{ t('publication.rulesUrlHint') }}</p>
       </section>
       <MultiPicker
         v-model="draft.itemTypes"

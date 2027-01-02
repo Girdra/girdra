@@ -239,3 +239,30 @@ func TestVotesAndReactionsAreRateLimitedPerVisitor(t *testing.T) {
 		t.Fatalf("error = %v, want rate limited", err)
 	}
 }
+
+func TestTheAddressOfTheRulesIsAPlainHTTPSAddress(t *testing.T) {
+	ctx := context.Background()
+	service, _ := fixture()
+
+	for _, bad := range []string{
+		"http://example.org/rules", "javascript:alert(1)", "https://user:pw@example.org/rules",
+		"https://example.org/a b", "//example.org", "ftp://example.org",
+	} {
+		_, err := service.Save(ctx, "owner", Publication{Kind: KindList, ID: "l1", Published: true, RulesURL: bad})
+		if !errors.Is(err, domain.ErrInvalid) {
+			t.Fatalf("%q: %v, want invalid", bad, err)
+		}
+	}
+
+	saved, err := service.Save(ctx, "owner", Publication{
+		Kind: KindList, ID: "l1", Published: true, RulesURL: "  https://example.org/conduct  ",
+	})
+	if err != nil || saved.RulesURL != "https://example.org/conduct" {
+		t.Fatalf("saved = %+v, %v", saved, err)
+	}
+
+	lists, err := service.Lists(ctx, "owner")
+	if err != nil || len(lists) == 0 || lists[0].RulesURL != "https://example.org/conduct" {
+		t.Fatalf("lists = %+v, %v", lists, err)
+	}
+}

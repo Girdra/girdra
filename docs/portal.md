@@ -110,6 +110,24 @@ fixed set of emojis (👍 ❤️ 🎉 🚀 👀) on such an item or on a comment
 | `GET /api/public/v1/items/{id}/reactions` | The allowed emojis and the counts on the item and on its thread. |
 | `POST /api/public/v1/items/{id}/reactions` | `{target, emoji, active}`: add or remove a reaction. |
 
+## Rules and launch
+
+Set **Code of conduct and moderation rules** in the publication setting to a plain https address. The portal shows it
+as a link under its title; the public list answers with it as `rulesUrl`. Anything that is not an `https` address
+without credentials is refused (`portal_rules_url_invalid`).
+
+Before you open the portal to the public, review what it shows, and only then share the address:
+
+1. Open the portal signed out, and read every published list with its statuses, types and fields. Nothing internal
+   should be readable there; the closed statuses stay hidden unless you chose to show them.
+2. Check that the lists that take requests have a moderation status, and that the rules link opens.
+3. Send a test request from a GitHub account that is not yours, accept it, reject another one, and merge a third.
+4. Check that internal comments never appear in the public thread, and that a blocked visitor can no longer write,
+   vote or react.
+5. Confirm the GitHub application of the portal and the domain of the portal are the ones you expect.
+
+Opening the portal is your decision: nothing here publishes it for you.
+
 ## Use your own domain
 
 Each portal can have its own domain, including one outside the domain of your instance, such as `community.example.org`.

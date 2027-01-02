@@ -11,6 +11,7 @@ package portal
 
 import (
 	"context"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -65,7 +66,10 @@ type Publication struct {
 	// AcceptComments lets signed-in visitors write in the public thread of the
 	// published items. The thread is read whenever an item is published.
 	AcceptComments bool
-	UpdatedAt      time.Time
+	// RulesURL is the address of the code of conduct and of the moderation rules
+	// that the portal links to. It is a plain https address, or empty.
+	RulesURL  string
+	UpdatedAt time.Time
 }
 
 // Repository stores the settings of an owner.
@@ -135,6 +139,7 @@ type PublicList struct {
 	AcceptsRequests bool
 	// AcceptsComments tells the portal to offer the comment form.
 	AcceptsComments bool
+	RulesURL        string
 }
 
 // PublicField is the value of a published custom field.
@@ -167,6 +172,26 @@ func (s *Service) List(ctx context.Context, owner string) ([]Publication, error)
 	return s.repo.ListPublications(ctx, owner)
 }
 
+// maxRulesURL bounds the address of the rules.
+const maxRulesURL = 500
+
+// cleanRulesURL accepts an empty value or a plain https address: no other
+// scheme, no credentials and no space, since the portal shows it as a link.
+func cleanRulesURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+
+	parsed, err := url.Parse(raw)
+	if err != nil || len(raw) > maxRulesURL || parsed.Scheme != "https" || parsed.Host == "" ||
+		parsed.User != nil || strings.ContainsAny(raw, " \t\r\n") {
+		return "", message.PortalRulesURLInvalid.As(domain.ErrInvalid)
+	}
+
+	return parsed.String(), nil
+}
+
 // Save validates and stores the setting of a node.
 func (s *Service) Save(ctx context.Context, owner string, value Publication) (Publication, error) {
 	switch value.Kind {
@@ -185,6 +210,12 @@ func (s *Service) Save(ctx context.Context, owner string, value Publication) (Pu
 		}
 	}
 
+	rules, err := cleanRulesURL(value.RulesURL)
+	if err != nil {
+		return Publication{}, err
+	}
+
+	value.RulesURL = rules
 	value.StatusIDs = cleanSet(value.StatusIDs)
 	value.ItemTypes = cleanSet(value.ItemTypes)
 	value.ItemPrefixes = cleanSet(value.ItemPrefixes)
@@ -360,6 +391,7 @@ func projectList(list productivity.OrganizationList, setting Publication) Public
 		Types:           slices.Clone(setting.ItemTypes),
 		AcceptsRequests: setting.AcceptRequests,
 		AcceptsComments: setting.AcceptComments,
+		RulesURL:        setting.RulesURL,
 	}
 
 	for _, status := range list.EffectiveStatuses() {
