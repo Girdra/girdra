@@ -26,6 +26,7 @@ const open = defineModel<boolean>('open', { default: false })
       <button
         type="button"
         :aria-label="triggerLabel ?? label"
+        :title="triggerLabel ?? label"
         :class="
           cn(
             'ds-body-sm inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line-input bg-surface px-2.5 font-medium hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none data-[state=open]:bg-selected data-[state=open]:text-fg-brand',
