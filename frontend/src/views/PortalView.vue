@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { ArrowLeft } from '@/components/icons'
 import FilterChip from '@/components/ds/FilterChip.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
@@ -12,6 +12,7 @@ import { statusKind } from '@/lib/statusKind'
 import { toneOf } from '@/lib/tones'
 import { api } from '@/lib/api'
 import { readPortalFilter, writePortalFilter } from '@/lib/portalFilter'
+import { loadTurnstile, type TurnstileApi } from '@/lib/turnstile'
 import { t } from '@/i18n'
 import type {
   MyPortalRequest,
@@ -268,19 +269,64 @@ async function loadRequests() {
   }
 }
 
+// The anti-spam challenge, only when the portal has a site key.
+const challengeBox = ref<HTMLElement | null>(null)
+const captchaToken = ref('')
+const challengeFailed = ref(false)
+let challenge: TurnstileApi | undefined
+let widgetId: string | undefined
+const needsChallenge = computed(() => Boolean(session.value.turnstileSiteKey))
+
+async function showChallenge() {
+  const siteKey = session.value.turnstileSiteKey
+  await nextTick()
+  if (!siteKey || !formOpen.value || !challengeBox.value || widgetId !== undefined) return
+  try {
+    challenge = await loadTurnstile()
+    widgetId = challenge.render(challengeBox.value, {
+      sitekey: siteKey,
+      callback: (token) => (captchaToken.value = token),
+      'expired-callback': () => (captchaToken.value = ''),
+      'error-callback': () => (challengeFailed.value = true),
+    })
+  } catch {
+    challengeFailed.value = true
+  }
+}
+
+function resetChallenge() {
+  captchaToken.value = ''
+  if (challenge && widgetId !== undefined) challenge.reset(widgetId)
+}
+
+watch(formOpen, (open) => {
+  if (open) void showChallenge()
+  else {
+    if (challenge && widgetId !== undefined) challenge.remove(widgetId)
+    widgetId = undefined
+    captchaToken.value = ''
+  }
+})
+
 async function sendRequest() {
   if (!selectedList.value || !form.title.trim() || sending.value) return
+  if (needsChallenge.value && !captchaToken.value) return
   sending.value = true
   requestError.value = ''
   requestNotice.value = ''
   try {
-    await api.submitPortalRequest(selectedList.value, { ...form })
+    await api.submitPortalRequest(selectedList.value, {
+      ...form,
+      ...(needsChallenge.value ? { captchaToken: captchaToken.value } : {}),
+    })
     form.title = form.description = form.contact = form.website = ''
     formOpen.value = false
     requestNotice.value = t('portal.requests.sent')
     await loadRequests()
   } catch {
     requestError.value = t('portal.requests.failed')
+    // An answer of the challenge is single-use.
+    resetChallenge()
   } finally {
     sending.value = false
   }
@@ -502,11 +548,18 @@ onMounted(async () => {
             class="absolute -left-[9999px] size-px opacity-0"
             data-testid="portal-request-website"
           />
+          <div v-if="needsChallenge" class="grid gap-1" data-testid="portal-request-challenge">
+            <span class="ds-caption text-fg-secondary">{{ t('portal.requests.challenge') }}</span>
+            <div ref="challengeBox" />
+            <InlineAlert v-if="challengeFailed" variant="warning">
+              {{ t('portal.requests.challengeFailed') }}
+            </InlineAlert>
+          </div>
           <div class="flex gap-2">
             <button
               type="submit"
               class="ds-body-sm rounded-md border px-3 py-1.5 transition-colors hover:bg-bg-hover disabled:opacity-50"
-              :disabled="sending || !form.title.trim()"
+              :disabled="sending || !form.title.trim() || (needsChallenge && !captchaToken)"
               data-testid="portal-request-send"
             >
               {{ t('portal.requests.send') }}

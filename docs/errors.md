@@ -345,6 +345,7 @@ Never rename or reuse a code. Add a new code when the meaning changes, and keep 
 | `portal_cursor_invalid` | The page of the portal is not valid. Load the list again. |
 | `comment_edit_window_closed` | A comment can only be changed for a few minutes after it is posted. |
 | `portal_comments_closed` | Comments are closed on this item. |
+| `portal_captcha_failed` | The anti-spam check failed. Try again. |
 | `portal_rules_url_invalid` | The address of the rules must be a plain https address. |
 | `portal_votes_closed` | Votes are closed on this item. |
 | `portal_reaction_invalid` | This reaction is not available. |

@@ -653,6 +653,8 @@ export interface PortalRequestInput {
   contact: string
   /** Hidden field: a person never fills it. */
   website: string
+  /** Answer of the anti-spam challenge, when the portal uses one. */
+  captchaToken?: string
 }
 
 /** A request that waits for the owner's decision. */
@@ -735,6 +737,8 @@ export interface PortalVisitor {
 export interface PortalSession {
   signInAvailable: boolean
   visitor: PortalVisitor | null
+  /** Public key of the anti-spam challenge, when the portal uses one. */
+  turnstileSiteKey?: string
 }
 
 /** A visitor as the owner sees it. */

@@ -640,6 +640,10 @@ var (
 		"comment_edit_window_closed",
 		"A comment can only be changed for a few minutes after it is posted.",
 	)
+	PortalCaptchaFailed = define(
+		"portal_captcha_failed",
+		"The anti-spam check failed. Try again.",
+	)
 	PortalRulesURLInvalid = define(
 		"portal_rules_url_invalid",
 		"The address of the rules must be a plain https address.",

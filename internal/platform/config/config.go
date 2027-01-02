@@ -49,6 +49,10 @@ type Config struct {
 	// (PORTAL_GITHUB_CLIENT_ID, PORTAL_GITHUB_CLIENT_SECRET). Without both, the portal has no sign-in.
 	PortalGitHubClientID     string
 	PortalGitHubClientSecret string
+	// PortalTurnstileSiteKey and PortalTurnstileSecretKey turn on a Cloudflare Turnstile challenge on the
+	// request form of the portal (PORTAL_TURNSTILE_SITE_KEY, PORTAL_TURNSTILE_SECRET_KEY). Both are needed.
+	PortalTurnstileSiteKey   string
+	PortalTurnstileSecretKey string
 }
 
 type bootstrapConfig struct {
@@ -75,6 +79,9 @@ type bootstrapConfig struct {
 
 	PortalGitHubClientID     string `yaml:"PORTAL_GITHUB_CLIENT_ID"`
 	PortalGitHubClientSecret string `yaml:"PORTAL_GITHUB_CLIENT_SECRET"`
+
+	PortalTurnstileSiteKey   string `yaml:"PORTAL_TURNSTILE_SITE_KEY"`
+	PortalTurnstileSecretKey string `yaml:"PORTAL_TURNSTILE_SECRET_KEY"`
 }
 
 var bootstrapKeys = []string{
@@ -99,6 +106,8 @@ var bootstrapKeys = []string{
 	"UPDATES_AGENT_TOKEN",
 	"PORTAL_GITHUB_CLIENT_ID",
 	"PORTAL_GITHUB_CLIENT_SECRET",
+	"PORTAL_TURNSTILE_SITE_KEY",
+	"PORTAL_TURNSTILE_SECRET_KEY",
 }
 
 func Load() (Config, error) {
@@ -265,6 +274,8 @@ func LoadFrom(
 
 		PortalGitHubClientID:     strings.TrimSpace(raw.PortalGitHubClientID),
 		PortalGitHubClientSecret: strings.TrimSpace(raw.PortalGitHubClientSecret),
+		PortalTurnstileSiteKey:   strings.TrimSpace(raw.PortalTurnstileSiteKey),
+		PortalTurnstileSecretKey: strings.TrimSpace(raw.PortalTurnstileSecretKey),
 	}
 	switch cfg.Environment {
 	case "development", "test", "production":

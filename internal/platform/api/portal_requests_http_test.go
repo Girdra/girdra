@@ -167,3 +167,32 @@ func TestPortalRequestsNeedASignedInVisitorOnAPortalHost(t *testing.T) {
 		t.Fatalf("request on an unpublished list = %d, want 404", status)
 	}
 }
+
+type solvedCaptcha struct{ token string }
+
+func (c solvedCaptcha) Verify(_ context.Context, token, _ string) (bool, error) {
+	return token == c.token, nil
+}
+
+func TestPortalRequestsCarryTheAnswerOfTheChallenge(t *testing.T) {
+	h := newVisitorHarness(t, "the-client")
+	intake := &httpIntake{}
+	h.portal.EnableRequests(&httpRequests{}, intake, nil)
+	h.portal.EnableCaptcha(solvedCaptcha{token: "solved"})
+	h.pubs.values = []portal.Publication{{Kind: portal.KindList, ID: "pub", Published: true, AcceptRequests: true}}
+
+	session := h.signIn()
+	send := func(body string) int {
+		return h.do(
+			http.MethodPost, visitorPortalHost, "/api/public/v1/lists/pub/requests", body, session,
+		).StatusCode
+	}
+
+	if status := send(`{"title":"Dark mode"}`); status != http.StatusUnprocessableEntity || intake.created != 0 {
+		t.Fatalf("request without the challenge = %d (%d created), want 422", status, intake.created)
+	}
+
+	if status := send(`{"title":"Dark mode","captchaToken":"solved"}`); status != http.StatusCreated {
+		t.Fatalf("request with the challenge = %d, want 201", status)
+	}
+}

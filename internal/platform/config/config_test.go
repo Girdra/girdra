@@ -352,6 +352,14 @@ func TestLoadFromReadsUpdateSettings(t *testing.T) {
 		t.Fatalf("portal sign-in = %+v, %v", portal, err)
 	}
 
+	turnstile, err := LoadFrom(
+		filepath.Join(t.TempDir(), "missing"),
+		lookup(map[string]string{"PORTAL_TURNSTILE_SITE_KEY": " site ", "PORTAL_TURNSTILE_SECRET_KEY": " key "}),
+	)
+	if err != nil || turnstile.PortalTurnstileSiteKey != "site" || turnstile.PortalTurnstileSecretKey != "key" {
+		t.Fatalf("turnstile = %+v, %v", turnstile, err)
+	}
+
 	_, err = LoadFrom(filepath.Join(t.TempDir(), "missing"), lookup(map[string]string{"UPDATES_ENABLED": "maybe"}))
 	if err == nil || !strings.Contains(err.Error(), "UPDATES_ENABLED must be") {
 		t.Fatalf("invalid flag error = %v", err)

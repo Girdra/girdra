@@ -98,6 +98,32 @@ type RequestInput struct {
 	Contact     string
 	// Website is a field that humans never see: a robot fills it.
 	Website string
+	// CaptchaToken is the answer of the challenge that the browser solved.
+	CaptchaToken string
+}
+
+// Captcha checks the answer of an anti-spam challenge. It is optional: without
+// one, the request form relies on the honeypot and on the limits alone.
+type Captcha interface {
+	// Verify reports whether the token is valid. An error means it could not be checked.
+	Verify(ctx context.Context, token, address string) (bool, error)
+}
+
+// EnableCaptcha asks every request to carry the answer of a challenge.
+func (s *Service) EnableCaptcha(captcha Captcha) { s.captcha = captcha }
+
+// checkCaptcha refuses a request whose challenge is missing, wrong or unchecked:
+// when the check cannot run, the request is not accepted.
+func (s *Service) checkCaptcha(ctx context.Context, token, address string) error {
+	if s.captcha == nil {
+		return nil
+	}
+
+	if ok, err := s.captcha.Verify(ctx, token, address); err != nil || !ok {
+		return message.PortalCaptchaFailed.As(domain.ErrInvalid)
+	}
+
+	return nil
 }
 
 // MyRequest is a request as its author sees it.
@@ -219,6 +245,10 @@ func (s *Service) SubmitRequest(
 	if in.Website != "" {
 		// A robot filled the hidden field: answer as if it worked, store nothing.
 		return MyRequest{ID: uuid.NewV7().String(), Title: in.Title, State: RequestPending, CreatedAt: now}, nil
+	}
+
+	if err = s.checkCaptcha(ctx, in.CaptchaToken, address); err != nil {
+		return MyRequest{}, err
 	}
 
 	if !s.addresses.allow(address, now, requestsPerAddress) {

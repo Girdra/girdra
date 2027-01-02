@@ -680,6 +680,8 @@ export function translateApiError(code: string, params: MessageParams): string |
       return t('errors.api.comment_edit_window_closed', params)
     case 'portal_comments_closed':
       return t('errors.api.portal_comments_closed', params)
+    case 'portal_captcha_failed':
+      return t('errors.api.portal_captcha_failed', params)
     case 'portal_rules_url_invalid':
       return t('errors.api.portal_rules_url_invalid', params)
     case 'portal_votes_closed':

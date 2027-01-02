@@ -63,6 +63,12 @@ e-mail address. The address is kept for you, shown in the moderation queue only,
 - **The requester** sees their own requests on the portal, with where each one stands.
 - **Limits.** A visitor sends 5 requests an hour and 20 a day, an address 10 an hour, and a hidden form field catches
   robots. The team is notified in the Inbox when a request arrives.
+- **Anti-spam challenge (optional).** Create a Cloudflare Turnstile widget for the domain of the portal and give its keys
+  to the instance with `PORTAL_TURNSTILE_SITE_KEY` and `PORTAL_TURNSTILE_SECRET_KEY` (see
+  [configuration](configuration.md)). The form then shows the challenge and the server verifies its answer with the
+  secret key before anything else: a request without a valid answer is refused (`portal_captcha_failed`), and so is a
+  request when Cloudflare cannot be reached. Without the keys, there is no challenge. Only the page of the portal may
+  load the script of Cloudflare: its content security policy allows `challenges.cloudflare.com`, the other pages do not.
 
 | Route | Does |
 | --- | --- |
