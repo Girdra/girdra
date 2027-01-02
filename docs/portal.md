@@ -83,6 +83,8 @@ nothing it holds works there.
 
 The portal keeps the GitHub number, the login and the public avatar of the account, and nothing else: no e-mail, no
 GitHub token (the token is used once to read the profile, then dropped), and the OAuth app asks for no scope.
+The web image allows pictures from `avatars.githubusercontent.com` in its content security policy for that reason. If you add a
+policy of your own in front of Girdra, allow this host in `img-src`.
 
 1. **Create a GitHub OAuth app**, under your account or your organization. Its homepage is your portal domain, and its
    callback URL is `https://<portal domain>/api/public/v1/auth/github/callback`.

@@ -110,7 +110,12 @@ onMounted(async () => {
         class="ds-body-sm flex items-center gap-2"
         data-testid="portal-visitor"
       >
-        <img :src="session.visitor.avatarUrl" alt="" class="size-6 rounded-full" />
+        <img
+          :src="session.visitor.avatarUrl"
+          alt=""
+          class="size-6 rounded-full"
+          referrerpolicy="no-referrer"
+        />
         <span>{{ t('portal.signedInAs', { login: session.visitor.login }) }}</span>
         <button type="button" class="underline" @click="signOut">{{ t('portal.signOut') }}</button>
       </div>
