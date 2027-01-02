@@ -11,6 +11,9 @@ Girdra has two kinds of settings:
 Open **Settings** in the interface. Girdra stores these values in MongoDB and encrypts the secrets with the
 [settings key](#settings-key). A stored secret is never shown again: you can only replace it.
 
+The page has tabs: General, Security, Notifications, Public portal and System. Girdra remembers the last tab you opened in
+this browser. One button saves the settings of every tab.
+
 | Section | What it does |
 | --- | --- |
 | Application and owner | Domain and e-mail address of the owner. To change the address people open, use the [command](install.md#correct-the-public-address) instead: it checks the address and lists what depends on it. |

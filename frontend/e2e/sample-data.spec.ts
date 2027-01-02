@@ -29,6 +29,7 @@ async function openSettings(page: Page, items: number) {
   })
   await page.goto('/settings')
   await expect(page.getByRole('heading', { name: 'Application and owner' })).toBeVisible()
+  await page.getByRole('tab', { name: 'System' }).click()
 }
 
 test('removes the sample data from the settings', async ({ page }) => {
@@ -48,6 +49,6 @@ test('removes the sample data from the settings', async ({ page }) => {
   await expect(card.getByRole('status')).toContainText('1 sample item kept')
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Application and owner' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'System' })).toHaveAttribute('aria-selected', 'true')
   await expect(card).toHaveCount(0)
 })

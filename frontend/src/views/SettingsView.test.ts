@@ -82,6 +82,26 @@ describe('runtime settings', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     replace.mockReset()
   })
+  it('shows one section at a time and remembers the last one opened', async () => {
+    localStorage.clear()
+    const wrapper = mount(SettingsView)
+    await flushPromises()
+    const shown = (name: string) =>
+      !wrapper.get(`#settings-panel-${name}`).attributes('style')?.includes('none')
+    expect(shown('general')).toBe(true)
+    expect(shown('portal')).toBe(false)
+
+    await wrapper.get('#settings-tab-portal').trigger('click')
+    expect(shown('portal')).toBe(true)
+    expect(shown('general')).toBe(false)
+    expect(wrapper.get('#settings-tab-portal').attributes('aria-selected')).toBe('true')
+    wrapper.unmount()
+
+    const back = mount(SettingsView)
+    await flushPromises()
+    expect(back.get('#settings-panel-portal').attributes('style') ?? '').not.toContain('none')
+    localStorage.clear()
+  })
   it('shows the sessions, the MCP clients and the audit log', async () => {
     vi.mocked(api.listAccountSessions).mockResolvedValue({
       sessions: [
