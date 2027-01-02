@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ArrowLeft } from '@/components/icons'
 import FilterChip from '@/components/ds/FilterChip.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
@@ -13,7 +13,7 @@ import { toneOf } from '@/lib/tones'
 import { api } from '@/lib/api'
 import { readPortalFilter, writePortalFilter } from '@/lib/portalFilter'
 import { t } from '@/i18n'
-import type { PortalSession, PublicItem, PublicList } from '@/types/api'
+import type { MyPortalRequest, PortalSession, PublicItem, PublicList } from '@/types/api'
 
 /**
  * Read-only view of what the owner published. It needs no session and only
@@ -31,6 +31,12 @@ const loading = ref(true)
 const error = ref('')
 const session = ref<PortalSession>({ signInAvailable: false, visitor: null })
 const signInResult = ref('')
+const myRequests = ref<MyPortalRequest[]>([])
+const formOpen = ref(false)
+const sending = ref(false)
+const requestNotice = ref('')
+const requestError = ref('')
+const form = reactive({ title: '', description: '', contact: '', website: '' })
 
 const current = computed(() => lists.value.find((list) => list.id === selectedList.value))
 const kindOf = (name: string) => statusKind(current.value?.statuses ?? [], name)
@@ -82,6 +88,46 @@ async function chooseStatus(id: string) {
   await loadItems()
 }
 
+const stateLabel = (state: MyPortalRequest['state']) =>
+  state === 'pending'
+    ? t('portal.requests.state.pending')
+    : state === 'accepted'
+      ? t('portal.requests.state.accepted')
+      : state === 'rejected'
+        ? t('portal.requests.state.rejected')
+        : t('portal.requests.state.merged')
+
+async function loadRequests() {
+  if (!session.value.visitor) {
+    myRequests.value = []
+    return
+  }
+  try {
+    myRequests.value = await api.myPortalRequests()
+  } catch {
+    // The list of one's own requests is a convenience: the portal reads without it.
+    myRequests.value = []
+  }
+}
+
+async function sendRequest() {
+  if (!selectedList.value || !form.title.trim() || sending.value) return
+  sending.value = true
+  requestError.value = ''
+  requestNotice.value = ''
+  try {
+    await api.submitPortalRequest(selectedList.value, { ...form })
+    form.title = form.description = form.contact = form.website = ''
+    formOpen.value = false
+    requestNotice.value = t('portal.requests.sent')
+    await loadRequests()
+  } catch {
+    requestError.value = t('portal.requests.failed')
+  } finally {
+    sending.value = false
+  }
+}
+
 const signInLink = computed(
   () => `/api/public/v1/auth/github/login?returnTo=${encodeURIComponent(window.location.pathname)}`,
 )
@@ -91,6 +137,7 @@ async function signOut() {
     await api.portalSignOut()
   } finally {
     session.value = { ...session.value, visitor: null }
+    myRequests.value = []
   }
 }
 
@@ -114,7 +161,10 @@ onMounted(async () => {
   // The sign-in is optional: the portal reads without it.
   api
     .portalSession()
-    .then((value) => (session.value = value))
+    .then((value) => {
+      session.value = value
+      return loadRequests()
+    })
     .catch(() => undefined)
   try {
     lists.value = await api.publicLists()
@@ -206,6 +256,104 @@ onMounted(async () => {
           {{ status.name }}
         </FilterChip>
       </div>
+
+      <section
+        v-if="current?.acceptsRequests && !opened"
+        class="grid gap-3 rounded-lg border p-4"
+        data-testid="portal-requests"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="ds-title-sm">{{ t('portal.requests.title') }}</h2>
+          <button
+            v-if="session.visitor && !formOpen"
+            type="button"
+            class="ds-body-sm rounded-md border px-3 py-1.5 transition-colors hover:bg-bg-hover"
+            data-testid="portal-request-open"
+            @click="formOpen = true"
+          >
+            {{ t('portal.requests.new') }}
+          </button>
+          <a
+            v-else-if="!session.visitor && session.signInAvailable"
+            :href="signInLink"
+            class="ds-body-sm underline"
+          >
+            {{ t('portal.requests.signIn') }}
+          </a>
+        </div>
+        <InlineAlert v-if="requestNotice" variant="info">{{ requestNotice }}</InlineAlert>
+        <InlineAlert v-if="requestError" variant="error">{{ requestError }}</InlineAlert>
+        <form
+          v-if="formOpen"
+          class="relative grid gap-3"
+          data-testid="portal-request-form"
+          @submit.prevent="sendRequest"
+        >
+          <label class="ds-body-sm grid gap-1">
+            {{ t('portal.requests.titleLabel') }}
+            <input
+              v-model="form.title"
+              class="input"
+              maxlength="200"
+              required
+              data-testid="portal-request-title"
+            />
+          </label>
+          <label class="ds-body-sm grid gap-1">
+            {{ t('portal.requests.descriptionLabel') }}
+            <textarea v-model="form.description" class="input" rows="4" maxlength="5000" />
+          </label>
+          <label class="ds-body-sm grid gap-1">
+            {{ t('portal.requests.contactLabel') }}
+            <input v-model="form.contact" type="email" class="input" maxlength="254" />
+          </label>
+          <input
+            v-model="form.website"
+            name="website"
+            tabindex="-1"
+            autocomplete="off"
+            aria-hidden="true"
+            class="absolute -left-[9999px] size-px opacity-0"
+            data-testid="portal-request-website"
+          />
+          <div class="flex gap-2">
+            <button
+              type="submit"
+              class="ds-body-sm rounded-md border px-3 py-1.5 transition-colors hover:bg-bg-hover disabled:opacity-50"
+              :disabled="sending || !form.title.trim()"
+              data-testid="portal-request-send"
+            >
+              {{ t('portal.requests.send') }}
+            </button>
+            <button
+              type="button"
+              class="ds-body-sm px-3 py-1.5 underline"
+              @click="formOpen = false"
+            >
+              {{ t('portal.requests.cancel') }}
+            </button>
+          </div>
+        </form>
+        <ul
+          v-if="myRequests.length"
+          class="divide-y rounded-lg border"
+          data-testid="portal-my-requests"
+        >
+          <li v-for="request in myRequests" :key="request.id" class="grid gap-0.5 p-3">
+            <span class="ds-body-sm-strong">{{ request.title }}</span>
+            <span class="ds-caption text-fg-secondary">
+              {{ stateLabel(request.state) }}
+              <template v-if="request.state === 'accepted' && request.status">
+                · {{ request.status }}
+                <span v-if="request.publicId" class="font-mono">{{ request.publicId }}</span>
+              </template>
+            </span>
+            <span v-if="request.reason" class="ds-caption text-fg-secondary">
+              {{ t('portal.requests.reason', { reason: request.reason }) }}
+            </span>
+          </li>
+        </ul>
+      </section>
 
       <article v-if="opened" class="grid gap-4 rounded-lg border p-5" data-testid="portal-item">
         <button

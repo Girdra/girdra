@@ -1,7 +1,7 @@
 # Public portal
 
-The portal shows part of your backlog to anyone, without an account: the roadmap, and later requests, discussions,
-votes and reactions. Nothing is public until you publish it.
+The portal shows part of your backlog to anyone, without an account: the roadmap. A signed-in visitor can also send a
+[request](#requests). Discussions, votes and reactions come next. Nothing is public until you publish it.
 
 ## Publish
 
@@ -39,6 +39,31 @@ The items only carry their number, type, title, status, published fields and dat
 shows it. No internal comment, assignee, link or other field is part of the answer.
 
 The settings are managed by the owner with `GET`, `PUT` and `DELETE /api/v1/settings/portal/publications`.
+
+## Requests
+
+Tick **Accept requests from visitors** in the publication setting of a list (a space or a folder passes it down to its
+lists). A visitor who signed in with GitHub then sees a form on that list: a title, a description and an optional
+e-mail address. The address is kept for you, shown in the moderation queue only, and never returned by the public API.
+
+- **The pending status.** A request is an item of the list, in the status **Pending moderation**. The server sets it
+  whatever the visitor sends. Girdra adds the status to the list at its first request, unless the list already has one
+  (its identifier is `portal:pending`; you can rename its label). Requests in this status are left out of views,
+  search, dashboards, MCP and the public portal. The status cannot be removed while requests wait in it or while the list
+  accepts requests, and an item cannot enter or leave it by an ordinary edit.
+- **Moderation.** Open **Settings → Public portal → Requests to moderate**. *Accept* moves the request to the Backlog
+  (or the first active status) and tags it `community`. *Reject* archives it with a reason that the requester reads.
+  *Merge* adds the request as a comment of an existing item, by its number (for example `GIR-12`), and archives it.
+- **The requester** sees their own requests on the portal, with where each one stands.
+- **Limits.** A visitor sends 5 requests an hour and 20 a day, an address 10 an hour, and a hidden form field catches
+  robots. The team is notified in the Inbox when a request arrives.
+
+| Route | Does |
+| --- | --- |
+| `POST /api/public/v1/lists/{id}/requests` | Sends a request. A signed-in visitor, on a portal host, for a list that accepts requests. |
+| `GET /api/public/v1/requests/mine` | The requests of the signed-in visitor. |
+| `GET /api/v1/settings/portal/requests` | The moderation queue (owner). |
+| `POST /api/v1/settings/portal/requests/{id}/accept`, `…/reject`, `…/merge` | Decide a request (owner). |
 
 ## Use your own domain
 

@@ -1071,6 +1071,9 @@ import type {
   PortalVisitorAdmin,
   PortalPublication,
   PublicItemPage,
+  MyPortalRequest,
+  PortalRequestInput,
+  PortalRequestQueueItem,
   PublicItem,
   PublicList,
   RuntimeSettings,
@@ -1492,6 +1495,28 @@ export const api = {
       json('PUT', { blocked }),
     ),
   portalSession: () => request<PortalSession>('/public/v1/me'),
+  submitPortalRequest: (listId: string, body: PortalRequestInput) =>
+    request<MyPortalRequest>(
+      `/public/v1/lists/${encodeURIComponent(listId)}/requests`,
+      json('POST', body),
+    ),
+  myPortalRequests: () => request<MyPortalRequest[]>('/public/v1/requests/mine'),
+  portalRequestQueue: () => request<PortalRequestQueueItem[]>('/v1/settings/portal/requests'),
+  acceptPortalRequest: (id: string) =>
+    request<{ id: string; state: string }>(
+      `/v1/settings/portal/requests/${encodeURIComponent(id)}/accept`,
+      json('POST', {}),
+    ),
+  rejectPortalRequest: (id: string, reason: string) =>
+    request<{ id: string; state: string }>(
+      `/v1/settings/portal/requests/${encodeURIComponent(id)}/reject`,
+      json('POST', { reason }),
+    ),
+  mergePortalRequest: (id: string, item: string) =>
+    request<{ id: string; state: string }>(
+      `/v1/settings/portal/requests/${encodeURIComponent(id)}/merge`,
+      json('POST', { item }),
+    ),
   portalSignOut: () => request<void>('/public/v1/auth/signout', { method: 'POST' }),
   publicHost: () => request<{ portal: boolean }>('/public/v1/host'),
   publicLists: () => request<PublicList[]>('/public/v1/lists'),

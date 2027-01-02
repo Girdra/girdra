@@ -292,14 +292,17 @@ type FieldDefinition struct {
 }
 
 type OrganizationFilter struct {
-	Archived      *bool
-	Domain        string
-	HasParent     *bool
-	IsParent      *bool
-	ParentID      string
-	ParentType    string
-	Depth         *int
-	DescendantsOf string
+	Archived *bool
+	// IncludePending keeps the requests of the portal that wait for moderation,
+	// which every other listing leaves out.
+	IncludePending bool
+	Domain         string
+	HasParent      *bool
+	IsParent       *bool
+	ParentID       string
+	ParentType     string
+	Depth          *int
+	DescendantsOf  string
 }
 
 type StatusAgeItemPage struct {
@@ -418,6 +421,7 @@ type OrganizationService struct {
 	assignees     ItemAssignees
 	mentions      CommentMentionsNotifier
 	statusChanges ItemStatusChangeNotifier
+	intakeGuard   PortalIntakeGuard
 }
 
 func NewOrganizationService(
@@ -946,6 +950,10 @@ func (s *OrganizationService) UpdateList(ctx context.Context, list OrganizationL
 		return OrganizationList{}, err
 	}
 
+	if err := s.checkPendingStatusKept(ctx, cur, list); err != nil {
+		return OrganizationList{}, err
+	}
+
 	if commandsChanged {
 		if err := s.validateCommandShortcuts(ctx, list.OwnerID, list.ID, list.Commands); err != nil {
 			return OrganizationList{}, err
@@ -1348,6 +1356,13 @@ func (s *OrganizationService) ListItems(
 	}
 
 	items = s.filterHierarchyItems(ctx, owner, items, f)
+
+	if !f.IncludePending {
+		list, listErr := s.repository.GetOrganizationList(ctx, owner, listID)
+		if listErr == nil {
+			items = withoutPending(list, items)
+		}
+	}
 
 	return items, nil
 }
@@ -1822,6 +1837,10 @@ func (s *OrganizationService) UpdateItem(ctx context.Context, item Item) (Item, 
 	}
 
 	if err = validateItemStatusChange(cur, &item, list); err != nil {
+		return Item{}, err
+	}
+
+	if err = guardPendingStatus(ctx, cur, item, list); err != nil {
 		return Item{}, err
 	}
 

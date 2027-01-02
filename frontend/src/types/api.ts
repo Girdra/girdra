@@ -609,6 +609,7 @@ export interface PortalPublication {
   fieldIds: string[]
   showDescription: boolean
   showClosed: boolean
+  acceptRequests: boolean
   updatedAt: string
 }
 
@@ -627,6 +628,38 @@ export interface PublicList {
   color?: string
   statuses: PublicStatus[]
   types: string[]
+  acceptsRequests: boolean
+}
+
+/** A request as its author sees it on the portal. */
+export interface MyPortalRequest {
+  id: string
+  title: string
+  state: 'pending' | 'accepted' | 'rejected' | 'merged'
+  status?: string
+  publicId?: string
+  reason?: string
+  createdAt: string
+}
+
+export interface PortalRequestInput {
+  title: string
+  description: string
+  contact: string
+  /** Hidden field: a person never fills it. */
+  website: string
+}
+
+/** A request that waits for the owner's decision. */
+export interface PortalRequestQueueItem {
+  id: string
+  itemId: string
+  listName: string
+  title: string
+  description: string
+  visitorLogin: string
+  contact?: string
+  createdAt: string
 }
 
 export interface PublicItemPage {

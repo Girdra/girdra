@@ -32,6 +32,7 @@ const draft = reactive({
   published: props.publication?.published ?? true,
   showDescription: props.publication?.showDescription ?? false,
   showClosed: props.publication?.showClosed ?? false,
+  acceptRequests: props.publication?.acceptRequests ?? false,
   itemTypes: [...(props.publication?.itemTypes ?? [])],
   itemPrefixes: [...(props.publication?.itemPrefixes ?? [])],
 })
@@ -71,6 +72,7 @@ async function save() {
       fieldIds: props.publication?.fieldIds ?? [],
       showDescription: draft.showDescription,
       showClosed: draft.showClosed,
+      acceptRequests: draft.acceptRequests,
       itemTypes: draft.itemTypes,
       itemPrefixes: draft.itemPrefixes,
     })
@@ -117,6 +119,15 @@ async function save() {
           <input v-model="draft.showClosed" type="checkbox" data-testid="publication-show-closed" />
           {{ t('publication.showClosed') }}
         </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input
+            v-model="draft.acceptRequests"
+            type="checkbox"
+            data-testid="publication-accept-requests"
+          />
+          {{ t('publication.acceptRequests') }}
+        </label>
+        <p class="ds-caption text-muted-foreground">{{ t('publication.acceptRequestsHint') }}</p>
       </section>
       <MultiPicker
         v-model="draft.itemTypes"

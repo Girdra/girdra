@@ -10,6 +10,8 @@
   "notification.assigned.title": "Item assigned",
   "notification.assigned_by.body": "{member} assigned “{item}” to you.",
   "notification.assigned_by.title": "Item assigned",
+  "notification.portal_request.body": "{visitor} asks for “{title}” on the portal.",
+  "notification.portal_request.title": "New request on the portal",
   "notification.mcp_authorized.body": "An MCP client can now access your Girdra data. You can revoke it in the settings.",
   "notification.mcp_authorized.title": "MCP access authorized",
   "notification.mentioned.body": "You are mentioned in a comment on “{item}”.",

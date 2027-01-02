@@ -11,6 +11,7 @@ const list = {
     { id: 'done', name: 'Shipped' },
   ],
   types: [],
+  acceptsRequests: false,
 }
 const item = (id: string, title: string, status: string) => ({
   id,
@@ -115,6 +116,87 @@ describe('PortalView', () => {
     expect(wrapper.text()).toContain('Dark mode')
     expect(wrapper.text()).toContain('Export')
     expect(wrapper.find('[data-testid="portal-paging"]').exists()).toBe(false)
+  })
+
+  describe('requests', () => {
+    const signedIn = {
+      signInAvailable: true,
+      visitor: {
+        id: 'v1',
+        login: 'octocat',
+        avatarUrl: 'https://avatars.githubusercontent.com/u/42',
+      },
+    }
+    const open = { ...list, acceptsRequests: true }
+
+    it('offers nothing on a list that does not accept requests', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([list])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
+      vi.spyOn(api, 'portalSession').mockResolvedValue(signedIn)
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.find('[data-testid="portal-requests"]').exists()).toBe(false)
+    })
+
+    it('asks an anonymous visitor to sign in', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([open])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
+      vi.spyOn(api, 'portalSession').mockResolvedValue({ signInAvailable: true, visitor: null })
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.get('[data-testid="portal-requests"]').text()).toContain('Sign in with GitHub')
+      expect(wrapper.find('[data-testid="portal-request-open"]').exists()).toBe(false)
+    })
+
+    it('sends a request, shows that it waits, and lists the requests of the visitor', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([open])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
+      vi.spyOn(api, 'portalSession').mockResolvedValue(signedIn)
+      const mine = vi.spyOn(api, 'myPortalRequests').mockResolvedValue([])
+      const send = vi.spyOn(api, 'submitPortalRequest').mockResolvedValue({
+        id: 'r1',
+        title: 'Dark mode',
+        state: 'pending',
+        createdAt: '2027-01-01T00:00:00Z',
+      })
+      const wrapper = mount(PortalView)
+      await flushPromises()
+
+      await wrapper.get('[data-testid="portal-request-open"]').trigger('click')
+      await wrapper.get('[data-testid="portal-request-title"]').setValue('Dark mode')
+      mine.mockResolvedValue([
+        { id: 'r1', title: 'Dark mode', state: 'pending', createdAt: '2027-01-01T00:00:00Z' },
+      ])
+      await wrapper.get('[data-testid="portal-request-form"]').trigger('submit')
+      await flushPromises()
+
+      expect(send).toHaveBeenCalledWith('l1', {
+        title: 'Dark mode',
+        description: '',
+        contact: '',
+        website: '',
+      })
+      expect(wrapper.text()).toContain('Your request waits for moderation')
+      expect(wrapper.get('[data-testid="portal-my-requests"]').text()).toContain(
+        'Waiting for moderation',
+      )
+      expect(wrapper.find('[data-testid="portal-request-form"]').exists()).toBe(false)
+    })
+
+    it('says when the request could not be sent', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([open])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
+      vi.spyOn(api, 'portalSession').mockResolvedValue(signedIn)
+      vi.spyOn(api, 'myPortalRequests').mockResolvedValue([])
+      vi.spyOn(api, 'submitPortalRequest').mockRejectedValue(new Error('429'))
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      await wrapper.get('[data-testid="portal-request-open"]').trigger('click')
+      await wrapper.get('[data-testid="portal-request-title"]').setValue('Idea')
+      await wrapper.get('[data-testid="portal-request-form"]').trigger('submit')
+      await flushPromises()
+      expect(wrapper.text()).toContain('could not be sent')
+    })
   })
 
   it('shows an error when the portal cannot be read', async () => {

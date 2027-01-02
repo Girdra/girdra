@@ -86,6 +86,16 @@ func (c *memoryCatalog) ListItems(
 	return out, nil
 }
 
+func (c *memoryCatalog) GetItemByPublicID(_ context.Context, _, publicID string) (productivity.Item, error) {
+	for _, item := range c.items {
+		if item.PublicID == publicID && publicID != "" {
+			return item, nil
+		}
+	}
+
+	return productivity.Item{}, domain.ErrNotFound
+}
+
 func (c *memoryCatalog) GetItem(_ context.Context, _, id string) (productivity.Item, error) {
 	for _, item := range c.items {
 		if item.ID == id {

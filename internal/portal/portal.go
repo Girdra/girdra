@@ -33,7 +33,7 @@ const (
 
 // PendingStatusID is the status of the requests that wait for moderation. An
 // item in it is never public, whatever the publication setting says.
-const PendingStatusID = "portal:pending"
+const PendingStatusID = productivity.PortalPendingStatusID
 
 const (
 	maxSelection = 100
@@ -59,7 +59,10 @@ type Publication struct {
 	// ShowClosed publishes the statuses of the group closed (archived, won't do),
 	// which are hidden by default. A status chosen in StatusIDs is always kept.
 	ShowClosed bool
-	UpdatedAt  time.Time
+	// AcceptRequests lets signed-in visitors send requests to the list: they
+	// wait in the pending status until the owner moderates them.
+	AcceptRequests bool
+	UpdatedAt      time.Time
 }
 
 // Repository stores the settings of an owner.
@@ -79,6 +82,7 @@ type Catalog interface {
 	GetList(ctx context.Context, owner, id string) (productivity.OrganizationList, error)
 	ListItems(ctx context.Context, owner, listID string, f productivity.OrganizationFilter) ([]productivity.Item, error)
 	GetItem(ctx context.Context, owner, id string) (productivity.Item, error)
+	GetItemByPublicID(ctx context.Context, owner, publicID string) (productivity.Item, error)
 	ListFields(
 		ctx context.Context,
 		owner, listID string,
@@ -93,6 +97,11 @@ type Service struct {
 	hosts   HostRepository
 	cache   *hostCache
 	now     func() time.Time
+
+	requests  RequestRepository
+	intake    Intake
+	notifier  RequestNotifier
+	addresses *addressLimiter
 }
 
 // NewService builds the service.
@@ -117,6 +126,8 @@ type PublicList struct {
 	Color       string
 	Statuses    []PublicStatus
 	Types       []string
+	// AcceptsRequests tells the portal to offer the request form.
+	AcceptsRequests bool
 }
 
 // PublicField is the value of a published custom field.
@@ -331,7 +342,7 @@ func (s *Service) Lists(ctx context.Context, owner string) ([]PublicList, error)
 func projectList(list productivity.OrganizationList, setting Publication) PublicList {
 	result := PublicList{
 		ID: list.ID, Name: list.Name, Description: list.Description, Icon: list.Icon, Color: list.Color,
-		Statuses: []PublicStatus{}, Types: slices.Clone(setting.ItemTypes),
+		Statuses: []PublicStatus{}, Types: slices.Clone(setting.ItemTypes), AcceptsRequests: setting.AcceptRequests,
 	}
 
 	for _, status := range list.EffectiveStatuses() {

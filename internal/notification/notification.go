@@ -170,7 +170,7 @@ var inboxEventCategories = map[string]string{
 	"item.created": inboxCategoryOther, "status.changed": inboxCategoryOther,
 	"assignee.changed": inboxCategoryOther, "title.changed": inboxCategoryOther, "field.changed": inboxCategoryOther,
 	"subtask.created": inboxCategoryOther, "follower.added": inboxCategoryOther,
-	"dependency.resolved": inboxCategoryPrimary,
+	"dependency.resolved": inboxCategoryPrimary, "portal.request": inboxCategoryPrimary,
 }
 
 const maxPushAttempts = 3

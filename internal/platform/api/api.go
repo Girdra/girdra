@@ -635,6 +635,8 @@ func problemStatus(err error) int {
 		return http.StatusUnprocessableEntity
 	case errors.Is(err, domain.ErrForbidden):
 		return http.StatusForbidden
+	case errors.Is(err, domain.ErrRateLimited):
+		return http.StatusTooManyRequests
 	default:
 		return http.StatusInternalServerError
 	}
