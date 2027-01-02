@@ -311,6 +311,8 @@ useLiveRefresh((event) => {
   else void load()
 })
 onMounted(load)
+import SettingsTabs from '@/components/views/settings/SettingsTabs.vue'
+import { useSettingsTab } from '@/composables/useSettingsTab'
 import SettingsHeader from '@/components/views/settings/SettingsHeader.vue'
 import SettingsApplication from '@/components/views/settings/SettingsApplication.vue'
 import SettingsOidc from '@/components/views/settings/SettingsOidc.vue'
@@ -329,6 +331,7 @@ import SettingsSubmit from '@/components/views/settings/SettingsSubmit.vue'
 import { provideViewContext } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'
 import { t } from '@/i18n'
+const tab = useSettingsTab()
 provideViewContext(settingsViewKey, {
   router,
   current,
@@ -365,69 +368,110 @@ provideViewContext(settingsViewKey, {
         <Button size="sm" variant="outline" @click="load">{{ t('settings.reload') }}</Button>
       </template>
     </InlineAlert>
+    <SettingsTabs v-if="!loading && current" v-model="tab" />
     <form
       v-if="!loading && current"
       class="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5"
       @submit.prevent="save"
     >
-      <SettingsApplication />
-      <SettingsOidc />
-      <SettingsMcp />
-      <SettingsStorage />
-      <section class="grid min-w-0 gap-4 rounded-xl border p-4 sm:p-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-semibold">{{ t('settings.encryption.title') }}</h2>
-            <p class="text-sm text-muted-foreground">
-              {{ t('settings.encryption.hint') }}
-            </p>
+      <div
+        v-show="tab === 'general'"
+        id="settings-panel-general"
+        role="tabpanel"
+        aria-labelledby="settings-tab-general"
+        class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5"
+      >
+        <SettingsApplication />
+        <SettingsOidc />
+        <SettingsMcp />
+      </div>
+      <div
+        v-show="tab === 'security'"
+        id="settings-panel-security"
+        role="tabpanel"
+        aria-labelledby="settings-tab-security"
+        class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5"
+      >
+        <PasswordCard />
+        <PasskeysCard />
+        <SettingsSessions />
+        <section class="grid min-w-0 gap-4 rounded-xl border p-4 sm:p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold">{{ t('settings.encryption.title') }}</h2>
+              <p class="text-sm text-muted-foreground">
+                {{ t('settings.encryption.hint') }}
+              </p>
+            </div>
+            <span
+              data-testid="connector-encryption-status"
+              role="status"
+              :class="
+                current?.connectorEncryptionSecretConfigured
+                  ? 'rounded-full bg-success-subtle px-2.5 py-1 text-xs font-medium text-fg-success'
+                  : 'rounded-full bg-warning-subtle px-2.5 py-1 text-xs font-medium text-fg-warning'
+              "
+            >
+              {{
+                current?.connectorEncryptionSecretConfigured
+                  ? t('settings.encryption.configured')
+                  : t('settings.encryption.toConfigure')
+              }}
+            </span>
           </div>
-          <span
-            data-testid="connector-encryption-status"
-            role="status"
+          <p
+            class="text-sm"
             :class="
-              current?.connectorEncryptionSecretConfigured
-                ? 'rounded-full bg-success-subtle px-2.5 py-1 text-xs font-medium text-fg-success'
-                : 'rounded-full bg-warning-subtle px-2.5 py-1 text-xs font-medium text-fg-warning'
+              current?.connectorEncryptionSecretConfigured ? 'text-fg-success' : 'text-fg-warning'
             "
           >
             {{
               current?.connectorEncryptionSecretConfigured
-                ? t('settings.encryption.configured')
-                : t('settings.encryption.toConfigure')
+                ? t('settings.encryption.configuredHint')
+                : t('settings.encryption.missingHint')
             }}
-          </span>
-        </div>
-        <p
-          class="text-sm"
-          :class="
-            current?.connectorEncryptionSecretConfigured ? 'text-fg-success' : 'text-fg-warning'
-          "
-        >
-          {{
-            current?.connectorEncryptionSecretConfigured
-              ? t('settings.encryption.configuredHint')
-              : t('settings.encryption.missingHint')
-          }}
-        </p>
-        <label
-          >{{ t('settings.encryption.key')
-          }}<textarea
-            v-model="connectorEncryptionSecret.value"
-            class="input min-h-20"
-            :placeholder="t('settings.encryption.keyPlaceholder')"
-          />
-        </label>
-      </section>
-      <SettingsWebPush />
-      <SettingsMigrationAlerts />
-      <PortalPublicationCard />
-      <PortalVisitorsCard />
-      <UpdateCard />
-      <SampleDataCard />
-      <PasswordCard />
-      <PasskeysCard />
-      <SettingsSessions />
+          </p>
+          <label
+            >{{ t('settings.encryption.key')
+            }}<textarea
+              v-model="connectorEncryptionSecret.value"
+              class="input min-h-20"
+              :placeholder="t('settings.encryption.keyPlaceholder')"
+            />
+          </label>
+        </section>
+      </div>
+      <div
+        v-show="tab === 'notifications'"
+        id="settings-panel-notifications"
+        role="tabpanel"
+        aria-labelledby="settings-tab-notifications"
+        class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5"
+      >
+        <SettingsWebPush />
+        <SettingsMigrationAlerts />
+      </div>
+      <div
+        v-show="tab === 'portal'"
+        id="settings-panel-portal"
+        role="tabpanel"
+        aria-labelledby="settings-tab-portal"
+        class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5"
+      >
+        <PortalPublicationCard />
+        <PortalVisitorsCard />
+      </div>
+      <div
+        v-show="tab === 'system'"
+        id="settings-panel-system"
+        role="tabpanel"
+        aria-labelledby="settings-tab-system"
+        class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5"
+      >
+        <SettingsStorage />
+        <UpdateCard />
+        <SampleDataCard />
+      </div>
       <SettingsSubmit />
     </form>
   </div>

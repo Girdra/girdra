@@ -8,11 +8,13 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Changed
 
+- The settings page is split in tabs (General, Security, Notifications, Public portal, System) and opens on the last tab you used.
 - The HTTPS profile of `compose.yaml` runs Traefik: set `COMPOSE_PROFILES=traefik` (with `GIRDRA_DOMAIN`) instead of the former profile, then run `docker compose up -d`. Certificates are obtained again, for the same domain.
 - `compose.yaml` and the Swarm example start the `latest` image: a release no longer needs a change of version in the files, and `scripts/update.sh` follows floating tags.
 
 ### Fixed
 
+- The status icons of the board, of the groups of a list and of the status pill take the color of their status.
 - Saving a publication setting of the public portal works: the settings page no longer gets an "invalid information" error.
 - The settings show a release published after the API started: the update check no longer keeps its answer for six hours.
 - The repository picker of the GitHub connector keeps the repositories of every installation: the personal account and the organizations can be chosen together.

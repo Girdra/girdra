@@ -214,6 +214,7 @@ useFlip(root)
             <StatusIcon
               :kind="kindOf(col)"
               class="size-3.5"
+              :tone="toneOf(col.color)"
               :style="
                 !toneOf(col.color) && statusColor(col.color)
                   ? { color: statusColor(col.color) }
