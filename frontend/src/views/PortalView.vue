@@ -15,6 +15,7 @@ import { readPortalFilter, writePortalFilter } from '@/lib/portalFilter'
 import { t } from '@/i18n'
 import type {
   MyPortalRequest,
+  PortalReaction,
   PortalSession,
   PublicComment,
   PublicItem,
@@ -49,10 +50,65 @@ const replyTo = ref<PublicComment | null>(null)
 const editing = ref<string | null>(null)
 const editBody = ref('')
 const posting = ref(false)
+const sortByVotes = ref(false)
+const reactions = ref<PortalReaction[]>([])
+const allowedReactions = ref<string[]>([])
+const voting = ref(false)
 const form = reactive({ title: '', description: '', contact: '', website: '' })
 
 const current = computed(() => lists.value.find((list) => list.id === selectedList.value))
 const kindOf = (name: string) => statusKind(current.value?.statuses ?? [], name)
+
+function fetchPage(cursor: string) {
+  const list = selectedList.value
+  const status = selectedStatus.value
+  if (sortByVotes.value) return api.publicItems(list, status, cursor, 'votes')
+  return cursor ? api.publicItems(list, status, cursor) : api.publicItems(list, status)
+}
+
+async function chooseSort(byVotes: boolean) {
+  sortByVotes.value = byVotes
+  await loadItems()
+}
+
+async function toggleVote(item: PublicItem) {
+  if (voting.value || !session.value.visitor) return
+  voting.value = true
+  try {
+    const state = await api.votePortalItem(item.id, !item.voted)
+    item.votes = state.votes
+    item.voted = state.voted
+    const listed = items.value.find((entry) => entry.id === item.id)
+    if (listed) Object.assign(listed, state)
+  } catch (cause) {
+    threadError.value = cause instanceof Error ? cause.message : t('portal.loadFailed')
+  } finally {
+    voting.value = false
+  }
+}
+
+async function loadReactions(itemId: string) {
+  try {
+    const value = await api.portalReactions(itemId)
+    reactions.value = value.reactions
+    allowedReactions.value = value.allowed
+  } catch {
+    reactions.value = []
+  }
+}
+
+async function react(item: PublicItem, target: string, emoji: string) {
+  const mine = reactionOf(target, emoji)?.mine ?? false
+  try {
+    const value = await api.reactOnPortal(item.id, target, emoji, !mine)
+    reactions.value = value.reactions
+  } catch (cause) {
+    threadError.value = cause instanceof Error ? cause.message : t('portal.loadFailed')
+  }
+}
+
+const reactionOf = (target: string, emoji: string) =>
+  reactions.value.find((entry) => entry.targetId === target && entry.emoji === emoji)
 
 async function loadItems() {
   opened.value = null
@@ -64,7 +120,7 @@ async function loadItems() {
     return
   }
   try {
-    const page = await api.publicItems(selectedList.value, selectedStatus.value)
+    const page = await fetchPage('')
     items.value = page.items
     total.value = page.total
     nextCursor.value = page.nextCursor ?? ''
@@ -78,7 +134,7 @@ async function loadMore() {
   if (!nextCursor.value || loadingMore.value) return
   loadingMore.value = true
   try {
-    const page = await api.publicItems(selectedList.value, selectedStatus.value, nextCursor.value)
+    const page = await fetchPage(nextCursor.value)
     items.value = [...items.value, ...page.items]
     total.value = page.total
     nextCursor.value = page.nextCursor ?? ''
@@ -114,12 +170,14 @@ const repliesOf = (id: string) => thread.value.filter((comment) => comment.paren
 async function openItem(item: PublicItem) {
   opened.value = item
   thread.value = []
+  reactions.value = []
   threadError.value = ''
   replyTo.value = null
   editing.value = null
   commentBody.value = ''
   try {
     thread.value = await api.publicComments(item.id)
+    await loadReactions(item.id)
   } catch {
     threadError.value = t('portal.thread.loadFailed')
   }
@@ -339,6 +397,21 @@ onMounted(async () => {
         </FilterChip>
       </div>
 
+      <div
+        v-if="current?.acceptsRequests && !opened"
+        class="flex flex-wrap gap-1.5"
+        role="group"
+        :aria-label="t('portal.sort.label')"
+        data-testid="portal-sort"
+      >
+        <FilterChip :pressed="!sortByVotes" @click="chooseSort(false)">
+          {{ t('portal.sort.recent') }}
+        </FilterChip>
+        <FilterChip :pressed="sortByVotes" @click="chooseSort(true)">
+          {{ t('portal.sort.votes') }}
+        </FilterChip>
+      </div>
+
       <section
         v-if="current?.acceptsRequests && !opened"
         class="grid gap-3 rounded-lg border p-4"
@@ -469,6 +542,48 @@ onMounted(async () => {
         <p v-if="opened.description" class="ds-body whitespace-pre-wrap text-fg-secondary">
           {{ opened.description }}
         </p>
+        <div class="flex flex-wrap items-center gap-3" data-testid="portal-engagement">
+          <button
+            v-if="current?.acceptsRequests && session.visitor"
+            type="button"
+            class="ds-body-sm rounded-md border px-3 py-1.5 transition-colors hover:bg-bg-hover disabled:opacity-50"
+            :aria-pressed="opened.voted"
+            :disabled="voting"
+            data-testid="portal-vote"
+            @click="toggleVote(opened)"
+          >
+            {{ opened.voted ? t('portal.votes.voted') : t('portal.votes.vote') }}
+          </button>
+          <a
+            v-else-if="current?.acceptsRequests && session.signInAvailable"
+            :href="signInLink"
+            class="ds-body-sm underline"
+          >
+            {{ t('portal.votes.signIn') }}
+          </a>
+          <span v-if="current?.acceptsRequests" class="ds-body-sm text-fg-secondary">
+            {{ t('portal.votes.count', { count: opened.votes }) }}
+          </span>
+          <div
+            class="flex flex-wrap gap-1"
+            role="group"
+            :aria-label="t('portal.reactions.label')"
+            data-testid="portal-reactions-item"
+          >
+            <button
+              v-for="emoji in allowedReactions"
+              :key="emoji"
+              type="button"
+              class="ds-caption rounded-full border px-2 py-0.5 transition-colors hover:bg-bg-hover disabled:opacity-60"
+              :aria-pressed="reactionOf(opened.id, emoji)?.mine ?? false"
+              :aria-label="t('portal.reactions.react', { emoji })"
+              :disabled="!session.visitor"
+              @click="react(opened, opened.id, emoji)"
+            >
+              {{ emoji }} {{ reactionOf(opened.id, emoji)?.count ?? 0 }}
+            </button>
+          </div>
+        </div>
         <section class="grid gap-3 border-t pt-4" data-testid="portal-thread">
           <h3 class="ds-title-sm">{{ t('portal.thread.title') }}</h3>
           <InlineAlert v-if="threadError" variant="error">{{ threadError }}</InlineAlert>
@@ -509,6 +624,26 @@ onMounted(async () => {
                     </div>
                   </template>
                   <p v-else class="ds-body whitespace-pre-wrap">{{ entry.body }}</p>
+                  <div
+                    v-if="editing !== entry.id"
+                    class="flex flex-wrap gap-1"
+                    role="group"
+                    :aria-label="t('portal.reactions.label')"
+                  >
+                    <button
+                      v-for="emoji in allowedReactions"
+                      :key="emoji"
+                      type="button"
+                      class="ds-caption rounded-full border px-2 py-0.5 transition-colors hover:bg-bg-hover disabled:opacity-60"
+                      :aria-pressed="reactionOf(entry.id, emoji)?.mine ?? false"
+                      :aria-label="t('portal.reactions.react', { emoji })"
+                      :disabled="!session.visitor"
+                      :data-testid="`portal-react-${entry.id}-${emoji}`"
+                      @click="react(opened, entry.id, emoji)"
+                    >
+                      {{ emoji }} {{ reactionOf(entry.id, emoji)?.count ?? 0 }}
+                    </button>
+                  </div>
                   <div v-if="editing !== entry.id" class="flex gap-3">
                     <button
                       v-if="session.visitor && current?.acceptsComments && entry.id === comment.id"
@@ -590,6 +725,13 @@ onMounted(async () => {
           </template>
           {{ item.title }}
           <template #trailing>
+            <span
+              v-if="current?.acceptsRequests"
+              class="ds-caption text-fg-secondary"
+              :data-testid="`portal-votes-${item.id}`"
+            >
+              {{ t('portal.votes.count', { count: item.votes }) }}
+            </span>
             <span class="ds-caption font-mono text-fg-tertiary">{{ item.publicId }}</span>
             <span class="ds-caption hidden sm:inline">{{ item.status.name }}</span>
           </template>

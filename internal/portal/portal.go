@@ -101,11 +101,12 @@ type Service struct {
 	cache   *hostCache
 	now     func() time.Time
 
-	comments  CommentStore
-	requests  RequestRepository
-	intake    Intake
-	notifier  RequestNotifier
-	addresses *addressLimiter
+	comments   CommentStore
+	engagement EngagementStore
+	requests   RequestRepository
+	intake     Intake
+	notifier   RequestNotifier
+	addresses  *addressLimiter
 }
 
 // NewService builds the service.
@@ -156,6 +157,9 @@ type PublicItem struct {
 	Fields      []PublicField
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	// Votes is computed from the votes of visitors; it is never stored.
+	Votes int
+	Voted bool
 }
 
 // List returns the settings, for the owner who manages them.
@@ -456,9 +460,29 @@ func (s *Service) ItemsPage(
 	limit int,
 	cursor string,
 ) (ItemPage, error) {
+	return s.ItemsPageSorted(ctx, owner, listID, statusID, false, limit, cursor)
+}
+
+// ItemsPageSorted is ItemsPage, with the computed votes on every item and,
+// when byVotes is set, the most voted items first.
+func (s *Service) ItemsPageSorted(
+	ctx context.Context,
+	owner, listID, statusID string,
+	byVotes bool,
+	limit int,
+	cursor string,
+) (ItemPage, error) {
 	all, err := s.Items(ctx, owner, listID, statusID)
 	if err != nil {
 		return ItemPage{}, err
+	}
+
+	if all, err = s.annotate(ctx, owner, all); err != nil {
+		return ItemPage{}, err
+	}
+
+	if byVotes {
+		slices.SortStableFunc(all, func(a, b PublicItem) int { return b.Votes - a.Votes })
 	}
 
 	if limit <= 0 {

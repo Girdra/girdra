@@ -35,10 +35,12 @@ func (n portalRequestNotifier) RequestReceived(ctx context.Context, owner string
 func ConfigurePortalRequests(
 	service *portal.Service,
 	requests portal.RequestRepository,
+	engagement portal.EngagementStore,
 	organization *productivity.OrganizationService,
 	inbox *notification.Service,
 ) {
 	service.EnableRequests(requests, organization, portalRequestNotifier{inbox: inbox, catalog: organization})
 	service.EnableComments(organization)
+	service.EnableEngagement(engagement)
 	organization.SetPortalIntakeGuard(service)
 }

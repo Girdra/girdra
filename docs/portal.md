@@ -1,7 +1,7 @@
 # Public portal
 
 The portal shows part of your backlog to anyone, without an account: the roadmap. A signed-in visitor can also send a
-[request](#requests) and write in the [public thread](#discussion) of an item. Votes and reactions come next. Nothing is public until you publish it.
+[request](#requests) and write in the [public thread](#discussion) of an item, vote for requests and react. Nothing is public until you publish it.
 
 ## Publish
 
@@ -32,7 +32,7 @@ nothing about what exists.
 | Route | Returns |
 | --- | --- |
 | `GET /api/public/v1/lists` | The published lists, with their visible statuses. |
-| `GET /api/public/v1/lists/{id}/items?status={statusId}&limit={n}&cursor={c}` | A page of the published items of a published list: `items`, `total` and, when more follow, `nextCursor` to send back as `cursor`. A page has 50 items by default and 100 at most. |
+| `GET /api/public/v1/lists/{id}/items?status={statusId}&limit={n}&cursor={c}&sort=votes` | A page of the published items of a published list: `items`, `total` and, when more follow, `nextCursor` to send back as `cursor`. A page has 50 items by default and 100 at most. Each item carries its computed `votes` and, for a signed-in visitor, `voted`; `sort=votes` puts the most voted first. |
 | `GET /api/public/v1/items/{id}` | One published item. |
 
 The items only carry their number, type, title, status, published fields and dates, and the description when the setting
@@ -89,6 +89,26 @@ comments that are explicitly public.
 
 The API of the application takes a `visibility` (`internal` or `public`) and a `parentId` when it creates a comment, and
 returns the `visibility` of each comment.
+
+## Votes and reactions
+
+A visitor signed in with GitHub can **vote** for an item of a list that accepts requests, and **react** with one of a
+fixed set of emojis (👍 ❤️ 🎉 🚀 👀) on such an item or on a comment of its public thread.
+
+- One vote per visitor and item, one reaction per visitor, target and emoji. The store enforces it with a unique key, so
+  two calls at the same moment still leave one. Voting twice changes nothing, and a vote can be withdrawn.
+- The number of votes is counted from the votes of visitors. It is never stored on the item and nobody can edit it.
+- A visitor blocked from the portal has no session: their votes and reactions cannot be added, and a blocked visitor
+  loses nothing else than the right to add.
+- Each visitor can add or remove 60 votes and reactions an hour.
+- The team sees the count of an item in its panel. `GET /api/v1/settings/portal/votes` returns the count of every
+  voted item, for the owner.
+
+| Route | What it does |
+| --- | --- |
+| `PUT` and `DELETE /api/public/v1/items/{id}/vote` | Vote, or withdraw the vote. Returns `votes` and `voted`. |
+| `GET /api/public/v1/items/{id}/reactions` | The allowed emojis and the counts on the item and on its thread. |
+| `POST /api/public/v1/items/{id}/reactions` | `{target, emoji, active}`: add or remove a reaction. |
 
 ## Use your own domain
 

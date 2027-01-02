@@ -693,6 +693,33 @@ export interface PublicItem {
   fields: { id: string; name: string; type: string; value: string }[]
   createdAt: string
   updatedAt: string
+  /** Counted from the votes of visitors; nobody can set it. */
+  votes: number
+  voted: boolean
+}
+
+/** The votes of one item after a vote or its withdrawal. */
+export interface PortalVoteState {
+  votes: number
+  voted: boolean
+}
+
+/** One emoji on an item or on a comment of its thread. */
+export interface PortalReaction {
+  targetId: string
+  emoji: string
+  count: number
+  mine: boolean
+}
+
+export interface PortalReactions {
+  allowed: string[]
+  reactions: PortalReaction[]
+}
+
+/** Vote totals of every voted item, by item id. Read-only. */
+export interface PortalVoteTotals {
+  votes: Record<string, number>
 }
 
 /** Who the portal shows for the current browser: only a GitHub login and avatar. */
