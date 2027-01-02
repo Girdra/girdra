@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowDown, ArrowUp, Check, Clock3, ExternalLink, Settings2 } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Check, Clock3, ExternalLink, Settings2 } from '@/components/icons'
 
 import Card from '@/components/ui/Card.vue'
 import {

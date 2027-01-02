@@ -2,7 +2,7 @@
 import SelectField from '@/components/ds/SelectField.vue'
 import { externalUrl, externalHost } from '@/lib/externalUrl'
 import { computed, ref, watch } from 'vue'
-import { ExternalLink, Link2, Plus, Trash2 } from '@lucide/vue'
+import { ExternalLink, Link2, Plus, Trash2 } from '@/components/icons'
 import Button from '@/components/ui/Button.vue'
 import {
   api,

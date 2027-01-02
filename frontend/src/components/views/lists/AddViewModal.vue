@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { FileStack, Search, Trash2 } from '@lucide/vue'
+import { FileStack, Search, Trash2 } from '@/components/icons'
 import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
 import type { SavedView } from '@/lib/api'

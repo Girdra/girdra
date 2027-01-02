@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SelectField from '@/components/ds/SelectField.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { Search, X } from '@lucide/vue'
+import { Search, X } from '@/components/icons'
 import {
   api,
   type GlobalSearchResult,

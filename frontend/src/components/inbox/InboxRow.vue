@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Check, RotateCcw, Trash2 } from '@lucide/vue'
+import { Check, RotateCcw, Trash2 } from '@/components/icons'
 import ItemActionsMenu from '@/components/menu/ItemActionsMenu.vue'
 import ItemContextMenu from '@/components/menu/ItemContextMenu.vue'
 import { eventMeta, notificationMenu, relativeTime, snoozeChoices } from '@/lib/inbox'

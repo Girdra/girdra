@@ -7,7 +7,7 @@ import {
   List,
   TriangleAlert,
   Workflow,
-} from '@lucide/vue'
+} from '@/components/icons'
 import { computed, useId } from 'vue'
 import { RouterLink } from 'vue-router'
 

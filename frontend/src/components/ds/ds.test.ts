@@ -63,9 +63,9 @@ describe('PriorityFlag', () => {
 
   it('takes the tone and the solid flag from the level, not from the label', () => {
     const urgent = mount(PriorityFlag, { props: { label: 'Low', level: 'urgent' } })
-    expect(urgent.get('svg').classes()).toContain('fill-current')
+    expect(urgent.get('svg').attributes('data-weight')).toBe('fill')
     const unknown = mount(PriorityFlag, { props: { label: 'Urgent' } })
-    expect(unknown.get('svg').classes()).not.toContain('fill-current')
+    expect(unknown.get('svg').attributes('data-weight')).toBe('light')
   })
 
   it('keeps an accessible name in compact mode', () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ChevronDown, Link2 } from '@lucide/vue'
+import { ChevronDown, Link2 } from '@/components/icons'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import RelationPicker from '@/components/views/lists/RelationPicker.vue'
 import { fieldDisplay } from '@/lib/customFields'

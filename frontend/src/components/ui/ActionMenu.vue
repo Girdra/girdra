@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { Ellipsis } from '@lucide/vue'
+import { Ellipsis } from '@/components/icons'
 import {
   DropdownMenu,
   DropdownMenuContent,

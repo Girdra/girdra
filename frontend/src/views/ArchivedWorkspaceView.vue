@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { ArchiveRestore } from '@lucide/vue'
+import { ArchiveRestore } from '@/components/icons'
 import Button from '@/components/ui/Button.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'

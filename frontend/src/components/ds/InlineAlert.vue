@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CircleCheck, CircleX, Info, RefreshCw, TriangleAlert, X } from '@lucide/vue'
+import { CircleCheck, CircleX, Info, RefreshCw, TriangleAlert, X } from '@/components/icons'
 import { t } from '@/i18n'
 
 /** `conflict`: version conflict (409), the item was changed elsewhere. */

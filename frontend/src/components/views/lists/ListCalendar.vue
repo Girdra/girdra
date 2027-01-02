@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { ChevronLeft, ChevronRight } from '@/components/icons'
 import CalendarEntry from '@/components/views/lists/CalendarEntry.vue'
 import ItemPullRequestBadges from '@/components/views/lists/ItemPullRequestBadges.vue'
 import Button from '@/components/ui/Button.vue'

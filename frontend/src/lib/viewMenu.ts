@@ -15,7 +15,7 @@ import {
   Star,
   Trash2,
   UserPlus,
-} from '@lucide/vue'
+} from '@/components/icons'
 import type { MenuEntry } from '@/lib/itemMenu'
 import type { ViewTab } from '@/lib/listViews'
 import { t } from '@/i18n'

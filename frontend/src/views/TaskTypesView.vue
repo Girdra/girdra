@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Pencil, Plus } from '@lucide/vue'
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Pencil, Plus } from '@/components/icons'
 import TypeChip from '@/components/ds/TypeChip.vue'
 import WorkspaceScopeSelect from '@/components/views/settings/WorkspaceScopeSelect.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'

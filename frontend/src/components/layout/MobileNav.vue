@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Inbox, List, Plus, Search, UserRound } from '@lucide/vue'
+import { Inbox, List, Plus, Search, UserRound } from '@/components/icons'
 import { useRoute } from 'vue-router'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n'

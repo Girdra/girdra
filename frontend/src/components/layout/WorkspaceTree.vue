@@ -9,7 +9,7 @@ import {
   ListPlus,
   Plus,
   Star,
-} from '@lucide/vue'
+} from '@/components/icons'
 import Collapse from '@/components/ui/Collapse.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import CountBadge from '@/components/ds/CountBadge.vue'
@@ -849,7 +849,7 @@ function onTreeKeydown(event: KeyboardEvent) {
                       >
                         <Star
                           class="size-3.5"
-                          :fill="isFavorite(listPath(list)) ? 'currentColor' : 'none'"
+                          :weight="isFavorite(listPath(list)) ? 'fill' : 'light'"
                         />
                       </button>
                       <ItemActionsMenu
@@ -907,10 +907,7 @@ function onTreeKeydown(event: KeyboardEvent) {
                   "
                   @click="toggleFavorite(listPath(list))"
                 >
-                  <Star
-                    class="size-3.5"
-                    :fill="isFavorite(listPath(list)) ? 'currentColor' : 'none'"
-                  />
+                  <Star class="size-3.5" :weight="isFavorite(listPath(list)) ? 'fill' : 'light'" />
                 </button>
                 <ItemActionsMenu
                   :label="t('tree.listActions', { name: list.name })"

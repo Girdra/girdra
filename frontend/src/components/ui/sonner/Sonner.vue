@@ -7,7 +7,7 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
   XIcon,
-} from '@lucide/vue'
+} from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { Toaster as Sonner } from 'vue-sonner'
 

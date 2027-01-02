@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SelectField from '@/components/ds/SelectField.vue'
 import { computed, ref, watch } from 'vue'
-import { Plus, Trash2 } from '@lucide/vue'
+import { Plus, Trash2 } from '@/components/icons'
 import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
 import ItemChecklists from '@/components/views/lists/ItemChecklists.vue'

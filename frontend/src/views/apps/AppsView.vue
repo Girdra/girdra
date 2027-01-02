@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pin, PinOff } from '@lucide/vue'
+import { Pin, PinOff } from '@/components/icons'
 import { RouterLink } from 'vue-router'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import Button from '@/components/ui/Button.vue'

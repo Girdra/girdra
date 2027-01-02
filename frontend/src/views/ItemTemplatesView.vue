@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Archive, ArchiveRestore, Copy, Pencil, Plus } from '@lucide/vue'
+import { Archive, ArchiveRestore, Copy, Pencil, Plus } from '@/components/icons'
 import WorkspaceScopeSelect from '@/components/views/settings/WorkspaceScopeSelect.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import SkeletonRow from '@/components/ds/SkeletonRow.vue'

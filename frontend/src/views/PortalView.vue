@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowLeft } from '@lucide/vue'
+import { ArrowLeft } from '@/components/icons'
 import FilterChip from '@/components/ds/FilterChip.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import ListRow from '@/components/ds/ListRow.vue'

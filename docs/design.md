@@ -13,6 +13,22 @@ The references are Linear and Macro: near-black surfaces, white text, hairlines,
 - **Dense and calm.** Rows are 40px, controls 28 to 36px, body text 14px. Nothing moves for more than 150ms.
 - **Keyboard first.** Every action has a visible focus and, when frequent, a shortcut shown with `Kbd`.
 - **Never colour alone.** A status has its own shape (`StatusIcon`) and a label.
+- **Light icons.** Icons are thin strokes that sit behind the text. An active state (pinned, favorite, urgent) uses the filled drawing.
+
+## Icons
+
+The icons are [Phosphor](https://phosphoricons.com) (MIT licence), in the `light` weight. Import them from
+`@/components/icons`, never from the package: that file is the only place that decides which drawing each name shows.
+
+```vue
+<Pin class="size-4" aria-hidden="true" />
+<Pin class="size-4" weight="fill" aria-hidden="true" />
+```
+
+- Size them with the `size-*` classes: `size-4` (16px) by default, `size-3.5` in dense rows.
+- Pass `weight="fill"` for an active state. Never use colour alone to show it.
+- The shapes of the statuses are drawn by hand (`StatusIcon`), not taken from the set.
+- To add an icon, export it in `frontend/src/components/icons/index.ts` under a short name.
 
 ## Tokens
 

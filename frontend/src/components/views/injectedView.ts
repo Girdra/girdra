@@ -18,7 +18,7 @@ import {
   Save,
   Search,
   Star,
-} from '@lucide/vue'
+} from '@/components/icons'
 
 export type InjectedViewContext = Record<PropertyKey, any>
 

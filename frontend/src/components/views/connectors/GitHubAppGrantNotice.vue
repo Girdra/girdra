@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { externalUrl } from '@/lib/externalUrl'
 import { computed, onMounted, ref } from 'vue'
-import { ExternalLink, RefreshCw } from '@lucide/vue'
+import { ExternalLink, RefreshCw } from '@/components/icons'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import Button from '@/components/ui/Button.vue'
 import { api } from '@/lib/api'

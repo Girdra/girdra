@@ -14,7 +14,7 @@ import {
   Users,
   Wallet,
   Wrench,
-} from '@lucide/vue'
+} from '@/components/icons'
 import type { TaskType } from '@/lib/api'
 import { fold } from '@/lib/search'
 import { toneOf, type Tone } from '@/lib/tones'

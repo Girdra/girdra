@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { HelpCircle, Link2, Menu, Moon, PanelLeft, Plus, Star, Sun, UserPlus } from '@lucide/vue'
+import {
+  HelpCircle,
+  Link2,
+  Menu,
+  Moon,
+  PanelLeft,
+  Plus,
+  Star,
+  Sun,
+  UserPlus,
+} from '@/components/icons'
 import AvatarStack from '@/components/ds/AvatarStack.vue'
 import Kbd from '@/components/ds/Kbd.vue'
 import Button from '@/components/ui/Button.vue'
@@ -113,7 +123,7 @@ const iconButton =
           :aria-pressed="favorite"
           @click="emit('toggleFavorite')"
         >
-          <Star class="size-4" :fill="favorite ? 'currentColor' : 'none'" aria-hidden="true" />
+          <Star class="size-4" :weight="favorite ? 'fill' : 'light'" aria-hidden="true" />
         </button>
         <AvatarStack :people="people" class="hidden sm:inline-flex" />
         <Popover :label="t('common.share')" trigger-class="hidden sm:inline-flex" align="start">

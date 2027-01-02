@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Pause, Pencil, Play, Repeat, Trash2 } from '@lucide/vue'
+import { Pause, Pencil, Play, Repeat, Trash2 } from '@/components/icons'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import RecurrenceDialog from '@/components/views/lists/RecurrenceDialog.vue'
 import Button from '@/components/ui/Button.vue'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Plus, Trash2 } from '@lucide/vue'
+import { Plus, Trash2 } from '@/components/icons'
 import SelectField from '@/components/ds/SelectField.vue'
 import Button from '@/components/ui/Button.vue'
 import type { OrganizationField } from '@/lib/api'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Flag } from '@lucide/vue'
+import { Flag } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import type { PriorityLevel } from '@/lib/priority'
 import { TEXT_TONE, type Tone } from '@/lib/tones'
@@ -27,7 +27,8 @@ const tone = computed(() => (props.level ? LEVEL_TONE[props.level] : 'slate'))
     :class="cn('ds-caption inline-flex max-w-32 min-w-0 items-center gap-1', TEXT_TONE[tone])"
   >
     <Flag
-      :class="cn('size-3.5 shrink-0', level === 'urgent' && 'fill-current')"
+      class="size-3.5 shrink-0"
+      :weight="level === 'urgent' ? 'fill' : 'light'"
       aria-hidden="true"
     />
     <span :class="compact ? 'sr-only' : 'min-w-0 truncate'">{{

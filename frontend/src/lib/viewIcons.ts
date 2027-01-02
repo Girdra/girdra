@@ -13,7 +13,7 @@ import {
   Target,
   Wallet,
   Zap,
-} from '@lucide/vue'
+} from '@/components/icons'
 import type { ViewKind } from '@/lib/listViews'
 import { t } from '@/i18n'
 

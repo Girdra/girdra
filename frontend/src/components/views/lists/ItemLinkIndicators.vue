@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
-import { Link2 } from '@lucide/vue'
+import { Link2 } from '@/components/icons'
 import type { OrganizationItem } from '@/lib/api'
 import { LIST_CONTEXT_KEY } from '@/composables/useListContext'
 import { itemTitle } from '@/lib/listViews'

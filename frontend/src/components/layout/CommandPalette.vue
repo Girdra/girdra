@@ -14,7 +14,7 @@ import {
   ListboxItem,
   ListboxRoot,
 } from 'reka-ui'
-import { ArrowRight, CircleDot, Command, List, Search, Zap } from '@lucide/vue'
+import { ArrowRight, CircleDot, Command, List, Search, Zap } from '@/components/icons'
 import Kbd from '@/components/ds/Kbd.vue'
 import type { PaletteItem } from '@/lib/palette'
 import { matches } from '@/lib/search'

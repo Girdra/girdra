@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { externalUrl } from '@/lib/externalUrl'
-import { ExternalLink, GitPullRequest } from '@lucide/vue'
+import { ExternalLink, GitPullRequest } from '@/components/icons'
 import type { ItemPullRequest } from '@/lib/api'
 import { t } from '@/i18n'
 

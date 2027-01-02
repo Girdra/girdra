@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ContextMenuRadioItemEmits, ContextMenuRadioItemProps } from 'reka-ui'
 import type { HTMLAttributes } from 'vue'
-import { Circle } from '@lucide/vue'
+import { Circle } from '@/components/icons'
 import { reactiveOmit } from '@vueuse/core'
 import { cn } from '@/lib/utils'
 import { ContextMenuItemIndicator, ContextMenuRadioItem, useForwardPropsEmits } from 'reka-ui'
@@ -28,7 +28,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     <span class="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
       <ContextMenuItemIndicator>
         <slot name="indicator-icon">
-          <Circle class="size-2 fill-current" />
+          <Circle class="size-2" weight="fill" />
         </slot>
       </ContextMenuItemIndicator>
     </span>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ListChecks } from '@lucide/vue'
+import { ListChecks } from '@/components/icons'
 import type { OrganizationItem } from '@/lib/api'
 import { itemChecklistProgress } from '@/lib/checklists'
 import { t } from '@/i18n'

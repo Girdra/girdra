@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { Tag } from '@lucide/vue'
+import { Tag } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { SOFT_TONE, type Tone } from '@/lib/tones'
 

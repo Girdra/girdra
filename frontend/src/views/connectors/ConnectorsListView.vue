@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, GitPullRequest, Plug } from '@lucide/vue'
+import { ChevronRight, GitPullRequest, Plug } from '@/components/icons'
 import { computed, onMounted, ref, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 

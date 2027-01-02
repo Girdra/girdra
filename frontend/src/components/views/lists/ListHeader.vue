@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pencil, Settings2 } from '@lucide/vue'
+import { Pencil, Settings2 } from '@/components/icons'
 import GitHubActionsPanel from '@/components/views/lists/GitHubActionsPanel.vue'
 import ViewControlBar from '@/components/views/lists/ViewControlBar.vue'
 import ViewsBar from '@/components/views/lists/ViewsBar.vue'

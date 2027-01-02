@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Check, Copy } from '@lucide/vue'
+import { Check, Copy } from '@/components/icons'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import Button from '@/components/ui/Button.vue'
 import { dateTime } from '@/lib/utils'

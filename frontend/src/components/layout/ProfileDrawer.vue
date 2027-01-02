@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue'
-import { KeyRound, LogOut, Settings, Users } from '@lucide/vue'
+import { KeyRound, LogOut, Settings, Users } from '@/components/icons'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import LanguageField from '@/components/layout/LanguageField.vue'
 import Button from '@/components/ui/Button.vue'

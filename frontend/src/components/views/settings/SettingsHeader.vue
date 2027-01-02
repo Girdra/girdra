@@ -1,6 +1,6 @@
 <script lang="ts">
 import { defineComponent } from 'vue'
-import { RefreshCw } from '@lucide/vue'
+import { RefreshCw } from '@/components/icons'
 import Button from '@/components/ui/Button.vue'
 import { useInjectedViewContext } from '@/components/views/injectedView'
 import { settingsViewKey } from '@/components/views/viewContexts'

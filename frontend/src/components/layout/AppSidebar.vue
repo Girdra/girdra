@@ -14,7 +14,7 @@ import {
   Plus,
   Search,
   Sun,
-} from '@lucide/vue'
+} from '@/components/icons'
 import CountBadge from '@/components/ds/CountBadge.vue'
 import Kbd from '@/components/ds/Kbd.vue'
 import { useAppPins } from '@/composables/useAppPins'

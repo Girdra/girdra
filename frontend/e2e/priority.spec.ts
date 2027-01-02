@@ -55,5 +55,5 @@ for (const options of [
       .toBe(true)
     await expect(panel.getByText(options[0]!, { exact: true }).first()).toBeVisible()
     // The filled flag follows the rank of the option, whatever its label.
-    await expect(panel.locator('svg.fill-current.lucide-flag').first()).toBeVisible()
+    await expect(panel.locator('svg[data-weight="fill"]').first()).toBeVisible()
   })

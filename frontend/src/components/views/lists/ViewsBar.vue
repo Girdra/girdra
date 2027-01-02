@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { Lock, Pin, Plus, Star } from '@lucide/vue'
+import { Lock, Pin, Plus, Star } from '@/components/icons'
 import ItemActionsMenu from '@/components/menu/ItemActionsMenu.vue'
 import ItemContextMenu from '@/components/menu/ItemContextMenu.vue'
 import Button from '@/components/ui/Button.vue'

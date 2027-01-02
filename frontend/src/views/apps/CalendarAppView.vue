@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Check, Copy, Pin, PinOff, RefreshCw, ShieldOff } from '@lucide/vue'
+import { Check, Copy, Pin, PinOff, RefreshCw, ShieldOff } from '@/components/icons'
 import { RouterLink } from 'vue-router'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import SelectField from '@/components/ds/SelectField.vue'

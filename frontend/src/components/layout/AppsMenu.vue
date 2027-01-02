@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LayoutGrid, Pin, PinOff } from '@lucide/vue'
+import { LayoutGrid, Pin, PinOff } from '@/components/icons'
 import Popover from '@/components/ui/Popover.vue'
 import { useAppPins } from '@/composables/useAppPins'
 import { APPS } from '@/lib/apps'
