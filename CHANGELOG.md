@@ -22,6 +22,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Added
 
+- Browsers can install Girdra as an app with its own icon: the web manifest declares the 192 and 512 pixel icons (and a maskable one), an identifier, a scope and a shortcut to the inbox. The tab icon is the Girdra mark too.
 - Swarm: `swarm/portal.yaml` routes the domain of the public portal (`GIRDRA_PORTAL_DOMAIN`) through Traefik, with its own certificate, with no change to Traefik itself.
 - Visitors can sign in to the public portal with GitHub. They are not members of the household: the portal keeps their GitHub number, login and avatar, and the owner can block one from the settings. Set `PORTAL_GITHUB_CLIENT_ID` and `PORTAL_GITHUB_CLIENT_SECRET` to turn it on.
 - The GitHub App of the connector can be created under an organization, by giving its login.
