@@ -366,3 +366,79 @@ func TestSavePublicationKeepsTheItemPrefixes(t *testing.T) {
 		t.Errorf("the answer %s lacks the prefixes", body)
 	}
 }
+
+type portalViews struct{}
+
+func (portalViews) GetView(_ context.Context, _, id string) (productivity.SavedView, error) {
+	views := map[string]productivity.SavedView{
+		"shared": {ID: "shared", Name: "Features", Configuration: &productivity.ViewConfiguration{
+			Kind:    productivity.ViewBoard,
+			ListIDs: []string{"pub"},
+			Filters: []productivity.ViewFilter{
+				{Field: "title", Operator: "contains", Values: []string{"FILTER-SECRET"}},
+			},
+			Columns: []productivity.ViewColumn{{Field: "title"}, {Field: "assignees"}},
+		}},
+		"private": {ID: "private", Name: "Mine", Configuration: &productivity.ViewConfiguration{
+			Kind: productivity.ViewList, ListIDs: []string{"pub"},
+		}},
+	}
+	if view, ok := views[id]; ok {
+		return view, nil
+	}
+
+	return productivity.SavedView{}, domain.ErrNotFound
+}
+
+func TestPublicPortalSharesOnlyTheViewsTheOwnerChose(t *testing.T) {
+	repo := &portalRepository{values: []portal.Publication{
+		{Kind: portal.KindSpace, ID: "s1", Published: true, ViewIDs: []string{"shared"}},
+	}}
+	service := portal.NewService(repo, &portalHosts{}, portalCatalog{})
+	service.EnableViews(portalViews{})
+
+	server := testRouterWithRuntime(
+		t,
+		&memoryPurchases{},
+		config.Config{Environment: "development"},
+		settings.State{Settings: settings.RuntimeSettings{
+			AuthDisabled: true, SessionSecret: "a secret long enough for secure session cookies",
+			Version: 1, UpdatedAt: fixedClock{}.Now(),
+		}},
+		func(h *Handler) { ConfigurePortal(h, service) },
+	)
+	defer server.Close()
+
+	get := func(path string) (int, string) {
+		response, err := http.Get(server.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = response.Body.Close() }()
+
+		body, _ := io.ReadAll(response.Body)
+
+		return response.StatusCode, string(body)
+	}
+
+	status, body := get("/api/public/v1/lists")
+	if status != http.StatusOK || !strings.Contains(body, `"name":"Features"`) || strings.Contains(body, "Mine") ||
+		strings.Contains(body, "FILTER-SECRET") || strings.Contains(body, "assignees") {
+		t.Fatalf("lists = %d %s: only the shared view, without its filters or unpublished columns", status, body)
+	}
+
+	if status, body = get("/api/public/v1/lists/pub/items?view=shared"); status != http.StatusOK ||
+		strings.Contains(body, "Dark mode") || !strings.Contains(body, `"total":0`) {
+		t.Fatalf("shared view = %d %s, want the filter applied on the server", status, body)
+	}
+
+	for _, path := range []string{
+		"/api/public/v1/lists/pub/items?view=private",
+		"/api/public/v1/lists/pub/items?view=unknown",
+		"/api/public/v1/lists/private/items?view=shared",
+	} {
+		if status, body = get(path); status != http.StatusNotFound || strings.Contains(body, "PRIVATE-TITLE") {
+			t.Fatalf("%s = %d %s, want a neutral 404", path, status, body)
+		}
+	}
+}

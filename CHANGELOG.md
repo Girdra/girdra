@@ -8,12 +8,14 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Added
 
+- The public portal can share saved views of a list, as tabs beside the plain list: a list, a read-only board with the colors of the statuses, or a table with the columns of the view. The publication setting chooses the shared views (none by default). The filters and sorts of a view run on the server, on the published items only; a view that uses anything the portal does not publish is refused.
 - The request form of the public portal can show a Cloudflare Turnstile challenge, when `PORTAL_TURNSTILE_SITE_KEY` and `PORTAL_TURNSTILE_SECRET_KEY` are set. The server verifies the answer, and only the page of the portal may load the script of Cloudflare.
 - The public portal opens on the active statuses of a list, with an **Active** filter beside **All**; views can sort and filter by the votes of the portal (read-only), and the status for moderation cannot be renamed while the list accepts requests.
 - A publication setting of the portal also chooses the item prefixes to show, and its types and prefixes are picked from searchable lists in a side panel instead of typed.
 
 ### Changed
 
+- The public portal uses the whole width of the window, in the style of the rest of the app.
 - The buttons of the view toolbar show only their icon, with the name as tooltip, to free space.
 - The icons are lighter and sharper: the interface uses the Phosphor icon set (light weight, filled for active states) instead of Lucide.
 - The public portal hides the closed statuses (archived, won't do) unless the publication setting ticks **Show the closed statuses**, and it loads long lists page by page. The items route of the public API answers `items`, `total` and `nextCursor`.

@@ -5,6 +5,8 @@ import FilterChip from '@/components/ds/FilterChip.vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import ListRow from '@/components/ds/ListRow.vue'
 import PageHeader from '@/components/ds/PageHeader.vue'
+import PortalBoard from '@/components/views/PortalBoard.vue'
+import PortalTable from '@/components/views/PortalTable.vue'
 import StatusIcon from '@/components/ds/StatusIcon.vue'
 import StatusPill from '@/components/ds/StatusPill.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -34,6 +36,7 @@ const nextCursor = ref('')
 const loadingMore = ref(false)
 const selectedList = ref('')
 const selectedStatus = ref('')
+const selectedView = ref('')
 const opened = ref<PublicItem | null>(null)
 const loading = ref(true)
 const error = ref('')
@@ -63,11 +66,16 @@ const rulesUrl = computed(() => {
   const value = current.value?.rulesUrl ?? ''
   return value.startsWith('https://') ? value : ''
 })
+/** A shared view the owner chose; without one, the plain list is shown. */
+const currentView = computed(() => current.value?.views.find((v) => v.id === selectedView.value))
+const layout = computed(() => currentView.value?.kind ?? 'list')
 const kindOf = (name: string) => statusKind(current.value?.statuses ?? [], name)
 
 function fetchPage(cursor: string) {
   const list = selectedList.value
   const status = selectedStatus.value
+  const view = currentView.value?.id
+  if (view) return api.publicItems(list, status, cursor, sortByVotes.value ? 'votes' : '', view)
   if (sortByVotes.value) return api.publicItems(list, status, cursor, 'votes')
   return cursor ? api.publicItems(list, status, cursor) : api.publicItems(list, status)
 }
@@ -161,19 +169,38 @@ const defaultStatus = () => (hasActiveFilter.value ? ACTIVE : '')
 /** What the address and the browser keep: an explicit « all » differs from no choice. */
 const storedStatus = (status: string) => status || (hasActiveFilter.value ? 'all' : '')
 
-async function chooseList(id: string, status = '') {
+async function chooseList(id: string, status = '', view = '') {
   selectedList.value = id
+  selectedView.value = current.value?.views.some((entry) => entry.id === view) ? view : ''
   const known =
     current.value?.statuses.some((s) => s.id === status) ||
     (status === ACTIVE && hasActiveFilter.value)
   selectedStatus.value = status === 'all' ? '' : known ? status : defaultStatus()
-  writePortalFilter({ list: selectedList.value, status: storedStatus(selectedStatus.value) })
+  writePortalFilter({
+    list: selectedList.value,
+    status: storedStatus(selectedStatus.value),
+    view: selectedView.value,
+  })
+  await loadItems()
+}
+
+async function chooseView(id: string) {
+  selectedView.value = id
+  writePortalFilter({
+    list: selectedList.value,
+    status: storedStatus(selectedStatus.value),
+    view: id,
+  })
   await loadItems()
 }
 
 async function chooseStatus(id: string) {
   selectedStatus.value = id
-  writePortalFilter({ list: selectedList.value, status: storedStatus(id) })
+  writePortalFilter({
+    list: selectedList.value,
+    status: storedStatus(id),
+    view: selectedView.value,
+  })
   await loadItems()
 }
 
@@ -376,7 +403,8 @@ onMounted(async () => {
     const remembered = readPortalFilter(window.location.search)
     const match = lists.value.find((value) => value.id === remembered.list)
     const list = match ?? lists.value[0]
-    if (list) await chooseList(list.id, match ? remembered.status : '')
+    if (list)
+      await chooseList(list.id, match ? remembered.status : '', match ? remembered.view : '')
   } catch {
     error.value = t('portal.loadFailed')
   } finally {
@@ -386,7 +414,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="mx-auto grid w-full max-w-4xl gap-5 p-4 sm:p-8" data-testid="portal">
+  <main class="grid w-full gap-5 p-4 sm:px-6 sm:py-8 lg:px-10" data-testid="portal">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <PageHeader display :title="t('portal.title')" :description="current?.description" />
       <p v-if="rulesUrl" class="ds-body-sm" data-testid="portal-rules">
@@ -447,6 +475,25 @@ onMounted(async () => {
           {{ list.name }}
         </button>
       </nav>
+      <nav
+        v-if="current?.views.length"
+        class="flex flex-wrap gap-1.5"
+        :aria-label="t('portal.views')"
+        data-testid="portal-views"
+      >
+        <FilterChip :pressed="!currentView" data-testid="portal-view-list" @click="chooseView('')">
+          {{ t('portal.view.list') }}
+        </FilterChip>
+        <FilterChip
+          v-for="view in current.views"
+          :key="view.id"
+          :pressed="view.id === selectedView"
+          :data-testid="`portal-view-${view.id}`"
+          @click="chooseView(view.id)"
+        >
+          {{ view.name }}
+        </FilterChip>
+      </nav>
       <div
         v-if="current"
         class="flex flex-wrap gap-1.5"
@@ -491,7 +538,7 @@ onMounted(async () => {
 
       <section
         v-if="current?.acceptsRequests && !opened"
-        class="grid gap-3 rounded-lg border p-4"
+        class="grid max-w-3xl gap-3 rounded-lg border p-4"
         data-testid="portal-requests"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -594,7 +641,11 @@ onMounted(async () => {
         </ul>
       </section>
 
-      <article v-if="opened" class="grid gap-4 rounded-lg border p-5" data-testid="portal-item">
+      <article
+        v-if="opened"
+        class="grid max-w-4xl gap-4 rounded-lg border p-5"
+        data-testid="portal-item"
+      >
         <button
           type="button"
           class="ds-body-sm flex items-center gap-1 justify-self-start text-fg-secondary hover:text-foreground"
@@ -798,6 +849,20 @@ onMounted(async () => {
           </a>
         </section>
       </article>
+      <PortalBoard
+        v-else-if="items.length && current && layout === 'board'"
+        :list="current"
+        :items="items"
+        :view="currentView"
+        @open="openItem"
+      />
+      <PortalTable
+        v-else-if="items.length && current && layout === 'table'"
+        :list="current"
+        :items="items"
+        :view="currentView"
+        @open="openItem"
+      />
       <ul v-else-if="items.length" class="overflow-hidden rounded-lg border">
         <ListRow v-for="item in items" :key="item.id" @click="openItem(item)">
           <template #leading>

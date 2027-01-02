@@ -7,6 +7,8 @@
 export interface PortalFilter {
   list: string
   status: string
+  /** The shared view of the list, or empty for the plain list. */
+  view?: string
 }
 
 const STORAGE_KEY = 'girdra-portal-filter'
@@ -17,9 +19,10 @@ function fromStorage(): PortalFilter {
     return {
       list: typeof value.list === 'string' ? value.list : '',
       status: typeof value.status === 'string' ? value.status : '',
+      view: typeof value.view === 'string' ? value.view : '',
     }
   } catch {
-    return { list: '', status: '' }
+    return { list: '', status: '', view: '' }
   }
 }
 
@@ -27,7 +30,7 @@ function fromStorage(): PortalFilter {
 export function readPortalFilter(search: string): PortalFilter {
   const params = new URLSearchParams(search)
   const list = params.get('list')
-  if (list) return { list, status: params.get('status') ?? '' }
+  if (list) return { list, status: params.get('status') ?? '', view: params.get('view') ?? '' }
   return fromStorage()
 }
 
@@ -41,8 +44,10 @@ export function writePortalFilter(filter: PortalFilter): void {
   const params = new URLSearchParams(window.location.search)
   params.delete('list')
   params.delete('status')
+  params.delete('view')
   if (filter.list) params.set('list', filter.list)
   if (filter.status) params.set('status', filter.status)
+  if (filter.view) params.set('view', filter.view)
   const query = params.toString()
   window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : ''))
 }

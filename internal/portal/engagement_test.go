@@ -171,7 +171,7 @@ func TestTheVoteCountIsComputedAndSortsThePublicList(t *testing.T) {
 		}
 	}
 
-	page, err := service.ItemsPageSorted(ctx, "owner", "l1", "", true, 0, "")
+	page, err := service.ItemsPageSorted(ctx, "owner", "l1", "", "", true, 0, "")
 	if err != nil || page.Items[0].ID != last || page.Items[0].Votes != 2 {
 		t.Fatalf("first = %+v, %v: the most voted item comes first", page.Items[0], err)
 	}

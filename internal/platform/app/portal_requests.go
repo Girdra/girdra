@@ -39,12 +39,14 @@ func ConfigurePortalRequests(
 	requests portal.RequestRepository,
 	engagement portal.EngagementStore,
 	organization *productivity.OrganizationService,
+	views *productivity.Service,
 	inbox *notification.Service,
 	cfg config.Config,
 ) {
 	service.EnableRequests(requests, organization, portalRequestNotifier{inbox: inbox, catalog: organization})
 	service.EnableComments(organization)
 	service.EnableEngagement(engagement)
+	service.EnableViews(views)
 
 	if cfg.PortalTurnstileSiteKey != "" && cfg.PortalTurnstileSecretKey != "" {
 		service.EnableCaptcha(turnstile.New(cfg.PortalTurnstileSecretKey))

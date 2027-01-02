@@ -68,7 +68,10 @@ type Publication struct {
 	AcceptComments bool
 	// RulesURL is the address of the code of conduct and of the moderation rules
 	// that the portal links to. It is a plain https address, or empty.
-	RulesURL  string
+	RulesURL string
+	// ViewIDs are the saved views of the lists that the portal offers as tabs
+	// (list, board, table). None by default.
+	ViewIDs   []string
 	UpdatedAt time.Time
 }
 
@@ -110,6 +113,7 @@ type Service struct {
 	captcha    Captcha
 	requests   RequestRepository
 	intake     Intake
+	views      ViewSource
 	notifier   RequestNotifier
 	addresses  *addressLimiter
 }
@@ -141,6 +145,8 @@ type PublicList struct {
 	// AcceptsComments tells the portal to offer the comment form.
 	AcceptsComments bool
 	RulesURL        string
+	// Views are the saved views that the owner shares on the list.
+	Views []PublicView
 }
 
 // PublicField is the value of a published custom field.
@@ -228,6 +234,7 @@ func (s *Service) Save(ctx context.Context, owner string, value Publication) (Pu
 	}
 
 	value.FieldIDs = cleanSet(value.FieldIDs)
+	value.ViewIDs = cleanSet(value.ViewIDs)
 
 	if len(value.StatusIDs) > maxSelection || len(value.ItemTypes) > maxSelection ||
 		len(value.ItemPrefixes) > maxSelection || len(value.FieldIDs) > maxSelection {
@@ -236,6 +243,10 @@ func (s *Service) Save(ctx context.Context, owner string, value Publication) (Pu
 
 	if slices.Contains(value.StatusIDs, PendingStatusID) {
 		return Publication{}, message.PortalPendingNotPublishable.As(domain.ErrInvalid)
+	}
+
+	if err = s.validateSharedViews(ctx, owner, value); err != nil {
+		return Publication{}, err
 	}
 
 	current, err := s.repo.ListPublications(ctx, owner)
@@ -375,13 +386,18 @@ func (s *Service) Lists(ctx context.Context, owner string) ([]PublicList, error)
 			continue
 		}
 
-		out = append(out, projectList(list, setting))
+		out = append(out, s.projectList(ctx, owner, list, setting))
 	}
 
 	return out, nil
 }
 
-func projectList(list productivity.OrganizationList, setting Publication) PublicList {
+func (s *Service) projectList(
+	ctx context.Context,
+	owner string,
+	list productivity.OrganizationList,
+	setting Publication,
+) PublicList {
 	result := PublicList{
 		ID:              list.ID,
 		Name:            list.Name,
@@ -393,6 +409,7 @@ func projectList(list productivity.OrganizationList, setting Publication) Public
 		AcceptsRequests: setting.AcceptRequests,
 		AcceptsComments: setting.AcceptComments,
 		RulesURL:        setting.RulesURL,
+		Views:           s.projectViews(ctx, owner, list, setting),
 	}
 
 	for _, status := range list.EffectiveStatuses() {
@@ -441,30 +458,54 @@ const ActiveStatuses = "@active"
 
 // Items returns the published items of a published list, optionally of one status.
 func (s *Service) Items(ctx context.Context, owner, listID, statusID string) ([]PublicItem, error) {
+	items, _, err := s.viewItems(ctx, owner, listID, statusID, "")
+
+	return items, err
+}
+
+// viewItems is Items, narrowed by a shared view when viewID is set. It also
+// returns the view, so that the caller can sort by it.
+func (s *Service) viewItems(
+	ctx context.Context,
+	owner, listID, statusID, viewID string,
+) ([]PublicItem, *productivity.SavedView, error) {
 	list, setting, err := s.published(ctx, owner, listID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+
+	var view *productivity.SavedView
+
+	if viewID != "" {
+		shared, viewErr := s.sharedView(ctx, owner, list, setting, viewID)
+		if viewErr != nil {
+			return nil, nil, viewErr
+		}
+
+		view = &shared
 	}
 
 	archived := false
 
 	items, err := s.catalog.ListItems(ctx, owner, list.ID, productivity.OrganizationFilter{Archived: &archived})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	fields, err := s.publishedFields(ctx, owner, list.ID, setting)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+
+	items = slices.DeleteFunc(items, func(item productivity.Item) bool { return !setting.itemVisible(list, item) })
+
+	if view != nil {
+		items = s.applyView(list, *view, items)
 	}
 
 	out := make([]PublicItem, 0, len(items))
 
 	for _, item := range items {
-		if !setting.itemVisible(list, item) {
-			continue
-		}
-
 		projected := projectItem(list, setting, item, fields)
 		if statusID == ActiveStatuses && projected.Status.Group != string(productivity.StatusActive) {
 			continue
@@ -477,7 +518,7 @@ func (s *Service) Items(ctx context.Context, owner, listID, statusID string) ([]
 		out = append(out, projected)
 	}
 
-	return out, nil
+	return out, view, nil
 }
 
 // Page sizes of the public list of items.
@@ -501,25 +542,35 @@ func (s *Service) ItemsPage(
 	limit int,
 	cursor string,
 ) (ItemPage, error) {
-	return s.ItemsPageSorted(ctx, owner, listID, statusID, false, limit, cursor)
+	return s.ItemsPageSorted(ctx, owner, listID, statusID, "", false, limit, cursor)
 }
 
 // ItemsPageSorted is ItemsPage, with the computed votes on every item and,
-// when byVotes is set, the most voted items first.
+// when byVotes is set, the most voted items first. A view id narrows and sorts
+// the items by a view that the owner shares, or answers not found.
 func (s *Service) ItemsPageSorted(
 	ctx context.Context,
-	owner, listID, statusID string,
+	owner, listID, statusID, viewID string,
 	byVotes bool,
 	limit int,
 	cursor string,
 ) (ItemPage, error) {
-	all, err := s.Items(ctx, owner, listID, statusID)
+	all, view, err := s.viewItems(ctx, owner, listID, statusID, viewID)
 	if err != nil {
 		return ItemPage{}, err
 	}
 
 	if all, err = s.annotate(ctx, owner, all); err != nil {
 		return ItemPage{}, err
+	}
+
+	if view != nil {
+		list, _, listErr := s.published(ctx, owner, listID)
+		if listErr != nil {
+			return ItemPage{}, listErr
+		}
+
+		sortItems(list, all, view.Configuration.Sorts)
 	}
 
 	if byVotes {

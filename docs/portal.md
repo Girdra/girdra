@@ -38,13 +38,26 @@ nothing about what exists.
 | Route | Returns |
 | --- | --- |
 | `GET /api/public/v1/lists` | The published lists, with their visible statuses. |
-| `GET /api/public/v1/lists/{id}/items?status={statusId}&limit={n}&cursor={c}&sort=votes` | A page of the published items of a published list: `items`, `total` and, when more follow, `nextCursor` to send back as `cursor`. A page has 50 items by default and 100 at most. Each item carries its computed `votes` and, for a signed-in visitor, `voted`; `sort=votes` puts the most voted first. |
+| `GET /api/public/v1/lists/{id}/items?status={statusId}&limit={n}&cursor={c}&sort=votes&view={viewId}` | A page of the published items of a published list: `items`, `total` and, when more follow, `nextCursor` to send back as `cursor`. A page has 50 items by default and 100 at most. Each item carries its computed `votes` and, for a signed-in visitor, `voted`; `sort=votes` puts the most voted first; `view` narrows and sorts by a [shared view](#shared-views). |
 | `GET /api/public/v1/items/{id}` | One published item. |
 
 The items only carry their number, type, title, status, published fields and dates, and the description when the setting
 shows it. No internal comment, assignee, link or other field is part of the answer.
 
 The settings are managed by the owner with `GET`, `PUT` and `DELETE /api/v1/settings/portal/publications`.
+
+## Shared views
+
+A publication setting can share saved views of its lists. The portal shows them as tabs beside the plain list, and a visitor picks how to read the published items: a list, a read-only **board** (one column per published status, with its color) or a **table** (the columns of the view). None is shared by default.
+
+- Pick the views in the side panel of the setting. Only list, board and table views of one list can be shared.
+- The filters, the sorts and the columns of a view are evaluated **on the server, on the published projection only**. A visitor never gets the filters of the view, and never sees an item, a field or a status that the setting hides.
+- A view can filter on the status, the type, the title and the published custom fields, and sort on those, on the identifier and on the votes. A view that filters or sorts on anything else (assignees, due date, parent, or a field that is not published) is refused when you save the setting, with the error `portal_view_unsupported`.
+- A view is checked again on every read. If you change it after sharing so that it no longer qualifies, it disappears from the portal and answers not found, instead of widening what it shows.
+- The rules of the portal still apply: the pending requests stay out, the closed statuses are hidden unless the setting shows them, and long lists load page by page.
+- Read a shared view with `GET /api/public/v1/lists/{id}/items?view={viewId}`. The lists route lists the shared views (`id`, `name`, `kind`, `showEmptyColumns` and the published `columns`). A view that is unknown or not shared answers `404`.
+
+The portal fills the width of the window; the request form and an open item keep a readable line length. It uses the same design system as the app, in the light and dark themes.
 
 ## Requests
 

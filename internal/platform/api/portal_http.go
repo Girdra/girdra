@@ -33,6 +33,7 @@ type publicationSettings struct {
 	AcceptRequests  bool     `json:"acceptRequests"                                                                               required:"false"`
 	AcceptComments  bool     `json:"acceptComments"                                                                               required:"false"`
 	RulesURL        string   `json:"rulesUrl"                                        maxLength:"500"                              required:"false"`
+	ViewIDs         []string `json:"viewIds"                                                                       maxItems:"20"  required:"false"`
 }
 
 type publicationBody struct {
@@ -48,6 +49,7 @@ type publicationBody struct {
 	AcceptRequests  bool      `json:"acceptRequests"`
 	AcceptComments  bool      `json:"acceptComments"`
 	RulesURL        string    `json:"rulesUrl,omitempty"`
+	ViewIDs         []string  `json:"viewIds"`
 	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
@@ -77,6 +79,7 @@ func publicationResponse(value portal.Publication) publicationBody {
 		AcceptRequests:  value.AcceptRequests,
 		AcceptComments:  value.AcceptComments,
 		RulesURL:        value.RulesURL,
+		ViewIDs:         nonNilStrings(value.ViewIDs),
 		UpdatedAt:       value.UpdatedAt,
 	}
 }
@@ -252,6 +255,7 @@ func (h *Handler) savePublication(ctx context.Context, input *publicationInput) 
 		AcceptRequests:  body.AcceptRequests,
 		AcceptComments:  body.AcceptComments,
 		RulesURL:        body.RulesURL,
+		ViewIDs:         body.ViewIDs,
 	})
 	if err != nil {
 		return nil, problem(err)
@@ -323,6 +327,37 @@ type publicListJSON struct {
 	AcceptsRequests bool               `json:"acceptsRequests"`
 	AcceptsComments bool               `json:"acceptsComments"`
 	RulesURL        string             `json:"rulesUrl,omitempty"`
+	Views           []publicViewJSON   `json:"views"`
+}
+
+type publicViewJSON struct {
+	ID               string             `json:"id"`
+	Name             string             `json:"name"`
+	Kind             string             `json:"kind"`
+	ShowEmptyColumns bool               `json:"showEmptyColumns"`
+	Columns          []publicColumnJSON `json:"columns"`
+}
+
+type publicColumnJSON struct {
+	Field string `json:"field"`
+	Label string `json:"label,omitempty"`
+}
+
+func publicViewsOf(views []portal.PublicView) []publicViewJSON {
+	out := make([]publicViewJSON, 0, len(views))
+
+	for _, view := range views {
+		columns := make([]publicColumnJSON, 0, len(view.Columns))
+		for _, column := range view.Columns {
+			columns = append(columns, publicColumnJSON(column))
+		}
+
+		out = append(out, publicViewJSON{
+			ID: view.ID, Name: view.Name, Kind: view.Kind, ShowEmptyColumns: view.ShowEmptyColumns, Columns: columns,
+		})
+	}
+
+	return out
 }
 
 func publicStatusOf(status portal.PublicStatus) publicStatusJSON {
@@ -477,6 +512,7 @@ func (h *Handler) publicLists(c *gin.Context) {
 			AcceptsRequests: list.AcceptsRequests,
 			AcceptsComments: list.AcceptsComments,
 			RulesURL:        list.RulesURL,
+			Views:           publicViewsOf(list.Views),
 		})
 	}
 
@@ -492,7 +528,8 @@ func (h *Handler) publicItems(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.Query("limit"))
 
 	page, err := h.portal.ItemsPageSorted(
-		c.Request.Context(), owner, c.Param("id"), c.Query("status"), c.Query("sort") == "votes",
+		c.Request.Context(), owner, c.Param("id"), c.Query("status"), c.Query("view"),
+		c.Query("sort") == "votes",
 		limit, c.Query("cursor"),
 	)
 	if err == nil {

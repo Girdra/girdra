@@ -613,6 +613,8 @@ export interface PortalPublication {
   acceptComments: boolean
   /** Plain https address of the code of conduct and moderation rules. */
   rulesUrl?: string
+  /** Saved views of the lists that the portal offers as tabs. */
+  viewIds: string[]
   updatedAt: string
 }
 
@@ -634,6 +636,16 @@ export interface PublicList {
   acceptsRequests: boolean
   acceptsComments: boolean
   rulesUrl?: string
+  /** Views that the owner shares on the list; the filters stay on the server. */
+  views: PublicView[]
+}
+
+export interface PublicView {
+  id: string
+  name: string
+  kind: 'list' | 'table' | 'board'
+  showEmptyColumns: boolean
+  columns: { field: string; label?: string }[]
 }
 
 /** A request as its author sees it on the portal. */

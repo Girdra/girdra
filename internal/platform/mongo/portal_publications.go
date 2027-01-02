@@ -26,6 +26,7 @@ type portalPublicationDTO struct {
 	AcceptRequests  bool      `bson:"accept_requests"`
 	AcceptComments  bool      `bson:"accept_comments"`
 	RulesURL        string    `bson:"rules_url,omitempty"`
+	ViewIDs         []string  `bson:"view_ids,omitempty"`
 	UpdatedAt       time.Time `bson:"updated_at"`
 }
 
@@ -70,6 +71,7 @@ func portalPublicationToDTO(owner string, value portal.Publication) portalPublic
 		AcceptRequests:  value.AcceptRequests,
 		AcceptComments:  value.AcceptComments,
 		RulesURL:        value.RulesURL,
+		ViewIDs:         value.ViewIDs,
 		UpdatedAt:       value.UpdatedAt,
 	}
 }
@@ -90,6 +92,7 @@ func portalPublicationFromDTO(dto portalPublicationDTO) portal.Publication {
 		AcceptRequests:  dto.AcceptRequests,
 		AcceptComments:  dto.AcceptComments,
 		RulesURL:        dto.RulesURL,
+		ViewIDs:         nonNil(dto.ViewIDs),
 		UpdatedAt:       dto.UpdatedAt,
 	}
 }

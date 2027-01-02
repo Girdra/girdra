@@ -1553,9 +1553,9 @@ export const api = {
   portalSignOut: () => request<void>('/public/v1/auth/signout', { method: 'POST' }),
   publicHost: () => request<{ portal: boolean }>('/public/v1/host'),
   publicLists: () => request<PublicList[]>('/public/v1/lists'),
-  publicItems: (listId: string, statusId = '', cursor = '', sort = '') =>
+  publicItems: (listId: string, statusId = '', cursor = '', sort = '', view = '') =>
     request<PublicItemPage>(
-      `/public/v1/lists/${encodeURIComponent(listId)}/items${query({ status: statusId || undefined, cursor: cursor || undefined, sort: sort || undefined })}`,
+      `/public/v1/lists/${encodeURIComponent(listId)}/items${query({ status: statusId || undefined, cursor: cursor || undefined, sort: sort || undefined, view: view || undefined })}`,
     ),
   votePortalItem: (itemId: string, on: boolean) =>
     request<PortalVoteState>(`/public/v1/items/${encodeURIComponent(itemId)}/vote`, {

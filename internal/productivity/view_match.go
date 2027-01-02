@@ -518,3 +518,29 @@ func matchesFieldValues(fieldValue *CustomValue, texts, values []string) bool {
 
 	return slices.ContainsFunc(texts, func(text string) bool { return slices.Contains(values, text) })
 }
+
+// FilterFields lists the fields that the filters of a view look at, so that a
+// caller can refuse a view that reads something it must not reveal.
+func (c ViewConfiguration) FilterFields() []string {
+	fields := []string{}
+
+	var walk func(node viewNode)
+
+	walk = func(node viewNode) {
+		if !node.group {
+			if node.filter.Field != "" && !slices.Contains(fields, node.filter.Field) {
+				fields = append(fields, node.filter.Field)
+			}
+
+			return
+		}
+
+		for _, child := range node.children {
+			walk(child)
+		}
+	}
+
+	walk(viewExpression(c))
+
+	return fields
+}
