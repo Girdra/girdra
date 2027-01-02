@@ -25,7 +25,11 @@ const item = (id: string, title: string, status: string) => ({
 })
 
 describe('PortalView', () => {
-  beforeEach(() => vi.restoreAllMocks())
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+    window.history.replaceState(null, '', '/portal')
+  })
 
   it('says when nothing is published', async () => {
     vi.spyOn(api, 'publicLists').mockResolvedValue([])
@@ -54,6 +58,34 @@ describe('PortalView', () => {
 
     await wrapper.findAll('li button')[0]!.trigger('click')
     expect(wrapper.get('[data-testid="portal-item"]').text()).toContain('Export')
+  })
+
+  it('remembers the status filter after a reload, in the address and in the browser', async () => {
+    vi.spyOn(api, 'publicLists').mockResolvedValue([list])
+    const items = vi.spyOn(api, 'publicItems').mockResolvedValue([])
+    const first = mount(PortalView)
+    await flushPromises()
+    await first
+      .findAll('button')
+      .find((button) => button.text() === 'Shipped')!
+      .trigger('click')
+    await flushPromises()
+    expect(window.location.search).toBe('?list=l1&status=done')
+    first.unmount()
+
+    window.history.replaceState(null, '', '/portal')
+    mount(PortalView)
+    await flushPromises()
+    expect(items).toHaveBeenLastCalledWith('l1', 'done')
+  })
+
+  it('ignores a remembered list that is no longer published', async () => {
+    window.history.replaceState(null, '', '/portal?list=gone&status=done')
+    vi.spyOn(api, 'publicLists').mockResolvedValue([list])
+    const items = vi.spyOn(api, 'publicItems').mockResolvedValue([])
+    mount(PortalView)
+    await flushPromises()
+    expect(items).toHaveBeenLastCalledWith('l1', '')
   })
 
   it('shows an error when the portal cannot be read', async () => {

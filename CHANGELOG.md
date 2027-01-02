@@ -14,6 +14,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 - The buttons of the view toolbar show only their icon, with the name as tooltip, to free space.
 - The icons are lighter and sharper: the interface uses the Phosphor icon set (light weight, filled for active states) instead of Lucide.
+- The public portal remembers the list and the status you chose: they are kept in the address and in your browser.
 - The settings page is split in tabs (General, Security, Notifications, Public portal, System) and opens on the last tab you used.
 - The HTTPS profile of `compose.yaml` runs Traefik: set `COMPOSE_PROFILES=traefik` (with `GIRDRA_DOMAIN`) instead of the former profile, then run `docker compose up -d`. Certificates are obtained again, for the same domain.
 - `compose.yaml` and the Swarm example start the `latest` image: a release no longer needs a change of version in the files, and `scripts/update.sh` follows floating tags.

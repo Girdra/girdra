@@ -11,6 +11,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import { statusKind } from '@/lib/statusKind'
 import { toneOf } from '@/lib/tones'
 import { api } from '@/lib/api'
+import { readPortalFilter, writePortalFilter } from '@/lib/portalFilter'
 import { t } from '@/i18n'
 import type { PortalSession, PublicItem, PublicList } from '@/types/api'
 
@@ -45,14 +46,16 @@ async function loadItems() {
   }
 }
 
-async function chooseList(id: string) {
+async function chooseList(id: string, status = '') {
   selectedList.value = id
-  selectedStatus.value = ''
+  selectedStatus.value = current.value?.statuses.some((s) => s.id === status) ? status : ''
+  writePortalFilter({ list: selectedList.value, status: selectedStatus.value })
   await loadItems()
 }
 
 async function chooseStatus(id: string) {
   selectedStatus.value = id
+  writePortalFilter({ list: selectedList.value, status: id })
   await loadItems()
 }
 
@@ -92,7 +95,11 @@ onMounted(async () => {
     .catch(() => undefined)
   try {
     lists.value = await api.publicLists()
-    if (lists.value[0]) await chooseList(lists.value[0].id)
+    // A list or status that is no longer published is ignored.
+    const remembered = readPortalFilter(window.location.search)
+    const match = lists.value.find((value) => value.id === remembered.list)
+    const list = match ?? lists.value[0]
+    if (list) await chooseList(list.id, match ? remembered.status : '')
   } catch {
     error.value = t('portal.loadFailed')
   } finally {
