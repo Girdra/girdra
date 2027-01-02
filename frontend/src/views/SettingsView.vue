@@ -321,6 +321,7 @@ import SettingsStorage from '@/components/views/settings/SettingsStorage.vue'
 import SettingsWebPush from '@/components/views/settings/SettingsWebPush.vue'
 import SettingsMigrationAlerts from '@/components/views/settings/SettingsMigrationAlerts.vue'
 import PortalPublicationCard from '@/components/views/settings/PortalPublicationCard.vue'
+import PortalRequestsCard from '@/components/views/settings/PortalRequestsCard.vue'
 import PortalVisitorsCard from '@/components/views/settings/PortalVisitorsCard.vue'
 import UpdateCard from '@/components/views/settings/UpdateCard.vue'
 import SampleDataCard from '@/components/views/settings/SampleDataCard.vue'
@@ -459,6 +460,7 @@ provideViewContext(settingsViewKey, {
         class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5"
       >
         <PortalPublicationCard />
+        <PortalRequestsCard />
         <PortalVisitorsCard />
       </div>
       <div

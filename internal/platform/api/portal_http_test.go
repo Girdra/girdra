@@ -78,6 +78,10 @@ func (portalCatalog) ListItems(
 	}, nil
 }
 
+func (portalCatalog) GetItemByPublicID(_ context.Context, _, _ string) (productivity.Item, error) {
+	return productivity.Item{}, domain.ErrNotFound
+}
+
 func (portalCatalog) GetItem(_ context.Context, _, id string) (productivity.Item, error) {
 	items := map[string]productivity.Item{
 		"i1": {ID: "i1", ListID: "pub", Type: "Feature", Title: "Dark mode", Status: "Backlog"},

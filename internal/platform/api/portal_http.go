@@ -30,6 +30,7 @@ type publicationSettings struct {
 	FieldIDs        []string `json:"fieldIds"                                                                      maxItems:"100"`
 	ShowDescription bool     `json:"showDescription"`
 	ShowClosed      bool     `json:"showClosed"                                                                                   required:"false"`
+	AcceptRequests  bool     `json:"acceptRequests"                                                                               required:"false"`
 }
 
 type publicationBody struct {
@@ -42,6 +43,7 @@ type publicationBody struct {
 	FieldIDs        []string  `json:"fieldIds"`
 	ShowDescription bool      `json:"showDescription"`
 	ShowClosed      bool      `json:"showClosed"`
+	AcceptRequests  bool      `json:"acceptRequests"`
 	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
@@ -68,6 +70,7 @@ func publicationResponse(value portal.Publication) publicationBody {
 		),
 		ShowDescription: value.ShowDescription,
 		ShowClosed:      value.ShowClosed,
+		AcceptRequests:  value.AcceptRequests,
 		UpdatedAt:       value.UpdatedAt,
 	}
 }
@@ -92,6 +95,7 @@ func (h *Handler) registerPortal(api huma.API) {
 	reg(api, http.MethodPost, "/api/v1/settings/portal/hosts", "add-portal-host", h.addPortalHost)
 	reg(api, http.MethodDelete, "/api/v1/settings/portal/hosts/{name}", "delete-portal-host", h.deletePortalHost)
 	h.registerPortalVisitorsAdmin(api)
+	h.registerPortalRequestsAdmin(api)
 }
 
 type portalHostBody struct {
@@ -238,6 +242,7 @@ func (h *Handler) savePublication(ctx context.Context, input *publicationInput) 
 		FieldIDs:        body.FieldIDs,
 		ShowDescription: body.ShowDescription,
 		ShowClosed:      body.ShowClosed,
+		AcceptRequests:  body.AcceptRequests,
 	})
 	if err != nil {
 		return nil, problem(err)
@@ -297,13 +302,14 @@ type publicItemPageJSON struct {
 }
 
 type publicListJSON struct {
-	ID          string             `json:"id"`
-	Name        string             `json:"name"`
-	Description string             `json:"description,omitempty"`
-	Icon        string             `json:"icon,omitempty"`
-	Color       string             `json:"color,omitempty"`
-	Statuses    []publicStatusJSON `json:"statuses"`
-	Types       []string           `json:"types"`
+	ID              string             `json:"id"`
+	Name            string             `json:"name"`
+	Description     string             `json:"description,omitempty"`
+	Icon            string             `json:"icon,omitempty"`
+	Color           string             `json:"color,omitempty"`
+	Statuses        []publicStatusJSON `json:"statuses"`
+	Types           []string           `json:"types"`
+	AcceptsRequests bool               `json:"acceptsRequests"`
 }
 
 func publicStatusOf(status portal.PublicStatus) publicStatusJSON {
@@ -336,6 +342,7 @@ func (h *Handler) registerPortalPublic(r *gin.Engine) {
 	group.GET("/host", h.publicHost)
 	group.GET("/proxy/traefik", h.traefikProvider)
 	h.registerPortalVisitors(group)
+	h.registerPortalRequests(group)
 }
 
 // publicHost tells the frontend whether it is served on a portal host.
@@ -446,7 +453,7 @@ func (h *Handler) publicLists(c *gin.Context) {
 
 		out = append(out, publicListJSON{
 			ID: list.ID, Name: list.Name, Description: list.Description, Icon: list.Icon, Color: list.Color,
-			Statuses: statuses, Types: list.Types,
+			Statuses: statuses, Types: list.Types, AcceptsRequests: list.AcceptsRequests,
 		})
 	}
 

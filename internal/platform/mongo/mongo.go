@@ -564,6 +564,7 @@ func (d *Database) ensureIndexes(ctx context.Context) error {
 		appPreferencesCollection:        appPreferencesIndexes(),
 		portalPublicationsCollection:    portalPublicationIndexes(),
 		portalHostsCollection:           portalHostIndexes(),
+		portalRequestsCollection:        portalRequestIndexes(),
 		portalVisitorsCollection:        portalVisitorIndexes(),
 		portalVisitorSessionsCollection: portalVisitorSessionIndexes(),
 		householdMembersCollection:      householdMemberIndexes(),

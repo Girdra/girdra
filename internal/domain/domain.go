@@ -18,6 +18,8 @@ var (
 	ErrOverflow          = errors.New("integer overflow")
 	// ErrForbidden means the connected person may not do this in the household.
 	ErrForbidden = errors.New("forbidden")
+	// ErrRateLimited is returned when an identity or an address asks too often.
+	ErrRateLimited = errors.New("rate limited")
 )
 
 type Archive struct {

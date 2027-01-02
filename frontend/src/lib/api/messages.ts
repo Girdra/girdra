@@ -660,6 +660,20 @@ export function translateApiError(code: string, params: MessageParams): string |
       return t('errors.api.portal_node_invalid', params)
     case 'portal_selection_too_large':
       return t('errors.api.portal_selection_too_large', params)
+    case 'portal_request_not_pending':
+      return t('errors.api.portal_request_not_pending', params)
+    case 'portal_pending_locked':
+      return t('errors.api.portal_pending_locked', params)
+    case 'portal_pending_status_in_use':
+      return t('errors.api.portal_pending_status_in_use', params)
+    case 'portal_requests_closed':
+      return t('errors.api.portal_requests_closed', params)
+    case 'portal_request_invalid':
+      return t('errors.api.portal_request_invalid', params)
+    case 'portal_rate_limited':
+      return t('errors.api.portal_rate_limited', params)
+    case 'portal_sign_in_required':
+      return t('errors.api.portal_sign_in_required', params)
     case 'portal_cursor_invalid':
       return t('errors.api.portal_cursor_invalid', params)
     case 'portal_pending_not_publishable':
@@ -892,6 +906,10 @@ export function notificationText(
       return t('notification.assigned_by.title', params)
     case 'assigned_by:body':
       return t('notification.assigned_by.body', params)
+    case 'portal_request:title':
+      return t('notification.portal_request.title', params)
+    case 'portal_request:body':
+      return t('notification.portal_request.body', params)
     case 'mentioned:title':
       return t('notification.mentioned.title', params)
     case 'mentioned:body':

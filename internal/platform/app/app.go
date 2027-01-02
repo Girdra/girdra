@@ -826,6 +826,7 @@ var Module = fx.Options(
 		api.ConfigureApps,
 		api.ConfigureSelfUpdate,
 		api.ConfigurePortal,
+		ConfigurePortalRequests,
 		api.ConfigureVisitors,
 		api.ConfigureHousehold,
 		api.ConfigureOIDCApplications,

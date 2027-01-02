@@ -108,6 +108,8 @@ type visitorHarness struct {
 	client *http.Client
 	gitHub *httptest.Server
 	repo   *visitorMemory
+	portal *portal.Service
+	pubs   *portalRepository
 }
 
 func newVisitorHarness(t *testing.T, clientID string) *visitorHarness {
@@ -134,6 +136,8 @@ func newVisitorHarness(t *testing.T, clientID string) *visitorHarness {
 
 	repo := newVisitorMemory()
 	hosts := &portalHosts{names: []string{visitorPortalHost}}
+	pubs := &portalRepository{}
+	service := portal.NewService(pubs, hosts, portalCatalog{})
 	server := testRouterWithRuntime(
 		t, &memoryPurchases{}, config.Config{Environment: "development"},
 		settings.State{Settings: settings.RuntimeSettings{
@@ -142,7 +146,7 @@ func newVisitorHarness(t *testing.T, clientID string) *visitorHarness {
 		}},
 		func(h *Handler) {
 			h.githubAPIBaseURL, h.githubOAuthBaseURL = gitHub.URL, gitHub.URL
-			ConfigurePortal(h, portal.NewService(&portalRepository{}, hosts, portalCatalog{}))
+			ConfigurePortal(h, service)
 			ConfigureVisitors(h, visitor.NewService(repo), config.Config{
 				Environment: "development", PortalGitHubClientID: clientID, PortalGitHubClientSecret: "the-secret",
 			})
@@ -155,6 +159,8 @@ func newVisitorHarness(t *testing.T, clientID string) *visitorHarness {
 		server: server,
 		gitHub: gitHub,
 		repo:   repo,
+		portal: service,
+		pubs:   pubs,
 		client: &http.Client{
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},

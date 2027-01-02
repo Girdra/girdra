@@ -23,6 +23,7 @@ type portalPublicationDTO struct {
 	FieldIDs        []string  `bson:"field_ids"`
 	ShowDescription bool      `bson:"show_description"`
 	ShowClosed      bool      `bson:"show_closed"`
+	AcceptRequests  bool      `bson:"accept_requests"`
 	UpdatedAt       time.Time `bson:"updated_at"`
 }
 
@@ -64,6 +65,7 @@ func portalPublicationToDTO(owner string, value portal.Publication) portalPublic
 		FieldIDs:        nonNil(value.FieldIDs),
 		ShowDescription: value.ShowDescription,
 		ShowClosed:      value.ShowClosed,
+		AcceptRequests:  value.AcceptRequests,
 		UpdatedAt:       value.UpdatedAt,
 	}
 }
@@ -81,6 +83,7 @@ func portalPublicationFromDTO(dto portalPublicationDTO) portal.Publication {
 		FieldIDs:        nonNil(dto.FieldIDs),
 		ShowDescription: dto.ShowDescription,
 		ShowClosed:      dto.ShowClosed,
+		AcceptRequests:  dto.AcceptRequests,
 		UpdatedAt:       dto.UpdatedAt,
 	}
 }
