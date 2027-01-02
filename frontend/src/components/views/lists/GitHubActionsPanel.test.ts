@@ -98,6 +98,70 @@ describe('GitHubActionsPanel', () => {
     wrapper.unmount()
   })
 
+  it('shows two repositories, the most recently active first, and lists the others', async () => {
+    const names = ['Acme/one', 'Acme/two', 'Acme/three', 'Acme/four']
+    mocks.connectors.mockResolvedValue([
+      {
+        id: 'connector-1',
+        provider: 'github',
+        status: 'active',
+        config: {
+          repositories: names.join(', '),
+          repositoryListMappings: JSON.stringify(
+            Object.fromEntries(names.map((n) => [n, 'list-1'])),
+          ),
+        },
+      },
+    ])
+    const updated: Record<string, string> = {
+      'Acme/one': '2026-11-20T08:00:00Z',
+      'Acme/two': '2026-11-20T09:00:00Z',
+      'Acme/three': '2026-11-20T12:00:00Z',
+      'Acme/four': '2026-11-20T10:00:00Z',
+    }
+    mocks.githubActionsOverview.mockImplementation((_connector: string, repository: string) =>
+      Promise.resolve({
+        repository,
+        source: 'local',
+        workflows,
+        latest: run({ updatedAt: updated[repository] }),
+      }),
+    )
+    const wrapper = mount(GitHubActionsPanel, {
+      props: { listId: 'list-1' },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const articles = wrapper.findAll('article')
+    const visible = articles.filter((article) => !article.attributes('style')?.includes('none'))
+    expect(visible.map((article) => article.attributes('aria-label'))).toEqual([
+      'GitHub Actions of Acme/three',
+      'GitHub Actions of Acme/four',
+    ])
+    const more = wrapper.get('button[aria-label="2 more repositories"]')
+    expect(more.text()).toContain('+2')
+
+    await more.trigger('click')
+    await flushPromises()
+    const rows = [
+      ...document.body.querySelectorAll<HTMLButtonElement>(
+        '[aria-label="Repositories with GitHub Actions"] li button',
+      ),
+    ]
+    expect(rows.map((row) => row.textContent?.includes('Acme/one'))).toContain(true)
+    rows.find((row) => row.textContent?.includes('Acme/one'))!.click()
+    await flushPromises()
+
+    const shown = wrapper
+      .findAll('article')
+      .filter((article) => !article.attributes('style')?.includes('none'))
+      .map((article) => article.attributes('aria-label'))
+    expect(shown).toEqual(['GitHub Actions of Acme/three', 'GitHub Actions of Acme/one'])
+    wrapper.unmount()
+    document.body.innerHTML = ''
+  })
+
   it('announces the next scheduled run when nothing is running', async () => {
     mocks.githubActionsOverview.mockResolvedValue({
       repository: 'acme/girdra',

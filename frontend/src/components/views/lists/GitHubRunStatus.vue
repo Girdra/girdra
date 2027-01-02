@@ -50,6 +50,14 @@ const RUNNING_REFRESH_MS = 20_000
 const IDLE_REFRESH_MS = 5 * 60_000
 const LIVE_DEBOUNCE_MS = 400
 
+/** What the parent needs to order the repositories: when the last activity was, and how it went. */
+export interface RunSummary {
+  at: number
+  running: boolean
+  tone: 'success' | 'danger' | 'neutral'
+}
+const emit = defineEmits<{ summary: [value: RunSummary] }>()
+
 const preferences = useGitHubPreferences()
 const overview = ref<GitHubActionsOverview | null>(null)
 const loading = ref(true)
@@ -143,6 +151,17 @@ async function choose(value: string) {
   await load(true)
 }
 
+watch(overview, (value) => {
+  if (!value) return
+  const run = value.current ?? value.latest
+  const date = run ? (run.updatedAt ?? run.startedAt ?? run.createdAt) : undefined
+  emit('summary', {
+    at: date ? new Date(date).getTime() : 0,
+    running: Boolean(value.current),
+    tone: value.latest ? runTone(value.latest) : 'neutral',
+  })
+})
+
 const toneClass = {
   success: 'text-fg-success',
   danger: 'text-fg-danger',
@@ -216,7 +235,7 @@ useLiveRefresh(
           :model-value="pinned ? String(pinned.workflowId) : ''"
           :options="workflowOptions"
           :aria-label="t('runs.pinnedWorkflow', { repository })"
-          :class="compact ? 'h-7 w-36' : 'h-8 w-56 md:h-8'"
+          :class="compact ? 'h-7 w-36 max-w-full min-w-24' : 'h-8 w-56 md:h-8'"
           @update:model-value="choose"
         />
       </div>

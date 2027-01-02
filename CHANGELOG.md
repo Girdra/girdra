@@ -15,6 +15,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Fixed
 
+- In a narrow window, the GitHub Actions of a list stay readable: the two most recently active repositories are shown, the others are in a menu, and the buttons of the view bar shrink to their icon when the bar is narrow.
 - The status icons of the board, of the groups of a list and of the status pill take the color of their status.
 - Saving a publication setting of the public portal works: the settings page no longer gets an "invalid information" error.
 - The settings show a release published after the API started: the update check no longer keeps its answer for six hours.
