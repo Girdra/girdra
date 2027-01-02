@@ -1,26 +1,25 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
+import PortalPublicationEditor, {
+  type PortalNode,
+} from '@/components/views/settings/PortalPublicationEditor.vue'
 import { api } from '@/lib/api'
 import { t } from '@/i18n'
 import type { PortalHost, PortalPublication } from '@/types/api'
 
 /** Publication settings of the public portal: which space, folder or list visitors can read. */
-type Node = { kind: PortalPublication['kind']; id: string; name: string }
+type Node = PortalNode
 const publications = ref<PortalPublication[]>([])
 const nodes = ref<Node[]>([])
 const hosts = ref<PortalHost[]>([])
 const newHost = ref('')
 const error = ref('')
 const busy = ref(false)
-const form = reactive({
-  node: '',
-  published: true,
-  showDescription: false,
-  itemTypes: '',
-})
+/** The setting open in the side panel: `undefined` for a new one, `null` when closed. */
+const editing = ref<PortalPublication | undefined | null>(null)
 
 const nameOf = (publication: PortalPublication) =>
   nodes.value.find((node) => node.kind === publication.kind && node.id === publication.id)?.name ??
@@ -31,13 +30,14 @@ const kindLabel = (kind: PortalPublication['kind']) =>
     : kind === 'folder'
       ? t('publication.kind.folder')
       : t('publication.kind.list')
-const nodeKey = (node: Node) => `${node.kind}:${node.id}`
-const options = computed(() =>
-  nodes.value.map((node) => ({
-    value: nodeKey(node),
-    label: `${kindLabel(node.kind)} · ${node.name}`,
-  })),
-)
+const typesSummary = (publication: PortalPublication) =>
+  publication.itemTypes.length
+    ? t('publication.summaryTypes', { count: publication.itemTypes.length })
+    : t('publication.allTypes')
+const prefixesSummary = (publication: PortalPublication) =>
+  publication.itemPrefixes.length
+    ? publication.itemPrefixes.join(', ')
+    : t('publication.allPrefixes')
 
 async function load() {
   try {
@@ -60,29 +60,12 @@ async function load() {
   }
 }
 
-async function save() {
-  const node = nodes.value.find((entry) => nodeKey(entry) === form.node)
-  if (!node || busy.value) return
-  busy.value = true
-  error.value = ''
+async function saved() {
+  editing.value = null
   try {
-    await api.savePortalPublication({
-      kind: node.kind,
-      id: node.id,
-      published: form.published,
-      statusIds: [],
-      fieldIds: [],
-      showDescription: form.showDescription,
-      itemTypes: form.itemTypes
-        .split(',')
-        .map((value) => value.trim())
-        .filter(Boolean),
-    })
     publications.value = await api.portalPublications()
-  } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : t('publication.saveFailed')
-  } finally {
-    busy.value = false
+  } catch {
+    error.value = t('publication.loadFailed')
   }
 }
 
@@ -140,55 +123,49 @@ onMounted(load)
       <li
         v-for="publication in publications"
         :key="`${publication.kind}:${publication.id}`"
-        class="flex items-center justify-between gap-3 p-3 text-sm"
+        class="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"
       >
-        <span>
-          {{ kindLabel(publication.kind) }} · {{ nameOf(publication) }} —
-          {{ publication.published ? t('publication.published') : t('publication.hidden') }}
+        <span class="grid min-w-0 gap-0.5">
+          <span class="truncate">
+            {{ kindLabel(publication.kind) }} · {{ nameOf(publication) }} —
+            {{ publication.published ? t('publication.published') : t('publication.hidden') }}
+          </span>
+          <span class="ds-caption text-muted-foreground">
+            {{ typesSummary(publication) }} · {{ prefixesSummary(publication) }}
+          </span>
         </span>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          :aria-label="t('publication.removeNamed', { name: nameOf(publication) })"
-          @click="remove(publication)"
-        >
-          {{ t('publication.remove') }}
-        </Button>
+        <span class="flex gap-1">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            :aria-label="t('publication.editNamed', { name: nameOf(publication) })"
+            @click="editing = publication"
+          >
+            {{ t('publication.edit') }}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            :aria-label="t('publication.removeNamed', { name: nameOf(publication) })"
+            @click="remove(publication)"
+          >
+            {{ t('publication.remove') }}
+          </Button>
+        </span>
       </li>
     </ul>
     <p v-else class="text-sm text-muted-foreground">{{ t('publication.empty') }}</p>
-
-    <div class="grid gap-3 sm:grid-cols-2">
-      <label class="grid gap-1 text-sm">
-        {{ t('publication.node') }}
-        <select v-model="form.node" class="input" data-testid="publication-node">
-          <option value="" disabled></option>
-          <option v-for="option in options" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
-      </label>
-      <label class="grid gap-1 text-sm">
-        {{ t('publication.types') }}
-        <input v-model="form.itemTypes" class="input" />
-      </label>
-      <label class="flex items-center gap-2 text-sm">
-        <input v-model="form.published" type="checkbox" />
-        {{ t('publication.published') }}
-      </label>
-      <label class="flex items-center gap-2 text-sm">
-        <input v-model="form.showDescription" type="checkbox" />
-        {{ t('publication.showDescription') }}
-      </label>
-    </div>
     <Button
       type="button"
+      variant="outline"
       class="w-full sm:w-auto sm:justify-self-start"
-      :disabled="busy || !form.node"
-      @click="save"
+      :disabled="!nodes.length"
+      data-testid="publication-new"
+      @click="editing = undefined"
     >
-      {{ t('publication.add') }}
+      {{ t('publication.new') }}
     </Button>
     <div class="grid gap-3 border-t pt-4" data-testid="portal-hosts">
       <div>
@@ -228,5 +205,12 @@ onMounted(load)
       </div>
     </div>
     <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
+    <PortalPublicationEditor
+      v-if="editing !== null"
+      :nodes="nodes"
+      :publication="editing"
+      @close="editing = null"
+      @saved="saved"
+    />
   </Card>
 </template>

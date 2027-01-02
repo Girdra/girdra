@@ -49,10 +49,11 @@ type Publication struct {
 	// Published false hides the node, and everything below it that does not
 	// declare its own setting, even when a parent is published.
 	Published bool
-	// StatusIDs, ItemTypes and FieldIDs narrow what is visible; empty means all
-	// statuses, all item types and no custom field.
+	// StatusIDs, ItemTypes, ItemPrefixes and FieldIDs narrow what is visible; empty
+	// means all statuses, all item types, all item prefixes and no custom field.
 	StatusIDs       []string
 	ItemTypes       []string
+	ItemPrefixes    []string
 	FieldIDs        []string
 	ShowDescription bool
 	UpdatedAt       time.Time
@@ -162,10 +163,18 @@ func (s *Service) Save(ctx context.Context, owner string, value Publication) (Pu
 
 	value.StatusIDs = cleanSet(value.StatusIDs)
 	value.ItemTypes = cleanSet(value.ItemTypes)
+	value.ItemPrefixes = cleanSet(value.ItemPrefixes)
+
+	for _, prefix := range value.ItemPrefixes {
+		if err := productivity.ValidateItemPrefix(prefix); err != nil {
+			return Publication{}, err
+		}
+	}
+
 	value.FieldIDs = cleanSet(value.FieldIDs)
 
 	if len(value.StatusIDs) > maxSelection || len(value.ItemTypes) > maxSelection ||
-		len(value.FieldIDs) > maxSelection {
+		len(value.ItemPrefixes) > maxSelection || len(value.FieldIDs) > maxSelection {
 		return Publication{}, message.PortalSelectionTooLarge.As(domain.ErrInvalid)
 	}
 
@@ -265,7 +274,11 @@ func (p Publication) itemVisible(list productivity.OrganizationList, item produc
 		return false
 	}
 
-	return len(p.ItemTypes) == 0 || slices.Contains(p.ItemTypes, item.Type)
+	if len(p.ItemTypes) > 0 && !slices.Contains(p.ItemTypes, item.Type) {
+		return false
+	}
+
+	return len(p.ItemPrefixes) == 0 || slices.Contains(p.ItemPrefixes, productivity.PublicIDPrefix(item.PublicID))
 }
 
 // Lists returns the published lists.

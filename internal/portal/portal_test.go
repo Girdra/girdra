@@ -126,7 +126,7 @@ func fixture() (*Service, *memoryRepository) {
 				Status:      "Backlog",
 			},
 			{ID: "i2", ListID: "l1", Type: "Feature", Title: "Waiting", Status: "Pending moderation"},
-			{ID: "i3", ListID: "l1", Type: "Bug", Title: "Fixed", Status: "Done"},
+			{ID: "i3", PublicID: "TASK-7", ListID: "l1", Type: "Bug", Title: "Fixed", Status: "Done"},
 			{ID: "i4", ListID: "l2", Type: "Feature", Title: "Hidden list", Status: "Backlog"},
 			{ID: "i5", ListID: "l3", Type: "Feature", Title: "Other space", Status: "Backlog"},
 		},
@@ -181,6 +181,36 @@ func TestSettingIsInheritedAndTheMostPreciseLevelWins(t *testing.T) {
 
 	if items, err := service.Items(ctx, "owner", "l2", ""); err != nil || len(items) != 1 {
 		t.Fatalf("list setting must win over its hidden folder: %v, %v", items, err)
+	}
+}
+
+func TestProjectionKeepsTheItemsOfTheChosenPrefixes(t *testing.T) {
+	service, _ := fixture()
+	ctx := context.Background()
+
+	if _, err := service.Save(
+		ctx,
+		"owner",
+		Publication{Kind: KindList, ID: "l1", Published: true, ItemPrefixes: []string{"TASK", " TASK ", ""}},
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	items, err := service.Items(ctx, "owner", "l1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(items) != 1 || items[0].Title != "Fixed" {
+		t.Fatalf("items = %+v, want only the TASK item", items)
+	}
+
+	if _, err := service.Save(
+		ctx,
+		"owner",
+		Publication{Kind: KindList, ID: "l1", Published: true, ItemPrefixes: []string{"not a prefix"}},
+	); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("err = %v, want an invalid prefix", err)
 	}
 }
 

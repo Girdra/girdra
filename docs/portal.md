@@ -13,6 +13,7 @@ A setting also says what visitors see:
 
 - the **statuses** that are visible (all by default);
 - the **item types** that are visible (all by default);
+- the **item prefixes** that are visible, such as `GIR` or `TASK` (all by default); an item must match both the types and the prefixes;
 - the custom **fields** that are shown (none by default; only text, number, date, checkbox, select, multi-select and
   tags can be published, never a relation);
 - whether the **description** of an item is shown (off by default).
