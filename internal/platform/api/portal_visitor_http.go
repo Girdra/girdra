@@ -38,6 +38,8 @@ type visitorAuth struct {
 	clientSecret string
 	production   bool
 	allowHTTP    bool
+	// turnstileSiteKey is public: the browser needs it to show the challenge.
+	turnstileSiteKey string
 }
 
 // ConfigureVisitors wires the sign-in of portal visitors. Without a client id
@@ -46,6 +48,10 @@ func ConfigureVisitors(h *Handler, service *visitor.Service, cfg config.Config) 
 	h.visitors = visitorAuth{
 		service: service, clientID: cfg.PortalGitHubClientID, clientSecret: cfg.PortalGitHubClientSecret,
 		production: cfg.Production(), allowHTTP: cfg.AllowInsecureHTTP,
+	}
+
+	if cfg.PortalTurnstileSecretKey != "" {
+		h.visitors.turnstileSiteKey = cfg.PortalTurnstileSiteKey
 	}
 }
 
@@ -103,6 +109,9 @@ func (h *Handler) registerPortalVisitors(group *gin.RouterGroup) {
 
 func (h *Handler) visitorMe(c *gin.Context) {
 	body := gin.H{"signInAvailable": h.visitors.enabled() && h.onPortalHost(c), "visitor": nil}
+	if h.visitors.turnstileSiteKey != "" {
+		body["turnstileSiteKey"] = h.visitors.turnstileSiteKey
+	}
 
 	if value, ok := h.currentVisitor(c); ok {
 		body["visitor"] = visitorJSON{ID: value.ID, Login: value.Login, AvatarURL: value.AvatarURL}

@@ -22,6 +22,8 @@ type publicRequestBody struct {
 	Description string `json:"description"`
 	Contact     string `json:"contact"`
 	Website     string `json:"website"`
+	// CaptchaToken is the answer of the Turnstile challenge, when the portal uses one.
+	CaptchaToken string `json:"captchaToken"`
 }
 
 type myRequestJSON struct {
@@ -101,6 +103,7 @@ func (h *Handler) publicSubmitRequest(c *gin.Context) {
 		c.Request.Context(), owner, who, c.ClientIP(), c.Param("id"),
 		portal.RequestInput{
 			Title: body.Title, Description: body.Description, Contact: body.Contact, Website: body.Website,
+			CaptchaToken: body.CaptchaToken,
 		},
 	)
 	if err != nil {

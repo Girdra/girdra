@@ -358,3 +358,64 @@ func TestModerationAcceptsRejectsAndMerges(t *testing.T) {
 		t.Fatalf("the queue keeps decided requests: %+v", queue)
 	}
 }
+
+type fakeCaptcha struct {
+	valid   string
+	failing bool
+	calls   int
+}
+
+func (f *fakeCaptcha) Verify(_ context.Context, token, _ string) (bool, error) {
+	f.calls++
+
+	if f.failing {
+		return false, errors.New("unreachable")
+	}
+
+	return token == f.valid, nil
+}
+
+func TestRequestsNeedTheChallengeWhenThePortalUsesOne(t *testing.T) {
+	service, _, _, _ := requestService(t, true)
+	captcha := &fakeCaptcha{valid: "solved"}
+	service.EnableCaptcha(captcha)
+
+	ctx := context.Background()
+	submit := func(token string) error {
+		_, err := service.SubmitRequest(
+			ctx, "owner", visitor, "1.1.1.1", "l1", RequestInput{Title: "Idea", CaptchaToken: token},
+		)
+
+		return err
+	}
+
+	for _, token := range []string{"", "guess"} {
+		if err := submit(token); !errors.Is(err, domain.ErrInvalid) {
+			t.Fatalf("token %q: %v, want invalid", token, err)
+		}
+	}
+
+	if queue, _ := service.PendingRequests(ctx, "owner"); len(queue) != 0 {
+		t.Fatalf("a request without a valid challenge was stored: %+v", queue)
+	}
+
+	if err := submit("solved"); err != nil {
+		t.Fatalf("a solved challenge: %v", err)
+	}
+
+	captcha.failing = true
+
+	if err := submit("solved"); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("when the check cannot run, the request is refused: %v", err)
+	}
+}
+
+func TestRequestsNeedNoChallengeWithoutOne(t *testing.T) {
+	service, _, _, _ := requestService(t, true)
+
+	if _, err := service.SubmitRequest(
+		context.Background(), "owner", visitor, "1.1.1.1", "l1", RequestInput{Title: "Idea"},
+	); err != nil {
+		t.Fatal(err)
+	}
+}

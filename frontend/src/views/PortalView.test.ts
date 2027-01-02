@@ -4,6 +4,14 @@ import { api } from '@/lib/api'
 import type { PortalSession } from '@/types/api'
 import PortalView from './PortalView.vue'
 
+const turnstile = vi.hoisted(() => ({
+  render: vi.fn(),
+  reset: vi.fn(),
+  remove: vi.fn(),
+  load: vi.fn(),
+}))
+vi.mock('@/lib/turnstile', () => ({ loadTurnstile: turnstile.load }))
+
 const list = {
   id: 'l1',
   name: 'Roadmap',
@@ -233,6 +241,95 @@ describe('PortalView', () => {
       await wrapper.get('[data-testid="portal-request-form"]').trigger('submit')
       await flushPromises()
       expect(wrapper.text()).toContain('could not be sent')
+    })
+  })
+
+  describe('anti-spam challenge', () => {
+    const challenged = {
+      signInAvailable: true,
+      visitor: { id: 'v1', login: 'octocat', avatarUrl: '' },
+      turnstileSiteKey: 'site-key',
+    }
+
+    async function openForm(session: PortalSession) {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([{ ...list, acceptsRequests: true }])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
+      vi.spyOn(api, 'portalSession').mockResolvedValue(session)
+      vi.spyOn(api, 'myPortalRequests').mockResolvedValue([])
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      await wrapper.get('[data-testid="portal-request-open"]').trigger('click')
+      await flushPromises()
+      return wrapper
+    }
+
+    beforeEach(() => {
+      turnstile.render.mockReset().mockReturnValue('widget-1')
+      turnstile.reset.mockReset()
+      turnstile.remove.mockReset()
+      turnstile.load.mockReset().mockResolvedValue({
+        render: turnstile.render,
+        reset: turnstile.reset,
+        remove: turnstile.remove,
+      })
+    })
+
+    it('shows no challenge when the portal has no site key', async () => {
+      const wrapper = await openForm({ signInAvailable: true, visitor: challenged.visitor })
+      expect(wrapper.find('[data-testid="portal-request-challenge"]').exists()).toBe(false)
+      expect(turnstile.load).not.toHaveBeenCalled()
+    })
+
+    it('waits for the answer of the challenge and sends it with the request', async () => {
+      const send = vi.spyOn(api, 'submitPortalRequest').mockResolvedValue({
+        id: 'r1',
+        title: 'Dark mode',
+        state: 'pending',
+        createdAt: '2027-01-01T00:00:00Z',
+      })
+      const wrapper = await openForm(challenged)
+      expect(turnstile.render).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ sitekey: 'site-key' }),
+      )
+      await wrapper.get('[data-testid="portal-request-title"]').setValue('Dark mode')
+      expect(
+        wrapper.get('[data-testid="portal-request-send"]').attributes('disabled'),
+      ).toBeDefined()
+
+      turnstile.render.mock.calls[0]![1].callback('solved-token')
+      await flushPromises()
+      expect(
+        wrapper.get('[data-testid="portal-request-send"]').attributes('disabled'),
+      ).toBeUndefined()
+      await wrapper.get('[data-testid="portal-request-form"]').trigger('submit')
+      await flushPromises()
+      expect(send).toHaveBeenCalledWith(
+        'l1',
+        expect.objectContaining({ title: 'Dark mode', captchaToken: 'solved-token' }),
+      )
+    })
+
+    it('asks for a new answer after a refused request, since an answer is used once', async () => {
+      vi.spyOn(api, 'submitPortalRequest').mockRejectedValue(new Error('422'))
+      const wrapper = await openForm(challenged)
+      await wrapper.get('[data-testid="portal-request-title"]').setValue('Idea')
+      turnstile.render.mock.calls[0]![1].callback('solved-token')
+      await flushPromises()
+      await wrapper.get('[data-testid="portal-request-form"]').trigger('submit')
+      await flushPromises()
+      expect(turnstile.reset).toHaveBeenCalledWith('widget-1')
+      expect(
+        wrapper.get('[data-testid="portal-request-send"]').attributes('disabled'),
+      ).toBeDefined()
+    })
+
+    it('explains when the challenge cannot be shown', async () => {
+      turnstile.load.mockRejectedValue(new Error('blocked'))
+      const wrapper = await openForm(challenged)
+      expect(wrapper.get('[data-testid="portal-request-challenge"]').text()).toContain(
+        'could not be shown',
+      )
     })
   })
 

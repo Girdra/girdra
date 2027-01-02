@@ -8,6 +8,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Added
 
+- The request form of the public portal can show a Cloudflare Turnstile challenge, when `PORTAL_TURNSTILE_SITE_KEY` and `PORTAL_TURNSTILE_SECRET_KEY` are set. The server verifies the answer, and only the page of the portal may load the script of Cloudflare.
 - The public portal opens on the active statuses of a list, with an **Active** filter beside **All**; views can sort and filter by the votes of the portal (read-only), and the status for moderation cannot be renamed while the list accepts requests.
 - A publication setting of the portal also chooses the item prefixes to show, and its types and prefixes are picked from searchable lists in a side panel instead of typed.
 

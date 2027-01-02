@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"go.girdra.dev/girdra/internal/notification"
+	"go.girdra.dev/girdra/internal/platform/config"
+	"go.girdra.dev/girdra/internal/platform/turnstile"
 	"go.girdra.dev/girdra/internal/portal"
 	"go.girdra.dev/girdra/internal/productivity"
 )
@@ -38,9 +40,15 @@ func ConfigurePortalRequests(
 	engagement portal.EngagementStore,
 	organization *productivity.OrganizationService,
 	inbox *notification.Service,
+	cfg config.Config,
 ) {
 	service.EnableRequests(requests, organization, portalRequestNotifier{inbox: inbox, catalog: organization})
 	service.EnableComments(organization)
 	service.EnableEngagement(engagement)
+
+	if cfg.PortalTurnstileSiteKey != "" && cfg.PortalTurnstileSecretKey != "" {
+		service.EnableCaptcha(turnstile.New(cfg.PortalTurnstileSecretKey))
+	}
+
 	organization.SetPortalIntakeGuard(service)
 }

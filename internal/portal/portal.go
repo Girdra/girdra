@@ -107,6 +107,7 @@ type Service struct {
 
 	comments   CommentStore
 	engagement EngagementStore
+	captcha    Captcha
 	requests   RequestRepository
 	intake     Intake
 	notifier   RequestNotifier

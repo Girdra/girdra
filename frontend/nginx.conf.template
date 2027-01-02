@@ -143,6 +143,17 @@ See docs/reverse-proxy.md in the Girdra repository.
         proxy_read_timeout 30s;
     }
 
+    # The page of the public portal is the only one that embeds a Cloudflare Turnstile challenge
+    # (optional, only when the instance has the keys), so it is the only one whose policy allows
+    # that origin. The other headers of the server are repeated: a location that adds a header
+    # loses those of the server.
+    location = /portal {
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://avatars.githubusercontent.com; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' blob: https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; worker-src 'self' blob:" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        try_files /index.html =404;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }

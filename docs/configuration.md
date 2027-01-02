@@ -91,6 +91,7 @@ services:
 | `UPDATES_ENABLED` | `false` | `true` checks GitHub for a new release each time the settings read the update status, and lets the owner request its deployment from the settings. Off, nothing leaves the server. See [Update from the app](updates.md). |
 | `UPDATES_AGENT_TOKEN` | empty | Secret that the host agent presents to carry out a requested deployment. Generate it with `openssl rand -hex 32`. See [Update from the app](updates.md). |
 | `PORTAL_GITHUB_CLIENT_ID`, `PORTAL_GITHUB_CLIENT_SECRET` | empty | Client of the GitHub OAuth app that signs visitors in to the [public portal](portal.md#visitors). Both are needed; empty, the portal has no sign-in. The secret stays in the environment, never in the repository. |
+| `PORTAL_TURNSTILE_SITE_KEY`, `PORTAL_TURNSTILE_SECRET_KEY` | empty | Keys of a Cloudflare Turnstile widget that protects the request form of the [public portal](portal.md#requests) against robots. Both are needed; empty, the form has no challenge. The secret stays in the environment. |
 | `GIRDRA_FILES_DIR` | `/data/files` | Directory of the [attachments](#attachments). |
 | `GIRDRA_SETTINGS_KEY_FILE` | `/data/keys/settings.key` | File of the [settings key](#settings-key). |
 | `METRICS_ENABLED`, `METRICS_PORT` | `false`, `9090` | [Prometheus metrics](observability.md#metrics). |
