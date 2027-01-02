@@ -209,6 +209,8 @@ const groupStatus = (label: string) =>
 // Quiet group headers: the shape of the icon and the label carry the status, not a tinted block.
 const groupPill = () => 'text-fg-secondary'
 const groupKind = (label: string) => statusKind(statuses.value, label)
+const groupTone = (label: string) =>
+  toneOf(statuses.value.find((status) => status.name === label)?.color)
 
 async function openAdd(key: string) {
   adding.value = key
@@ -258,6 +260,7 @@ function submitAdd(key: string) {
             <StatusIcon
               v-if="groupBy === 'status'"
               :kind="groupKind(section.label)"
+              :tone="groupTone(section.label)"
               class="size-3.5"
               decorative
             />

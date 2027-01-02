@@ -74,6 +74,14 @@ describe('BoardView', () => {
     wrapper.unmount()
   })
 
+  it('colors the icon of a column with the color of its status', () => {
+    const wrapper = mountBoard([])
+    const icon = (name: string) => wrapper.get(`section[aria-label="Column ${name}"] svg`).classes()
+    expect(icon('In progress')).toContain('text-tag-blue-fg')
+    expect(icon('Done')).toContain('text-tag-green-fg')
+    wrapper.unmount()
+  })
+
   it('shows a column per status with the number of cards', () => {
     const wrapper = mountBoard([
       item('a', 'To do'),

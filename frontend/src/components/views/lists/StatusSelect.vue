@@ -39,7 +39,7 @@ const kind = computed(() => statusKind(props.statuses, props.modelValue))
       )
     "
   >
-    <StatusIcon :kind="kind" class="size-3.5" decorative />
+    <StatusIcon :kind="kind" :tone="tone" class="size-3.5" decorative />
     <SelectField
       :model-value="modelValue"
       :options="[
