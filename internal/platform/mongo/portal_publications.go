@@ -25,6 +25,7 @@ type portalPublicationDTO struct {
 	ShowClosed      bool      `bson:"show_closed"`
 	AcceptRequests  bool      `bson:"accept_requests"`
 	AcceptComments  bool      `bson:"accept_comments"`
+	RulesURL        string    `bson:"rules_url,omitempty"`
 	UpdatedAt       time.Time `bson:"updated_at"`
 }
 
@@ -68,6 +69,7 @@ func portalPublicationToDTO(owner string, value portal.Publication) portalPublic
 		ShowClosed:      value.ShowClosed,
 		AcceptRequests:  value.AcceptRequests,
 		AcceptComments:  value.AcceptComments,
+		RulesURL:        value.RulesURL,
 		UpdatedAt:       value.UpdatedAt,
 	}
 }
@@ -87,6 +89,7 @@ func portalPublicationFromDTO(dto portalPublicationDTO) portal.Publication {
 		ShowClosed:      dto.ShowClosed,
 		AcceptRequests:  dto.AcceptRequests,
 		AcceptComments:  dto.AcceptComments,
+		RulesURL:        dto.RulesURL,
 		UpdatedAt:       dto.UpdatedAt,
 	}
 }

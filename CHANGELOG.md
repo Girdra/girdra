@@ -32,6 +32,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 ### Added
 
 - Browsers can install Girdra as an app with its own icon: the web manifest declares the 192 and 512 pixel icons (and a maskable one), an identifier, a scope and a shortcut to the inbox. The tab icon is the Girdra mark too.
+- A publication setting of the public portal holds the address of the code of conduct and moderation rules (plain https). The portal links to it, and `docs/portal.md` lists what to review before opening the portal to the public.
 - Visitors signed in to the public portal can vote for a request, once each, and react with a fixed set of emojis on a request or a comment of its public thread. The portal can list the most voted first. The number of votes is counted, never edited, and the team sees it in the panel of the item.
 - Items have a public thread beside the internal one. The team chooses the thread of a comment (internal by default, with a confirmation before a public post), and the portal shows the public thread under the published items. Signed-in visitors can write, answer, and edit or delete their own comment for a few minutes, where the publication setting accepts comments. Comments written before stay internal.
 - Visitors of the public portal who signed in with GitHub can send a request to a list that accepts them. It waits in a « Pending moderation » status, added to the list at the first request and hidden from views, search and the portal, until the owner accepts, rejects or merges it in **Settings → Public portal**.
