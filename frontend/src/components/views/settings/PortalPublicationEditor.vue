@@ -5,7 +5,7 @@ import MultiPicker, { type MultiPickerOption } from '@/components/ds/MultiPicker
 import SelectField from '@/components/ds/SelectField.vue'
 import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
-import { api, type SavedView } from '@/lib/api'
+import { api } from '@/lib/api'
 import { t } from '@/i18n'
 import type { PortalPublication } from '@/types/api'
 
@@ -60,7 +60,7 @@ onMounted(async () => {
   ])
   if (views.status === 'fulfilled')
     viewOptions.value = views.value
-      .filter((view) => !view.archivedAt && shareable(view))
+      .filter((view) => !view.archivedAt && view.configuration)
       .map((view) => ({ value: view.id, label: `${view.name} · ${view.configuration?.kind}` }))
   if (types.status === 'fulfilled')
     typeOptions.value = types.value
@@ -69,12 +69,6 @@ onMounted(async () => {
   if (prefixes.status === 'fulfilled')
     prefixOptions.value = prefixes.value.map((prefix) => ({ value: prefix, label: prefix }))
 })
-
-/** Only the list, board and table views of one list can be shared. */
-const SHAREABLE = ['list', 'board', 'table']
-const shareable = (view: SavedView) =>
-  SHAREABLE.includes(view.configuration?.kind ?? '') &&
-  (view.configuration?.listIds.length ?? 0) <= 1
 
 async function save() {
   const node = props.nodes.find((entry) => nodeKey(entry) === draft.node)

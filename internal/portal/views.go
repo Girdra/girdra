@@ -39,21 +39,17 @@ type PublicView struct {
 	Columns          []PublicColumn
 }
 
-var (
-	sharedViewKinds = []productivity.ViewKind{productivity.ViewList, productivity.ViewTable, productivity.ViewBoard}
-	// Only what every visitor can see may filter or sort a shared view.
-	publicFilterFields = []string{fieldTitle, fieldStatus, fieldType}
-	publicSortFields   = []string{"order", fieldTitle, fieldStatus, fieldType, fieldPublicID, fieldVotes}
-	publicColumnFields = []string{
-		fieldTitle,
-		fieldStatus,
-		fieldType,
-		fieldPublicID,
-		fieldVotes,
-		"createdAt",
-		"updatedAt",
-	}
-)
+// publicColumnFields are the columns that a shared view can show: only what
+// the portal publishes. The filters and sorts of a view are not limited.
+var publicColumnFields = []string{
+	fieldTitle,
+	fieldStatus,
+	fieldType,
+	fieldPublicID,
+	fieldVotes,
+	"createdAt",
+	"updatedAt",
+}
 
 const (
 	customFieldPrefix = "field:"
@@ -74,61 +70,36 @@ func fieldRefs(fields []productivity.FieldDefinition) []string {
 	return refs
 }
 
-// sharedViewList is the only list of a view that can be shared, or empty.
-func sharedViewList(view productivity.SavedView) string {
-	if view.Configuration == nil {
-		return ""
+// viewLists are the lists that a view is attached to; none means it is not
+// attached to a list, so it applies wherever it is shared.
+func viewLists(view productivity.SavedView) []string {
+	if view.Configuration != nil && len(view.Configuration.ListIDs) > 0 {
+		return view.Configuration.ListIDs
 	}
 
-	if len(view.Configuration.ListIDs) == 1 {
-		return view.Configuration.ListIDs[0]
+	if location := view.EffectiveLocation(); location != nil && location.Level == productivity.ViewLocationList {
+		return []string{location.ID}
 	}
 
-	if location := view.EffectiveLocation(); len(view.Configuration.ListIDs) == 0 && location != nil &&
-		location.Level == productivity.ViewLocationList {
-		return location.ID
-	}
-
-	return ""
+	return nil
 }
 
-// checkView tells whether a view can be shown on a list under a setting. It is
-// checked when the setting is saved and on every read, because the owner may
-// change the view afterwards: a view that reads something the portal does not
-// publish is refused, never silently widened.
-func (s *Service) checkView(
-	ctx context.Context,
-	owner string,
-	list productivity.OrganizationList,
-	setting Publication,
-	view productivity.SavedView,
-) error {
-	if view.IsArchived() || view.Configuration == nil || !slices.Contains(sharedViewKinds, view.Configuration.Kind) ||
-		sharedViewList(view) != list.ID {
-		return message.PortalViewInvalid.As(domain.ErrInvalid)
-	}
+// appliesTo tells whether a view can be shown on a list.
+func appliesTo(view productivity.SavedView, list productivity.OrganizationList) bool {
+	lists := viewLists(view)
 
-	fields, err := s.publishedFields(ctx, owner, list.ID, setting)
-	if err != nil {
-		return err
-	}
+	return view.Configuration != nil && !view.IsArchived() && (len(lists) == 0 || slices.Contains(lists, list.ID))
+}
 
-	published := fieldRefs(fields)
-	allowed := func(base []string) func(string) bool {
-		return func(field string) bool { return slices.Contains(base, field) || slices.Contains(published, field) }
+// publicKind is how a visitor can read a view: a board, a table or, for any
+// other kind, a list.
+func publicKind(kind productivity.ViewKind) string {
+	switch kind {
+	case productivity.ViewBoard, productivity.ViewTable:
+		return string(kind)
+	default:
+		return string(productivity.ViewList)
 	}
-
-	if !slices.ContainsFunc(
-		view.Configuration.FilterFields(),
-		func(f string) bool { return !allowed(publicFilterFields)(f) },
-	) &&
-		!slices.ContainsFunc(view.Configuration.Sorts, func(sort productivity.ViewSort) bool {
-			return !allowed(publicSortFields)(sort.Field)
-		}) {
-		return nil
-	}
-
-	return message.PortalViewUnsupported.As(domain.ErrInvalid)
 }
 
 // validateSharedViews checks the views of a setting that is being saved.
@@ -147,21 +118,39 @@ func (s *Service) validateSharedViews(ctx context.Context, owner string, value P
 
 	for _, id := range value.ViewIDs {
 		view, err := s.views.GetView(ctx, owner, id)
-		if err != nil {
+		if err != nil || view.IsArchived() || view.Configuration == nil {
 			return message.PortalViewInvalid.WrapAs(domain.ErrInvalid, err)
 		}
 
-		list, err := s.catalog.GetList(ctx, owner, sharedViewList(view))
-		if err != nil || list.IsArchived() || !value.covers(list) {
-			return message.PortalViewInvalid.As(domain.ErrInvalid)
-		}
-
-		if err = s.checkView(ctx, owner, list, value, view); err != nil {
+		if err = s.coveredView(ctx, owner, value, view); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// coveredView refuses a view that is attached to lists, none of which the
+// setting covers: it would never show.
+func (s *Service) coveredView(
+	ctx context.Context,
+	owner string,
+	value Publication,
+	view productivity.SavedView,
+) error {
+	lists := viewLists(view)
+	if len(lists) == 0 {
+		return nil
+	}
+
+	for _, id := range lists {
+		list, err := s.catalog.GetList(ctx, owner, id)
+		if err == nil && !list.IsArchived() && value.covers(list) {
+			return nil
+		}
+	}
+
+	return message.PortalViewInvalid.As(domain.ErrInvalid)
 }
 
 // sharedView resolves a view shared on a list, or not found.
@@ -177,7 +166,7 @@ func (s *Service) sharedView(
 	}
 
 	view, err := s.views.GetView(ctx, owner, id)
-	if err != nil || s.checkView(ctx, owner, list, setting, view) != nil {
+	if err != nil || !appliesTo(view, list) {
 		return productivity.SavedView{}, domain.ErrNotFound
 	}
 
@@ -211,7 +200,7 @@ func (s *Service) projectViews(
 		}
 
 		out = append(out, PublicView{
-			ID: view.ID, Name: view.Name, Kind: string(config.Kind),
+			ID: view.ID, Name: view.Name, Kind: publicKind(config.Kind),
 			ShowEmptyColumns: config.ShowEmptyColumns, Columns: columns,
 		})
 	}
@@ -219,19 +208,26 @@ func (s *Service) projectViews(
 	return out
 }
 
-// applyView keeps the items that a shared view shows. The filters run on the
-// visible items, before they are projected, and only on fields that were
-// checked as published.
+// applyView keeps the items that a shared view shows. The filters see the
+// whole item, whatever the portal publishes, but the visitor only gets the
+// projection of the items that pass: what a filter reads is never returned.
 func (s *Service) applyView(
 	list productivity.OrganizationList,
 	view productivity.SavedView,
 	items []productivity.Item,
+	votes map[string]int,
 ) []productivity.Item {
-	return productivity.MatchView(*view.Configuration, items, list.ClosedStatuses(), s.now(), "")
+	return productivity.MatchViewWithVotes(*view.Configuration, items, list.ClosedStatuses(), s.now(), "", votes)
 }
 
-// sortItems orders the projected items by the sorts of a shared view.
-func sortItems(list productivity.OrganizationList, items []PublicItem, sorts []productivity.ViewSort) {
+// sortItems orders the projected items by the sorts of a shared view. A sort
+// may read what the portal does not publish, from the raw item.
+func sortItems(
+	list productivity.OrganizationList,
+	items []PublicItem,
+	raw map[string]productivity.Item,
+	sorts []productivity.ViewSort,
+) {
 	statusOrder := map[string]int{}
 	for i, status := range list.EffectiveStatuses() {
 		statusOrder[status.ID] = i
@@ -249,38 +245,60 @@ func sortItems(list productivity.OrganizationList, items []PublicItem, sorts []p
 		}
 
 		slices.SortStableFunc(items, func(a, b PublicItem) int {
-			return direction * compareBy(sort.Field, a, b, statusOrder)
+			return compareBy(sort.Field, direction, a, b, raw, statusOrder)
 		})
 	}
 }
 
-func compareBy(field string, a, b PublicItem, statusOrder map[string]int) int {
+func compareBy(
+	field string,
+	direction int,
+	a, b PublicItem,
+	raw map[string]productivity.Item,
+	statusOrder map[string]int,
+) int {
 	switch field {
 	case fieldTitle:
-		return cmp.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title))
+		return direction * cmp.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title))
 	case fieldPublicID:
-		return comparePublicID(a.PublicID, b.PublicID)
+		return direction * comparePublicID(a.PublicID, b.PublicID)
 	case fieldStatus:
-		return cmp.Compare(statusOrder[a.Status.ID], statusOrder[b.Status.ID])
+		return direction * cmp.Compare(statusOrder[a.Status.ID], statusOrder[b.Status.ID])
 	case fieldType:
-		return cmp.Compare(a.Type, b.Type)
+		return direction * cmp.Compare(a.Type, b.Type)
 	case fieldVotes:
-		return cmp.Compare(a.Votes, b.Votes)
+		return direction * cmp.Compare(a.Votes, b.Votes)
+	case "dueAt":
+		return compareDirected(direction, dueDay(raw[a.ID]), dueDay(raw[b.ID]))
 	}
 
-	return compareValues(fieldValue(a, field), fieldValue(b, field))
+	return compareDirected(direction, rawFieldValue(raw[a.ID], field), rawFieldValue(raw[b.ID], field))
 }
 
-func fieldValue(item PublicItem, ref string) string {
-	id := strings.TrimPrefix(ref, customFieldPrefix)
-
-	for _, field := range item.Fields {
-		if field.ID == id {
-			return field.Value
-		}
+func dueDay(item productivity.Item) string {
+	if item.DueAt == nil {
+		return ""
 	}
 
-	return ""
+	return item.DueAt.UTC().Format("2006-01-02")
+}
+
+func rawFieldValue(item productivity.Item, ref string) string {
+	value, ok := item.Fields[strings.TrimPrefix(ref, customFieldPrefix)]
+	if !ok {
+		return ""
+	}
+
+	return valueText(value)
+}
+
+// compareDirected reverses the order of the values, but keeps the empty ones last.
+func compareDirected(direction int, a, b string) int {
+	if a == "" || b == "" {
+		return compareValues(a, b)
+	}
+
+	return direction * compareValues(a, b)
 }
 
 // compareValues puts numbers in numeric order, other values in text order and

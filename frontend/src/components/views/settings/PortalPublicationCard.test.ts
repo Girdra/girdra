@@ -96,7 +96,7 @@ describe('PortalPublicationCard', () => {
     document.body.innerHTML = ''
   })
 
-  it('shares the list, board and table views only', async () => {
+  it('shares any saved view, except an archived one', async () => {
     const save = vi.spyOn(api, 'savePortalPublication').mockResolvedValue(saved)
     const wrapper = await mountCard([saved])
     await wrapper.get('[aria-label="Edit the setting of Roadmap"]').trigger('click')
@@ -106,7 +106,7 @@ describe('PortalPublicationCard', () => {
       [...panel.querySelectorAll<HTMLLabelElement>('label')]
         .find((label) => label.textContent?.trim() === name)
         ?.querySelector<HTMLInputElement>('input[type="checkbox"]')
-    expect(box('Month · calendar')).toBeUndefined()
+    expect(box('Month · calendar')).toBeDefined()
     expect(box('Old board · board')).toBeUndefined()
     box('Board · board')!.click()
     await flushPromises()

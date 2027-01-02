@@ -650,11 +650,7 @@ var (
 	)
 	PortalViewInvalid = define(
 		"portal_view_invalid",
-		"This view cannot be shared: it must be a list, board or table view of one list.",
-	)
-	PortalViewUnsupported = define(
-		"portal_view_unsupported",
-		"This view filters or sorts on something the portal does not publish.",
+		"This view cannot be shared here: it belongs to lists that this setting does not cover.",
 	)
 	PortalVotesClosed       = define("portal_votes_closed", "Votes are closed on this item.")
 	PortalReactionInvalid   = define("portal_reaction_invalid", "This reaction is not available.")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"go.girdra.dev/girdra/internal/domain"
 	"go.girdra.dev/girdra/internal/productivity"
@@ -89,29 +90,46 @@ func TestAViewThatIsNotSharedAnswersNotFound(t *testing.T) {
 	}
 }
 
-func TestAViewThatReadsWhatIsNotPublishedCannotBeShared(t *testing.T) {
-	for name, config := range map[string]productivity.ViewConfiguration{
-		"assignees filter": {Filters: []productivity.ViewFilter{{Field: "assignees", Operator: "in", Values: []string{"me"}}}},
-		"unpublished field": {
-			Filters: []productivity.ViewFilter{{Field: "field:secret", Operator: "contains", Values: []string{"x"}}},
-		},
-		"due date sort": {Sorts: []productivity.ViewSort{{Field: "dueAt", Direction: "asc"}}},
-		"calendar":      {Kind: productivity.ViewCalendar},
-	} {
-		service, ctx := viewFixture(memoryViews{"v1": listView(config)})
+func TestAViewCanFilterAndSortOnWhatThePortalDoesNotPublish(t *testing.T) {
+	due := time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC)
+	views := memoryViews{"v1": listView(productivity.ViewConfiguration{
+		Kind:    productivity.ViewCalendar,
+		Filters: []productivity.ViewFilter{{Field: "assignees", Operator: "in", Values: []string{"alice"}}},
+		Sorts:   []productivity.ViewSort{{Field: "dueAt", Direction: "desc"}},
+	})}
+	service, ctx := viewFixture(views)
 
-		_, err := service.Save(
-			ctx,
-			"owner",
-			Publication{Kind: KindList, ID: "l1", Published: true, ViewIDs: []string{"v1"}},
-		)
-		if !errors.Is(err, domain.ErrInvalid) {
-			t.Fatalf("%s: error = %v, want invalid", name, err)
-		}
+	catalog, ok := service.catalog.(*memoryCatalog)
+	if !ok {
+		t.Fatal("unexpected catalog")
+	}
+
+	catalog.items[0].Assignees = []string{"alice"}
+	catalog.items[0].DueAt = &due
+	catalog.items[2].Assignees = []string{"alice"}
+
+	if _, err := service.Save(ctx, "owner", Publication{
+		Kind: KindList, ID: "l1", Published: true, ShowClosed: true, ViewIDs: []string{"v1"},
+	}); err != nil {
+		t.Fatalf("a view may read what the portal does not publish: %v", err)
+	}
+
+	lists, _ := service.Lists(ctx, "owner")
+	if len(lists[0].Views) != 1 || lists[0].Views[0].Kind != "list" {
+		t.Fatalf("views = %+v, want a calendar read as a list", lists[0].Views)
+	}
+
+	page, err := service.ItemsPageSorted(ctx, "owner", "l1", "", "v1", false, 0, "")
+	if err != nil || len(page.Items) != 2 || page.Items[0].Title != "Public" || page.Items[1].Title != "Fixed" {
+		t.Fatalf("items = %+v, %v: filtered by assignee, latest due date first", page.Items, err)
+	}
+
+	if page.Items[0].Description != "" || len(page.Items[0].Fields) != 0 {
+		t.Fatalf("item = %+v: what the view reads is not returned", page.Items[0])
 	}
 }
 
-func TestAViewChangedAfterSharingIsHiddenAgain(t *testing.T) {
+func TestAViewEditedAfterSharingAppliesAtOnceAndAnArchivedOneIsHidden(t *testing.T) {
 	views := memoryViews{"v1": listView(productivity.ViewConfiguration{})}
 	service, ctx := viewFixture(views)
 
@@ -122,15 +140,19 @@ func TestAViewChangedAfterSharingIsHiddenAgain(t *testing.T) {
 	}
 
 	views["v1"] = listView(productivity.ViewConfiguration{
-		Filters: []productivity.ViewFilter{{Field: "assignees", Operator: "in", Values: []string{"me"}}},
+		Filters: []productivity.ViewFilter{{Field: "title", Operator: "contains", Values: []string{"nothing"}}},
 	})
 
-	lists, _ := service.Lists(ctx, "owner")
-	if len(lists) == 0 || len(lists[0].Views) != 0 {
-		t.Fatalf("lists = %+v, want no shared view left", lists)
+	page, err := service.ItemsPageSorted(ctx, "owner", "l1", "", "v1", false, 0, "")
+	if err != nil || len(page.Items) != 0 {
+		t.Fatalf("items = %+v, %v: the new filter applies", page.Items, err)
 	}
 
-	if _, err := service.ItemsPageSorted(
+	archived := listView(productivity.ViewConfiguration{})
+	archived.ArchivedAt = ptrTime(time.Now())
+	views["v1"] = archived
+
+	if _, err = service.ItemsPageSorted(
 		ctx,
 		"owner",
 		"l1",
@@ -144,6 +166,58 @@ func TestAViewChangedAfterSharingIsHiddenAgain(t *testing.T) {
 		domain.ErrNotFound,
 	) {
 		t.Fatalf("error = %v, want not found", err)
+	}
+
+	if lists, _ := service.Lists(ctx, "owner"); len(lists) == 0 || len(lists[0].Views) != 0 {
+		t.Fatalf("lists = %+v, want no shared view left", lists)
+	}
+}
+
+func ptrTime(value time.Time) *time.Time { return &value }
+
+func TestAViewFiltersOnTheVotes(t *testing.T) {
+	views := memoryViews{"v1": listView(productivity.ViewConfiguration{
+		Filters: []productivity.ViewFilter{{Field: "portalVotes", Operator: "at-least", Values: []string{"1"}}},
+	})}
+	service, ctx := viewFixture(views)
+	service.EnableEngagement(&memoryEngagement{values: map[string]Engagement{}})
+
+	if _, err := service.Save(ctx, "owner", Publication{
+		Kind: KindList, ID: "l1", Published: true, AcceptRequests: true, ViewIDs: []string{"v1"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if page, err := service.ItemsPageSorted(
+		ctx,
+		"owner",
+		"l1",
+		"",
+		"v1",
+		false,
+		0,
+		"",
+	); err != nil ||
+		len(page.Items) != 0 {
+		t.Fatalf("items = %+v, %v: nobody voted yet", page.Items, err)
+	}
+
+	if _, err := service.Vote(ctx, "owner", Voter{ID: "visitor"}, "i1"); err != nil {
+		t.Fatal(err)
+	}
+
+	if page, err := service.ItemsPageSorted(
+		ctx,
+		"owner",
+		"l1",
+		"",
+		"v1",
+		false,
+		0,
+		"",
+	); err != nil ||
+		len(page.Items) != 1 {
+		t.Fatalf("items = %+v, %v: the voted item passes", page.Items, err)
 	}
 }
 

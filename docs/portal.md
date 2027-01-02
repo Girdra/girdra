@@ -50,10 +50,11 @@ The settings are managed by the owner with `GET`, `PUT` and `DELETE /api/v1/sett
 
 A publication setting can share saved views of its lists. The portal shows them as tabs beside the plain list, and a visitor picks how to read the published items: a list, a read-only **board** (one column per published status, with its color) or a **table** (the columns of the view). None is shared by default.
 
-- Pick the views in the side panel of the setting. Only list, board and table views of one list can be shared.
-- The filters, the sorts and the columns of a view are evaluated **on the server, on the published projection only**. A visitor never gets the filters of the view, and never sees an item, a field or a status that the setting hides.
-- A view can filter on the status, the type, the title and the published custom fields, and sort on those, on the identifier and on the votes. A view that filters or sorts on anything else (assignees, due date, parent, or a field that is not published) is refused when you save the setting, with the error `portal_view_unsupported`.
-- A view is checked again on every read. If you change it after sharing so that it no longer qualifies, it disappears from the portal and answers not found, instead of widening what it shows.
+- Pick the views in the side panel of the setting. Any saved view can be shared, of any kind; a board and a table keep their shape and every other kind (list, cards, calendar) shows as a list. A view attached to lists that the setting does not cover is refused (`portal_view_invalid`).
+- The filters and the sorts of a view run **on the server** and can use any criterion of the view: status, type, title, assignees, due date, votes, parent, custom fields, published or not. What a visitor gets is still **the published projection only**: a visitor never gets the filters of the view, and never sees a field, an assignee or a status that the setting hides.
+- Think before you share a view that filters on something hidden: the items that pass show that they match it (for example, a view of the items assigned to someone shows which items they are).
+- The columns of a table are limited to what the portal publishes (title, status, type, identifier, votes, dates and the published fields).
+- A shared view is read live: when you change it, the portal follows at once. An archived view disappears from the portal and answers not found.
 - The rules of the portal still apply: the pending requests stay out, the closed statuses are hidden unless the setting shows them, and long lists load page by page.
 - Read a shared view with `GET /api/public/v1/lists/{id}/items?view={viewId}`. The lists route lists the shared views (`id`, `name`, `kind`, `showEmptyColumns` and the published `columns`). A view that is unknown or not shared answers `404`.
 

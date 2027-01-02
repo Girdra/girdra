@@ -8,7 +8,7 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ### Added
 
-- The public portal can share saved views of a list, as tabs beside the plain list: a list, a read-only board with the colors of the statuses, or a table with the columns of the view. The publication setting chooses the shared views (none by default). The filters and sorts of a view run on the server, on the published items only; a view that uses anything the portal does not publish is refused.
+- The public portal can share saved views of a list, as tabs beside the plain list: a list, a read-only board with the colors of the statuses, or a table with the columns of the view. The publication setting chooses the shared views (none by default). The filters and sorts of a view run on the server and can use any criterion of the view (assignees, due date, votes, unpublished fields), but visitors only get the published projection of the items that pass.
 - The request form of the public portal can show a Cloudflare Turnstile challenge, when `PORTAL_TURNSTILE_SITE_KEY` and `PORTAL_TURNSTILE_SECRET_KEY` are set. The server verifies the answer, and only the page of the portal may load the script of Cloudflare.
 - The public portal opens on the active statuses of a list, with an **Active** filter beside **All**; views can sort and filter by the votes of the portal (read-only), and the status for moderation cannot be renamed while the list accepts requests.
 - A publication setting of the portal also chooses the item prefixes to show, and its types and prefixes are picked from searchable lists in a side panel instead of typed.

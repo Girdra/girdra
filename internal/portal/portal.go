@@ -458,52 +458,66 @@ const ActiveStatuses = "@active"
 
 // Items returns the published items of a published list, optionally of one status.
 func (s *Service) Items(ctx context.Context, owner, listID, statusID string) ([]PublicItem, error) {
-	items, _, err := s.viewItems(ctx, owner, listID, statusID, "")
+	result, err := s.viewItems(ctx, owner, listID, statusID, "")
 
-	return items, err
+	return result.items, err
 }
 
-// viewItems is Items, narrowed by a shared view when viewID is set. It also
-// returns the view, so that the caller can sort by it.
-func (s *Service) viewItems(
-	ctx context.Context,
-	owner, listID, statusID, viewID string,
-) ([]PublicItem, *productivity.SavedView, error) {
+// viewResult is what the items of a list, narrowed by a shared view, come with.
+type viewResult struct {
+	items []PublicItem
+	view  *productivity.SavedView
+	list  productivity.OrganizationList
+	// raw are the whole items by ID, for the sorts of a view; they never leave the service.
+	raw map[string]productivity.Item
+}
+
+// viewItems is Items, narrowed by a shared view when viewID is set. The filters
+// of a view read the whole item, but only the projection of the items that pass
+// is returned.
+func (s *Service) viewItems(ctx context.Context, owner, listID, statusID, viewID string) (viewResult, error) {
 	list, setting, err := s.published(ctx, owner, listID)
 	if err != nil {
-		return nil, nil, err
+		return viewResult{}, err
 	}
 
-	var view *productivity.SavedView
+	result := viewResult{list: list}
 
 	if viewID != "" {
 		shared, viewErr := s.sharedView(ctx, owner, list, setting, viewID)
 		if viewErr != nil {
-			return nil, nil, viewErr
+			return viewResult{}, viewErr
 		}
 
-		view = &shared
+		result.view = &shared
 	}
 
 	archived := false
 
 	items, err := s.catalog.ListItems(ctx, owner, list.ID, productivity.OrganizationFilter{Archived: &archived})
 	if err != nil {
-		return nil, nil, err
+		return viewResult{}, err
 	}
 
 	fields, err := s.publishedFields(ctx, owner, list.ID, setting)
 	if err != nil {
-		return nil, nil, err
+		return viewResult{}, err
 	}
 
 	items = slices.DeleteFunc(items, func(item productivity.Item) bool { return !setting.itemVisible(list, item) })
 
-	if view != nil {
-		items = s.applyView(list, *view, items)
+	if result.view != nil {
+		if items, err = s.narrowByView(ctx, owner, list, *result.view, items, fields, setting); err != nil {
+			return viewResult{}, err
+		}
+
+		result.raw = make(map[string]productivity.Item, len(items))
+		for _, item := range items {
+			result.raw[item.ID] = item
+		}
 	}
 
-	out := make([]PublicItem, 0, len(items))
+	result.items = make([]PublicItem, 0, len(items))
 
 	for _, item := range items {
 		projected := projectItem(list, setting, item, fields)
@@ -515,10 +529,43 @@ func (s *Service) viewItems(
 			continue
 		}
 
-		out = append(out, projected)
+		result.items = append(result.items, projected)
 	}
 
-	return out, view, nil
+	return result, nil
+}
+
+// narrowByView keeps the visible items that a shared view shows, with the votes
+// for the filter on them.
+func (s *Service) narrowByView(
+	ctx context.Context,
+	owner string,
+	list productivity.OrganizationList,
+	view productivity.SavedView,
+	items []productivity.Item,
+	fields []productivity.FieldDefinition,
+	setting Publication,
+) ([]productivity.Item, error) {
+	var votes map[string]int
+
+	if s.engagement != nil {
+		projected := make([]PublicItem, 0, len(items))
+		for _, item := range items {
+			projected = append(projected, projectItem(list, setting, item, fields))
+		}
+
+		counted, err := s.annotate(ctx, owner, projected)
+		if err != nil {
+			return nil, err
+		}
+
+		votes = make(map[string]int, len(counted))
+		for _, item := range counted {
+			votes[item.ID] = item.Votes
+		}
+	}
+
+	return s.applyView(list, view, items, votes), nil
 }
 
 // Page sizes of the public list of items.
@@ -555,22 +602,19 @@ func (s *Service) ItemsPageSorted(
 	limit int,
 	cursor string,
 ) (ItemPage, error) {
-	all, view, err := s.viewItems(ctx, owner, listID, statusID, viewID)
+	result, err := s.viewItems(ctx, owner, listID, statusID, viewID)
 	if err != nil {
 		return ItemPage{}, err
 	}
+
+	all := result.items
 
 	if all, err = s.annotate(ctx, owner, all); err != nil {
 		return ItemPage{}, err
 	}
 
-	if view != nil {
-		list, _, listErr := s.published(ctx, owner, listID)
-		if listErr != nil {
-			return ItemPage{}, listErr
-		}
-
-		sortItems(list, all, view.Configuration.Sorts)
+	if result.view != nil {
+		sortItems(result.list, all, result.raw, result.view.Configuration.Sorts)
 	}
 
 	if byVotes {
