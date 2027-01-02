@@ -19,6 +19,7 @@ type portalPublicationDTO struct {
 	Published       bool      `bson:"published"`
 	StatusIDs       []string  `bson:"status_ids"`
 	ItemTypes       []string  `bson:"item_types"`
+	ItemPrefixes    []string  `bson:"item_prefixes"`
 	FieldIDs        []string  `bson:"field_ids"`
 	ShowDescription bool      `bson:"show_description"`
 	UpdatedAt       time.Time `bson:"updated_at"`
@@ -50,17 +51,34 @@ func nonNil(values []string) []string {
 
 func portalPublicationToDTO(owner string, value portal.Publication) portalPublicationDTO {
 	return portalPublicationDTO{
-		OwnerID: owner, Kind: string(value.Kind), NodeID: value.ID, Published: value.Published,
-		StatusIDs: nonNil(value.StatusIDs), ItemTypes: nonNil(value.ItemTypes), FieldIDs: nonNil(value.FieldIDs),
-		ShowDescription: value.ShowDescription, UpdatedAt: value.UpdatedAt,
+		OwnerID:   owner,
+		Kind:      string(value.Kind),
+		NodeID:    value.ID,
+		Published: value.Published,
+		StatusIDs: nonNil(
+			value.StatusIDs,
+		),
+		ItemTypes:       nonNil(value.ItemTypes),
+		ItemPrefixes:    nonNil(value.ItemPrefixes),
+		FieldIDs:        nonNil(value.FieldIDs),
+		ShowDescription: value.ShowDescription,
+		UpdatedAt:       value.UpdatedAt,
 	}
 }
 
 func portalPublicationFromDTO(dto portalPublicationDTO) portal.Publication {
 	return portal.Publication{
-		Kind: portal.NodeKind(dto.Kind), ID: dto.NodeID, Published: dto.Published,
-		StatusIDs: nonNil(dto.StatusIDs), ItemTypes: nonNil(dto.ItemTypes), FieldIDs: nonNil(dto.FieldIDs),
-		ShowDescription: dto.ShowDescription, UpdatedAt: dto.UpdatedAt,
+		Kind:      portal.NodeKind(dto.Kind),
+		ID:        dto.NodeID,
+		Published: dto.Published,
+		StatusIDs: nonNil(
+			dto.StatusIDs,
+		),
+		ItemTypes:       nonNil(dto.ItemTypes),
+		ItemPrefixes:    nonNil(dto.ItemPrefixes),
+		FieldIDs:        nonNil(dto.FieldIDs),
+		ShowDescription: dto.ShowDescription,
+		UpdatedAt:       dto.UpdatedAt,
 	}
 }
 

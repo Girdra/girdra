@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import InlineAlert from '@/components/ds/InlineAlert.vue'
+import MultiPicker, { type MultiPickerOption } from '@/components/ds/MultiPicker.vue'
+import SelectField from '@/components/ds/SelectField.vue'
+import Button from '@/components/ui/Button.vue'
+import Modal from '@/components/ui/Modal.vue'
+import { api } from '@/lib/api'
+import { t } from '@/i18n'
+import type { PortalPublication } from '@/types/api'
+
+export type PortalNode = { kind: PortalPublication['kind']; id: string; name: string }
+
+/**
+ * Side panel of one publication setting. The types and the prefixes are picked among the ones that
+ * exist: nothing picked means everything is published.
+ */
+const props = defineProps<{ nodes: PortalNode[]; publication?: PortalPublication }>()
+const emit = defineEmits<{ close: []; saved: [] }>()
+
+const kindLabel = (kind: PortalPublication['kind']) =>
+  kind === 'space'
+    ? t('publication.kind.space')
+    : kind === 'folder'
+      ? t('publication.kind.folder')
+      : t('publication.kind.list')
+const nodeKey = (node: { kind: string; id: string }) => `${node.kind}:${node.id}`
+
+const editing = computed(() => Boolean(props.publication))
+const draft = reactive({
+  node: props.publication ? nodeKey(props.publication) : '',
+  published: props.publication?.published ?? true,
+  showDescription: props.publication?.showDescription ?? false,
+  itemTypes: [...(props.publication?.itemTypes ?? [])],
+  itemPrefixes: [...(props.publication?.itemPrefixes ?? [])],
+})
+const typeOptions = ref<MultiPickerOption[]>([])
+const prefixOptions = ref<MultiPickerOption[]>([])
+const busy = ref(false)
+const error = ref('')
+
+const nodeOptions = computed(() =>
+  props.nodes.map((node) => ({
+    value: nodeKey(node),
+    label: `${kindLabel(node.kind)} · ${node.name}`,
+  })),
+)
+
+onMounted(async () => {
+  const [types, prefixes] = await Promise.allSettled([api.listTaskTypes(), api.listItemPrefixes()])
+  if (types.status === 'fulfilled')
+    typeOptions.value = types.value
+      .filter((type) => !type.archivedAt)
+      .map((type) => ({ value: type.name, label: type.name }))
+  if (prefixes.status === 'fulfilled')
+    prefixOptions.value = prefixes.value.map((prefix) => ({ value: prefix, label: prefix }))
+})
+
+async function save() {
+  const node = props.nodes.find((entry) => nodeKey(entry) === draft.node)
+  if (!node || busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await api.savePortalPublication({
+      kind: node.kind,
+      id: node.id,
+      published: draft.published,
+      statusIds: props.publication?.statusIds ?? [],
+      fieldIds: props.publication?.fieldIds ?? [],
+      showDescription: draft.showDescription,
+      itemTypes: draft.itemTypes,
+      itemPrefixes: draft.itemPrefixes,
+    })
+    emit('saved')
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : t('publication.saveFailed')
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <Modal
+    open
+    placement="right"
+    :title="editing ? t('publication.editTitle') : t('publication.newTitle')"
+    :description="t('publication.editorHint')"
+    @close="emit('close')"
+  >
+    <form class="grid gap-6" @submit.prevent="save">
+      <section class="grid gap-2">
+        <h3 class="ds-body-sm-strong">{{ t('publication.node') }}</h3>
+        <SelectField
+          v-model="draft.node"
+          :options="nodeOptions"
+          :disabled="editing || busy"
+          :placeholder="t('publication.nodePlaceholder')"
+          :aria-label="t('publication.node')"
+          data-testid="publication-node"
+        />
+        <p class="ds-caption text-muted-foreground">{{ t('publication.nodeHint') }}</p>
+      </section>
+      <section class="grid gap-2">
+        <label class="flex items-center gap-2 text-sm">
+          <input v-model="draft.published" type="checkbox" />
+          {{ t('publication.published') }}
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input v-model="draft.showDescription" type="checkbox" />
+          {{ t('publication.showDescription') }}
+        </label>
+      </section>
+      <MultiPicker
+        v-model="draft.itemTypes"
+        :label="t('publication.typesLabel')"
+        :options="typeOptions"
+        :empty-hint="t('publication.allTypes')"
+        :no-options="t('publication.noTypes')"
+      />
+      <MultiPicker
+        v-model="draft.itemPrefixes"
+        :label="t('publication.prefixesLabel')"
+        :options="prefixOptions"
+        :empty-hint="t('publication.allPrefixes')"
+        :no-options="t('publication.noPrefixes')"
+      />
+      <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
+      <div class="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="outline" @click="emit('close')">{{
+          t('common.cancel')
+        }}</Button>
+        <Button type="submit" :disabled="busy || !draft.node">{{ t('publication.add') }}</Button>
+      </div>
+    </form>
+  </Modal>
+</template>

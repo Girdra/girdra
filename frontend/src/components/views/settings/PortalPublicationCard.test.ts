@@ -9,6 +9,7 @@ const saved = {
   published: true,
   statusIds: [],
   itemTypes: [],
+  itemPrefixes: [],
   fieldIds: [],
   showDescription: false,
   updatedAt: '2027-01-01T00:00:00Z',
@@ -22,7 +23,13 @@ async function mountCard(publications = [] as (typeof saved)[]) {
   vi.spyOn(api, 'listOrganizationLists').mockResolvedValue([{ id: 'l1', name: 'Roadmap' }] as never)
   vi.spyOn(api, 'portalPublications').mockResolvedValue(publications)
   vi.spyOn(api, 'portalHosts').mockResolvedValue([])
-  const wrapper = mount(PortalPublicationCard)
+  vi.spyOn(api, 'listTaskTypes').mockResolvedValue([
+    { id: 't1', name: 'Feature' },
+    { id: 't2', name: 'Bug' },
+    { id: 't3', name: 'Old', archivedAt: '2026-01-01T00:00:00Z' },
+  ] as never)
+  vi.spyOn(api, 'listItemPrefixes').mockResolvedValue(['GIR', 'TASK'])
+  const wrapper = mount(PortalPublicationCard, { attachTo: document.body })
   await flushPromises()
   return wrapper
 }
@@ -30,14 +37,27 @@ async function mountCard(publications = [] as (typeof saved)[]) {
 describe('PortalPublicationCard', () => {
   beforeEach(() => vi.restoreAllMocks())
 
-  it('publishes a list with the chosen options', async () => {
+  it('edits a setting with pickers for the item types and the prefixes', async () => {
     const save = vi.spyOn(api, 'savePortalPublication').mockResolvedValue(saved)
-    const wrapper = await mountCard()
-    expect(wrapper.text()).toContain('No publication setting.')
+    const wrapper = await mountCard([saved])
+    expect(wrapper.get('[data-testid="publications"]').text()).toContain('All types')
 
-    await wrapper.get('[data-testid="publication-node"]').setValue('list:l1')
-    await wrapper.get('input:not([type])').setValue('Feature, Bug')
-    await wrapper.get('button').trigger('click')
+    await wrapper.get('[aria-label="Edit the setting of Roadmap"]').trigger('click')
+    await flushPromises()
+    const panel = document.body
+    const box = (name: string) =>
+      [...panel.querySelectorAll<HTMLLabelElement>('label')]
+        .find((label) => label.textContent?.trim() === name)
+        ?.querySelector<HTMLInputElement>('input[type="checkbox"]')
+    // The archived type is not offered.
+    expect(box('Old')).toBeUndefined()
+    box('Bug')!.click()
+    box('TASK')!.click()
+    await flushPromises()
+    expect(panel.textContent).toContain('1 selected')
+    ;[...panel.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Save the setting')!
+      .click()
     await flushPromises()
 
     expect(save).toHaveBeenCalledWith({
@@ -47,8 +67,11 @@ describe('PortalPublicationCard', () => {
       statusIds: [],
       fieldIds: [],
       showDescription: false,
-      itemTypes: ['Feature', 'Bug'],
+      itemTypes: ['Bug'],
+      itemPrefixes: ['TASK'],
     })
+    wrapper.unmount()
+    document.body.innerHTML = ''
   })
 
   it('removes a setting', async () => {
@@ -60,6 +83,7 @@ describe('PortalPublicationCard', () => {
     await flushPromises()
     expect(remove).toHaveBeenCalledWith('list', 'l1')
     expect(wrapper.find('[data-testid="publications"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('adds and removes a domain', async () => {

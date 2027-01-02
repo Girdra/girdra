@@ -605,6 +605,7 @@ export interface PortalPublication {
   published: boolean
   statusIds: string[]
   itemTypes: string[]
+  itemPrefixes: string[]
   fieldIds: string[]
   showDescription: boolean
   updatedAt: string

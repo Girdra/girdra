@@ -21,12 +21,13 @@ func ConfigurePortal(h *Handler, service *portal.Service) { h.portal = service }
 
 // publicationSettings is what the owner sends: the server sets the date.
 type publicationSettings struct {
-	Kind            string   `json:"kind"            enum:"space,folder,list"`
-	ID              string   `json:"id"                                       maxLength:"100" minLength:"1"`
+	Kind            string   `json:"kind"                   enum:"space,folder,list"`
+	ID              string   `json:"id"                                              maxLength:"100" minLength:"1"`
 	Published       bool     `json:"published"`
-	StatusIDs       []string `json:"statusIds"                                                              maxItems:"100"`
-	ItemTypes       []string `json:"itemTypes"                                                              maxItems:"100"`
-	FieldIDs        []string `json:"fieldIds"                                                               maxItems:"100"`
+	StatusIDs       []string `json:"statusIds"                                                                     maxItems:"100"`
+	ItemTypes       []string `json:"itemTypes"                                                                     maxItems:"100"`
+	ItemPrefixes    []string `json:"itemPrefixes,omitempty"                                                        maxItems:"100"`
+	FieldIDs        []string `json:"fieldIds"                                                                      maxItems:"100"`
 	ShowDescription bool     `json:"showDescription"`
 }
 
@@ -36,6 +37,7 @@ type publicationBody struct {
 	Published       bool      `json:"published"`
 	StatusIDs       []string  `json:"statusIds"`
 	ItemTypes       []string  `json:"itemTypes"`
+	ItemPrefixes    []string  `json:"itemPrefixes"`
 	FieldIDs        []string  `json:"fieldIds"`
 	ShowDescription bool      `json:"showDescription"`
 	UpdatedAt       time.Time `json:"updatedAt"`
@@ -55,7 +57,8 @@ func publicationResponse(value portal.Publication) publicationBody {
 	return publicationBody{
 		Kind: string(value.Kind), ID: value.ID, Published: value.Published,
 		StatusIDs: nonNilStrings(value.StatusIDs), ItemTypes: nonNilStrings(value.ItemTypes),
-		FieldIDs: nonNilStrings(value.FieldIDs), ShowDescription: value.ShowDescription, UpdatedAt: value.UpdatedAt,
+		ItemPrefixes: nonNilStrings(value.ItemPrefixes),
+		FieldIDs:     nonNilStrings(value.FieldIDs), ShowDescription: value.ShowDescription, UpdatedAt: value.UpdatedAt,
 	}
 }
 
@@ -216,8 +219,14 @@ func (h *Handler) savePublication(ctx context.Context, input *publicationInput) 
 	body := input.Body
 
 	saved, err := h.portal.Save(ctx, owner, portal.Publication{
-		Kind: portal.NodeKind(body.Kind), ID: body.ID, Published: body.Published, StatusIDs: body.StatusIDs,
-		ItemTypes: body.ItemTypes, FieldIDs: body.FieldIDs, ShowDescription: body.ShowDescription,
+		Kind:            portal.NodeKind(body.Kind),
+		ID:              body.ID,
+		Published:       body.Published,
+		StatusIDs:       body.StatusIDs,
+		ItemTypes:       body.ItemTypes,
+		ItemPrefixes:    body.ItemPrefixes,
+		FieldIDs:        body.FieldIDs,
+		ShowDescription: body.ShowDescription,
 	})
 	if err != nil {
 		return nil, problem(err)

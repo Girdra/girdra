@@ -6,6 +6,10 @@ it contains one, and [the update guide](docs/install.md#update) tells you to bac
 
 ## Unreleased
 
+### Added
+
+- A publication setting of the portal also chooses the item prefixes to show, and its types and prefixes are picked from searchable lists in a side panel instead of typed.
+
 ### Changed
 
 - The icons are lighter and sharper: the interface uses the Phosphor icon set (light weight, filled for active states) instead of Lucide.

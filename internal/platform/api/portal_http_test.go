@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -300,9 +301,55 @@ func TestSavePublicationAcceptsWhatTheSettingsPageSends(t *testing.T) {
 		t.Fatalf("PUT = %d %s (saved: %+v)", response.StatusCode, body, repo.values)
 	}
 
-	for _, want := range []string{`"kind":"list"`, `"id":"pub"`, `"updatedAt"`} {
+	for _, want := range []string{`"kind":"list"`, `"id":"pub"`, `"updatedAt"`, `"itemPrefixes":[]`} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("the answer %s lacks %s", body, want)
 		}
+	}
+}
+
+func TestSavePublicationKeepsTheItemPrefixes(t *testing.T) {
+	repo := &portalRepository{}
+
+	server := testRouterWithRuntime(
+		t,
+		&memoryPurchases{},
+		config.Config{Environment: "development"},
+		settings.State{Settings: settings.RuntimeSettings{
+			AuthDisabled: true, SessionSecret: "a secret long enough for secure session cookies",
+			Version: 1, UpdatedAt: fixedClock{}.Now(),
+		}},
+		func(h *Handler) { ConfigurePortal(h, portal.NewService(repo, &portalHosts{}, portalCatalog{})) },
+	)
+	defer server.Close()
+
+	request, err := http.NewRequest(
+		http.MethodPut,
+		server.URL+"/api/v1/settings/portal/publications",
+		strings.NewReader(
+			`{"kind":"list","id":"pub","published":true,"statusIds":[],"fieldIds":[],"showDescription":false,`+
+				`"itemTypes":["Bug"],"itemPrefixes":["GIR","TASK"]}`,
+		),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = response.Body.Close() }()
+
+	body, _ := io.ReadAll(response.Body)
+	if response.StatusCode != http.StatusOK || len(repo.values) != 1 ||
+		!slices.Equal(repo.values[0].ItemPrefixes, []string{"GIR", "TASK"}) {
+		t.Fatalf("PUT = %d %s (saved: %+v)", response.StatusCode, body, repo.values)
+	}
+
+	if !strings.Contains(string(body), `"itemPrefixes":["GIR","TASK"]`) {
+		t.Errorf("the answer %s lacks the prefixes", body)
 	}
 }
