@@ -27,12 +27,17 @@ case "$port" in
   '' | *[!0-9]*) echo "CONNECT_DB_LOCAL_PORT must be a number." >&2; exit 1 ;;
 esac
 
-# The IP of the task changes at each deployment, so it is looked up every time.
-address=$(ssh "$CONNECT_DB_SSH_HOST" \
-  "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' \$(docker ps -q -f name=${CONNECT_DB_STACK}_mongo | head -n 1)" |
-  awk '{print $1}')
+# The task sits on an overlay network, which the SSH host cannot route to, so the tunnel goes through the
+# container: each connection runs a small relay inside the mongo task. The task changes at each deployment,
+# so it is looked up every time.
+if ! command -v socat >/dev/null 2>&1; then
+  echo "socat is required on this machine (brew install socat)." >&2
+  exit 1
+fi
 
-if [ -z "$address" ]; then
+container=$(ssh "$CONNECT_DB_SSH_HOST" "docker ps -q -f name=${CONNECT_DB_STACK}_mongo | head -n 1")
+
+if [ -z "$container" ]; then
   echo "No running ${CONNECT_DB_STACK}_mongo task found on that host." >&2
   exit 1
 fi
@@ -43,8 +48,12 @@ Tunnel to ${CONNECT_DB_STACK}_mongo on 127.0.0.1:${port}. Press Ctrl-C to close 
 Connection string, without the password:
   mongodb://girdra@127.0.0.1:${port}/girdra?authSource=girdra&directConnection=true
 
-The password is in the secret of the api service:
-  ssh ${CONNECT_DB_SSH_HOST} "docker exec \$(docker ps -q -f name=${CONNECT_DB_STACK}_api | head -n 1) cat /run/girdra/app-password"
+The password is a secret of the mongo service (the api image has no shell tools):
+  ssh ${CONNECT_DB_SSH_HOST} 'docker exec \$(docker ps -q -f name=${CONNECT_DB_STACK}_mongo | head -n 1) cat /run/girdra/app-password'
 INFO
 
-exec ssh -N -o ExitOnForwardFailure=yes -L "127.0.0.1:${port}:${address}:27017" "$CONNECT_DB_SSH_HOST"
+# The command is passed in the environment, so that no layer of quoting rewrites it.
+CONNECT_DB_RELAY="docker exec -i ${container} bash -c 'exec 3<>/dev/tcp/127.0.0.1/27017; cat <&3 & cat >&3; kill \$! 2>/dev/null'"
+export CONNECT_DB_SSH_HOST CONNECT_DB_RELAY
+
+exec socat "TCP-LISTEN:${port},bind=127.0.0.1,reuseaddr,fork" 'SYSTEM:exec ssh "$CONNECT_DB_SSH_HOST" "$CONNECT_DB_RELAY"'
