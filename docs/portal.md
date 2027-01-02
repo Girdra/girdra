@@ -24,6 +24,12 @@ item comes from and has no effect on what is visible.
 
 The portal itself is at `/portal` on your instance, or on its own domain: see below.
 
+## What the portal opens on
+
+When a list has active and finished statuses, the portal opens on the **Active** ones; the visitor can pick **All** or
+one status. Their choice, including « all », is kept in the address and in the browser. The items route takes
+`status=@active` for the statuses of the active group.
+
 ## Public API
 
 Read-only, without authentication. It answers `404` for everything that is not published, so that the answer reveals
@@ -48,9 +54,9 @@ e-mail address. The address is kept for you, shown in the moderation queue only,
 
 - **The pending status.** A request is an item of the list, in the status **Pending moderation**. The server sets it
   whatever the visitor sends. Girdra adds the status to the list at its first request, unless the list already has one
-  (its identifier is `portal:pending`; you can rename its label). Requests in this status are left out of views,
-  search, dashboards, MCP and the public portal. The status cannot be removed while requests wait in it or while the list
-  accepts requests, and an item cannot enter or leave it by an ordinary edit.
+  (its identifier is `portal:pending`). Requests in this status are left out of views, search, dashboards, MCP and the
+  public portal. The status cannot be removed while requests wait in it or while the list accepts requests, and it
+  cannot be renamed while the list accepts requests (you can rename it once the portal takes no request), and an item cannot enter or leave it by an ordinary edit.
 - **Moderation.** Open **Settings → Public portal → Requests to moderate**. *Accept* moves the request to the Backlog
   (or the first active status) and tags it `community`. *Reject* archives it with a reason that the requester reads.
   *Merge* adds the request as a comment of an existing item, by its number (for example `GIR-12`), and archives it.
@@ -103,6 +109,8 @@ fixed set of emojis (👍 ❤️ 🎉 🚀 👀) on such an item or on a comment
 - Each visitor can add or remove 60 votes and reactions an hour.
 - The team sees the count of an item in its panel. `GET /api/v1/settings/portal/votes` returns the count of every
   voted item, for the owner.
+- A view can sort by **Portal votes** and filter on **Portal votes at least N**. The count is only read: it comes from
+  the portal, it is not a field of the item, and a view shared with a member ignores the filter.
 
 | Route | What it does |
 | --- | --- |

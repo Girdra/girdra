@@ -324,7 +324,12 @@ describe('ViewControlBar', () => {
         .find((button) => button.text().includes('Add a sort'))!
         .attributes('disabled'),
     ).toBeDefined()
-    expect(optionValues(bar, 'Field of sort 1')).toEqual(['status', 'type', 'publicId'])
+    expect(optionValues(bar, 'Field of sort 1')).toEqual([
+      'status',
+      'type',
+      'publicId',
+      'portalVotes',
+    ])
     await choose(bar, 'Direction of sort 2', 'desc')
     expect(lastState(bar).sorts[1]).toEqual({ field: 'title', direction: 'desc' })
     // Changing the field of a criterion keeps its row (and therefore the keyboard focus).

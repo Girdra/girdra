@@ -94,6 +94,37 @@ describe('PortalView', () => {
     expect(items).toHaveBeenLastCalledWith('l1', 'done')
   })
 
+  it('opens on the active statuses of a list that also has finished ones', async () => {
+    const grouped = {
+      ...list,
+      statuses: [
+        { id: 'todo', name: 'Planned', group: 'active' },
+        { id: 'done', name: 'Shipped', group: 'done' },
+      ],
+    }
+    vi.spyOn(api, 'publicLists').mockResolvedValue([grouped])
+    const items = vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
+    const wrapper = mount(PortalView)
+    await flushPromises()
+    expect(items).toHaveBeenLastCalledWith('l1', '@active')
+    expect(wrapper.get('[data-testid="portal-active"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'All')!
+      .trigger('click')
+    await flushPromises()
+    expect(items).toHaveBeenLastCalledWith('l1', '')
+    expect(window.location.search).toBe('?list=l1&status=all')
+    wrapper.unmount()
+
+    // An explicit « all » is remembered, not replaced by the default.
+    window.history.replaceState(null, '', '/portal')
+    mount(PortalView)
+    await flushPromises()
+    expect(items).toHaveBeenLastCalledWith('l1', '')
+  })
+
   it('ignores a remembered list that is no longer published', async () => {
     window.history.replaceState(null, '', '/portal?list=gone&status=done')
     vi.spyOn(api, 'publicLists').mockResolvedValue([list])

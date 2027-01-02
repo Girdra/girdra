@@ -167,12 +167,17 @@ const (
 	sortDescending     = "desc"
 	maxDateFilterLn    = 10
 	// Filters on the hierarchy and on completion.
-	filterCompletedAt   = "completedAt"
-	filterHasParent     = "hasParent"
-	filterIsParent      = "isParent"
-	filterParentID      = "parentId"
-	filterParentType    = "parentType"
-	filterDepth         = "depth"
+	filterCompletedAt = "completedAt"
+	filterHasParent   = "hasParent"
+	filterIsParent    = "isParent"
+	filterParentID    = "parentId"
+	filterParentType  = "parentType"
+	filterDepth       = "depth"
+	// portalVotesField sorts and filters by the votes of the portal. The count is
+	// known to the client of the owner, not stored on the item.
+	portalVotesField    = "portalVotes"
+	filterAtLeast       = "at-least"
+	maxPortalVotes      = 1_000_000
 	filterDescendants   = "descendants"
 	filterOlderThanDays = "older-than-days"
 	filterNewerThanDays = "newer-than-days"
@@ -442,6 +447,8 @@ func supportedViewFilter(filter ViewFilter) bool {
 		return true
 	case filterDescendants:
 		return filter.Operator == "of" && validFilterValues(filter, 1)
+	case portalVotesField:
+		return supportedPortalVotesFilter(filter)
 	case itemAssigneesField:
 		if filter.Operator == filterEmpty || filter.Operator == filterNotEmpty {
 			return len(filter.Values) == 0
@@ -451,6 +458,16 @@ func supportedViewFilter(filter ViewFilter) bool {
 	}
 
 	return isCustomFieldRef(filter.Field) && supportedCustomFieldFilter(filter)
+}
+
+func supportedPortalVotesFilter(filter ViewFilter) bool {
+	if filter.Operator != filterAtLeast || !validFilterValues(filter, 1) {
+		return false
+	}
+
+	votes, err := strconv.Atoi(filter.Values[0])
+
+	return err == nil && votes >= 0 && votes <= maxPortalVotes
 }
 
 func supportedCompletionDateFilter(filter ViewFilter) bool {
@@ -501,7 +518,8 @@ func validFilterValues(filter ViewFilter, limit int) bool {
 
 func supportedListViewSort(field string) bool {
 	switch field {
-	case itemOrderField, itemTitleField, itemPublicIDField, itemDueAtField, itemStatusField, itemTypeField:
+	case itemOrderField, itemTitleField, itemPublicIDField, itemDueAtField, itemStatusField, itemTypeField,
+		portalVotesField:
 		return true
 	default:
 		return isCustomFieldRef(field)

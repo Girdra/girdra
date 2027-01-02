@@ -291,6 +291,7 @@ export const SORT_LABELS: Record<string, string> = {
   type: t('common.type'),
   dueAt: t('item.dueDate'),
   publicId: t('view.girdraId'),
+  portalVotes: t('view.portalVotes'),
 }
 
 export const FILTER_FIELDS: Array<{ field: string; label: string }> = [
@@ -300,6 +301,7 @@ export const FILTER_FIELDS: Array<{ field: string; label: string }> = [
   { field: 'dueAt', label: t('item.dueDate') },
   { field: 'assignees', label: t('item.assignees') },
   { field: 'completedAt', label: t('item.completedAt') },
+  { field: 'portalVotes', label: t('view.portalVotes') },
   { field: 'hasParent', label: t('view.filter.hasParent') },
   { field: 'isParent', label: t('view.filter.isParent') },
   { field: 'parentId', label: t('view.filter.parentId') },
@@ -325,6 +327,7 @@ export const FILTER_OPERATORS: Record<string, Array<{ operator: string; label: s
     { operator: 'older-than-days', label: t('view.operator.olderThan') },
     { operator: 'newer-than-days', label: t('view.operator.newerThan') },
   ],
+  portalVotes: [{ operator: 'at-least', label: t('view.operator.atLeast') }],
   hasParent: [{ operator: 'eq', label: t('view.operator.is') }],
   isParent: [{ operator: 'eq', label: t('view.operator.is') }],
   parentId: [{ operator: 'eq', label: t('view.operator.is') }],
@@ -595,8 +598,14 @@ function comparePublicID(a: OrganizationItem, b: OrganizationItem, direction: nu
   return comparison * direction
 }
 
-function sortValue(item: OrganizationItem, field: string): string | number {
+function sortValue(
+  item: OrganizationItem,
+  field: string,
+  votes: Record<string, number> = {},
+): string | number {
   switch (field) {
+    case 'portalVotes':
+      return votes[item.id] ?? 0
     case 'title':
       return itemTitle(item)
     case 'status':
@@ -620,6 +629,7 @@ function compareBy(
   b: OrganizationItem,
   sort: ViewSort,
   fields: OrganizationField[] = [],
+  votes: Record<string, number> = {},
 ) {
   const direction = sort.direction === 'desc' ? -1 : 1
   if (sort.field === 'publicId') return comparePublicID(a, b, direction)
@@ -644,8 +654,8 @@ function compareBy(
     }
   }
 
-  const left = sortValue(a, sort.field)
-  const right = sortValue(b, sort.field)
+  const left = sortValue(a, sort.field, votes)
+  const right = sortValue(b, sort.field, votes)
   if (typeof left === 'number' && typeof right === 'number') return (left - right) * direction
   const leftText = String(left)
   const rightText = String(right)
@@ -680,6 +690,8 @@ export function isCompleteFilter(filter: ViewFilter): boolean {
         : ['older-than-days', 'newer-than-days'].includes(filter.operator) &&
             /^(0|[1-9]\d{0,4})$/.test(values[0] ?? '') &&
             Number(values[0]) <= 36500
+    case 'portalVotes':
+      return /^\d{1,7}$/.test(values[0] ?? '') && Number(values[0]) <= 1_000_000
     case 'hasParent':
     case 'isParent':
       return values.length === 1 && ['true', 'false'].includes(values[0] ?? '')
@@ -854,6 +866,8 @@ export function matchesFilter(
   now = new Date(),
   /** Assignment id of the person who reads the view (“Assigned to me”). */
   me = '',
+  /** Votes of the portal by item id, read by the team only. */
+  votes: Record<string, number> = {},
 ): boolean {
   if (!isCompleteFilter(filter)) return true
   const values = filter.values ?? []
@@ -905,6 +919,8 @@ export function matchesFilter(
     }
     case 'assignees':
       return matchesAssignees(item.assignees, filter.operator, values, me)
+    case 'portalVotes':
+      return (votes[item.id] ?? 0) >= Number(values[0])
     case 'hasParent':
       return Boolean(item.parentId) === (values[0] === 'true')
     case 'isParent':
@@ -937,12 +953,13 @@ function matchesFilterExpression(
   items: OrganizationItem[],
   now: Date,
   me: string,
+  votes: Record<string, number>,
 ): boolean | undefined {
   if (!isFilterGroup(node))
-    return isCompleteFilter(node) ? matchesFilter(item, node, items, now, me) : undefined
+    return isCompleteFilter(node) ? matchesFilter(item, node, items, now, me, votes) : undefined
 
   const results = (node.children ?? [])
-    .map((child) => matchesFilterExpression(item, child, items, now, me))
+    .map((child) => matchesFilterExpression(item, child, items, now, me, votes))
     .filter((result): result is boolean => result !== undefined)
   if (!results.length) return undefined
   return node.logic === 'or' ? results.some(Boolean) : results.every(Boolean)
@@ -956,6 +973,8 @@ export type ApplyOptions = {
   fields?: OrganizationField[]
   /** Assignment id of the signed-in person, for “Assigned to me”. */
   me?: string
+  /** Votes of the portal by item id: a criterion of sort and of filter, never edited here. */
+  votes?: Record<string, number>
 }
 
 /** An item is finished when its status is in a done/closed group, or, without one, once completed. */
@@ -987,13 +1006,20 @@ export function applyViewState(
     return (
       matchesSearch &&
       (!state.hideClosed || !isClosedItem(item, options.closedStatuses)) &&
-      matchesFilterExpression(item, expression, items, now, options.me ?? '') !== false
+      matchesFilterExpression(
+        item,
+        expression,
+        items,
+        now,
+        options.me ?? '',
+        options.votes ?? {},
+      ) !== false
     )
   })
   const sorts = state.sorts.length ? state.sorts : [{ field: 'order', direction: 'asc' as const }]
   return [...filtered].sort((a, b) => {
     for (const sort of sorts) {
-      const result = compareBy(a, b, sort, options.fields)
+      const result = compareBy(a, b, sort, options.fields, options.votes)
       if (result) return result
     }
     return 0

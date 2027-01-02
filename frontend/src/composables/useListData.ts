@@ -1,4 +1,4 @@
-import { computed, getCurrentScope, onScopeDispose, ref, type Ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref } from 'vue'
 import type { OrganizationField, OrganizationItem, OrganizationList } from '@/lib/api'
 import { boardColumns } from '@/lib/board'
 import { fieldIdOf, fieldLabel, isFieldColumn, liveFields } from '@/lib/customFields'
@@ -12,6 +12,7 @@ import {
 } from '@/lib/listViews'
 import { emptyListMessage } from '@/lib/sourceLinks'
 import { useAuth } from '@/composables/useAuth'
+import { usePortalVotes } from '@/composables/usePortalVotes'
 import { useTaskTypes } from '@/composables/useTaskTypes'
 
 /** What the screen of a list computes from its items, its fields and the active view. */
@@ -36,6 +37,10 @@ export function useListData(deps: {
   const emptyMessage = computed(() => emptyListMessage())
   const listItems = computed(() => items.value[selectedListId.value] ?? [])
   const { assigneeId } = useAuth()
+  const { votes: portalVotes, load: loadPortalVotes } = usePortalVotes()
+  // The votes are only read when the view sorts or filters by them.
+  const usesVotes = computed(() => JSON.stringify(viewState.value).includes('"portalVotes"'))
+  watch(usesVotes, (used) => used && void loadPortalVotes(), { immediate: true })
   const { labelOf } = useTaskTypes()
   const closedStatuses = computed(() =>
     (activeList.value.statuses ?? [])
@@ -51,6 +56,7 @@ export function useListData(deps: {
         closedStatuses: closedStatuses.value,
         fields: liveFieldList.value,
         me: assigneeId.value,
+        votes: portalVotes.value,
       },
       clock.value,
     ),

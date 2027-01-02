@@ -516,3 +516,30 @@ func TestItemsArePagedWithAnOpaqueCursor(t *testing.T) {
 		t.Fatalf("unpublished list error = %v, want not found", err)
 	}
 }
+
+func TestTheActiveFilterKeepsTheStatusesOfTheActiveGroup(t *testing.T) {
+	service, _ := closedFixture()
+	ctx := context.Background()
+
+	if _, err := service.Save(ctx, "owner", Publication{
+		Kind: KindList, ID: "l1", Published: true, ShowClosed: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	everything, err := service.Items(ctx, "owner", "l1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	active, err := service.Items(ctx, "owner", "l1", ActiveStatuses)
+	if err != nil || len(active) == 0 || len(active) >= len(everything) {
+		t.Fatalf("active = %d of %d items, %v: the closed ones must be left out", len(active), len(everything), err)
+	}
+
+	for _, item := range active {
+		if item.Status.Group != string(productivity.StatusActive) {
+			t.Fatalf("%+v is not in the active group", item)
+		}
+	}
+}

@@ -164,12 +164,14 @@ const isYesNo = (filter: ViewFilter) =>
   customOf(filter)?.type === 'checkbox'
 const isText = (filter: ViewFilter) =>
   filter.field === 'title' ||
+  filter.field === 'portalVotes' ||
   (filter.field === 'completedAt' &&
     ['older-than-days', 'newer-than-days'].includes(filter.operator)) ||
   ['parentId', 'parentType', 'depth', 'descendants'].includes(filter.field) ||
   (isFieldColumn(filter.field) && customOf(filter)?.type !== 'date')
 const isNumber = (filter: ViewFilter) =>
   filter.field === 'depth' ||
+  filter.field === 'portalVotes' ||
   (filter.field === 'completedAt' &&
     ['older-than-days', 'newer-than-days'].includes(filter.operator)) ||
   ['number', 'amount'].includes(customOf(filter)?.type ?? '')
@@ -308,6 +310,7 @@ const placeholder = (filter: ViewFilter) =>
             :type="isNumber(node) ? 'number' : 'text'"
             :min="
               node.field === 'depth' ||
+              node.field === 'portalVotes' ||
               (node.field === 'completedAt' &&
                 ['older-than-days', 'newer-than-days'].includes(node.operator))
                 ? '0'

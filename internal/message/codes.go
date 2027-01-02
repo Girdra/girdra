@@ -657,7 +657,7 @@ var (
 	)
 	PortalPendingStatusInUse = define(
 		"portal_pending_status_in_use",
-		"The status for moderation stays while requests wait in it or the portal accepts requests on this list.",
+		"The status for moderation cannot be removed or renamed while requests wait in it or the portal accepts requests on this list.",
 	)
 	PortalRequestsClosed = define("portal_requests_closed", "This list does not accept requests.")
 	PortalRequestInvalid = define(

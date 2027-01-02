@@ -434,6 +434,10 @@ func (s *Service) published(
 	return list, setting, nil
 }
 
+// ActiveStatuses is the value of the status filter that keeps the items of the
+// statuses in the group active, whatever their names.
+const ActiveStatuses = "@active"
+
 // Items returns the published items of a published list, optionally of one status.
 func (s *Service) Items(ctx context.Context, owner, listID, statusID string) ([]PublicItem, error) {
 	list, setting, err := s.published(ctx, owner, listID)
@@ -461,7 +465,11 @@ func (s *Service) Items(ctx context.Context, owner, listID, statusID string) ([]
 		}
 
 		projected := projectItem(list, setting, item, fields)
-		if statusID != "" && projected.Status.ID != statusID {
+		if statusID == ActiveStatuses && projected.Status.Group != string(productivity.StatusActive) {
+			continue
+		}
+
+		if statusID != "" && statusID != ActiveStatuses && projected.Status.ID != statusID {
 			continue
 		}
 
