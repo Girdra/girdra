@@ -151,5 +151,6 @@ To try the stack without touching a real Swarm, run it in a throwaway `docker:di
 
 MongoDB publishes no port. `just connect-db` opens a temporary SSH tunnel to it. Copy `.connect-db.env.example` to
 `.connect-db.env`, which Git ignores, and fill in the SSH host and the stack. The recipe stops when the file is missing.
-It then prints the connection string without the password, and the command that reads the password from the `api`
-service. Keep `directConnection=true`: the replica set announces itself as `mongo`, which your machine does not know.
+It needs `socat` on your machine: the MongoDB task sits on an overlay network that the SSH host cannot route to, so each
+connection goes through `docker exec` in the task. The recipe prints the connection string without the password, and
+the command that reads the password from the `mongo` service. Keep `directConnection=true`: the replica set announces itself as `mongo`, which your machine does not know.
