@@ -180,3 +180,37 @@ func TestPendingStatusStaysWhileItIsNeeded(t *testing.T) {
 		t.Fatalf("removing the status once nothing needs it: %v", err)
 	}
 }
+
+func TestPendingStatusCannotBeRenamedWhileThePortalAcceptsRequests(t *testing.T) {
+	service, repo := requestFixture()
+	ctx := context.Background()
+
+	if _, err := service.CreatePortalRequest(ctx, "owner", "list", Item{Type: "Feature", Title: "Asked"}); err != nil {
+		t.Fatal(err)
+	}
+
+	rename := func() OrganizationList {
+		list := repo.lists["list"]
+		list.Statuses = slices.Clone(list.Statuses)
+
+		for i := range list.Statuses {
+			if list.Statuses[i].ID == PortalPendingStatusID {
+				list.Statuses[i].Name = "To review"
+			}
+		}
+
+		return list
+	}
+
+	service.SetPortalIntakeGuard(intakeGuard{enabled: true})
+
+	if _, err := service.UpdateList(ctx, rename()); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("renaming the status while the portal accepts requests: %v", err)
+	}
+
+	service.SetPortalIntakeGuard(intakeGuard{enabled: false})
+
+	if _, err := service.UpdateList(ctx, rename()); err != nil {
+		t.Fatalf("renaming once the portal takes no request: %v", err)
+	}
+}

@@ -199,7 +199,7 @@ func IsCompleteViewFilter(filter ViewFilter) bool {
 	value := firstValue(filter)
 
 	switch filter.Field {
-	case itemTitleField, filterParentID, filterParentType, filterDepth, filterDescendants:
+	case itemTitleField, filterParentID, filterParentType, filterDepth, filterDescendants, portalVotesField:
 		return strings.TrimSpace(value) != ""
 	case itemStatusField, itemTypeField:
 		return len(filter.Values) > 0
@@ -280,6 +280,10 @@ func matchesViewFilter(item Item, filter ViewFilter, context viewContext) bool {
 	switch filter.Field {
 	case itemTitleField:
 		return strings.Contains(strings.ToLower(viewItemTitle(item)), strings.ToLower(value))
+	case portalVotesField:
+		// The server does not know the votes of the portal: the client of the owner applies
+		// this filter, and a shared view keeps every item for the others.
+		return true
 	case itemStatusField:
 		return slices.Contains(filter.Values, viewItemStatus(item))
 	case itemTypeField:

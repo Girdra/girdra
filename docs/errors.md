@@ -337,7 +337,7 @@ Never rename or reuse a code. Add a new code when the meaning changes, and keep 
 | `portal_pending_not_publishable` | Requests that wait for moderation are never published. |
 | `portal_request_not_pending` | This request is not waiting for moderation. |
 | `portal_pending_locked` | A request that waits for moderation can only be accepted, rejected or merged from the moderation queue. |
-| `portal_pending_status_in_use` | The status for moderation stays while requests wait in it or the portal accepts requests on this list. |
+| `portal_pending_status_in_use` | The status for moderation cannot be removed or renamed while requests wait in it or the portal accepts requests on this list. |
 | `portal_requests_closed` | This list does not accept requests. |
 | `portal_request_invalid` | Enter a title, and keep the description and the contact address within their limits. |
 | `portal_rate_limited` | Too many requests. Try again later. |

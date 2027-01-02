@@ -150,16 +150,29 @@ async function loadMore() {
   }
 }
 
+/** The portal opens on the active statuses of a list that also has finished ones. */
+const ACTIVE = '@active'
+const hasActiveFilter = computed(() => {
+  const statuses = current.value?.statuses ?? []
+  return statuses.some((s) => s.group === 'active') && statuses.some((s) => s.group !== 'active')
+})
+const defaultStatus = () => (hasActiveFilter.value ? ACTIVE : '')
+/** What the address and the browser keep: an explicit « all » differs from no choice. */
+const storedStatus = (status: string) => status || (hasActiveFilter.value ? 'all' : '')
+
 async function chooseList(id: string, status = '') {
   selectedList.value = id
-  selectedStatus.value = current.value?.statuses.some((s) => s.id === status) ? status : ''
-  writePortalFilter({ list: selectedList.value, status: selectedStatus.value })
+  const known =
+    current.value?.statuses.some((s) => s.id === status) ||
+    (status === ACTIVE && hasActiveFilter.value)
+  selectedStatus.value = status === 'all' ? '' : known ? status : defaultStatus()
+  writePortalFilter({ list: selectedList.value, status: storedStatus(selectedStatus.value) })
   await loadItems()
 }
 
 async function chooseStatus(id: string) {
   selectedStatus.value = id
-  writePortalFilter({ list: selectedList.value, status: id })
+  writePortalFilter({ list: selectedList.value, status: storedStatus(id) })
   await loadItems()
 }
 
@@ -394,6 +407,14 @@ onMounted(async () => {
         role="group"
         :aria-label="t('portal.field.status')"
       >
+        <FilterChip
+          v-if="hasActiveFilter"
+          :pressed="selectedStatus === ACTIVE"
+          data-testid="portal-active"
+          @click="chooseStatus(ACTIVE)"
+        >
+          {{ t('portal.activeStatuses') }}
+        </FilterChip>
         <FilterChip :pressed="selectedStatus === ''" @click="chooseStatus('')">
           {{ t('portal.allStatuses') }}
         </FilterChip>

@@ -65,6 +65,31 @@ describe('applyViewState', () => {
     expect(titles()).toEqual(['Lamp', 'Étagère', 'Sofa', 'Rug'])
   })
 
+  it('sorts and filters by the votes of the portal, which are only read', () => {
+    const votes = { Sofa: 5, Rug: 2 }
+    const sorted = applyViewState(
+      items,
+      { ...defaultViewState('table'), sorts: [{ field: 'portalVotes', direction: 'desc' }] },
+      '',
+      { votes },
+    ).map((entry) => entry.title)
+    expect(sorted).toEqual(['Sofa', 'Rug', 'Lamp', 'Étagère'])
+
+    const filtered = applyViewState(
+      items,
+      {
+        ...defaultViewState('table'),
+        filters: [{ field: 'portalVotes', operator: 'at-least', values: ['2'] }],
+      },
+      '',
+      { votes },
+    ).map((entry) => entry.title)
+    expect(filtered).toEqual(['Sofa', 'Rug'])
+    expect(isCompleteFilter({ field: 'portalVotes', operator: 'at-least', values: ['x'] })).toBe(
+      false,
+    )
+  })
+
   it('filters by status among several values and by search', () => {
     const state = defaultViewState('table')
     state.filters = [{ field: 'status', operator: 'in', values: ['to buy', 'completed'] }]

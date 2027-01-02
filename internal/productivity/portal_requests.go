@@ -208,7 +208,13 @@ func (s *OrganizationService) checkPendingStatusKept(
 		return nil
 	}
 
-	if _, kept := next.PendingStatusName(); kept {
+	renamed, kept := next.PendingStatusName()
+	if kept {
+		if !strings.EqualFold(renamed, name) && s.intakeGuard != nil &&
+			s.intakeGuard.PortalIntakeEnabled(ctx, cur.OwnerID, cur.ID) {
+			return message.PortalPendingStatusInUse.As(domain.ErrInvalid)
+		}
+
 		return nil
 	}
 
