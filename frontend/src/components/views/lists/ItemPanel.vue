@@ -57,6 +57,7 @@ import {
   createItemComment,
   listItemLinkHistory,
   listItemComments,
+  api as girdraApi,
   updateItemComment,
   type ItemComment,
   type ItemLinkHistory,
@@ -294,6 +295,23 @@ const itemLinkKindLabel = (kind: ItemLinkHistory['kind']) =>
     web: t('links.webLink'),
   })[kind]
 onMounted(() => window.addEventListener('keydown', closePanelOnWindowEscape))
+
+// The votes of visitors are counted by the portal; the panel only shows them.
+const portalVotes = ref(0)
+watch(
+  () => draft.value?.id,
+  async (id) => {
+    portalVotes.value = 0
+    if (!id || !isAdmin.value) return
+    try {
+      const totals = await girdraApi.portalVoteTotals()
+      if (draft.value?.id === id) portalVotes.value = totals.votes[id] ?? 0
+    } catch {
+      portalVotes.value = 0
+    }
+  },
+  { immediate: true },
+)
 onBeforeUnmount(() => window.removeEventListener('keydown', closePanelOnWindowEscape))
 async function loadComments(cursor = '') {
   const generation = ++commentsLoadGeneration.value
@@ -564,6 +582,13 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
           <div class="space-y-1">
             <ItemTypeChip :name="draft.type" />
             <div v-if="draft.publicId"><PublicIdCopy :public-id="draft.publicId" /></div>
+            <p
+              v-if="portalVotes > 0"
+              class="ds-caption text-fg-secondary"
+              data-testid="portal-votes"
+            >
+              {{ t('panel.portalVotes') }}: {{ portalVotes }}
+            </p>
             <label class="sr-only" for="item-title">{{ t('common.title') }}</label>
             <input
               id="item-title"

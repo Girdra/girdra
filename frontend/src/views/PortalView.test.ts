@@ -25,6 +25,8 @@ const item = (id: string, title: string, status: string) => ({
   fields: [],
   createdAt: '2027-01-01T00:00:00Z',
   updatedAt: '2027-01-01T00:00:00Z',
+  votes: 0,
+  voted: false,
 })
 
 const page = (items: ReturnType<typeof item>[], total = items.length, nextCursor = '') => ({
@@ -37,6 +39,7 @@ describe('PortalView', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     vi.spyOn(api, 'publicComments').mockResolvedValue([])
+    vi.spyOn(api, 'portalReactions').mockResolvedValue({ allowed: ['👍', '🎉'], reactions: [] })
     localStorage.clear()
     window.history.replaceState(null, '', '/portal')
   })
@@ -280,6 +283,71 @@ describe('PortalView', () => {
     it('asks an anonymous visitor to sign in to join', async () => {
       const wrapper = await openFirst(true, { signInAvailable: true, visitor: null })
       expect(wrapper.get('[data-testid="portal-thread"]').text()).toContain('Sign in with GitHub')
+    })
+  })
+
+  describe('votes and reactions', () => {
+    const signedIn = {
+      signInAvailable: true,
+      visitor: { id: 'v1', login: 'octocat', avatarUrl: '' },
+    }
+
+    async function open(session: PortalSession) {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([
+        { ...list, acceptsRequests: true, acceptsComments: true },
+      ])
+      const items = vi
+        .spyOn(api, 'publicItems')
+        .mockResolvedValue(page([{ ...item('i1', 'Dark mode', 'todo'), votes: 3 }]))
+      vi.spyOn(api, 'portalSession').mockResolvedValue(session)
+      vi.spyOn(api, 'myPortalRequests').mockResolvedValue([])
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      return { wrapper, items }
+    }
+
+    it('shows the computed count in the list and sorts by votes on request', async () => {
+      const { wrapper, items } = await open(signedIn)
+      expect(wrapper.get('[data-testid="portal-votes-i1"]').text()).toBe('3 votes')
+      await wrapper.findAll('[data-testid="portal-sort"] button')[1]!.trigger('click')
+      await flushPromises()
+      expect(items).toHaveBeenLastCalledWith('l1', '', '', 'votes')
+    })
+
+    it('votes from the opened item and shows the new count', async () => {
+      const vote = vi.spyOn(api, 'votePortalItem').mockResolvedValue({ votes: 4, voted: true })
+      const { wrapper } = await open(signedIn)
+      await wrapper.findAll('li button')[0]!.trigger('click')
+      await flushPromises()
+      await wrapper.get('[data-testid="portal-vote"]').trigger('click')
+      await flushPromises()
+      expect(vote).toHaveBeenCalledWith('i1', true)
+      expect(wrapper.get('[data-testid="portal-engagement"]').text()).toContain('4 votes')
+      expect(wrapper.get('[data-testid="portal-vote"]').attributes('aria-pressed')).toBe('true')
+    })
+
+    it('offers the sign-in to an anonymous visitor and disables the reactions', async () => {
+      const { wrapper } = await open({ signInAvailable: true, visitor: null })
+      await wrapper.findAll('li button')[0]!.trigger('click')
+      await flushPromises()
+      const engagement = wrapper.get('[data-testid="portal-engagement"]')
+      expect(engagement.find('[data-testid="portal-vote"]').exists()).toBe(false)
+      expect(engagement.text()).toContain('Sign in with GitHub to vote')
+      expect(engagement.get('button').attributes('disabled')).toBeDefined()
+    })
+
+    it('reacts with an emoji of the fixed set', async () => {
+      const react = vi.spyOn(api, 'reactOnPortal').mockResolvedValue({
+        allowed: ['👍', '🎉'],
+        reactions: [{ targetId: 'i1', emoji: '🎉', count: 1, mine: true }],
+      })
+      const { wrapper } = await open(signedIn)
+      await wrapper.findAll('li button')[0]!.trigger('click')
+      await flushPromises()
+      await wrapper.findAll('[data-testid="portal-reactions-item"] button')[1]!.trigger('click')
+      await flushPromises()
+      expect(react).toHaveBeenCalledWith('i1', 'i1', '🎉', true)
+      expect(wrapper.get('[data-testid="portal-reactions-item"]').text()).toContain('🎉 1')
     })
   })
 

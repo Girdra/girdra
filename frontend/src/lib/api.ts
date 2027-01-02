@@ -1083,6 +1083,9 @@ import type {
   PortalVisitorAdmin,
   PortalPublication,
   PublicComment,
+  PortalReactions,
+  PortalVoteState,
+  PortalVoteTotals,
   PublicItemPage,
   MyPortalRequest,
   PortalRequestInput,
@@ -1550,10 +1553,22 @@ export const api = {
   portalSignOut: () => request<void>('/public/v1/auth/signout', { method: 'POST' }),
   publicHost: () => request<{ portal: boolean }>('/public/v1/host'),
   publicLists: () => request<PublicList[]>('/public/v1/lists'),
-  publicItems: (listId: string, statusId = '', cursor = '') =>
+  publicItems: (listId: string, statusId = '', cursor = '', sort = '') =>
     request<PublicItemPage>(
-      `/public/v1/lists/${encodeURIComponent(listId)}/items${query({ status: statusId || undefined, cursor: cursor || undefined })}`,
+      `/public/v1/lists/${encodeURIComponent(listId)}/items${query({ status: statusId || undefined, cursor: cursor || undefined, sort: sort || undefined })}`,
     ),
+  votePortalItem: (itemId: string, on: boolean) =>
+    request<PortalVoteState>(`/public/v1/items/${encodeURIComponent(itemId)}/vote`, {
+      method: on ? 'PUT' : 'DELETE',
+    }),
+  portalReactions: (itemId: string) =>
+    request<PortalReactions>(`/public/v1/items/${encodeURIComponent(itemId)}/reactions`),
+  reactOnPortal: (itemId: string, target: string, emoji: string, active: boolean) =>
+    request<PortalReactions>(
+      `/public/v1/items/${encodeURIComponent(itemId)}/reactions`,
+      json('POST', { target, emoji, active }),
+    ),
+  portalVoteTotals: () => request<PortalVoteTotals>('/v1/settings/portal/votes'),
   publicItem: (id: string) => request<PublicItem>(`/public/v1/items/${encodeURIComponent(id)}`),
   updateStatus: () => request<UpdateStatus>('/v1/settings/updates'),
   requestUpdate: () => request<UpdateStatus>('/v1/settings/updates/deploy', json('POST', {})),

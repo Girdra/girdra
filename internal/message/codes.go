@@ -640,6 +640,8 @@ var (
 		"comment_edit_window_closed",
 		"A comment can only be changed for a few minutes after it is posted.",
 	)
+	PortalVotesClosed       = define("portal_votes_closed", "Votes are closed on this item.")
+	PortalReactionInvalid   = define("portal_reaction_invalid", "This reaction is not available.")
 	PortalCommentsClosed    = define("portal_comments_closed", "Comments are closed on this item.")
 	PortalRequestNotPending = define(
 		"portal_request_not_pending",

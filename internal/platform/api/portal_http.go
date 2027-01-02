@@ -99,6 +99,7 @@ func (h *Handler) registerPortal(api huma.API) {
 	reg(api, http.MethodDelete, "/api/v1/settings/portal/hosts/{name}", "delete-portal-host", h.deletePortalHost)
 	h.registerPortalVisitorsAdmin(api)
 	h.registerPortalRequestsAdmin(api)
+	h.registerPortalEngagementAdmin(api)
 }
 
 type portalHostBody struct {
@@ -297,6 +298,8 @@ type publicItemJSON struct {
 	Fields      []publicFieldJSON `json:"fields"`
 	CreatedAt   time.Time         `json:"createdAt"`
 	UpdatedAt   time.Time         `json:"updatedAt"`
+	Votes       int               `json:"votes"`
+	Voted       bool              `json:"voted"`
 }
 
 type publicItemPageJSON struct {
@@ -330,7 +333,7 @@ func publicItemOf(item portal.PublicItem) publicItemJSON {
 	return publicItemJSON{
 		ID: item.ID, PublicID: item.PublicID, ListID: item.ListID, Type: item.Type, Title: item.Title,
 		Description: item.Description, Status: publicStatusOf(item.Status), Fields: fields,
-		CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt,
+		CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt, Votes: item.Votes, Voted: item.Voted,
 	}
 }
 
@@ -349,6 +352,7 @@ func (h *Handler) registerPortalPublic(r *gin.Engine) {
 	h.registerPortalVisitors(group)
 	h.registerPortalRequests(group)
 	h.registerPortalComments(group)
+	h.registerPortalEngagement(group)
 }
 
 // publicHost tells the frontend whether it is served on a portal host.
@@ -481,9 +485,14 @@ func (h *Handler) publicItems(c *gin.Context) {
 
 	limit, _ := strconv.Atoi(c.Query("limit"))
 
-	page, err := h.portal.ItemsPage(
-		c.Request.Context(), owner, c.Param("id"), c.Query("status"), limit, c.Query("cursor"),
+	page, err := h.portal.ItemsPageSorted(
+		c.Request.Context(), owner, c.Param("id"), c.Query("status"), c.Query("sort") == "votes",
+		limit, c.Query("cursor"),
 	)
+	if err == nil {
+		page.Items, err = h.portal.MarkVoted(c.Request.Context(), owner, h.visitorID(c), page.Items)
+	}
+
 	if err != nil {
 		h.publicFailure(c, err)
 

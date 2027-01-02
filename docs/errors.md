@@ -345,6 +345,8 @@ Never rename or reuse a code. Add a new code when the meaning changes, and keep 
 | `portal_cursor_invalid` | The page of the portal is not valid. Load the list again. |
 | `comment_edit_window_closed` | A comment can only be changed for a few minutes after it is posted. |
 | `portal_comments_closed` | Comments are closed on this item. |
+| `portal_votes_closed` | Votes are closed on this item. |
+| `portal_reaction_invalid` | This reaction is not available. |
 | `github_organization_invalid` | The name of a GitHub organization is not valid. |
 | `github_repository_invalid` | The name of a GitHub repository is not valid. |
 | `github_repository_not_installed` | The GitHub installation does not have access to a selected repository. |
