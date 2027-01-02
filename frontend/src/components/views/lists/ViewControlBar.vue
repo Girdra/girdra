@@ -95,7 +95,7 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
 </script>
 
 <template>
-  <div class="space-y-2 py-1.5">
+  <div class="@container space-y-2 py-1.5">
     <div class="flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t('viewBar.label')">
       <Popover
         v-if="controls.group"
@@ -104,9 +104,12 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
         trigger-class="h-6 rounded-full border-transparent bg-tag-brand px-2.5 text-tag-brand-fg hover:bg-tag-brand max-sm:size-11 max-sm:justify-center max-sm:gap-0.5 max-sm:px-0"
       >
         <template #trigger>
-          <Layers class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
-            state.groupBy ? t('viewBar.groupValue', { name: groupLabel }) : t('viewBar.group')
-          }}</span>
+          <Layers class="size-3.5" aria-hidden="true" /><span
+            class="max-sm:sr-only @max-3xl:sr-only"
+            >{{
+              state.groupBy ? t('viewBar.groupValue', { name: groupLabel }) : t('viewBar.group')
+            }}</span
+          >
         </template>
         <p id="group-by-label" class="ds-caption mb-1 font-medium text-fg-secondary">
           {{ t('viewBar.groupBy') }}
@@ -154,9 +157,10 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
         ]"
         @click="toggleMine"
       >
-        <UserRoundCheck class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
-          t('viewBar.assignedToMe')
-        }}</span>
+        <UserRoundCheck class="size-3.5" aria-hidden="true" /><span
+          class="max-sm:sr-only @max-3xl:sr-only"
+          >{{ t('viewBar.assignedToMe') }}</span
+        >
       </button>
 
       <Popover
@@ -168,9 +172,9 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
         :trigger-class="`${ghost} max-sm:size-11 max-sm:justify-center max-sm:gap-0.5 max-sm:px-0`"
       >
         <template #trigger>
-          <ListFilter class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
-            t('viewBar.filter')
-          }}</span
+          <ListFilter class="size-3.5" aria-hidden="true" /><span
+            class="max-sm:sr-only @max-3xl:sr-only"
+            >{{ t('viewBar.filter') }}</span
           ><span v-if="activeFilters" :class="badge">{{ ` ${activeFilters}` }}</span>
         </template>
         <ViewFilterPanel
@@ -191,9 +195,9 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
         :trigger-class="`${ghost} max-sm:size-11 max-sm:justify-center max-sm:gap-0.5 max-sm:px-0`"
       >
         <template #trigger>
-          <ArrowUpDown class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
-            t('viewBar.sort')
-          }}</span
+          <ArrowUpDown class="size-3.5" aria-hidden="true" /><span
+            class="max-sm:sr-only @max-3xl:sr-only"
+            >{{ t('viewBar.sort') }}</span
           ><span v-if="state.sorts.length" :class="badge">{{ ` ${state.sorts.length}` }}</span>
         </template>
         <ViewSortPanel
@@ -209,8 +213,10 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
         :trigger-class="`${ghost} hidden md:inline-flex`"
       >
         <template #trigger>
-          <Columns3 class="size-3.5" aria-hidden="true" />{{ t('viewBar.columns')
-          }}<span class="text-fg-secondary">{{ ` ${columnCount}` }}</span>
+          <Columns3 class="size-3.5" aria-hidden="true" /><span class="@max-3xl:sr-only">{{
+            t('viewBar.columns')
+          }}</span
+          ><span class="text-fg-secondary">{{ ` ${columnCount}` }}</span>
         </template>
         <ViewColumnsPanel
           :columns="state.columns"
@@ -222,7 +228,9 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
 
       <Popover :label="t('viewBar.customize')" :trigger-class="`${ghost} hidden md:inline-flex`">
         <template #trigger>
-          <SlidersHorizontal class="size-3.5" aria-hidden="true" />{{ t('viewBar.customize') }}
+          <SlidersHorizontal class="size-3.5" aria-hidden="true" /><span class="@max-3xl:sr-only">{{
+            t('viewBar.customize')
+          }}</span>
         </template>
         <ViewDisplayPanel
           name="display"
@@ -247,9 +255,10 @@ const ghost = 'h-7 border-transparent bg-transparent px-2 text-fg-secondary hove
         :trigger-class="`${ghost} md:hidden max-sm:size-11 max-sm:justify-center max-sm:gap-0.5 max-sm:px-0`"
       >
         <template #trigger
-          ><Ellipsis class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
-            t('viewBar.more')
-          }}</span></template
+          ><Ellipsis class="size-3.5" aria-hidden="true" /><span
+            class="max-sm:sr-only @max-3xl:sr-only"
+            >{{ t('viewBar.more') }}</span
+          ></template
         >
         <div class="grid gap-4">
           <ViewColumnsPanel
