@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Check, UserPlus } from '@lucide/vue'
+import { Check, UserPlus } from '@/components/icons'
 import Popover from '@/components/ui/Popover.vue'
 import AvatarStack from '@/components/ds/AvatarStack.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'

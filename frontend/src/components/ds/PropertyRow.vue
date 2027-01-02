@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useId, type Component } from 'vue'
-import { Pencil } from '@lucide/vue'
+import { Pencil } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import TruncatedText from './TruncatedText.vue'
 import { t } from '@/i18n'

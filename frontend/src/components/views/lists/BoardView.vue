@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
-import { Eye, EyeOff, Paperclip, Plus } from '@lucide/vue'
+import { Eye, EyeOff, Paperclip, Plus } from '@/components/icons'
 import StatusIcon from '@/components/ds/StatusIcon.vue'
 import TagChips from '@/components/ds/TagChips.vue'
 import PublicIdCopy from '@/components/ds/PublicIdCopy.vue'

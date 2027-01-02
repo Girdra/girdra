@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, Unlink, X } from '@lucide/vue'
+import { Archive, Unlink, X } from '@/components/icons'
 import { computed, ref, watch } from 'vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import FieldOptions from '@/components/views/lists/FieldOptions.vue'

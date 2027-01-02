@@ -10,7 +10,7 @@ import {
   Home,
   SlidersHorizontal,
   X,
-} from '@lucide/vue'
+} from '@/components/icons'
 import AppSidebar from './AppSidebar.vue'
 import AppTopbar from './AppTopbar.vue'
 import OfflineStatus from './OfflineStatus.vue'

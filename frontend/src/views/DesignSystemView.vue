@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Bug, ListTodo, Rocket } from '@lucide/vue'
+import { Bug, ListTodo, Rocket } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Badge from '@/components/ui/Badge.vue'

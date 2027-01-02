@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronDown, ChevronUp, Plus } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Plus } from '@/components/icons'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { OrganizationField } from '@/lib/api'
 import { fieldColumn, fieldLabel } from '@/lib/customFields'

@@ -10,7 +10,7 @@ import {
   ExternalLink,
   LoaderCircle,
   Pin,
-} from '@lucide/vue'
+} from '@/components/icons'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import { useGitHubPreferences } from '@/composables/useGitHubPreferences'

@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { AlertCircle, Check, ChevronDown, CloudCheck, LoaderCircle, Undo2 } from '@lucide/vue'
+import {
+  AlertCircle,
+  Check,
+  ChevronDown,
+  CloudCheck,
+  LoaderCircle,
+  Undo2,
+} from '@/components/icons'
 import Button from '@/components/ui/Button.vue'
 import Popover from '@/components/ui/Popover.vue'
 import { Switch } from '@/components/ui/switch'

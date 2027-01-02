@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { ArrowDown, ArrowUp, CornerDownRight, ListChecks, Plus, Trash2 } from '@lucide/vue'
+import { ArrowDown, ArrowUp, CornerDownRight, ListChecks, Plus, Trash2 } from '@/components/icons'
 import { Checkbox } from '@/components/ui/checkbox'
 import Button from '@/components/ui/Button.vue'
 import type { Checklist, ChecklistEntry } from '@/lib/api'

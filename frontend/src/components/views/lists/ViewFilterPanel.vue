@@ -2,7 +2,7 @@
 import { useHouseholdMembers } from '@/composables/useHouseholdMembers'
 import { useTaskTypes } from '@/composables/useTaskTypes'
 import { ASSIGNEE_ME, assignableMembers, assigneeLabel } from '@/lib/assignees'
-import { Plus, Trash2 } from '@lucide/vue'
+import { Plus, Trash2 } from '@/components/icons'
 import SelectField from '@/components/ds/SelectField.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'

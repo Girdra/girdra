@@ -21,7 +21,7 @@ import {
   Smile,
   Trash2,
   UserRound,
-} from '@lucide/vue'
+} from '@/components/icons'
 import type { MenuEntry } from '@/lib/itemMenu'
 import type { GirdraNotification, InboxPreferences, InboxTab } from '@/types/api'
 import { t } from '@/i18n'

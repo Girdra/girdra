@@ -18,7 +18,7 @@ import {
   Users,
   Wallet,
   Wrench,
-} from '@lucide/vue'
+} from '@/components/icons'
 import { t } from '@/i18n'
 
 export type HierarchyKind = 'space' | 'folder' | 'list'

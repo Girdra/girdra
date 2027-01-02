@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Check, ChevronDown } from '@lucide/vue'
+import { Check, ChevronDown } from '@/components/icons'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import TagChips from '@/components/ds/TagChips.vue'
 import { t } from '@/i18n'

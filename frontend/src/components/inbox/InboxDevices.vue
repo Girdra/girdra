@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Bell, Smartphone } from '@lucide/vue'
+import { Bell, Smartphone } from '@/components/icons'
 import Button from '@/components/ui/Button.vue'
 import type { NotificationSubscription } from '@/types/api'
 import { t } from '@/i18n'

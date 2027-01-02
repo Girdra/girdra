@@ -1,0 +1,213 @@
+// Generates src/components/icons/index.ts from the Phosphor drawings (MIT, @phosphor-icons/core).
+// Add an icon to `ICONS`, then run `pnpm icons`. Each entry is `name: [phosphor name, mirrored?]`.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ICONS = {
+  AlertCircle: ['warning-circle'],
+  AlertTriangle: ['warning'],
+  Archive: ['archive'],
+  ArchiveRestore: ['tray-arrow-up'],
+  ArrowDown: ['arrow-down'],
+  ArrowLeft: ['arrow-left'],
+  ArrowRight: ['arrow-right'],
+  ArrowUp: ['arrow-up'],
+  ArrowUpDown: ['arrows-down-up'],
+  AtSign: ['at'],
+  BarChart3: ['chart-bar'],
+  Bell: ['bell'],
+  BookOpen: ['book-open'],
+  Bookmark: ['bookmark-simple'],
+  Boxes: ['package'],
+  Briefcase: ['briefcase'],
+  Bug: ['bug'],
+  Building2: ['buildings'],
+  Calendar: ['calendar'],
+  CalendarClock: ['alarm'],
+  CalendarDays: ['calendar-dots'],
+  Car: ['car'],
+  Check: ['check'],
+  CheckSquare: ['check-square'],
+  ChevronDown: ['caret-down'],
+  ChevronLeft: ['caret-left'],
+  ChevronRight: ['caret-right'],
+  ChevronUp: ['caret-up'],
+  ChevronsLeft: ['caret-double-left'],
+  ChevronsRight: ['caret-double-right'],
+  Circle: ['circle'],
+  CircleCheck: ['check-circle'],
+  CircleCheckIcon: ['check-circle'],
+  CircleDashed: ['circle-dashed'],
+  CircleDollarSign: ['currency-circle-dollar'],
+  CircleDot: ['radio-button'],
+  CircleMinus: ['minus-circle'],
+  CirclePlus: ['plus-circle'],
+  CircleX: ['x-circle'],
+  ClipboardList: ['clipboard-text'],
+  Clock: ['clock'],
+  Clock3: ['clock'],
+  CloudCheck: ['cloud-check'],
+  Code: ['code'],
+  Columns3: ['columns'],
+  Command: ['command'],
+  Copy: ['copy'],
+  CornerDownRight: ['arrow-elbow-down-right'],
+  CornerLeftUp: ['arrow-elbow-left-up'],
+  Download: ['download-simple'],
+  Ellipsis: ['dots-three'],
+  EllipsisVertical: ['dots-three-vertical'],
+  ExternalLink: ['arrow-square-out'],
+  Eye: ['eye'],
+  EyeOff: ['eye-slash'],
+  FileStack: ['files'],
+  FileText: ['file-text'],
+  Filter: ['funnel'],
+  Flag: ['flag'],
+  Folder: ['folder'],
+  FolderInput: ['folder-open'],
+  FolderPlus: ['folder-simple-plus'],
+  GitMerge: ['git-merge'],
+  GitPullRequest: ['git-pull-request'],
+  Hammer: ['hammer'],
+  Hash: ['hash'],
+  Heart: ['heart'],
+  HelpCircle: ['question'],
+  Home: ['house'],
+  Inbox: ['tray'],
+  Info: ['info'],
+  InfoIcon: ['info'],
+  Kanban: ['kanban'],
+  KeyRound: ['key'],
+  Layers: ['stack'],
+  Layers3: ['stack'],
+  LayoutDashboard: ['squares-four'],
+  LayoutGrid: ['grid-four'],
+  Leaf: ['leaf'],
+  Lightbulb: ['lightbulb'],
+  Link: ['link'],
+  Link2: ['link-simple'],
+  List: ['list-bullets'],
+  ListChecks: ['list-checks'],
+  ListFilter: ['funnel-simple'],
+  ListPlus: ['list-plus'],
+  ListTodo: ['list-checks'],
+  ListTree: ['tree-structure'],
+  Loader2Icon: ['circle-notch'],
+  LoaderCircle: ['circle-notch'],
+  Lock: ['lock'],
+  LockOpen: ['lock-open'],
+  LogOut: ['sign-out'],
+  Maximize2: ['arrows-out-simple'],
+  Menu: ['list'],
+  MessageSquare: ['chat-circle'],
+  Moon: ['moon'],
+  OctagonXIcon: ['x-circle'],
+  Palette: ['palette'],
+  PanelLeft: ['sidebar-simple'],
+  PanelRight: ['sidebar-simple', true],
+  Paperclip: ['paperclip'],
+  Pause: ['pause'],
+  Pencil: ['pencil-simple'],
+  Pin: ['push-pin'],
+  PinOff: ['push-pin-slash'],
+  Play: ['play'],
+  Plug: ['plugs'],
+  Plus: ['plus'],
+  RefreshCw: ['arrows-clockwise'],
+  Repeat: ['repeat'],
+  Reply: ['arrow-bend-up-left'],
+  Rocket: ['rocket-launch'],
+  RotateCcw: ['arrow-counter-clockwise'],
+  Rows3: ['rows'],
+  Save: ['floppy-disk'],
+  Search: ['magnifying-glass'],
+  Settings: ['gear'],
+  Settings2: ['sliders-horizontal'],
+  Shapes: ['shapes'],
+  Share2: ['share-network'],
+  ShieldCheck: ['shield-check'],
+  ShieldOff: ['shield-slash'],
+  ShoppingCart: ['shopping-cart'],
+  SlidersHorizontal: ['sliders-horizontal'],
+  Smartphone: ['device-mobile'],
+  Smile: ['smiley'],
+  Sparkles: ['sparkle'],
+  Square: ['square'],
+  Star: ['star'],
+  Sun: ['sun'],
+  Table: ['table'],
+  Tag: ['tag'],
+  Target: ['target'],
+  Text: ['text-t'],
+  Trash2: ['trash'],
+  TriangleAlert: ['warning'],
+  TriangleAlertIcon: ['warning'],
+  Undo2: ['arrow-u-up-left'],
+  Unlink: ['link-break'],
+  Upload: ['upload-simple'],
+  UserPlus: ['user-plus'],
+  UserRound: ['user'],
+  UserRoundCheck: ['user-check'],
+  Users: ['users'],
+  UsersRound: ['users-three'],
+  Wallet: ['wallet'],
+  Workflow: ['flow-arrow'],
+  Wrench: ['wrench'],
+  X: ['x'],
+  XIcon: ['x'],
+  Zap: ['lightning'],
+}
+
+const root = dirname(fileURLToPath(import.meta.url))
+const assets = join(root, '../node_modules/@phosphor-icons/core/assets')
+const path = (weight, name) => {
+  const file = weight === 'regular' ? `${name}.svg` : `${name}-${weight}.svg`
+  const svg = readFileSync(join(assets, weight, file), 'utf8')
+  const found = [...svg.matchAll(/ d="([^"]+)"/g)].map((match) => match[1])
+  if (!found.length) throw new Error(`No drawing in ${file}`)
+  return found.join('')
+}
+
+const header = `// Generated by scripts/generate-icons.mjs from Phosphor (MIT): do not edit by hand.
+import { h, type FunctionalComponent } from 'vue'
+
+type IconWeight = 'light' | 'fill'
+interface IconProps {
+  weight?: IconWeight
+  size?: number | string
+}
+
+/**
+ * The icons of the interface, in the light weight at rest. Pass weight="fill" for an active state
+ * (pinned, favorite, urgent). The classes and attributes of the caller land on the svg.
+ */
+function icon(light: string, fill: string, mirrored = false): FunctionalComponent<IconProps> {
+  const component: FunctionalComponent<IconProps> = (props, { attrs }) => {
+    const weight = props.weight === 'fill' ? 'fill' : 'light'
+    const size = props.size ?? 24
+    return h(
+      'svg',
+      {
+        xmlns: 'http://www.w3.org/2000/svg',
+        viewBox: '0 0 256 256',
+        fill: 'currentColor',
+        width: size,
+        height: size,
+        ...attrs,
+        'data-weight': weight,
+      },
+      [h('path', { d: weight === 'fill' ? fill : light, transform: mirrored ? 'translate(256 0) scale(-1 1)' : undefined })],
+    )
+  }
+  component.props = ['weight', 'size']
+  return component
+}
+
+`
+let out = header
+for (const [name, [phosphor, mirrored]] of Object.entries(ICONS)) {
+  out += `export const ${name} = icon(\n  '${path('light', phosphor)}',\n  '${path('fill', phosphor)}'${mirrored ? ',\n  true' : ''},\n)\n`
+}
+writeFileSync(join(root, '../src/components/icons/index.ts'), out)
+console.log(`${Object.keys(ICONS).length} icons`)

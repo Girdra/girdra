@@ -9,7 +9,7 @@ import {
   Search,
   SlidersHorizontal,
   UserRoundCheck,
-} from '@lucide/vue'
+} from '@/components/icons'
 import Popover from '@/components/ui/Popover.vue'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { AutosaveStatus } from '@/composables/useListViews'

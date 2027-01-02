@@ -24,7 +24,7 @@ import {
   ArchiveRestore,
   Columns3,
   ListTree,
-} from '@lucide/vue'
+} from '@/components/icons'
 import type { ItemOpenMode, ListStatus, OrganizationItem } from '@/lib/api'
 import { shortcutText, type ShortcutId } from '@/lib/shortcuts'
 import { t } from '@/i18n'

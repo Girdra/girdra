@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SelectField from '@/components/ds/SelectField.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { Bell, Check, RefreshCw, SlidersHorizontal } from '@lucide/vue'
+import { Bell, Check, RefreshCw, SlidersHorizontal } from '@/components/icons'
 import InboxDevices from '@/components/inbox/InboxDevices.vue'
 import InboxItemPane from '@/components/inbox/InboxItemPane.vue'
 import InboxRow from '@/components/inbox/InboxRow.vue'

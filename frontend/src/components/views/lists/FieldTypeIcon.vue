@@ -11,7 +11,7 @@ import {
   ListPlus,
   Tag,
   Text,
-} from '@lucide/vue'
+} from '@/components/icons'
 
 const props = defineProps<{ type: string }>()
 const icons = {

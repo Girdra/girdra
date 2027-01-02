@@ -9,7 +9,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from 'reka-ui'
-import { X } from '@lucide/vue'
+import { X } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import Button from './Button.vue'
 import NonModalContent from './NonModalContent.vue'

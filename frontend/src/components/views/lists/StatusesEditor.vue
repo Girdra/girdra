@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SelectField from '@/components/ds/SelectField.vue'
 import { computed, ref, watch } from 'vue'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Plus, Trash2 } from '@/components/icons'
 import Modal from '@/components/ui/Modal.vue'
 import type { ListStatus, StatusSet } from '@/lib/api'
 import { STATUS_COLORS, statusColor } from '@/lib/board'

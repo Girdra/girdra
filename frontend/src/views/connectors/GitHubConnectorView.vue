@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, ExternalLink, Pencil, ShieldCheck } from '@lucide/vue'
+import { Archive, ExternalLink, Pencil, ShieldCheck } from '@/components/icons'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 

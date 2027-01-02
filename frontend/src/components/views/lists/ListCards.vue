@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
-import { CalendarClock } from '@lucide/vue'
+import { CalendarClock } from '@/components/icons'
 import TagChips from '@/components/ds/TagChips.vue'
 import PublicIdCopy from '@/components/ds/PublicIdCopy.vue'
 import ItemTypeChip from '@/components/views/lists/ItemTypeChip.vue'

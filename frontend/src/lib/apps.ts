@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { CalendarDays, GitPullRequest } from '@lucide/vue'
+import { CalendarDays, GitPullRequest } from '@/components/icons'
 import { t } from '@/i18n'
 
 /**

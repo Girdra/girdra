@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { CalendarDays, ChevronLeft, ChevronRight } from '@/components/icons'
 import { t } from '@/i18n'
 import {
   formatDate,

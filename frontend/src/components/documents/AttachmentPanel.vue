@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Archive, Download, Eye, FileText, Pencil, RotateCcw, Upload } from '@lucide/vue'
+import { Archive, Download, Eye, FileText, Pencil, RotateCcw, Upload } from '@/components/icons'
 import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
 import { api } from '@/lib/api'

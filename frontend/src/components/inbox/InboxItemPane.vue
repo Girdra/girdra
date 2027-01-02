@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ExternalLink, X } from '@lucide/vue'
+import { ExternalLink, X } from '@/components/icons'
 import InlineAlert from '@/components/ds/InlineAlert.vue'
 import SkeletonRow from '@/components/ds/SkeletonRow.vue'
 import ItemTypeChip from '@/components/views/lists/ItemTypeChip.vue'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Inbox, Sparkles, TriangleAlert, Unlink } from '@lucide/vue'
+import { Inbox, Sparkles, TriangleAlert, Unlink } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
 /**

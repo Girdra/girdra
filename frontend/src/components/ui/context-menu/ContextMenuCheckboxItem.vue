@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ContextMenuCheckboxItemEmits, ContextMenuCheckboxItemProps } from 'reka-ui'
 import type { HTMLAttributes } from 'vue'
-import { Check } from '@lucide/vue'
+import { Check } from '@/components/icons'
 import { reactiveOmit } from '@vueuse/core'
 import { cn } from '@/lib/utils'
 import { ContextMenuCheckboxItem, ContextMenuItemIndicator, useForwardPropsEmits } from 'reka-ui'

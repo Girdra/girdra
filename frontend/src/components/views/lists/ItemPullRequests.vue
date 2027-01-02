@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { GitPullRequest } from '@lucide/vue'
+import { GitPullRequest } from '@/components/icons'
 import ItemPullRequestBadge from '@/components/views/lists/ItemPullRequestBadge.vue'
 import { api, type ItemPullRequest } from '@/lib/api'
 import { t } from '@/i18n'

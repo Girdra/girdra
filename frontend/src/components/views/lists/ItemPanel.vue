@@ -19,7 +19,7 @@ import {
   Link2,
   MessageSquare,
   UsersRound,
-} from '@lucide/vue'
+} from '@/components/icons'
 import SelectField from '@/components/ds/SelectField.vue'
 import StatusIcon from '@/components/ds/StatusIcon.vue'
 import PublicIdCopy from '@/components/ds/PublicIdCopy.vue'

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Home, ShieldCheck } from '@lucide/vue'
+import { Home, ShieldCheck } from '@/components/icons'
 import Card from '@/components/ui/Card.vue'
 import { t } from '@/i18n'
 

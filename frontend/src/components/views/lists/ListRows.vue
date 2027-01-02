@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onScopeDispose, ref, watch } from 'vue'
-import { ChevronDown, ChevronRight, CornerDownRight, Paperclip, Plus } from '@lucide/vue'
+import { ChevronDown, ChevronRight, CornerDownRight, Paperclip, Plus } from '@/components/icons'
 import CountBadge from '@/components/ds/CountBadge.vue'
 import TagChips from '@/components/ds/TagChips.vue'
 import Collapse from '@/components/ui/Collapse.vue'
