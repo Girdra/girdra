@@ -15,6 +15,7 @@ const saved = {
   acceptComments: false,
   acceptRequests: false,
   showClosed: false,
+  viewIds: [],
   updatedAt: '2027-01-01T00:00:00Z',
 }
 
@@ -32,6 +33,13 @@ async function mountCard(publications = [] as (typeof saved)[]) {
     { id: 't3', name: 'Old', archivedAt: '2026-01-01T00:00:00Z' },
   ] as never)
   vi.spyOn(api, 'listItemPrefixes').mockResolvedValue(['GIR', 'TASK'])
+  const view = (id: string, name: string, kind: string, archivedAt?: string) =>
+    ({ id, name, archivedAt, configuration: { kind, listIds: ['l1'] } }) as never
+  vi.spyOn(api, 'listSavedViews').mockResolvedValue([
+    view('v1', 'Board', 'board'),
+    view('v2', 'Month', 'calendar'),
+    view('v3', 'Old board', 'board', '2026-01-01T00:00:00Z'),
+  ])
   const wrapper = mount(PortalPublicationCard, { attachTo: document.body })
   await flushPromises()
   return wrapper
@@ -80,9 +88,33 @@ describe('PortalPublicationCard', () => {
       acceptRequests: true,
       acceptComments: true,
       rulesUrl: 'https://example.org/conduct',
+      viewIds: [],
       itemTypes: ['Bug'],
       itemPrefixes: ['TASK'],
     })
+    wrapper.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('shares any saved view, except an archived one', async () => {
+    const save = vi.spyOn(api, 'savePortalPublication').mockResolvedValue(saved)
+    const wrapper = await mountCard([saved])
+    await wrapper.get('[aria-label="Edit the setting of Roadmap"]').trigger('click')
+    await flushPromises()
+    const panel = document.body
+    const box = (name: string) =>
+      [...panel.querySelectorAll<HTMLLabelElement>('label')]
+        .find((label) => label.textContent?.trim() === name)
+        ?.querySelector<HTMLInputElement>('input[type="checkbox"]')
+    expect(box('Month · calendar')).toBeDefined()
+    expect(box('Old board · board')).toBeUndefined()
+    box('Board · board')!.click()
+    await flushPromises()
+    ;[...panel.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Save the setting')!
+      .click()
+    await flushPromises()
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ viewIds: ['v1'] }))
     wrapper.unmount()
     document.body.innerHTML = ''
   })

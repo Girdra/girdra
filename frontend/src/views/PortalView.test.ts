@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
-import type { PortalSession } from '@/types/api'
+import type { PortalSession, PublicView } from '@/types/api'
 import PortalView from './PortalView.vue'
 
 const turnstile = vi.hoisted(() => ({
@@ -22,6 +22,7 @@ const list = {
   types: [],
   acceptsRequests: false,
   acceptsComments: false,
+  views: [] as PublicView[],
 }
 const item = (id: string, title: string, status: string) => ({
   id,
@@ -566,6 +567,71 @@ describe('PortalView', () => {
       await flushPromises()
       expect(wrapper.text()).toContain('This account cannot sign in to the portal.')
       expect(window.location.search).toBe('')
+    })
+  })
+
+  describe('shared views', () => {
+    const board: PublicView = {
+      id: 'v1',
+      name: 'Roadmap board',
+      kind: 'board',
+      showEmptyColumns: true,
+      columns: [],
+    }
+    const table: PublicView = {
+      id: 'v2',
+      name: 'Table',
+      kind: 'table',
+      showEmptyColumns: false,
+      columns: [{ field: 'title' }, { field: 'status' }],
+    }
+
+    it('offers the shared views as tabs and asks the server for the chosen one', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([{ ...list, views: [board, table] }])
+      const items = vi
+        .spyOn(api, 'publicItems')
+        .mockResolvedValue(page([item('i1', 'Dark mode', 'todo')]))
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.find('[data-testid="portal-views"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="portal-board"]').exists()).toBe(false)
+
+      await wrapper.get('[data-testid="portal-view-v1"]').trigger('click')
+      await flushPromises()
+      expect(items).toHaveBeenLastCalledWith('l1', '', '', '', 'v1')
+      expect(wrapper.get('[data-testid="portal-board"]').text()).toContain('Dark mode')
+      // The empty column stays because the view asks for it.
+      expect(wrapper.find('[data-testid="portal-board-done"]').exists()).toBe(true)
+      expect(window.location.search).toContain('view=v1')
+
+      await wrapper.get('[data-testid="portal-view-v2"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('[data-testid="portal-table"]').text()).toContain('Dark mode')
+
+      await wrapper.get('[data-testid="portal-view-list"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-testid="portal-table"]').exists()).toBe(false)
+      expect(window.location.search).not.toContain('view=')
+    })
+
+    it('shows no tabs when nothing is shared, and forgets a view that is no longer shared', async () => {
+      window.history.replaceState(null, '', '/portal?list=l1&view=gone')
+      vi.spyOn(api, 'publicLists').mockResolvedValue([list])
+      const items = vi
+        .spyOn(api, 'publicItems')
+        .mockResolvedValue(page([item('i1', 'Dark', 'todo')]))
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.find('[data-testid="portal-views"]').exists()).toBe(false)
+      expect(items).toHaveBeenCalledWith('l1', '')
+    })
+
+    it('uses the whole width of the window', async () => {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([list])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      expect(wrapper.get('[data-testid="portal"]').classes().join(' ')).not.toMatch(/max-w-/)
     })
   })
 })

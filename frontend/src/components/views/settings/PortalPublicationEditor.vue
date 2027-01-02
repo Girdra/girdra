@@ -37,7 +37,9 @@ const draft = reactive({
   rulesUrl: props.publication?.rulesUrl ?? '',
   itemTypes: [...(props.publication?.itemTypes ?? [])],
   itemPrefixes: [...(props.publication?.itemPrefixes ?? [])],
+  viewIds: [...(props.publication?.viewIds ?? [])],
 })
+const viewOptions = ref<MultiPickerOption[]>([])
 const typeOptions = ref<MultiPickerOption[]>([])
 const prefixOptions = ref<MultiPickerOption[]>([])
 const busy = ref(false)
@@ -51,7 +53,15 @@ const nodeOptions = computed(() =>
 )
 
 onMounted(async () => {
-  const [types, prefixes] = await Promise.allSettled([api.listTaskTypes(), api.listItemPrefixes()])
+  const [types, prefixes, views] = await Promise.allSettled([
+    api.listTaskTypes(),
+    api.listItemPrefixes(),
+    api.listSavedViews(),
+  ])
+  if (views.status === 'fulfilled')
+    viewOptions.value = views.value
+      .filter((view) => !view.archivedAt && view.configuration)
+      .map((view) => ({ value: view.id, label: `${view.name} · ${view.configuration?.kind}` }))
   if (types.status === 'fulfilled')
     typeOptions.value = types.value
       .filter((type) => !type.archivedAt)
@@ -79,6 +89,7 @@ async function save() {
       rulesUrl: draft.rulesUrl.trim(),
       itemTypes: draft.itemTypes,
       itemPrefixes: draft.itemPrefixes,
+      viewIds: draft.viewIds,
     })
     emit('saved')
   } catch (cause) {
@@ -168,6 +179,14 @@ async function save() {
         :empty-hint="t('publication.allPrefixes')"
         :no-options="t('publication.noPrefixes')"
       />
+      <MultiPicker
+        v-model="draft.viewIds"
+        :label="t('publication.viewsLabel')"
+        :options="viewOptions"
+        :empty-hint="t('publication.noSharedViews')"
+        :no-options="t('publication.noViews')"
+      />
+      <p class="ds-caption text-muted-foreground">{{ t('publication.viewsHint') }}</p>
       <InlineAlert v-if="error" variant="error">{{ error }}</InlineAlert>
       <div class="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" @click="emit('close')">{{

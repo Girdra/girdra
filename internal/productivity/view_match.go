@@ -38,6 +38,20 @@ type viewNode struct {
 // closedStatuses are the statuses of the done and closed groups of the list.
 // me is the assignee ID of the person who reads the view, for “assigned to me”.
 func MatchView(config ViewConfiguration, items []Item, closedStatuses []string, now time.Time, me string) []Item {
+	return MatchViewWithVotes(config, items, closedStatuses, now, me, nil)
+}
+
+// MatchViewWithVotes is MatchView with the votes of the portal, by item ID, so
+// that the filter on the votes applies. Without them (nil) that filter keeps
+// every item, since the server of the owner does not know the votes.
+func MatchViewWithVotes(
+	config ViewConfiguration,
+	items []Item,
+	closedStatuses []string,
+	now time.Time,
+	me string,
+	votes map[string]int,
+) []Item {
 	expression := viewExpression(config)
 	parents := make(map[string]string, len(items))
 
@@ -52,7 +66,7 @@ func MatchView(config ViewConfiguration, items []Item, closedStatuses []string, 
 			continue
 		}
 
-		if matched, ok := matchNode(item, expression, viewContext{parents, now, me}); ok && !matched {
+		if matched, ok := matchNode(item, expression, viewContext{parents, now, me, votes}); ok && !matched {
 			continue
 		}
 
@@ -150,6 +164,7 @@ type viewContext struct {
 	parents map[string]string
 	now     time.Time
 	me      string
+	votes   map[string]int
 }
 
 func matchNode(item Item, node viewNode, context viewContext) (matched, ok bool) {
@@ -281,9 +296,15 @@ func matchesViewFilter(item Item, filter ViewFilter, context viewContext) bool {
 	case itemTitleField:
 		return strings.Contains(strings.ToLower(viewItemTitle(item)), strings.ToLower(value))
 	case portalVotesField:
-		// The server does not know the votes of the portal: the client of the owner applies
-		// this filter, and a shared view keeps every item for the others.
-		return true
+		// Without the votes of the portal the filter keeps every item: the client of the owner
+		// applies it, and a view shared with a member shows them all.
+		if context.votes == nil {
+			return true
+		}
+
+		minimum, err := strconv.Atoi(value)
+
+		return err == nil && context.votes[item.ID] >= minimum
 	case itemStatusField:
 		return slices.Contains(filter.Values, viewItemStatus(item))
 	case itemTypeField:
