@@ -21,6 +21,9 @@ import type { PortalSession, PublicItem, PublicList } from '@/types/api'
  */
 const lists = ref<PublicList[]>([])
 const items = ref<PublicItem[]>([])
+const total = ref(0)
+const nextCursor = ref('')
+const loadingMore = ref(false)
 const selectedList = ref('')
 const selectedStatus = ref('')
 const opened = ref<PublicItem | null>(null)
@@ -34,15 +37,35 @@ const kindOf = (name: string) => statusKind(current.value?.statuses ?? [], name)
 
 async function loadItems() {
   opened.value = null
+  nextCursor.value = ''
+  total.value = 0
   if (!selectedList.value) {
     items.value = []
     return
   }
   try {
-    items.value = await api.publicItems(selectedList.value, selectedStatus.value)
+    const page = await api.publicItems(selectedList.value, selectedStatus.value)
+    items.value = page.items
+    total.value = page.total
+    nextCursor.value = page.nextCursor ?? ''
     error.value = ''
   } catch {
     error.value = t('portal.loadFailed')
+  }
+}
+
+async function loadMore() {
+  if (!nextCursor.value || loadingMore.value) return
+  loadingMore.value = true
+  try {
+    const page = await api.publicItems(selectedList.value, selectedStatus.value, nextCursor.value)
+    items.value = [...items.value, ...page.items]
+    total.value = page.total
+    nextCursor.value = page.nextCursor ?? ''
+  } catch {
+    error.value = t('portal.loadFailed')
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -234,6 +257,23 @@ onMounted(async () => {
         </ListRow>
       </ul>
       <EmptyState v-else kind="empty" :title="t('portal.noItems')" description="" />
+      <div
+        v-if="!opened && nextCursor"
+        class="flex items-center justify-between gap-3"
+        data-testid="portal-paging"
+      >
+        <span class="ds-caption text-fg-secondary">
+          {{ t('portal.count', { shown: items.length, total }) }}
+        </span>
+        <button
+          type="button"
+          class="ds-body-sm rounded-md border px-3 py-1.5 transition-colors hover:bg-bg-hover disabled:opacity-50"
+          :disabled="loadingMore"
+          @click="loadMore"
+        >
+          {{ t('portal.loadMore') }}
+        </button>
+      </div>
     </template>
   </main>
 </template>

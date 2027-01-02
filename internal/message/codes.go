@@ -636,6 +636,10 @@ var (
 		"portal_pending_not_publishable",
 		"Requests that wait for moderation are never published.",
 	)
+	PortalCursorInvalid = define(
+		"portal_cursor_invalid",
+		"The page of the portal is not valid. Load the list again.",
+	)
 	GitHubRepositoryInvalid = define(
 		"github_repository_invalid",
 		"The name of a GitHub repository is not valid.",

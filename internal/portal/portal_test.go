@@ -3,6 +3,8 @@ package portal
 import (
 	"context"
 	"errors"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -410,5 +412,97 @@ func TestHostsAreUniqueAndResolvedFromTheHostHeader(t *testing.T) {
 
 	if service.IsPortalHost(ctx, "community.example.com") {
 		t.Fatal("a removed host must stop serving the portal at once")
+	}
+}
+
+func closedFixture() (*Service, *memoryCatalog) {
+	service, _ := fixture()
+
+	catalog, ok := service.catalog.(*memoryCatalog)
+	if !ok {
+		panic("the fixture uses a memory catalog")
+	}
+
+	list := catalog.lists["l1"]
+	list.Statuses = append(list.Statuses, productivity.ListStatus{
+		ID: "archived", Name: "Archived", Group: productivity.StatusClosed,
+	})
+	catalog.lists["l1"] = list
+	catalog.items = append(catalog.items, productivity.Item{
+		ID: "i6", ListID: "l1", Type: "Feature", Title: "Old", Status: "Archived",
+	})
+
+	return service, catalog
+}
+
+func TestClosedStatusesAreHiddenUnlessTheSettingAsksForThem(t *testing.T) {
+	service, _ := closedFixture()
+	ctx := context.Background()
+
+	if _, err := service.Save(ctx, "owner", Publication{Kind: KindList, ID: "l1", Published: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	items, _ := service.Items(ctx, "owner", "l1", "")
+	for _, item := range items {
+		if item.Title == "Old" {
+			t.Fatalf("a closed status must be hidden by default: %+v", items)
+		}
+	}
+
+	lists, _ := service.Lists(ctx, "owner")
+	for _, status := range lists[0].Statuses {
+		if status.ID == "archived" {
+			t.Fatalf("the closed status is listed: %+v", lists[0].Statuses)
+		}
+	}
+
+	if _, err := service.Save(
+		ctx, "owner", Publication{Kind: KindList, ID: "l1", Published: true, ShowClosed: true},
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	items, _ = service.Items(ctx, "owner", "l1", "")
+	if !slices.ContainsFunc(items, func(item PublicItem) bool { return item.Title == "Old" }) {
+		t.Fatalf("ShowClosed must publish the closed statuses: %+v", items)
+	}
+}
+
+func TestItemsArePagedWithAnOpaqueCursor(t *testing.T) {
+	service, catalog := closedFixture()
+	ctx := context.Background()
+
+	for i := range 5 {
+		catalog.items = append(catalog.items, productivity.Item{
+			ID: "p" + strconv.Itoa(i), ListID: "l1", Type: "Feature", Title: "P" + strconv.Itoa(i), Status: "Backlog",
+		})
+	}
+
+	if _, err := service.Save(ctx, "owner", Publication{Kind: KindList, ID: "l1", Published: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := service.ItemsPage(ctx, "owner", "l1", "", 3, "")
+	if err != nil || len(first.Items) != 3 || first.NextCursor == "" || first.Total != 7 {
+		t.Fatalf("first page = %+v, %v", first, err)
+	}
+
+	second, err := service.ItemsPage(ctx, "owner", "l1", "", 3, first.NextCursor)
+	if err != nil || len(second.Items) != 3 || second.Items[0].ID == first.Items[0].ID {
+		t.Fatalf("second page = %+v, %v", second, err)
+	}
+
+	last, err := service.ItemsPage(ctx, "owner", "l1", "", 3, second.NextCursor)
+	if err != nil || len(last.Items) != 1 || last.NextCursor != "" {
+		t.Fatalf("last page = %+v, %v", last, err)
+	}
+
+	if _, err = service.ItemsPage(ctx, "owner", "l1", "", 3, "nope"); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("bad cursor error = %v, want invalid", err)
+	}
+
+	if _, err = service.ItemsPage(ctx, "owner", "l2", "", 3, ""); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("unpublished list error = %v, want not found", err)
 	}
 }

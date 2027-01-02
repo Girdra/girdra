@@ -29,6 +29,7 @@ type publicationSettings struct {
 	ItemPrefixes    []string `json:"itemPrefixes,omitempty"                                                        maxItems:"100"`
 	FieldIDs        []string `json:"fieldIds"                                                                      maxItems:"100"`
 	ShowDescription bool     `json:"showDescription"`
+	ShowClosed      bool     `json:"showClosed"                                                                                   required:"false"`
 }
 
 type publicationBody struct {
@@ -40,6 +41,7 @@ type publicationBody struct {
 	ItemPrefixes    []string  `json:"itemPrefixes"`
 	FieldIDs        []string  `json:"fieldIds"`
 	ShowDescription bool      `json:"showDescription"`
+	ShowClosed      bool      `json:"showClosed"`
 	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
@@ -55,10 +57,18 @@ type (
 
 func publicationResponse(value portal.Publication) publicationBody {
 	return publicationBody{
-		Kind: string(value.Kind), ID: value.ID, Published: value.Published,
-		StatusIDs: nonNilStrings(value.StatusIDs), ItemTypes: nonNilStrings(value.ItemTypes),
+		Kind:         string(value.Kind),
+		ID:           value.ID,
+		Published:    value.Published,
+		StatusIDs:    nonNilStrings(value.StatusIDs),
+		ItemTypes:    nonNilStrings(value.ItemTypes),
 		ItemPrefixes: nonNilStrings(value.ItemPrefixes),
-		FieldIDs:     nonNilStrings(value.FieldIDs), ShowDescription: value.ShowDescription, UpdatedAt: value.UpdatedAt,
+		FieldIDs: nonNilStrings(
+			value.FieldIDs,
+		),
+		ShowDescription: value.ShowDescription,
+		ShowClosed:      value.ShowClosed,
+		UpdatedAt:       value.UpdatedAt,
 	}
 }
 
@@ -227,6 +237,7 @@ func (h *Handler) savePublication(ctx context.Context, input *publicationInput) 
 		ItemPrefixes:    body.ItemPrefixes,
 		FieldIDs:        body.FieldIDs,
 		ShowDescription: body.ShowDescription,
+		ShowClosed:      body.ShowClosed,
 	})
 	if err != nil {
 		return nil, problem(err)
@@ -277,6 +288,12 @@ type publicItemJSON struct {
 	Fields      []publicFieldJSON `json:"fields"`
 	CreatedAt   time.Time         `json:"createdAt"`
 	UpdatedAt   time.Time         `json:"updatedAt"`
+}
+
+type publicItemPageJSON struct {
+	Items      []publicItemJSON `json:"items"`
+	Total      int              `json:"total"`
+	NextCursor string           `json:"nextCursor,omitempty"`
 }
 
 type publicListJSON struct {
@@ -442,19 +459,23 @@ func (h *Handler) publicItems(c *gin.Context) {
 		return
 	}
 
-	items, err := h.portal.Items(c.Request.Context(), owner, c.Param("id"), c.Query("status"))
+	limit, _ := strconv.Atoi(c.Query("limit"))
+
+	page, err := h.portal.ItemsPage(
+		c.Request.Context(), owner, c.Param("id"), c.Query("status"), limit, c.Query("cursor"),
+	)
 	if err != nil {
 		h.publicFailure(c, err)
 
 		return
 	}
 
-	out := make([]publicItemJSON, 0, len(items))
-	for _, item := range items {
+	out := make([]publicItemJSON, 0, len(page.Items))
+	for _, item := range page.Items {
 		out = append(out, publicItemOf(item))
 	}
 
-	c.JSON(http.StatusOK, out)
+	c.JSON(http.StatusOK, publicItemPageJSON{Items: out, Total: page.Total, NextCursor: page.NextCursor})
 }
 
 func (h *Handler) publicItem(c *gin.Context) {
