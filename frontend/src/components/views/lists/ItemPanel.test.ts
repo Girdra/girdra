@@ -234,6 +234,64 @@ describe('ItemPanel', () => {
     wrapper.unmount()
   })
 
+  it('shows the two threads apart, and lets the team write in either', async () => {
+    const page: ItemCommentPage = {
+      items: [
+        {
+          id: 'c1',
+          itemId: 'item-1',
+          body: 'Internal note',
+          author: 'team@example.org',
+          visibility: 'internal',
+          version: 1,
+          createdAt: '2027-01-01T00:00:00Z',
+          updatedAt: '2027-01-01T00:00:00Z',
+        },
+        {
+          id: 'c2',
+          itemId: 'item-1',
+          body: 'Public answer',
+          author: 'portal:v1',
+          visibility: 'public',
+          visitor: { id: 'v1', login: 'octocat', avatarUrl: '' },
+          version: 1,
+          createdAt: '2027-01-01T00:00:00Z',
+          updatedAt: '2027-01-01T00:00:00Z',
+        },
+      ],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), 'https://girdra.test')
+        return new Response(url.pathname.endsWith('/comments') ? JSON.stringify(page) : '[]', {
+          status: 200,
+        })
+      }),
+    )
+    const wrapper = await mountPanel()
+    await openTab('Comments')
+
+    const threads = [...body().querySelectorAll('[data-thread]')].map((node) =>
+      node.getAttribute('data-thread'),
+    )
+    expect(threads).toEqual(['internal', 'public'])
+    // The words of a visitor are theirs: the team can archive them, not edit them.
+    expect(text()).toContain('octocat')
+    const public_ = body().querySelector('[data-thread="public"]')!
+    expect(public_.textContent).not.toContain('Edit')
+    expect(body().querySelector('[data-thread="internal"]')!.textContent).toContain('Edit')
+
+    const composer = body().querySelector('[data-testid="comment-thread"]')!
+    const internal = composer.querySelector<HTMLInputElement>('input[value="internal"]')!
+    expect(internal.checked).toBe(true)
+    expect(text()).toContain('Only the team reads it.')
+    composer.querySelector<HTMLInputElement>('input[value="public"]')!.click()
+    await flushPromises()
+    expect(text()).toContain('Everybody who reads the portal can read it.')
+    wrapper.unmount()
+  })
+
   it('names the type once in its field and hides the technical version', async () => {
     const wrapper = await mountPanel()
     const field = body().querySelector('#item-type')!.parentElement!

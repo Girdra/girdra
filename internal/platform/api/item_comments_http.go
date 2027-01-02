@@ -19,6 +19,9 @@ type itemCommentCreateInput struct {
 	ItemID string `path:"id"`
 	Body   struct {
 		Body string `json:"body" minLength:"1" maxLength:"20000"`
+		// Visibility is the thread: internal (default) or public.
+		Visibility string `json:"visibility" enum:"internal,public" required:"false"`
+		ParentID   string `json:"parentId"   maxLength:"100"        required:"false"`
 	}
 }
 
@@ -75,7 +78,9 @@ func (h *Handler) createItemComment(
 		return nil, problem(err)
 	}
 
-	comment, err := h.organization.CreateItemComment(ctx, owner, in.ItemID, in.Body.Body)
+	comment, err := h.organization.CreateThreadComment(
+		ctx, owner, in.ItemID, in.Body.Body, productivity.CommentVisibility(in.Body.Visibility), in.Body.ParentID,
+	)
 	if err != nil {
 		return nil, problem(err)
 	}

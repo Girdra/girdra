@@ -636,6 +636,11 @@ var (
 		"portal_pending_not_publishable",
 		"Requests that wait for moderation are never published.",
 	)
+	CommentEditWindowClosed = define(
+		"comment_edit_window_closed",
+		"A comment can only be changed for a few minutes after it is posted.",
+	)
+	PortalCommentsClosed    = define("portal_comments_closed", "Comments are closed on this item.")
 	PortalRequestNotPending = define(
 		"portal_request_not_pending",
 		"This request is not waiting for moderation.",

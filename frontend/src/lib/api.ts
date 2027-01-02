@@ -455,6 +455,11 @@ export type ItemComment = {
   itemId: string
   body: string
   author: string
+  /** The thread: a comment with no visibility is internal. */
+  visibility?: 'internal' | 'public'
+  parentId?: string
+  /** The portal identity of a public comment written by a visitor. */
+  visitor?: { id: string; login: string; avatarUrl: string }
   version: number
   createdAt: string
   updatedAt: string
@@ -916,8 +921,15 @@ export const listItemComments = (
   request<ItemCommentPage>(
     `/v1/items/${encodeURIComponent(itemId)}/comments${query({ q, archived, cursor, limit })}`,
   )
-export const createItemComment = (itemId: string, body: string) =>
-  request<ItemComment>(`/v1/items/${encodeURIComponent(itemId)}/comments`, json('POST', { body }))
+export const createItemComment = (
+  itemId: string,
+  body: string,
+  visibility: 'internal' | 'public' = 'internal',
+) =>
+  request<ItemComment>(
+    `/v1/items/${encodeURIComponent(itemId)}/comments`,
+    json('POST', { body, visibility }),
+  )
 export const updateItemComment = (comment: ItemComment, body: string) =>
   request<ItemComment>(
     `/v1/items/${encodeURIComponent(comment.itemId)}/comments/${encodeURIComponent(comment.id)}`,
@@ -1070,6 +1082,7 @@ import type {
   PortalSession,
   PortalVisitorAdmin,
   PortalPublication,
+  PublicComment,
   PublicItemPage,
   MyPortalRequest,
   PortalRequestInput,
@@ -1495,6 +1508,23 @@ export const api = {
       json('PUT', { blocked }),
     ),
   portalSession: () => request<PortalSession>('/public/v1/me'),
+  publicComments: (itemId: string) =>
+    request<PublicComment[]>(`/public/v1/items/${encodeURIComponent(itemId)}/comments`),
+  postPortalComment: (itemId: string, body: string, parentId = '') =>
+    request<PublicComment>(
+      `/public/v1/items/${encodeURIComponent(itemId)}/comments`,
+      json('POST', { body, parentId }),
+    ),
+  editPortalComment: (itemId: string, commentId: string, body: string) =>
+    request<PublicComment>(
+      `/public/v1/items/${encodeURIComponent(itemId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: 'PATCH', body: JSON.stringify({ body }) },
+    ),
+  deletePortalComment: (itemId: string, commentId: string) =>
+    request<void>(
+      `/public/v1/items/${encodeURIComponent(itemId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: 'DELETE' },
+    ),
   submitPortalRequest: (listId: string, body: PortalRequestInput) =>
     request<MyPortalRequest>(
       `/public/v1/lists/${encodeURIComponent(listId)}/requests`,

@@ -12,6 +12,7 @@ const saved = {
   itemPrefixes: [],
   fieldIds: [],
   showDescription: false,
+  acceptComments: false,
   acceptRequests: false,
   showClosed: false,
   updatedAt: '2027-01-01T00:00:00Z',
@@ -55,6 +56,7 @@ describe('PortalPublicationCard', () => {
     expect(box('Old')).toBeUndefined()
     box('Bug')!.click()
     box('Accept requests from visitors')!.click()
+    box('Accept comments from visitors')!.click()
     box("Show the closed statuses (archived, won't do)")!.click()
     box('TASK')!.click()
     await flushPromises()
@@ -73,6 +75,7 @@ describe('PortalPublicationCard', () => {
       showDescription: false,
       showClosed: true,
       acceptRequests: true,
+      acceptComments: true,
       itemTypes: ['Bug'],
       itemPrefixes: ['TASK'],
     })
