@@ -4,7 +4,7 @@ const SHELL_CACHE = 'girdra-shell-v1'
 function isStaticAsset(pathname) {
   return (
     pathname.startsWith('/assets/') ||
-    pathname === '/favicon.png' ||
+    pathname.startsWith('/icons/') ||
     pathname === '/manifest.webmanifest'
   )
 }
