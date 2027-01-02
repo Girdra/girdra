@@ -608,6 +608,7 @@ export interface PortalPublication {
   itemPrefixes: string[]
   fieldIds: string[]
   showDescription: boolean
+  showClosed: boolean
   updatedAt: string
 }
 
@@ -626,6 +627,12 @@ export interface PublicList {
   color?: string
   statuses: PublicStatus[]
   types: string[]
+}
+
+export interface PublicItemPage {
+  items: PublicItem[]
+  total: number
+  nextCursor?: string
 }
 
 export interface PublicItem {

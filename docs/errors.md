@@ -335,6 +335,7 @@ Never rename or reuse a code. Add a new code when the meaning changes, and keep 
 | `portal_node_invalid` | The space, folder or list to publish is not valid. |
 | `portal_selection_too_large` | Too many statuses, types, fields or publication settings. |
 | `portal_pending_not_publishable` | Requests that wait for moderation are never published. |
+| `portal_cursor_invalid` | The page of the portal is not valid. Load the list again. |
 | `github_organization_invalid` | The name of a GitHub organization is not valid. |
 | `github_repository_invalid` | The name of a GitHub repository is not valid. |
 | `github_repository_not_installed` | The GitHub installation does not have access to a selected repository. |

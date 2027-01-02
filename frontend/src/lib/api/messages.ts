@@ -660,6 +660,8 @@ export function translateApiError(code: string, params: MessageParams): string |
       return t('errors.api.portal_node_invalid', params)
     case 'portal_selection_too_large':
       return t('errors.api.portal_selection_too_large', params)
+    case 'portal_cursor_invalid':
+      return t('errors.api.portal_cursor_invalid', params)
     case 'portal_pending_not_publishable':
       return t('errors.api.portal_pending_not_publishable', params)
     case 'github_organization_invalid':

@@ -11,7 +11,8 @@ folder is shown.
 
 A setting also says what visitors see:
 
-- the **statuses** that are visible (all by default);
+- the **statuses** that are visible (all by default, except the closed ones: a status of the group closed, such as
+  *Archived* or *Won't do*, is hidden unless you tick **Show the closed statuses**);
 - the **item types** that are visible (all by default);
 - the **item prefixes** that are visible, such as `GIR` or `TASK` (all by default); an item must match both the types and the prefixes;
 - the custom **fields** that are shown (none by default; only text, number, date, checkbox, select, multi-select and
@@ -31,7 +32,7 @@ nothing about what exists.
 | Route | Returns |
 | --- | --- |
 | `GET /api/public/v1/lists` | The published lists, with their visible statuses. |
-| `GET /api/public/v1/lists/{id}/items?status={statusId}` | The published items of a published list. |
+| `GET /api/public/v1/lists/{id}/items?status={statusId}&limit={n}&cursor={c}` | A page of the published items of a published list: `items`, `total` and, when more follow, `nextCursor` to send back as `cursor`. A page has 50 items by default and 100 at most. |
 | `GET /api/public/v1/items/{id}` | One published item. |
 
 The items only carry their number, type, title, status, published fields and dates, and the description when the setting

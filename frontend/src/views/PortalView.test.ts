@@ -24,6 +24,12 @@ const item = (id: string, title: string, status: string) => ({
   updatedAt: '2027-01-01T00:00:00Z',
 })
 
+const page = (items: ReturnType<typeof item>[], total = items.length, nextCursor = '') => ({
+  items,
+  total,
+  nextCursor,
+})
+
 describe('PortalView', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
@@ -43,7 +49,9 @@ describe('PortalView', () => {
     const items = vi
       .spyOn(api, 'publicItems')
       .mockImplementation(async (_list, status = '') =>
-        status === 'done' ? [item('i2', 'Export', 'done')] : [item('i1', 'Dark mode', 'todo')],
+        status === 'done'
+          ? page([item('i2', 'Export', 'done')])
+          : page([item('i1', 'Dark mode', 'todo')]),
       )
     const wrapper = mount(PortalView)
     await flushPromises()
@@ -62,7 +70,7 @@ describe('PortalView', () => {
 
   it('remembers the status filter after a reload, in the address and in the browser', async () => {
     vi.spyOn(api, 'publicLists').mockResolvedValue([list])
-    const items = vi.spyOn(api, 'publicItems').mockResolvedValue([])
+    const items = vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
     const first = mount(PortalView)
     await flushPromises()
     await first
@@ -82,10 +90,31 @@ describe('PortalView', () => {
   it('ignores a remembered list that is no longer published', async () => {
     window.history.replaceState(null, '', '/portal?list=gone&status=done')
     vi.spyOn(api, 'publicLists').mockResolvedValue([list])
-    const items = vi.spyOn(api, 'publicItems').mockResolvedValue([])
+    const items = vi.spyOn(api, 'publicItems').mockResolvedValue(page([]))
     mount(PortalView)
     await flushPromises()
     expect(items).toHaveBeenLastCalledWith('l1', '')
+  })
+
+  it('loads the next page of a long list on demand', async () => {
+    vi.spyOn(api, 'publicLists').mockResolvedValue([list])
+    const items = vi
+      .spyOn(api, 'publicItems')
+      .mockImplementation(async (_list, _status = '', cursor = '') =>
+        cursor
+          ? page([item('i2', 'Export', 'todo')], 2)
+          : page([item('i1', 'Dark mode', 'todo')], 2, '1'),
+      )
+    const wrapper = mount(PortalView)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="portal-paging"]').text()).toContain('1 of 2 items')
+
+    await wrapper.get('[data-testid="portal-paging"] button').trigger('click')
+    await flushPromises()
+    expect(items).toHaveBeenLastCalledWith('l1', '', '1')
+    expect(wrapper.text()).toContain('Dark mode')
+    expect(wrapper.text()).toContain('Export')
+    expect(wrapper.find('[data-testid="portal-paging"]').exists()).toBe(false)
   })
 
   it('shows an error when the portal cannot be read', async () => {
@@ -136,7 +165,7 @@ describe('PortalView', () => {
 
     it('reads without a session when the identity cannot be loaded', async () => {
       vi.spyOn(api, 'publicLists').mockResolvedValue([list])
-      vi.spyOn(api, 'publicItems').mockResolvedValue([item('i1', 'Dark mode', 'todo')])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([item('i1', 'Dark mode', 'todo')]))
       vi.spyOn(api, 'portalSession').mockRejectedValue(new Error('down'))
       const wrapper = mount(PortalView)
       await flushPromises()

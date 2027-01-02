@@ -56,7 +56,10 @@ type Publication struct {
 	ItemPrefixes    []string
 	FieldIDs        []string
 	ShowDescription bool
-	UpdatedAt       time.Time
+	// ShowClosed publishes the statuses of the group closed (archived, won't do),
+	// which are hidden by default. A status chosen in StatusIDs is always kept.
+	ShowClosed bool
+	UpdatedAt  time.Time
 }
 
 // Repository stores the settings of an owner.
@@ -260,13 +263,25 @@ func publicStatus(list productivity.OrganizationList, name string) PublicStatus 
 	return PublicStatus{Name: name}
 }
 
-func (p Publication) statusVisible(list productivity.OrganizationList, name string) bool {
-	status := publicStatus(list, name)
-	if status.ID == PendingStatusID {
+// statusAllowed tells whether a status is published. The pending status never
+// is; a list of statuses in the setting decides alone; otherwise the closed
+// statuses are hidden unless the setting asks for them.
+func (p Publication) statusAllowed(id string, group productivity.StatusGroup) bool {
+	if id == PendingStatusID {
 		return false
 	}
 
-	return len(p.StatusIDs) == 0 || slices.Contains(p.StatusIDs, status.ID)
+	if len(p.StatusIDs) > 0 {
+		return slices.Contains(p.StatusIDs, id)
+	}
+
+	return p.ShowClosed || group != productivity.StatusClosed
+}
+
+func (p Publication) statusVisible(list productivity.OrganizationList, name string) bool {
+	status := publicStatus(list, name)
+
+	return p.statusAllowed(status.ID, productivity.StatusGroup(status.Group))
 }
 
 func (p Publication) itemVisible(list productivity.OrganizationList, item productivity.Item) bool {
@@ -320,8 +335,7 @@ func projectList(list productivity.OrganizationList, setting Publication) Public
 	}
 
 	for _, status := range list.EffectiveStatuses() {
-		if status.ID == PendingStatusID ||
-			(len(setting.StatusIDs) > 0 && !slices.Contains(setting.StatusIDs, status.ID)) {
+		if !setting.statusAllowed(status.ID, status.Group) {
 			continue
 		}
 
@@ -395,6 +409,58 @@ func (s *Service) Items(ctx context.Context, owner, listID, statusID string) ([]
 	}
 
 	return out, nil
+}
+
+// Page sizes of the public list of items.
+const (
+	DefaultPageSize = 50
+	MaxPageSize     = 100
+)
+
+// ItemPage is a page of published items, with the number of all of them.
+type ItemPage struct {
+	Items      []PublicItem
+	Total      int
+	NextCursor string
+}
+
+// ItemsPage returns a page of the published items of a list. The cursor is the
+// opaque value of the previous page; an empty one starts from the first item.
+func (s *Service) ItemsPage(
+	ctx context.Context,
+	owner, listID, statusID string,
+	limit int,
+	cursor string,
+) (ItemPage, error) {
+	all, err := s.Items(ctx, owner, listID, statusID)
+	if err != nil {
+		return ItemPage{}, err
+	}
+
+	if limit <= 0 {
+		limit = DefaultPageSize
+	}
+
+	limit = min(limit, MaxPageSize)
+
+	start := 0
+
+	if cursor != "" {
+		start, err = strconv.Atoi(cursor)
+		if err != nil || start < 0 {
+			return ItemPage{}, message.PortalCursorInvalid.As(domain.ErrInvalid)
+		}
+	}
+
+	start = min(start, len(all))
+	end := min(start+limit, len(all))
+	page := ItemPage{Items: all[start:end], Total: len(all)}
+
+	if end < len(all) {
+		page.NextCursor = strconv.Itoa(end)
+	}
+
+	return page, nil
 }
 
 // Item returns one published item.

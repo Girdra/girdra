@@ -1070,6 +1070,7 @@ import type {
   PortalSession,
   PortalVisitorAdmin,
   PortalPublication,
+  PublicItemPage,
   PublicItem,
   PublicList,
   RuntimeSettings,
@@ -1494,9 +1495,9 @@ export const api = {
   portalSignOut: () => request<void>('/public/v1/auth/signout', { method: 'POST' }),
   publicHost: () => request<{ portal: boolean }>('/public/v1/host'),
   publicLists: () => request<PublicList[]>('/public/v1/lists'),
-  publicItems: (listId: string, statusId = '') =>
-    request<PublicItem[]>(
-      `/public/v1/lists/${encodeURIComponent(listId)}/items${query({ status: statusId || undefined })}`,
+  publicItems: (listId: string, statusId = '', cursor = '') =>
+    request<PublicItemPage>(
+      `/public/v1/lists/${encodeURIComponent(listId)}/items${query({ status: statusId || undefined, cursor: cursor || undefined })}`,
     ),
   publicItem: (id: string) => request<PublicItem>(`/public/v1/items/${encodeURIComponent(id)}`),
   updateStatus: () => request<UpdateStatus>('/v1/settings/updates'),

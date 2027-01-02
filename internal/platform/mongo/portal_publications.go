@@ -22,6 +22,7 @@ type portalPublicationDTO struct {
 	ItemPrefixes    []string  `bson:"item_prefixes"`
 	FieldIDs        []string  `bson:"field_ids"`
 	ShowDescription bool      `bson:"show_description"`
+	ShowClosed      bool      `bson:"show_closed"`
 	UpdatedAt       time.Time `bson:"updated_at"`
 }
 
@@ -62,6 +63,7 @@ func portalPublicationToDTO(owner string, value portal.Publication) portalPublic
 		ItemPrefixes:    nonNil(value.ItemPrefixes),
 		FieldIDs:        nonNil(value.FieldIDs),
 		ShowDescription: value.ShowDescription,
+		ShowClosed:      value.ShowClosed,
 		UpdatedAt:       value.UpdatedAt,
 	}
 }
@@ -78,6 +80,7 @@ func portalPublicationFromDTO(dto portalPublicationDTO) portal.Publication {
 		ItemPrefixes:    nonNil(dto.ItemPrefixes),
 		FieldIDs:        nonNil(dto.FieldIDs),
 		ShowDescription: dto.ShowDescription,
+		ShowClosed:      dto.ShowClosed,
 		UpdatedAt:       dto.UpdatedAt,
 	}
 }

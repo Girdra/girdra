@@ -146,6 +146,15 @@ func TestPublicPortalExposesOnlyPublishedItemsAndNeedsNoSession(t *testing.T) {
 	if status, _ = get("/api/public/v1/items/i1"); status != http.StatusOK {
 		t.Fatalf("published item status = %d", status)
 	}
+
+	status, body = get("/api/public/v1/lists/pub/items?limit=1")
+	if status != http.StatusOK || !strings.Contains(body, `"total":1`) || strings.Contains(body, "nextCursor") {
+		t.Fatalf("paged items = %d %s", status, body)
+	}
+
+	if status, _ = get("/api/public/v1/lists/pub/items?cursor=nope"); status != http.StatusUnprocessableEntity {
+		t.Fatalf("bad cursor status = %d, want 422", status)
+	}
 }
 
 type portalHosts struct{ names []string }

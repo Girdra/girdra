@@ -12,6 +12,7 @@ const saved = {
   itemPrefixes: [],
   fieldIds: [],
   showDescription: false,
+  showClosed: false,
   updatedAt: '2027-01-01T00:00:00Z',
 }
 
@@ -52,6 +53,7 @@ describe('PortalPublicationCard', () => {
     // The archived type is not offered.
     expect(box('Old')).toBeUndefined()
     box('Bug')!.click()
+    box("Show the closed statuses (archived, won't do)")!.click()
     box('TASK')!.click()
     await flushPromises()
     expect(panel.textContent).toContain('1 selected')
@@ -67,6 +69,7 @@ describe('PortalPublicationCard', () => {
       statusIds: [],
       fieldIds: [],
       showDescription: false,
+      showClosed: true,
       itemTypes: ['Bug'],
       itemPrefixes: ['TASK'],
     })
