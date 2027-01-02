@@ -18,7 +18,7 @@ The references are Linear and Macro: near-black surfaces, white text, hairlines,
 ## Icons
 
 The icons are [Phosphor](https://phosphoricons.com) (MIT licence), in the `light` weight. Import them from
-`@/components/icons`, never from the package: that file is the only place that decides which drawing each name shows.
+`@/components/icons`: that generated file is the only place that decides which drawing each name shows.
 
 ```vue
 <Pin class="size-4" aria-hidden="true" />
@@ -28,7 +28,8 @@ The icons are [Phosphor](https://phosphoricons.com) (MIT licence), in the `light
 - Size them with the `size-*` classes: `size-4` (16px) by default, `size-3.5` in dense rows.
 - Pass `weight="fill"` for an active state. Never use colour alone to show it.
 - The shapes of the statuses are drawn by hand (`StatusIcon`), not taken from the set.
-- To add an icon, export it in `frontend/src/components/icons/index.ts` under a short name.
+- To add an icon, add it to the table of `frontend/scripts/generate-icons.mjs` and run `pnpm icons` in `frontend/`: the script writes the
+  module from the Phosphor drawings (`@phosphor-icons/core`, a development dependency).
 
 ## Tokens
 

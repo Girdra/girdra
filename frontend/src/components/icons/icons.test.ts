@@ -18,6 +18,6 @@ describe('icons', () => {
     const left = mount(PanelLeft).get('svg').html()
     const right = mount(PanelRight).get('svg').html()
     expect(right).not.toBe(left)
-    expect(right).toContain('scale(-1, 1)')
+    expect(right).toContain('scale(-1 1)')
   })
 })
