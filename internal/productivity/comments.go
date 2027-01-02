@@ -16,18 +16,46 @@ import (
 // Comments are independently versioned and archived; removing one never erases
 // its history from storage.
 type ItemComment struct {
-	ID         string     `json:"id"`
-	OwnerID    string     `json:"ownerId"`
-	ItemID     string     `json:"itemId"`
-	Body       string     `json:"body"`
-	Author     string     `json:"author"`
-	Version    uint64     `json:"version"`
-	ArchivedAt *time.Time `json:"archivedAt,omitempty"`
-	CreatedAt  time.Time  `json:"createdAt"`
-	UpdatedAt  time.Time  `json:"updatedAt"`
+	ID      string `json:"id"`
+	OwnerID string `json:"ownerId"`
+	ItemID  string `json:"itemId"`
+	Body    string `json:"body"`
+	Author  string `json:"author"`
+	// Visibility tells which thread the comment belongs to. A comment stored
+	// without it is internal: the public thread is opt-in, never the default.
+	Visibility CommentVisibility `json:"visibility"`
+	// ParentID is the public comment that this one answers.
+	ParentID string `json:"parentId,omitempty"`
+	// Visitor is the portal identity that wrote a public comment.
+	Visitor    *CommentVisitor `json:"visitor,omitempty"`
+	Version    uint64          `json:"version"`
+	ArchivedAt *time.Time      `json:"archivedAt,omitempty"`
+	CreatedAt  time.Time       `json:"createdAt"`
+	UpdatedAt  time.Time       `json:"updatedAt"`
 }
 
 func (c ItemComment) IsArchived() bool { return c.ArchivedAt != nil }
+
+// CommentVisibility is the thread of a comment.
+type CommentVisibility string
+
+const (
+	// CommentInternal is read by the team only.
+	CommentInternal CommentVisibility = "internal"
+	// CommentPublic is also read on the public portal.
+	CommentPublic CommentVisibility = "public"
+)
+
+// IsPublic tells whether the portal may show the comment. Anything but an
+// explicit "public" is internal.
+func (c ItemComment) IsPublic() bool { return c.Visibility == CommentPublic }
+
+// CommentVisitor is the public identity of the author of a public comment.
+type CommentVisitor struct {
+	ID        string `json:"id"`
+	Login     string `json:"login"`
+	AvatarURL string `json:"avatarUrl"`
+}
 
 type ItemCommentPage struct {
 	Items      []ItemComment `json:"items"`
@@ -61,6 +89,17 @@ func (s *OrganizationService) CreateItemComment(
 	ctx context.Context,
 	owner, itemID, body string,
 ) (ItemComment, error) {
+	return s.CreateThreadComment(ctx, owner, itemID, body, CommentInternal, "")
+}
+
+// CreateThreadComment writes a comment of the team in one of the two threads.
+// A reply belongs to the thread of the comment it answers.
+func (s *OrganizationService) CreateThreadComment(
+	ctx context.Context,
+	owner, itemID, body string,
+	visibility CommentVisibility,
+	parentID string,
+) (ItemComment, error) {
 	repository, err := s.itemCommentRepository()
 	if err != nil {
 		return ItemComment{}, err
@@ -89,9 +128,17 @@ func (s *OrganizationService) CreateItemComment(
 		author = person.Email
 	}
 
+	if visibility != CommentPublic {
+		visibility = CommentInternal
+	}
+
+	if err = s.checkCommentParent(ctx, repository, owner, itemID, parentID, visibility); err != nil {
+		return ItemComment{}, err
+	}
+
 	comment := ItemComment{
-		ID: uuid.NewV7().String(), OwnerID: owner, ItemID: itemID, Body: body,
-		Author: author, Version: 1, CreatedAt: now, UpdatedAt: now,
+		ID: uuid.NewV7().String(), OwnerID: owner, ItemID: itemID, Body: body, Visibility: visibility,
+		ParentID: parentID, Author: author, Version: 1, CreatedAt: now, UpdatedAt: now,
 	}
 	if err = repository.CreateItemComment(ctx, comment); err != nil {
 		return ItemComment{}, err

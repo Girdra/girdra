@@ -31,6 +31,7 @@ type publicationSettings struct {
 	ShowDescription bool     `json:"showDescription"`
 	ShowClosed      bool     `json:"showClosed"                                                                                   required:"false"`
 	AcceptRequests  bool     `json:"acceptRequests"                                                                               required:"false"`
+	AcceptComments  bool     `json:"acceptComments"                                                                               required:"false"`
 }
 
 type publicationBody struct {
@@ -44,6 +45,7 @@ type publicationBody struct {
 	ShowDescription bool      `json:"showDescription"`
 	ShowClosed      bool      `json:"showClosed"`
 	AcceptRequests  bool      `json:"acceptRequests"`
+	AcceptComments  bool      `json:"acceptComments"`
 	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
@@ -71,6 +73,7 @@ func publicationResponse(value portal.Publication) publicationBody {
 		ShowDescription: value.ShowDescription,
 		ShowClosed:      value.ShowClosed,
 		AcceptRequests:  value.AcceptRequests,
+		AcceptComments:  value.AcceptComments,
 		UpdatedAt:       value.UpdatedAt,
 	}
 }
@@ -243,6 +246,7 @@ func (h *Handler) savePublication(ctx context.Context, input *publicationInput) 
 		ShowDescription: body.ShowDescription,
 		ShowClosed:      body.ShowClosed,
 		AcceptRequests:  body.AcceptRequests,
+		AcceptComments:  body.AcceptComments,
 	})
 	if err != nil {
 		return nil, problem(err)
@@ -310,6 +314,7 @@ type publicListJSON struct {
 	Statuses        []publicStatusJSON `json:"statuses"`
 	Types           []string           `json:"types"`
 	AcceptsRequests bool               `json:"acceptsRequests"`
+	AcceptsComments bool               `json:"acceptsComments"`
 }
 
 func publicStatusOf(status portal.PublicStatus) publicStatusJSON {
@@ -343,6 +348,7 @@ func (h *Handler) registerPortalPublic(r *gin.Engine) {
 	group.GET("/proxy/traefik", h.traefikProvider)
 	h.registerPortalVisitors(group)
 	h.registerPortalRequests(group)
+	h.registerPortalComments(group)
 }
 
 // publicHost tells the frontend whether it is served on a portal host.
@@ -452,8 +458,15 @@ func (h *Handler) publicLists(c *gin.Context) {
 		}
 
 		out = append(out, publicListJSON{
-			ID: list.ID, Name: list.Name, Description: list.Description, Icon: list.Icon, Color: list.Color,
-			Statuses: statuses, Types: list.Types, AcceptsRequests: list.AcceptsRequests,
+			ID:              list.ID,
+			Name:            list.Name,
+			Description:     list.Description,
+			Icon:            list.Icon,
+			Color:           list.Color,
+			Statuses:        statuses,
+			Types:           list.Types,
+			AcceptsRequests: list.AcceptsRequests,
+			AcceptsComments: list.AcceptsComments,
 		})
 	}
 

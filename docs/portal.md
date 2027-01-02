@@ -1,7 +1,7 @@
 # Public portal
 
 The portal shows part of your backlog to anyone, without an account: the roadmap. A signed-in visitor can also send a
-[request](#requests). Discussions, votes and reactions come next. Nothing is public until you publish it.
+[request](#requests) and write in the [public thread](#discussion) of an item. Votes and reactions come next. Nothing is public until you publish it.
 
 ## Publish
 
@@ -64,6 +64,31 @@ e-mail address. The address is kept for you, shown in the moderation queue only,
 | `GET /api/public/v1/requests/mine` | The requests of the signed-in visitor. |
 | `GET /api/v1/settings/portal/requests` | The moderation queue (owner). |
 | `POST /api/v1/settings/portal/requests/{id}/accept`, `…/reject`, `…/merge` | Decide a request (owner). |
+
+## Discussion
+
+Every item has two threads: an **internal** one, which only the team reads, and a **public** one, which the portal shows
+under the published items. A comment is born in one of them and stays there. Comments that existed before, and every
+comment written without choosing, are internal: nothing becomes public by itself, and the portal can only read the
+comments that are explicitly public.
+
+- **The team** picks the thread in the comment form of an item (Internal is the default), and confirms before a public
+  post. The two threads are marked in the item, and a comment of a visitor can be archived, not edited.
+- **Visitors** can read the public thread of any published item. To write, tick **Accept comments from visitors** in the
+  publication setting and sign in with GitHub. A visitor can answer a comment (one level of replies), and edit or delete
+  their own comment for 15 minutes. A visitor writes 20 comments an hour at most.
+- **Text.** A comment is plain text of 2000 characters at most, shown as text and never as HTML. A comment of a member of
+  the team is shown as *Team*: its author's address is never sent.
+- **Moderation.** Archive a public comment from the item to hide it; it is kept, not erased.
+
+| Route | Does |
+| --- | --- |
+| `GET /api/public/v1/items/{id}/comments` | The public thread of a published item. |
+| `POST /api/public/v1/items/{id}/comments` | Writes a comment (`body`, optional `parentId`). Signed-in visitor, on a portal host. |
+| `PATCH`, `DELETE /api/public/v1/items/{id}/comments/{commentId}` | Edits or deletes one's own comment, for 15 minutes. |
+
+The API of the application takes a `visibility` (`internal` or `public`) and a `parentId` when it creates a comment, and
+returns the `visibility` of each comment.
 
 ## Use your own domain
 

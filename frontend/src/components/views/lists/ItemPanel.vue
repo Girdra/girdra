@@ -116,6 +116,7 @@ const loadingComments = ref(false)
 const loadingMoreComments = ref(false)
 const commentsLoadGeneration = ref(0)
 const commentText = ref('')
+const commentThread = ref<'internal' | 'public'>('internal')
 const commentQuery = ref('')
 const commentError = ref('')
 const activityFilter = ref<'comments' | 'history' | 'all'>('all')
@@ -346,9 +347,12 @@ async function loadLinkHistory() {
 
 async function submitComment() {
   if (!draft.value || !commentText.value.trim()) return
+  // A public comment is read by everybody: the team confirms it first.
+  if (commentThread.value === 'public' && !window.confirm(t('panel.publicConfirm'))) return
   try {
-    await createItemComment(draft.value.id, commentText.value)
+    await createItemComment(draft.value.id, commentText.value, commentThread.value)
     commentText.value = ''
+    commentThread.value = 'internal'
     await loadComments()
   } catch {
     commentError.value = t('panel.commentAddFailed')
@@ -916,8 +920,24 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                 <li
                   v-for="comment in comments"
                   :key="comment.id"
-                  class="rounded-lg border border-line-subtle p-3"
+                  class="rounded-lg border p-3"
+                  :class="
+                    comment.visibility === 'public' ? 'border-line-brand' : 'border-line-subtle'
+                  "
+                  :data-thread="comment.visibility === 'public' ? 'public' : 'internal'"
                 >
+                  <p
+                    class="ds-caption mb-1 font-medium"
+                    :class="
+                      comment.visibility === 'public' ? 'text-foreground' : 'text-fg-tertiary'
+                    "
+                  >
+                    {{
+                      comment.visibility === 'public'
+                        ? t('panel.threadPublic')
+                        : t('panel.threadInternal')
+                    }}
+                  </p>
                   <template v-if="editingComment === comment.id">
                     <MarkdownEditor
                       v-model="commentDraft"
@@ -942,12 +962,17 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                       readonly
                     />
                     <p class="ds-caption mt-2 text-fg-tertiary">
-                      {{ comment.author }} · {{ dateAndTime(comment.createdAt) }}
+                      {{ comment.visitor ? comment.visitor.login : comment.author }} ·
+                      {{ dateAndTime(comment.createdAt) }}
                     </p>
                     <div v-if="!locked" class="mt-2 flex gap-2">
-                      <Button size="sm" variant="ghost" @click="beginEditComment(comment)">{{
-                        t('common.edit')
-                      }}</Button>
+                      <Button
+                        v-if="!comment.visitor"
+                        size="sm"
+                        variant="ghost"
+                        @click="beginEditComment(comment)"
+                        >{{ t('common.edit') }}</Button
+                      >
                       <Button size="sm" variant="ghost" @click="removeComment(comment)">{{
                         t('common.archive')
                       }}</Button>
@@ -975,13 +1000,29 @@ watch(panelTab, (value) => localStorage.setItem('girdra:item-panel-tab', value))
                   :placeholder="t('panel.commentPlaceholder')"
                   :mentions="mentionCandidates"
                 />
-                <Button
-                  class="justify-self-end"
-                  size="sm"
-                  type="submit"
-                  :disabled="!commentText.trim()"
-                  >{{ t('panel.postComment') }}</Button
-                >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <fieldset class="flex items-center gap-3" data-testid="comment-thread">
+                    <legend class="sr-only">{{ t('panel.threadLabel') }}</legend>
+                    <label class="ds-caption flex items-center gap-1">
+                      <input v-model="commentThread" type="radio" value="internal" />
+                      {{ t('panel.threadInternal') }}
+                    </label>
+                    <label class="ds-caption flex items-center gap-1">
+                      <input v-model="commentThread" type="radio" value="public" />
+                      {{ t('panel.threadPublic') }}
+                    </label>
+                  </fieldset>
+                  <Button size="sm" type="submit" :disabled="!commentText.trim()">{{
+                    t('panel.postComment')
+                  }}</Button>
+                </div>
+                <p class="ds-caption text-fg-tertiary">
+                  {{
+                    commentThread === 'public'
+                      ? t('panel.threadPublicHint')
+                      : t('panel.threadInternalHint')
+                  }}
+                </p>
               </form>
             </section>
             <dl

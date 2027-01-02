@@ -39,5 +39,6 @@ func ConfigurePortalRequests(
 	inbox *notification.Service,
 ) {
 	service.EnableRequests(requests, organization, portalRequestNotifier{inbox: inbox, catalog: organization})
+	service.EnableComments(organization)
 	organization.SetPortalIntakeGuard(service)
 }

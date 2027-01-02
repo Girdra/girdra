@@ -123,7 +123,7 @@ type addressLimiter struct {
 	seen map[string][]time.Time
 }
 
-func (l *addressLimiter) allow(address string, now time.Time) bool {
+func (l *addressLimiter) allow(address string, now time.Time, limit int) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -132,7 +132,7 @@ func (l *addressLimiter) allow(address string, now time.Time) bool {
 	}
 
 	recent := slices.DeleteFunc(l.seen[address], func(at time.Time) bool { return now.Sub(at) > time.Hour })
-	if len(recent) >= requestsPerAddress {
+	if len(recent) >= limit {
 		l.seen[address] = recent
 
 		return false
@@ -221,7 +221,7 @@ func (s *Service) SubmitRequest(
 		return MyRequest{ID: uuid.NewV7().String(), Title: in.Title, State: RequestPending, CreatedAt: now}, nil
 	}
 
-	if !s.addresses.allow(address, now) {
+	if !s.addresses.allow(address, now, requestsPerAddress) {
 		return MyRequest{}, message.PortalRateLimited.As(domain.ErrRateLimited)
 	}
 

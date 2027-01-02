@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
+import type { PortalSession } from '@/types/api'
 import PortalView from './PortalView.vue'
 
 const list = {
@@ -12,6 +13,7 @@ const list = {
   ],
   types: [],
   acceptsRequests: false,
+  acceptsComments: false,
 }
 const item = (id: string, title: string, status: string) => ({
   id,
@@ -34,6 +36,7 @@ const page = (items: ReturnType<typeof item>[], total = items.length, nextCursor
 describe('PortalView', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    vi.spyOn(api, 'publicComments').mockResolvedValue([])
     localStorage.clear()
     window.history.replaceState(null, '', '/portal')
   })
@@ -196,6 +199,87 @@ describe('PortalView', () => {
       await wrapper.get('[data-testid="portal-request-form"]').trigger('submit')
       await flushPromises()
       expect(wrapper.text()).toContain('could not be sent')
+    })
+  })
+
+  describe('discussion', () => {
+    const signedIn = {
+      signInAvailable: true,
+      visitor: {
+        id: 'v1',
+        login: 'octocat',
+        avatarUrl: 'https://avatars.githubusercontent.com/u/42',
+      },
+    }
+    const comment = (id: string, body: string, extra = {}) => ({
+      id,
+      body,
+      team: false,
+      edited: false,
+      login: 'someone',
+      createdAt: '2027-01-01T00:00:00Z',
+      ...extra,
+    })
+
+    async function openFirst(acceptsComments: boolean, session: PortalSession = signedIn) {
+      vi.spyOn(api, 'publicLists').mockResolvedValue([{ ...list, acceptsComments }])
+      vi.spyOn(api, 'publicItems').mockResolvedValue(page([item('i1', 'Dark mode', 'todo')]))
+      vi.spyOn(api, 'portalSession').mockResolvedValue(session)
+      vi.spyOn(api, 'myPortalRequests').mockResolvedValue([])
+      const wrapper = mount(PortalView)
+      await flushPromises()
+      await wrapper.findAll('li button')[0]!.trigger('click')
+      await flushPromises()
+      return wrapper
+    }
+
+    it('reads the thread of an item, with the team marked and replies under their comment', async () => {
+      vi.spyOn(api, 'publicComments').mockResolvedValue([
+        comment('c1', 'Great idea'),
+        comment('c2', 'We are on it', { team: true, login: undefined, parentId: 'c1' }),
+      ])
+      const wrapper = await openFirst(false)
+      const thread = wrapper.get('[data-testid="portal-thread"]')
+      expect(thread.text()).toContain('Great idea')
+      expect(thread.text()).toContain('Team')
+      expect(thread.text()).toContain('We are on it')
+      expect(wrapper.find('[data-testid="portal-comment-form"]').exists()).toBe(false)
+    })
+
+    it('says when nobody wrote yet', async () => {
+      const wrapper = await openFirst(true)
+      expect(wrapper.get('[data-testid="portal-thread"]').text()).toContain('No comment yet.')
+    })
+
+    it('posts a comment and reads the thread again', async () => {
+      const read = vi.spyOn(api, 'publicComments').mockResolvedValue([])
+      const post = vi.spyOn(api, 'postPortalComment').mockResolvedValue(comment('c9', 'Me too'))
+      const wrapper = await openFirst(true)
+      read.mockResolvedValue([comment('c9', 'Me too', { login: 'octocat' })])
+      await wrapper.get('[data-testid="portal-comment-body"]').setValue('Me too')
+      await wrapper.get('[data-testid="portal-comment-form"]').trigger('submit')
+      await flushPromises()
+      expect(post).toHaveBeenCalledWith('i1', 'Me too', '')
+      expect(wrapper.get('[data-testid="portal-thread"]').text()).toContain('Me too')
+    })
+
+    it('offers to change a recent comment of one’s own, and only that', async () => {
+      const recent = new Date().toISOString()
+      vi.spyOn(api, 'publicComments').mockResolvedValue([
+        comment('c1', 'Mine', { login: 'octocat', createdAt: recent }),
+        comment('c2', 'Old', { login: 'octocat', createdAt: '2020-01-01T00:00:00Z' }),
+        comment('c3', 'Theirs', { login: 'someone', createdAt: recent }),
+      ])
+      const remove = vi.spyOn(api, 'deletePortalComment').mockResolvedValue(undefined)
+      const wrapper = await openFirst(true)
+      expect(wrapper.findAll('[data-testid="portal-comment-delete"]')).toHaveLength(1)
+      await wrapper.get('[data-testid="portal-comment-delete"]').trigger('click')
+      expect(remove).toHaveBeenCalledWith('i1', 'c1')
+    })
+
+    it('asks an anonymous visitor to sign in to join', async () => {
+      const wrapper = await openFirst(true, { signInAvailable: true, visitor: null })
+      expect(wrapper.get('[data-testid="portal-thread"]').text()).toContain('Sign in with GitHub')
     })
   })
 

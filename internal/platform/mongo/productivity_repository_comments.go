@@ -21,6 +21,11 @@ type itemCommentDTO struct {
 	ItemID     string     `bson:"item_id"`
 	Body       string     `bson:"body"`
 	Author     string     `bson:"author"`
+	Visibility string     `bson:"visibility,omitempty"`
+	ParentID   string     `bson:"parent_id,omitempty"`
+	VisitorID  string     `bson:"visitor_id,omitempty"`
+	Login      string     `bson:"visitor_login,omitempty"`
+	AvatarURL  string     `bson:"visitor_avatar_url,omitempty"`
 	Version    uint64     `bson:"version"`
 	ArchivedAt *time.Time `bson:"archived_at,omitempty"`
 	CreatedAt  time.Time  `bson:"created_at"`
@@ -28,17 +33,64 @@ type itemCommentDTO struct {
 }
 
 func itemCommentDocument(v productivity.ItemComment) itemCommentDTO {
-	return itemCommentDTO{
+	dto := itemCommentDTO{
 		ID: v.ID, OwnerID: v.OwnerID, ItemID: v.ItemID, Body: v.Body, Author: v.Author,
+		Visibility: string(v.Visibility), ParentID: v.ParentID,
 		Version: v.Version, ArchivedAt: v.ArchivedAt, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt,
 	}
+	if v.Visitor != nil {
+		dto.VisitorID, dto.Login, dto.AvatarURL = v.Visitor.ID, v.Visitor.Login, v.Visitor.AvatarURL
+	}
+
+	return dto
 }
 
 func (d itemCommentDTO) itemComment() productivity.ItemComment {
-	return productivity.ItemComment{
+	comment := productivity.ItemComment{
 		ID: d.ID, OwnerID: d.OwnerID, ItemID: d.ItemID, Body: d.Body, Author: d.Author,
+		Visibility: productivity.CommentVisibility(d.Visibility), ParentID: d.ParentID,
 		Version: d.Version, ArchivedAt: d.ArchivedAt, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt,
 	}
+	// A comment stored before the public thread existed is internal.
+	if comment.Visibility != productivity.CommentPublic {
+		comment.Visibility = productivity.CommentInternal
+	}
+
+	if d.VisitorID != "" {
+		comment.Visitor = &productivity.CommentVisitor{ID: d.VisitorID, Login: d.Login, AvatarURL: d.AvatarURL}
+	}
+
+	return comment
+}
+
+// ListPublicItemComments reads the public thread. The filter asks for the
+// explicit value: a comment without a visibility never matches.
+func (r *ProductivityRepository) ListPublicItemComments(
+	ctx context.Context,
+	owner, itemID string,
+	limit int,
+) ([]productivity.ItemComment, error) {
+	docs, err := r.itemComments.Find(ctx, bson.M{
+		"owner_id": owner, "item_id": itemID, "visibility": string(productivity.CommentPublic), "archived_at": nil,
+	}, options.Find().SetSort(bson.D{{Key: "created_at", Value: 1}, {Key: "id", Value: 1}}).SetLimit(int64(limit)))
+	if err != nil {
+		return nil, mapError(err)
+	}
+
+	defer func() { _ = docs.Close(ctx) }()
+
+	out := make([]productivity.ItemComment, 0, limit)
+
+	for docs.Next(ctx) {
+		var dto itemCommentDTO
+		if err = docs.Decode(&dto); err != nil {
+			return nil, mapError(err)
+		}
+
+		out = append(out, dto.itemComment())
+	}
+
+	return out, mapError(docs.Err())
 }
 
 func (r *ProductivityRepository) CreateItemComment(ctx context.Context, v productivity.ItemComment) error {

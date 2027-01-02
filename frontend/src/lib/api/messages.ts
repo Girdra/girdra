@@ -676,6 +676,10 @@ export function translateApiError(code: string, params: MessageParams): string |
       return t('errors.api.portal_sign_in_required', params)
     case 'portal_cursor_invalid':
       return t('errors.api.portal_cursor_invalid', params)
+    case 'comment_edit_window_closed':
+      return t('errors.api.comment_edit_window_closed', params)
+    case 'portal_comments_closed':
+      return t('errors.api.portal_comments_closed', params)
     case 'portal_pending_not_publishable':
       return t('errors.api.portal_pending_not_publishable', params)
     case 'github_organization_invalid':

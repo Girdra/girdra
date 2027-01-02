@@ -62,6 +62,9 @@ type Publication struct {
 	// AcceptRequests lets signed-in visitors send requests to the list: they
 	// wait in the pending status until the owner moderates them.
 	AcceptRequests bool
+	// AcceptComments lets signed-in visitors write in the public thread of the
+	// published items. The thread is read whenever an item is published.
+	AcceptComments bool
 	UpdatedAt      time.Time
 }
 
@@ -98,6 +101,7 @@ type Service struct {
 	cache   *hostCache
 	now     func() time.Time
 
+	comments  CommentStore
 	requests  RequestRepository
 	intake    Intake
 	notifier  RequestNotifier
@@ -128,6 +132,8 @@ type PublicList struct {
 	Types       []string
 	// AcceptsRequests tells the portal to offer the request form.
 	AcceptsRequests bool
+	// AcceptsComments tells the portal to offer the comment form.
+	AcceptsComments bool
 }
 
 // PublicField is the value of a published custom field.
@@ -341,8 +347,15 @@ func (s *Service) Lists(ctx context.Context, owner string) ([]PublicList, error)
 
 func projectList(list productivity.OrganizationList, setting Publication) PublicList {
 	result := PublicList{
-		ID: list.ID, Name: list.Name, Description: list.Description, Icon: list.Icon, Color: list.Color,
-		Statuses: []PublicStatus{}, Types: slices.Clone(setting.ItemTypes), AcceptsRequests: setting.AcceptRequests,
+		ID:              list.ID,
+		Name:            list.Name,
+		Description:     list.Description,
+		Icon:            list.Icon,
+		Color:           list.Color,
+		Statuses:        []PublicStatus{},
+		Types:           slices.Clone(setting.ItemTypes),
+		AcceptsRequests: setting.AcceptRequests,
+		AcceptsComments: setting.AcceptComments,
 	}
 
 	for _, status := range list.EffectiveStatuses() {

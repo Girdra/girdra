@@ -610,6 +610,7 @@ export interface PortalPublication {
   showDescription: boolean
   showClosed: boolean
   acceptRequests: boolean
+  acceptComments: boolean
   updatedAt: string
 }
 
@@ -629,6 +630,7 @@ export interface PublicList {
   statuses: PublicStatus[]
   types: string[]
   acceptsRequests: boolean
+  acceptsComments: boolean
 }
 
 /** A request as its author sees it on the portal. */
@@ -659,6 +661,18 @@ export interface PortalRequestQueueItem {
   description: string
   visitorLogin: string
   contact?: string
+  createdAt: string
+}
+
+/** A comment of the public thread. A comment of the team has no login. */
+export interface PublicComment {
+  id: string
+  parentId?: string
+  body: string
+  login?: string
+  avatarUrl?: string
+  team: boolean
+  edited: boolean
   createdAt: string
 }
 

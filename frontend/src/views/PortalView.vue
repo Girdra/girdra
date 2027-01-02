@@ -13,7 +13,13 @@ import { toneOf } from '@/lib/tones'
 import { api } from '@/lib/api'
 import { readPortalFilter, writePortalFilter } from '@/lib/portalFilter'
 import { t } from '@/i18n'
-import type { MyPortalRequest, PortalSession, PublicItem, PublicList } from '@/types/api'
+import type {
+  MyPortalRequest,
+  PortalSession,
+  PublicComment,
+  PublicItem,
+  PublicList,
+} from '@/types/api'
 
 /**
  * Read-only view of what the owner published. It needs no session and only
@@ -36,6 +42,13 @@ const formOpen = ref(false)
 const sending = ref(false)
 const requestNotice = ref('')
 const requestError = ref('')
+const thread = ref<PublicComment[]>([])
+const threadError = ref('')
+const commentBody = ref('')
+const replyTo = ref<PublicComment | null>(null)
+const editing = ref<string | null>(null)
+const editBody = ref('')
+const posting = ref(false)
 const form = reactive({ title: '', description: '', contact: '', website: '' })
 
 const current = computed(() => lists.value.find((list) => list.id === selectedList.value))
@@ -43,6 +56,7 @@ const kindOf = (name: string) => statusKind(current.value?.statuses ?? [], name)
 
 async function loadItems() {
   opened.value = null
+  thread.value = []
   nextCursor.value = ''
   total.value = 0
   if (!selectedList.value) {
@@ -86,6 +100,74 @@ async function chooseStatus(id: string) {
   selectedStatus.value = id
   writePortalFilter({ list: selectedList.value, status: id })
   await loadItems()
+}
+
+// A visitor can change a comment of their own for a few minutes only.
+const EDIT_WINDOW_MS = 15 * 60 * 1000
+const canChange = (comment: PublicComment) =>
+  !comment.team &&
+  comment.login === session.value.visitor?.login &&
+  Date.now() - new Date(comment.createdAt).getTime() < EDIT_WINDOW_MS
+const topComments = computed(() => thread.value.filter((comment) => !comment.parentId))
+const repliesOf = (id: string) => thread.value.filter((comment) => comment.parentId === id)
+
+async function openItem(item: PublicItem) {
+  opened.value = item
+  thread.value = []
+  threadError.value = ''
+  replyTo.value = null
+  editing.value = null
+  commentBody.value = ''
+  try {
+    thread.value = await api.publicComments(item.id)
+  } catch {
+    threadError.value = t('portal.thread.loadFailed')
+  }
+}
+
+async function sendComment() {
+  const item = opened.value
+  if (!item || !commentBody.value.trim() || posting.value) return
+  posting.value = true
+  threadError.value = ''
+  try {
+    await api.postPortalComment(item.id, commentBody.value, replyTo.value?.id ?? '')
+    commentBody.value = ''
+    replyTo.value = null
+    thread.value = await api.publicComments(item.id)
+  } catch {
+    threadError.value = t('portal.thread.failed')
+  } finally {
+    posting.value = false
+  }
+}
+
+async function saveEdit(comment: PublicComment) {
+  const item = opened.value
+  if (!item || !editBody.value.trim()) return
+  try {
+    await api.editPortalComment(item.id, comment.id, editBody.value)
+    editing.value = null
+    thread.value = await api.publicComments(item.id)
+  } catch {
+    threadError.value = t('portal.thread.failed')
+  }
+}
+
+async function removeComment(comment: PublicComment) {
+  const item = opened.value
+  if (!item) return
+  try {
+    await api.deletePortalComment(item.id, comment.id)
+    thread.value = await api.publicComments(item.id)
+  } catch {
+    threadError.value = t('portal.thread.failed')
+  }
+}
+
+function beginEdit(comment: PublicComment) {
+  editing.value = comment.id
+  editBody.value = comment.body
 }
 
 const stateLabel = (state: MyPortalRequest['state']) =>
@@ -387,9 +469,118 @@ onMounted(async () => {
         <p v-if="opened.description" class="ds-body whitespace-pre-wrap text-fg-secondary">
           {{ opened.description }}
         </p>
+        <section class="grid gap-3 border-t pt-4" data-testid="portal-thread">
+          <h3 class="ds-title-sm">{{ t('portal.thread.title') }}</h3>
+          <InlineAlert v-if="threadError" variant="error">{{ threadError }}</InlineAlert>
+          <ul v-if="topComments.length" class="grid gap-3">
+            <li v-for="comment in topComments" :key="comment.id" class="grid gap-2">
+              <template v-for="entry in [comment, ...repliesOf(comment.id)]" :key="entry.id">
+                <div
+                  class="grid gap-1 rounded-md border p-3"
+                  :class="entry.id === comment.id ? '' : 'ml-6'"
+                  :data-testid="`portal-comment-${entry.id}`"
+                >
+                  <p class="ds-caption flex items-center gap-2 text-fg-secondary">
+                    <img
+                      v-if="entry.avatarUrl"
+                      :src="entry.avatarUrl"
+                      alt=""
+                      class="size-5 rounded-full"
+                    />
+                    <span class="ds-body-sm-strong text-foreground">
+                      {{ entry.team ? t('portal.thread.team') : entry.login }}
+                    </span>
+                    <span v-if="entry.edited">· {{ t('portal.thread.edited') }}</span>
+                  </p>
+                  <template v-if="editing === entry.id">
+                    <textarea v-model="editBody" class="input" rows="3" maxlength="2000" />
+                    <div class="flex gap-2">
+                      <button
+                        type="button"
+                        class="ds-body-sm underline"
+                        data-testid="portal-comment-save"
+                        @click="saveEdit(entry)"
+                      >
+                        {{ t('portal.thread.save') }}
+                      </button>
+                      <button type="button" class="ds-body-sm underline" @click="editing = null">
+                        {{ t('portal.thread.cancel') }}
+                      </button>
+                    </div>
+                  </template>
+                  <p v-else class="ds-body whitespace-pre-wrap">{{ entry.body }}</p>
+                  <div v-if="editing !== entry.id" class="flex gap-3">
+                    <button
+                      v-if="session.visitor && current?.acceptsComments && entry.id === comment.id"
+                      type="button"
+                      class="ds-caption underline"
+                      @click="replyTo = entry"
+                    >
+                      {{ t('portal.thread.reply') }}
+                    </button>
+                    <template v-if="canChange(entry)">
+                      <button type="button" class="ds-caption underline" @click="beginEdit(entry)">
+                        {{ t('portal.thread.edit') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="ds-caption underline"
+                        data-testid="portal-comment-delete"
+                        @click="removeComment(entry)"
+                      >
+                        {{ t('portal.thread.delete') }}
+                      </button>
+                    </template>
+                  </div>
+                </div>
+              </template>
+            </li>
+          </ul>
+          <p v-else-if="!threadError" class="ds-body-sm text-fg-secondary">
+            {{ t('portal.thread.empty') }}
+          </p>
+          <form
+            v-if="current?.acceptsComments && session.visitor"
+            class="grid gap-2"
+            data-testid="portal-comment-form"
+            @submit.prevent="sendComment"
+          >
+            <p v-if="replyTo" class="ds-caption text-fg-secondary">
+              {{ t('portal.thread.replyTo', { login: replyTo.login ?? t('portal.thread.team') }) }}
+              <button type="button" class="underline" @click="replyTo = null">
+                {{ t('portal.thread.cancel') }}
+              </button>
+            </p>
+            <label class="ds-body-sm grid gap-1">
+              {{ t('portal.thread.bodyLabel') }}
+              <textarea
+                v-model="commentBody"
+                class="input"
+                rows="3"
+                maxlength="2000"
+                data-testid="portal-comment-body"
+              />
+            </label>
+            <button
+              type="submit"
+              class="ds-body-sm justify-self-start rounded-md border px-3 py-1.5 transition-colors hover:bg-bg-hover disabled:opacity-50"
+              :disabled="posting || !commentBody.trim()"
+              data-testid="portal-comment-send"
+            >
+              {{ t('portal.thread.send') }}
+            </button>
+          </form>
+          <a
+            v-else-if="current?.acceptsComments && session.signInAvailable"
+            :href="signInLink"
+            class="ds-body-sm underline"
+          >
+            {{ t('portal.thread.signIn') }}
+          </a>
+        </section>
       </article>
       <ul v-else-if="items.length" class="overflow-hidden rounded-lg border">
-        <ListRow v-for="item in items" :key="item.id" @click="opened = item">
+        <ListRow v-for="item in items" :key="item.id" @click="openItem(item)">
           <template #leading>
             <StatusIcon
               :kind="kindOf(item.status.name)"

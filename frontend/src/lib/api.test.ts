@@ -42,7 +42,7 @@ describe('hardened API client', () => {
       '/api/v1/items/item-1/comments?q=keyword&archived=false&limit=50',
       expect.anything(),
     )
-    expect(requestBody(1)).toEqual({ body: '**Markdown**' })
+    expect(requestBody(1)).toEqual({ body: '**Markdown**', visibility: 'internal' })
     expect(fetch).toHaveBeenNthCalledWith(
       3,
       '/api/v1/items/item-1/comments/comment-1',
